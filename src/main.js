@@ -1,0 +1,556 @@
+import { room, category } from './inside.js'
+import { clerk } from './actors.js'
+import { T, Kit, half } from './art.js'
+import { places, Ground, roomAt, height } from './town.js'
+import { atmosphere } from './sky.js'
+import { town } from './plaza.js'
+import { coast } from './coast.js'
+import { club, moves, toggleDance } from './dance.js'
+import { Music } from './music.js'
+import { portrait, types, makeVisual } from './avatar.js'
+import { actor, npcs, tickNPC, stride } from './actors.js'
+import { localChat } from './chat.js'
+import { icon } from './icons.js'
+const $ = (id) => document.getElementById(id)
+const canvas = $('world'),
+  scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(54, 1, 0.06, 310)
+let renderer
+try {
+  renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+} catch (e) {
+  $('error').hidden = false
+  throw e
+}
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = T.PCFSoftShadowMap
+renderer.shadowMap.autoUpdate = false
+renderer.shadowMap.needsUpdate = true
+let quality = 1.55
+function resize() {
+  renderer.setPixelRatio(Math.min(quality, devicePixelRatio))
+  renderer.setSize(innerWidth, innerHeight, false)
+  camera.aspect = innerWidth / innerHeight
+  camera.updateProjectionMatrix()
+}
+resize()
+window.addEventListener('resize', resize)
+const outside = new T.Group(),
+  world = new Ground(),
+  kit = new Kit(outside),
+  sky = atmosphere(scene, kit)
+scene.add(outside)
+let ground = world,
+  inside = null,
+  entrance = null,
+  nearest = null
+const interiors = new Map()
+const core = town(kit, ground, outside),
+  floors = [...core.floors, ...coast(kit, ground, outside)],
+  danceFloor = club(kit, ground, outside)
+kit.finish()
+const player = actor('ゲスト', 0, 0, 13)
+const actors = [player, ...npcs],
+  visuals = actors.map((p) => makeVisual(p, scene))
+const music = new Music()
+let time = 0,
+  playing = false,
+  yaw = 0.04,
+  pitch = 0.164,
+  zoom = 9.3,
+  path = [],
+  zone = '',
+  mode = 0,
+  keyboard = new Set()
+const chat = localChat(player, npcs, () => time)
+function chooseNPC(p) {
+  if (!playing || p.hidden) return
+  if (p.room !== player.room || Math.hypot(p.x - player.x, p.z - player.z) > 12) {
+    toast('同じ場所でもう少し近づいてください')
+    return
+  }
+  keyboard.clear()
+  path = []
+  p.wait = time + 35
+  chat.select(p)
+}
+visuals.forEach((v, i) => {
+  if (i) v.nam.onclick = () => chooseNPC(actors[i])
+})
+let toastHandle
+function toast(text) {
+  clearTimeout(toastHandle)
+  $('toast').textContent = text
+  $('toast').hidden = false
+  toastHandle = setTimeout(() => ($('toast').hidden = true), 2450)
+}
+const modal = $('modal')
+function panel(name, html) {
+  $('contents').innerHTML = html
+  modal.querySelector('h2').textContent = name
+  keyboard.clear()
+  path = []
+  if (!modal.open) modal.showModal()
+}
+document
+  .querySelectorAll('[data-icon]')
+  .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
+function choose(i) {
+  player.avatar = i
+  Array.from($('avatars').children).forEach((b, n) => b.setAttribute('aria-pressed', String(i === n)))
+}
+types.forEach((name, i) => {
+  const b = document.createElement('button'),
+    img = document.createElement('img')
+  b.title = name
+  b.setAttribute('aria-label', name)
+  img.src = portrait(i).image.toDataURL()
+  img.alt = ''
+  b.append(img)
+  b.onclick = () => choose(i)
+  $('avatars').append(b)
+})
+choose(0)
+$('close').onclick = () => modal.close()
+modal.onclick = (e) => {
+  if (e.target === modal) {
+    const b = modal.getBoundingClientRect()
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) modal.close()
+  }
+}
+const enter = () => {
+  music.unlock()
+  player.name = Array.from($('nickname').value.trim()).slice(0, 12).join('') || 'ゲスト'
+  playing = true
+  $('arrival').hidden = $('arrivalTip').hidden = true
+  $('game').hidden = false
+  if (innerWidth <= 700) $('fold').click()
+  if (Math.abs(yaw - 0.04) < 0.002) yaw = 0
+  updateZone()
+  chat.clear()
+}
+$('enter').onclick = enter
+function go(dest) {
+  if (inside) leaveShop()
+
+  Object.assign(player, { x: dest.x, z: dest.z, dir: dest.yaw, room: dest.id, action: 'idle' })
+  path = []
+  yaw = dest.yaw
+  pitch = { hill: 0.107, stairs: 0.137, club: 0.144, plaza: 0.22, sea: 0.107, street: 0.21 }[dest.id]
+  zoom = { hill: 5.19, club: 8.6, plaza: 9.9, stairs: 7.7, street: 9.3 }[dest.id] ?? 7.75
+  if (!playing) enter()
+  keyboard.clear()
+  modal.close()
+  updateZone()
+  chat.clear()
+}
+$('rooms').onclick = () => {
+  panel(
+    'ルーラ',
+    places
+      .map(
+        (p) =>
+          '<button class="dest"><div><strong>' +
+          p.name +
+          '</strong><small>' +
+          p.hint +
+          (p.id === 'club'
+            ? music.playing
+              ? '　演奏中'
+              : '　ダンス可'
+            : p.id === 'hill'
+              ? '　配信休止中'
+              : '') +
+          '</small></div><em>' +
+          (p.id === player.room
+            ? '現在地'
+            : npcs.filter((n) => n.room === p.id && !n.hidden).length + ' NPC　→') +
+          '</em></button>',
+      )
+      .join('') + '<p><small>試作版の6地点。歩いて移動することもできます。</small></p>',
+  )
+  document.querySelectorAll('.dest').forEach((b, i) => (b.onclick = () => go(places[i])))
+}
+$('time').onclick = () => {
+  mode = (mode + 1) % 3
+  sky.set(mode)
+  renderer.shadowMap.needsUpdate = true
+  $('time').innerHTML = icon(mode ? 'sun' : 'moon') + ['夜', '夕方', '昼'][mode]
+}
+$('full').onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    toast('ブラウザの全画面操作をお使いください')
+  }
+}
+$('options').onclick = () => {
+  panel(
+    '設定',
+    '<label>音楽の音量<input type="range" id="master" value="' +
+      Math.round(music.volume * 100) +
+      '"></label><label>高精細表示<input type="checkbox" id="detail" ' +
+      (quality > 1 ? 'checked' : '') +
+      '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
+      ($('tips').hidden ? '' : 'checked') +
+      '></label><p>住人の表示</p><small>非表示にした住人の発言も隠れます。</small><div id="mutelist"></div><small>一人用の試作です。名前や会話は外部に送信されません。</small>',
+  )
+  $('master').oninput = (e) => setVolume(e.target.value)
+  $('detail').onchange = (e) => {
+    quality = e.target.checked ? 1.55 : 0.87
+    resize()
+  }
+  $('guide').onchange = (e) => ($('tips').hidden = !e.target.checked)
+  for (const p of npcs) {
+    if (p.clerk && !inside) continue
+    const l = document.createElement('label')
+    l.innerHTML = 'NPC・' + p.name + '<input type="checkbox" ' + (p.hidden ? '' : 'checked') + '>'
+    l.querySelector('input').onchange = () => chat.hide(p)
+    $('mutelist').append(l)
+  }
+}
+$('help').onclick = () =>
+  panel(
+    '操作方法',
+    [
+      ['移動', 'WASD / 矢印 / クリック'],
+      ['話しかける', 'NPCか名前をクリック'],
+      ['建物を出入り', '扉の前で E'],
+      ['早歩き', 'Shift ＋ 移動'],
+      ['視点を回す', 'ドラッグ / Q・R'],
+      ['ズーム', 'ホイール'],
+      ['発言 / 閉じる', 'Enter / Esc'],
+      ['座る・立つ', 'C'],
+      ['踊る・止める', 'Space'],
+      ['ダンス切替', 'V'],
+      ['ルーラ / 操作方法', 'M / H'],
+    ]
+      .map(([a, b]) => '<div class="line"><span>' + a + '</span><b>' + b + '</b></div>')
+      .join('') + '<p>タッチ操作は地面をタップして移動、スワイプで回転。噴水の西で音楽を再生できます。</p>',
+  )
+$('fold').onclick = () => {
+  const f = ($('log').hidden = !$('log').hidden)
+  $('fold').innerHTML = icon(f ? 'up' : 'down')
+  $('game').classList.toggle('folded', f)
+}
+$('sit').onclick = () => {
+  path = []
+  player.action = player.action === 'sit' ? 'idle' : 'sit'
+  if (player.action === 'sit') {
+    const seat = ground.seats.find(
+      (p) => Math.hypot(p.x - player.x, p.z - player.z) < 1.2 && ground.can(p.x, p.z),
+    )
+    if (seat) {
+      player.x = seat.x
+      player.z = seat.z
+    }
+  }
+}
+$('dance').onclick = () => {
+  path = []
+  toggleDance(player)
+}
+$('style').onclick = () => {
+  player.move = (player.move + 1) % moves.length
+  $('style').textContent = moves[player.move]
+  player.action = 'dance'
+  path = []
+}
+function setVolume(v) {
+  music.setVolume(+v / 100)
+  $('volume').value = v
+}
+$('volume').oninput = (e) => setVolume(e.target.value)
+async function syncPlayer() {
+  try {
+    if (music.inside && !music.mutedByUser) await music.play()
+    else music.stop()
+  } catch {
+    toast('再生ボタンを押して音声を開始してください')
+  }
+  $('play').innerHTML = icon(music.playing ? 'pause' : 'play')
+  $('play').setAttribute('aria-label', music.playing ? '停止' : '再生')
+}
+$('play').onclick = () => {
+  music.mutedByUser = music.playing
+  syncPlayer()
+}
+function updateZone() {
+  const r = player.room
+  if (playing && zone && zone !== r) chat.clear()
+  zone = r
+  $('where').textContent = entrance?.name ?? places.find((p) => p.id === r).name
+  music.inside = playing && r === 'club'
+  $('music').hidden = !music.inside
+  syncPlayer()
+  $('radio').hidden = !playing || r !== 'hill'
+}
+function locateDoor() {
+  const d = inside ? entrance : world.doors.find((d) => Math.hypot(player.x - d.x, player.z - d.z) < 2.08)
+  if (d === nearest) return
+  nearest = d
+  $('door').hidden = !d
+  if (d) $('door').textContent = (inside ? '外に出る' : d.name + ' に入る') + '　E'
+}
+function moveDoor(x, z, dir, where) {
+  path = []
+  keyboard.clear()
+  nearest = null
+  $('door').hidden = true
+  Object.assign(player, { x, z, dir, room: where, action: 'idle' })
+  yaw = dir
+  pitch = inside ? 0.216 : 0.21
+  zoom = inside ? 5.7 : 8.23
+  updateZone()
+  chat.clear()
+  renderer.shadowMap.needsUpdate = true
+}
+function leaveShop() {
+  const { x, z, yaw: a } = entrance
+  inside.group.visible = false
+  inside = entrance = null
+  ground = world
+  outside.visible = true
+  clerk.hidden = true
+  moveDoor(x, z, a, roomAt(x, z))
+  player.dir = a
+}
+$('door').onclick = () => {
+  if (inside) {
+    leaveShop()
+    return
+  }
+  if (!nearest) return
+  entrance = nearest
+  const kind = category(entrance.name)
+  if (!interiors.has(kind)) interiors.set(kind, room(scene, kind))
+  inside = interiors.get(kind)
+  ground = inside.ground
+  outside.visible = false
+  inside.group.visible = true
+  const name =
+    entrance.name === '交番'
+      ? '巡'
+      : kind === 'office'
+        ? '文'
+        : kind === 'bar' || kind === 'cafe'
+          ? 'マスター'
+          : 'ほたる'
+  Object.assign(clerk, {
+    name,
+    avatar: name === '文' || name === '巡' ? 0 : name === 'マスター' ? 2 : 1,
+    hidden: false,
+    memory: null,
+    met: false,
+  })
+  moveDoor(0, -86.45, 0, 'inside')
+}
+const actions = { KeyE: 'door', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help' }
+window.addEventListener('keydown', (e) => {
+  if (e.isComposing || modal.open) return
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') {
+    if (e.code === 'Escape') {
+      e.target.value = ''
+      e.target.blur()
+    }
+    if (e.target === $('nickname') && e.key === 'Enter') {
+      e.preventDefault()
+      enter()
+      e.target.blur()
+    }
+    return
+  }
+  if (!playing) {
+    if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') enter()
+    return
+  }
+  if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+    e.preventDefault()
+    $('msg').focus()
+    keyboard.clear()
+    path = []
+    return
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.code in actions) {
+    if (e.target.tagName === 'BUTTON' && e.code === 'Space' && e.target.matches(':focus-visible')) return
+    e.preventDefault()
+    if (!e.repeat) $(actions[e.code]).click()
+    return
+  }
+  if (e.code === 'Escape') {
+    path = []
+    document.activeElement.blur()
+  }
+  if (e.code.startsWith('Arrow')) e.preventDefault()
+  keyboard.add(e.code)
+})
+document.addEventListener('click', (e) => {
+  if (e.detail > 0) e.target.closest('button')?.blur()
+})
+window.addEventListener('keyup', (e) => keyboard.delete(e.code))
+window.addEventListener('blur', () => {
+  keyboard.clear()
+  drag = null
+})
+const ray = new T.Raycaster()
+const ring = new T.Mesh(
+  new T.RingGeometry(0.237, 0.284, 32),
+  new T.MeshBasicMaterial({ color: 0xffdb8c, side: T.DoubleSide }),
+)
+ring.rotation.x = -half
+scene.add(ring)
+function clickWalk(x, y) {
+  ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, (-y / innerHeight) * 2 + 1), camera)
+  const clicked = ray
+    .intersectObjects(
+      visuals
+        .slice(1)
+        .map((v) => v.mesh)
+        .filter((m) => m.visible),
+      false,
+    )
+    .find((a) => a.uv.x > 0.12 && a.uv.x < 0.88)
+  if (clicked) {
+    const p = actors[visuals.findIndex((v) => v.mesh === clicked.object)]
+    if (p.room === player.room && ground.obstruct(camera.position, clicked.point, 0.01) > 0.94) {
+      chooseNPC(p)
+      return
+    }
+  }
+  const hit = ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
+  if (!hit) return
+  path = ground.route(player, hit.point)
+  if (path.length) {
+    const end = path.at(-1)
+    ring.position.set(end.x, height(end.x, end.z) + (roomAt(end.x, end.z) === 'club' ? 0.14 : 0.07), end.z)
+  }
+}
+let drag
+canvas.oncontextmenu = (e) => e.preventDefault()
+canvas.onpointerdown = (e) => {
+  if (!e.isPrimary) return
+  document.activeElement.blur()
+  canvas.setPointerCapture(e.pointerId)
+  drag = { x: e.clientX, y: e.clientY, yaw, pitch, move: false }
+}
+canvas.onpointermove = (e) => {
+  if (!drag || !e.isPrimary) return
+  const dx = e.clientX - drag.x,
+    dy = e.clientY - drag.y
+  if (Math.hypot(dx, dy) > 4) drag.move = true
+  if (drag.move) {
+    yaw = drag.yaw - dx * 0.006
+    pitch = T.MathUtils.clamp(drag.pitch + dy * 0.004, 0.095, 0.975)
+  }
+}
+canvas.onpointerup = (e) => {
+  if (!e.isPrimary) return
+  if (drag && !drag.move && e.button === 0 && playing) clickWalk(e.clientX, e.clientY)
+  drag = null
+}
+canvas.onpointercancel = () => {
+  drag = null
+}
+canvas.onwheel = (e) => {
+  e.preventDefault()
+  zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.006, 3.6, 17)
+}
+const held = (a, b) => Number(keyboard.has(a) || keyboard.has(b))
+function walk(dt) {
+  yaw += (held('KeyQ') - held('KeyR')) * dt * 1.95
+  let right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
+    back = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp')
+  let x = right * Math.cos(yaw) + back * Math.sin(yaw),
+    z = back * Math.cos(yaw) - right * Math.sin(yaw)
+  if (x || z) path = []
+  const fast = held('ShiftLeft', 'ShiftRight')
+  while (path.length) {
+    x = path[0].x - player.x
+    z = path[0].z - player.z
+    if (Math.hypot(x, z) > 0.126) break
+    path.shift()
+    x = z = 0
+  }
+  stride(player, dt, ground, x, z, fast)
+  if (path.length && player.action !== 'walk') path = []
+  if (zone !== player.room) updateZone()
+  ring.visible = path.length > 0
+}
+const eye = new T.Vector3(),
+  look = new T.Vector3()
+function follow() {
+  const { x, z } = player
+  let y = height(x, z)
+  const cos = Math.cos(yaw),
+    sin = Math.sin(yaw)
+  look.set(x, y + (inside ? 1.2 : playing ? 1.59 : 1.98), z)
+  const d = zoom * Math.cos(pitch)
+  eye.set(x + sin * d, look.y + zoom * Math.sin(pitch), z + cos * d)
+  // Keep the sight line above the solid embankment and the stair treads.
+  let f = ground.obstruct(look, eye, 0.21, true)
+  if (f < 1 && f * zoom < 3.6) {
+    // Slide the eye along a facade instead of climbing vertically over the player.
+    const side = new T.Vector3(cos, 0, -sin)
+    const end = eye.clone().lerp(look, 1 - f * 0.93)
+    const delta = side.multiplyScalar(Math.sqrt(Math.max(0, 3.6 ** 2 - (d * f) ** 2)))
+    const candidate = end.clone().add(delta)
+    if (ground.obstruct(look, candidate, 0.16, true) < 0.998) candidate.copy(end).sub(delta)
+    if (ground.obstruct(look, candidate, 0.15, true) > 0.997) {
+      eye.copy(candidate)
+      eye.y = Math.max(eye.y, look.y + 1.44)
+      f = 1
+    }
+  }
+  for (let i = 1; i <= 24; i++) {
+    const t = i / 24,
+      X = x + (eye.x - x) * t,
+      Z = z + (eye.z - z) * t
+    if (look.y + (eye.y - look.y) * t < height(X, Z) + 0.35) {
+      f = Math.min(f, t - 0.045)
+      break
+    }
+  }
+  if (f * zoom < 3.5) {
+    eye.lerpVectors(look, eye, Math.min(1, Math.max(0, f - 0.025)))
+    eye.y = Math.max(eye.y, look.y + Math.sqrt(Math.max(0, 3.52 ** 2 - (d * f) ** 2)))
+  } else eye.lerpVectors(look, eye, Math.min(1, f - 0.01))
+  ;(inside?.kit ?? kit).focus.set(x, y + 0.98, z)
+  camera.position.copy(eye)
+  camera.lookAt(look)
+  camera.updateMatrixWorld()
+}
+let last = performance.now()
+function loop(now) {
+  const dt = Math.min(0.04, Math.max(0.0001, (now - last) / 1000))
+  last = now
+  time += dt
+  if (playing && !modal.open) {
+    walk(dt)
+    locateDoor()
+    chat.tick(time)
+  }
+  for (const p of npcs) tickNPC(p, dt, time, world, player)
+  follow()
+  const beat = music.beat,
+    occupied = []
+  actors.forEach((p, i) => visuals[i].update(camera, time, beat, occupied, ground, playing, player))
+  sky.tick(time, camera)
+  core.tick(time)
+  danceFloor(beat, music.playing)
+  for (const [id, act, key, a, b] of [
+    ['dance', 'dance', 'note', '踊る', '止める'],
+    ['sit', 'sit', 'cup', '座る', '立つ'],
+  ]) {
+    const isOn = player.action === act
+    if ($(id).classList.contains('on') !== isOn) {
+      $(id).classList.toggle('on', isOn)
+      $(id).innerHTML = icon(key) + (isOn ? b : a)
+    }
+  }
+  renderer.render(scene, camera)
+  requestAnimationFrame(loop)
+}
+ring.visible = false
+requestAnimationFrame(loop)

@@ -1,0 +1,140 @@
+// Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
+export const places = [
+  ['street', '開発局通り', 0, 13, 0, '局舎・西の商店街・海へ続く並木道'],
+  ['plaza', '噴水広場', -0.63, -6.4, 0.07, '水盤と花壇を囲む待ち合わせ場所'],
+  ['stairs', '高台の階段', 5.8, 3.25, -Math.PI / 2, '石段と海風の小径'],
+  ['hill', '高台', 18.23, 3.32, -1.285, '展望台と望遠鏡'],
+  ['sea', '海岸', 18.8, -13.2, -1.49, '波打ち際と木の桟橋'],
+  ['club', 'Neon Club', -14.48, -14, 1.57, '広場の西のダンスフロア'],
+].map(([id, name, x, z, yaw, hint]) => ({ id, name, x, z, yaw, hint }))
+export const ramps = [-14, 23]
+export function roomAt(x, z) {
+  if (z < -80) return 'inside'
+  if (z > 1.35 && z < 5.15 && x >= 5 && x < 14) return 'stairs'
+  if (x >= 14 && x <= 22 && z > -0.6 && z < 7.6) return 'hill'
+  if (x > 11.2) return 'sea'
+  if (x < -13.65 && x > -21.3 && z < -8.45 && z > -19.55) return 'club'
+  return z < 0.15 ? 'plaza' : 'street'
+}
+export function height(x, z) {
+  const id = roomAt(x, z)
+  if (id === 'hill') return 4.5
+  if (id === 'stairs') return (x - 5) * 0.5
+  if (x > 10) return -0.6 * Math.min(1, (x - 10) / 4)
+  return 0
+}
+export class Ground {
+  doors = []
+  solids = []
+  seats = []
+  block(x, z, w, d, h = 1, y = height(x, z)) {
+    this.solids.push({ x, z, w: w / 2, d: d / 2, h: h + y, base: y })
+  }
+  seat(x, z) {
+    this.seats.push({ x, z })
+  }
+  can(x, z, r = 0.32) {
+    if (z < -80)
+      return (
+        Math.abs(x) < 6.4 - r &&
+        Math.abs(z + 90) < 5.97 - r &&
+        !this.solids.some((b) => Math.abs(x - b.x) < b.w + r && Math.abs(z - b.z) < b.d + r)
+      )
+    const town = x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 41 - r
+    const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
+    const lookout = x >= 14 && x < 21.85 - r && z > -0.38 + r && z < 7.35 - r
+    const beach =
+      (x >= 9.7 && x <= 15 && ramps.some((center) => Math.abs(z - center) < 3.3 - r)) ||
+      (x > 14 + r &&
+        x < 25.8 - r &&
+        z > -31 + r &&
+        z < 41 - r &&
+        (z < -0.67 - r || z > 7.63 + r || x > 22.15 + r)) ||
+      (x > 24 && x <= 44 - r && Math.abs(z - 23) < 2.35 - r) ||
+      (x > 38 + r && x <= 44 - r && Math.abs(z - 23) < 5.3 - r)
+    if (x > 4.98 && x < 14 && z > -0.68 && z < 6.25 && !path) return false
+    if (!(town || path || lookout || beach)) return false
+    return !this.solids.some((b) => Math.abs(x - b.x) < b.w + r && Math.abs(z - b.z) < b.d + r)
+  }
+  advance(p, dx, dz, r = 0.32) {
+    let ox = p.x,
+      oz = p.z
+    if (this.can(p.x + dx, p.z, r) && Math.abs(height(p.x + dx, p.z) - height(p.x, p.z)) < 0.23) p.x += dx
+    if (this.can(p.x, p.z + dz, r) && Math.abs(height(p.x, p.z + dz) - height(p.x, p.z)) < 0.23) p.z += dz
+    return Math.hypot(p.x - ox, p.z - oz)
+  }
+  // First obstruction on the segment to the camera. Low furniture is ignored.
+  obstruct(a, b, pad = 0.16, structural = false) {
+    let nearest = 1
+    for (const box of this.solids) {
+      if (structural && (box.h - box.base < 3.4 || box.w < 0.55 || box.d < 0.55)) continue
+      let near = 0,
+        far = nearest
+      for (const k of ['x', 'z', 'y']) {
+        const d = b[k] - a[k] || 1e-8,
+          half = k === 'x' ? box.w : box.d
+        const lo = ((k === 'y' ? box.base : box[k] - half) - pad - a[k]) / d
+        const hi = ((k === 'y' ? box.h : box[k] + half) + pad - a[k]) / d
+        near = Math.max(near, Math.min(lo, hi))
+        far = Math.min(far, Math.max(lo, hi))
+        if (far < near) break
+      }
+      if (near <= far && near > 0.001) nearest = Math.min(near, nearest)
+    }
+    return nearest
+  }
+  // Eight connected grid with corner checks. Built on the first click.
+  route(from, to) {
+    const key = (x, z) => x * 256 + z,
+      g = (this.grid ??= new Map())
+    const indoor = from.z < -80
+    if (!g.size)
+      for (let i = indoor ? -13 : -71; i <= (indoor ? 13 : 89); i++)
+        for (let j = indoor ? -192 : -63; j <= (indoor ? -168 : 83); j++) {
+          const x = i * 0.5,
+            z = j * 0.5
+          if (this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })
+        }
+    function closest(p) {
+      let best = Infinity,
+        at
+      for (const n of g.values()) {
+        const d = (p.x - n.x) ** 2 + (p.z - n.z) ** 2
+        if (d < best) {
+          at = n
+          best = d
+        }
+      }
+      return at
+    }
+    let start = closest(from),
+      end = closest(to),
+      trail = new Map([[start, null]]),
+      queue = [start]
+    for (let i = 0; i < queue.length; i++) {
+      const n = queue[i]
+      if (n === end) break
+      for (const [di, dj] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+        [-1, -1],
+      ]) {
+        const next = g.get(key(n.i + di, n.j + dj))
+        if (!next || trail.has(next) || Math.abs(n.y - next.y) > 0.28) continue
+        if (di * dj && (!g.has(key(n.i + di, n.j)) || !g.has(key(n.i, n.j + dj)))) continue
+        queue.push(next)
+        trail.set(next, n)
+      }
+    }
+    if (!trail.has(end)) return []
+    const out = []
+    for (let n = end; n !== start; n = trail.get(n)) out.unshift(n)
+    if (this.can(to.x, to.z) && Math.abs(height(to.x, to.z) - end.y) < 0.3) out.push(to)
+    return out
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "gikorave-3d2",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test",
+    "dev": "node tools/serve.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "esbuild": "0.25.12"
+  }
+}

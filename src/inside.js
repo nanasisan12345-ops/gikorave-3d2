@@ -1,0 +1,151 @@
+import { T, Kit, half, label, worldPlane, tiled, flat, canvas } from './art.js'
+import { Ground } from './town.js'
+import { iron, wood, cream, brass, pot, lantern, bench } from './props.js'
+
+export function category(name) {
+  if (/局|交番/.test(name)) return 'office'
+  if (/宵待|夜ふかし/.test(name)) return 'bar'
+  if (/喫茶|茶房|珈琲|洋食|うどん|たこ焼き|風見|夕月|菓子|カステラ|海の家/.test(name)) return 'cafe'
+  if (/レコード|音楽/.test(name)) return 'vinyl'
+  return 'shop'
+}
+export function room(scene, style) {
+  const group = new T.Group(),
+    g = new Ground(),
+    k = new Kit(group)
+  scene.add(group)
+  group.visible = false
+  const pub = style === 'bar',
+    office = style === 'office',
+    music = style === 'vinyl',
+    food = pub || style === 'cafe'
+  const trim = pub ? '#663652' : office ? '#305663' : food ? '#39816f' : music ? '#5e3666' : '#8a4f40'
+  const wall = pub || music ? '#322b46' : office ? '#bdc7b6' : '#d2aa79'
+  k.ground(0, -0.025, -90, 80, 80, flat('#221c2c'))
+  const floor = worldPlane(group, 13, 12, tiled('wood', 3, 3), 0, 0, -90)
+  // Single-sided walls let the orbit camera see into the building from outside.
+  k.group(0, 0, -90, 0, () => {
+    for (let i = 0; i < 4; i++)
+      k.group(0, 0, 0, i * half, () => {
+        const w = i % 2 ? 12 : 13,
+          f = i % 2 ? 6.5 : 6
+        k.plane(0, 3.9, -f, w, 7.8, flat(wall))
+        k.plane(0, 0.6, -f + 0.013, w, 1.19, flat(trim))
+        for (let y of [0.12, 1.23, 3.86, 4.16]) k.plane(0, y, -f + 0.03, w, 0.125, flat(wood))
+        for (let j = -1; j <= 1; j++) k.plane(j * 4.7, 2, -f + 0.02, 0.14, 4, flat(wood))
+        if (i % 2 === 1)
+          for (const x of [-2.4, 2.4]) {
+            k.plane(x, 2.48, -f + 0.04, 3.57, 2.14, flat(wood))
+            k.plane(x, 2.48, -f + 0.05, 3.36, 1.93, label(' ', '#fff', '#6c7aab'))
+            for (let l = -2; l <= 2; l++) k.plane(x + l * 0.55, 2.48, -f + 0.06, 0.056, 1.97, flat(wood))
+            k.plane(x, 2.4, -f + 0.07, 3.47, 0.081, flat(wood))
+          }
+      })
+    k.plane(0, 1.45, 5.91, 2, 2.9, flat(wood), Math.PI)
+    k.plane(0, 1.55, 5.88, 1.61, 2.3, flat('#342430'), Math.PI)
+    k.plane(0, 1.8, 5.85, 1.17, 0.42, label('出 口', cream, trim), Math.PI)
+    k.ground(0, 0.017, 4.95, 2.85, 1.41, label('WELCOME', cream, trim))
+    for (const s of [-1, 1]) {
+      pot(k, s * 5.3, 0, 4.93, 1.67)
+      for (const z of [-2.3, 2.7]) {
+        k.cyl(s * 2.79, 5.61, z, 0.025, 4.54, iron)
+        k.cyl(s * 2.79, 3.49, z, 0.57, 0.41, trim, 20, 0.22)
+        k.cyl(s * 2.79, 3.28, z, 0.525, 0.045, '!#ffe69f', 20)
+        k.glow(s * 2.79, 3.22, z, 4.72, 0xffbd74, 0.57)
+        k.light(s * 2.79, 0, z, 7, 7, 0xffa467, 0.48)
+      }
+    }
+    const shades = ['#ae4036', '#276358', '#435577', '#976437', '#daaa5f', '#673946']
+    for (let j of [-1, 0, 1]) {
+      const x = j * 3.93
+      g.block(x, -95.42, 3.61, 1.18, 3.46)
+      k.box(x, 1.66, -5.46, 3.5, 3.34, 0.84, wood)
+      k.box(x, 1.83, -5.013, 3.25, 2.91, 0.08, '#301f2a')
+      for (let l = 0; l < 4; l++) {
+        const y = 0.48 + l * 0.69
+        k.box(x, y, -4.92, 3.48, 0.081, 0.48, '#965834')
+        k.box(x, y + 0.057, -4.78, 3.26, 0.025, 0.073, '!#ffc074')
+        for (let i = 0; i < 9; i++) {
+          const X = x + (i - 4) * 0.349,
+            m = shades[(l + i + Math.abs(j)) % 6]
+          if (pub) {
+            k.cyl(X, y + 0.221, -4.89, 0.105, 0.36, m, 9)
+            k.cyl(X, y + 0.466, -4.89, 0.047, 0.155, brass, 8)
+            k.cyl(X, y + 0.223, -4.89, 0.108, 0.11, cream, 9)
+          } else if (food) {
+            k.cyl(X, y + 0.182, -4.86, 0.14, 0.27, (i + l) % 3 ? cream : trim, 12, 0.139)
+            k.cyl(X, y + 0.322, -4.86, 0.115, 0.01, wood)
+          } else if (music) {
+            k.box(X, y + 0.278, -4.89, 0.334, 0.414, 0.16, m)
+            k.cyl(X, y + 0.279, -4.79, 0.154, 0.02, iron, 16, 0.154, half)
+            k.cyl(X, y + 0.279, -4.77, 0.053, 0.02, cream, 10, 0.053, half)
+          } else {
+            const h = 0.32 + Math.random() * 0.25
+            k.box(X, y + 0.05 + h / 2, -4.9, 0.318, h, 0.29, m)
+            k.box(X, y + 0.18, -4.746, 0.22, 0.068, 0.024, cream)
+          }
+        }
+      }
+    }
+    k.box(0, 0.235, -3.56, 3.31, 0.47, 1.64, wood)
+    g.block(0, -93.56, 3.31, 1.64, 0.47)
+    const tx = food ? 6.83 : 4.75
+    g.block(0, -92, tx, 1.21, 1.2)
+    k.box(0, 0.526, -2, tx, 1.05, 1.16, trim)
+    k.box(0, 1.052, -2, tx + 0.23, 0.159, 1.27, wood)
+    k.shade(0, 0, -2, tx * 1.55, 2.8)
+    for (let i = -5; i <= 5; i++) k.box((i * tx) / 11, 0.533, -1.41, 0.049, 0.94, 0.04, brass)
+    k.plane(
+      0,
+      0.74,
+      -1.37,
+      1.94,
+      0.454,
+      label(
+        { office: '受　付', cafe: 'CAFÉ', bar: 'BAR', vinyl: 'RECORDS', shop: 'お会計' }[style],
+        cream,
+        trim,
+      ),
+    )
+    if (office || !food) {
+      k.box(-1.32, 1.56, -2.17, 1.16, 0.732, 0.139, iron)
+      k.box(-1.32, 1.57, -2.091, 1.059, 0.641, 0.025, '#576e86')
+      k.box(-1.32, 1.23, -2.17, 0.152, 0.291, 0.225, iron)
+      for (let i = 0; i < 4; i++)
+        k.box(1.58, 1.164 + i * 0.062, -2, 0.716, 0.061, 0.51, i % 2 ? cream : '#73918c', i * 0.09)
+      if (office) {
+        k.box(4.63, 1.81, -2.68, 2.44, 1.76, 0.16, wood)
+        k.plane(4.63, 1.82, -2.59, 2.23, 1.58, label('掲 示 板', cream, '#214e47'))
+        for (const x of [3.63, 5.63]) k.box(x, 0.515, -2.68, 0.077, 1.04, 0.112, wood)
+        g.block(4.63, -92.68, 2.48, 0.19, 2.6)
+      }
+    } else {
+      for (const x of [-2.44, -1.58, 0.64, 1.51, 2.41]) {
+        k.cyl(x, 1.156, -1.78, 0.245, 0.04, cream, 18)
+        k.cyl(x, 1.292, -1.78, 0.136, 0.241, cream, 14, 0.147)
+        k.cyl(x, 1.419, -1.78, 0.126, 0.009, wood, 14)
+        g.block(x, -90.82, 0.61, 0.61, 0.76)
+        k.cyl(x, 0.39, -0.82, 0.086, 0.71, brass)
+        k.cyl(x, 0.073, -0.82, 0.304, 0.11, iron)
+        k.cyl(x, 0.76, -0.82, 0.323, 0.141, trim)
+        g.seat(x, -90.11)
+      }
+    }
+    for (const s of [-1, 1]) {
+      const x = s * 3.64
+
+      g.block(x, -87.67, 2.1, 0.88, 0.76)
+      k.box(x, 0.723, 2.33, 2.11, 0.11, 0.91, wood)
+      for (const i of [-1, 1]) k.box(x + 0.83 * i, 0.36, 2.33, 0.12, 0.72, 0.62, iron)
+      if (food) pot(k, x, 0.782, 2.34, 0.47)
+      else k.box(x, 0.806, 2.31, 0.7, 0.056, 0.47, cream, 0.13)
+    }
+  })
+  for (let x of [-3.64, 3.64])
+    for (let side of [-1, 1]) bench(k, g, x, 0, -87.67 + side * 1.32, side > 0 ? Math.PI : 0)
+  k.finish()
+  const light = new T.PointLight(pub ? 0xff8a62 : 0xffd4ab, 22, 13, 1.8)
+  light.position.set(0, 3.4, -90)
+  group.add(light)
+  return { group, ground: g, floor, kit: k }
+}

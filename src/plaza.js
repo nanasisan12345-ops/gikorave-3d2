@@ -1,0 +1,177 @@
+import { T, rand, TAU, half, tiled, label, flat, worldPlane, canvas } from './art.js'
+import { bench, tree, board, lamp, rail, pot, wood, iron, stone, brass, cream, strand } from './props.js'
+import { office, house } from './houses.js'
+function fountain(k, g, scene) {
+  g.block(0, -14, 4.42, 4.42, 1.14)
+  g.block(0, -14, 0.94, 0.94, 3.32)
+  const spin = new T.Group()
+  scene.add(spin)
+  spin.position.set(0, 0, -14)
+  k.group(0, 0, -14, 0, () => {
+    k.shade(0, 0.005, 0, 9)
+    for (let i = 0; i < 48; i++)
+      k.group(0, 0, 0, (TAU * i) / 48, () => {
+        k.box(0, 0.034, 3.91, 0.49, 0.04, 0.51, i % 2 ? '#fbc68b' : '#b07b67')
+        k.box(0, 0.024, 3.44, 0.43, 0.047, 0.125, cream)
+        k.box(0, 0.129, 2.39, 0.308, 0.2, 0.42, '#d3b193')
+        k.box(0, 0.428, 2.12, 0.279, 0.48, 0.36, i % 3 ? '#688496' : '#667689')
+        k.box(0, 0.704, 2.16, 0.284, 0.155, 0.49, '#ffe0b3')
+      })
+    for (let r of [2.3, 2.04, 1.85]) k.cyl(0, 0.275, 0, r, 0.25, '#ead4ad', 48)
+    k.cyl(0, 0.585, 0, 2.06, 0.061, '!#36bada', 48)
+    k.cyl(0, 0.854, 0, 0.58, 0.58, '#4786a8', 16, 0.34)
+    k.cyl(0, 1.33, 0, 0.286, 0.738, cream, 16, 0.22)
+    for (const [y, r] of [
+      [1.49, 1.05],
+      [2.38, 0.56],
+    ]) {
+      k.cyl(0, y, 0, 0.29, 0.36, '#be9366', 24, r)
+      k.cyl(0, y + 0.21, 0, r, 0.12, cream, 32)
+      k.cyl(0, y + 0.288, 0, r * 0.94, 0.047, '!#70efff', 32)
+      k.cyl(0, y + 0.54, 0, 0.148, 0.57, brass, 14, 0.09)
+    }
+    k.ball(0, 3.09, 0, 0.19, 0.19, 0.19, '!#fff3ba', 1)
+    k.glow(0, 3.11, 0, 2.2)
+    k.glow(0, 0.98, 0, 5, 0x54ecff, 0.64)
+    k.light(0, 0.05, 0, 9, 9, 0x5cdfff, 0.72)
+    for (const [n, from, r, dy, y0, rise] of [
+      [12, 0.155, 1.78, -1.17, 1.79, 0.64],
+      [8, 0.07, 0.878, -0.94, 2.707, 0.43],
+    ]) {
+      for (let j = 0; j < n; j++) {
+        k.group(0, 0, 0, (j * TAU) / n, () => {
+          const point = (t) => [0, y0 + dy * t + rise * 4 * t * (1 - t), from + (r - from) * t]
+          for (let i = 0; i < 14; i++)
+            k.beam(point(i / 14), point((i + 1) / 14), 0.029, i % 3 ? '!#82edff' : '!#cbfbff')
+        })
+      }
+    }
+  })
+  const drops = new Float32Array(3 * 170)
+  const mesh = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: '#e3fcff', size: 0.052 }))
+  mesh.geometry.setAttribute('position', new T.BufferAttribute(drops, 3))
+  spin.add(mesh)
+  return (t) => {
+    for (let i = 0; i < drops.length; i += 3) {
+      const a = i * 2.41,
+        f = (t * 1.13 + i * 0.843) % 1,
+        r = 1.78 + f * 0.23
+      drops[i] = Math.sin(a) * r
+      drops[i + 1] = 0.605 + f * (1 - f) * (0.39 + (i % 7) * 0.15)
+      drops[i + 2] = Math.cos(a) * r
+    }
+    mesh.geometry.attributes.position.needsUpdate = true
+  }
+}
+import { streetscape, evening } from './streetscape.js'
+export function town(k, g, scene) {
+  const plaza = worldPlane(scene, 46, 32, tiled('brick', 9.8, 6.85), -13, 0, -16)
+  const street = worldPlane(scene, 46, 42, tiled('stone', 9.2, 8.4), -13, 0, 21)
+  const floors = [plaza, street]
+  k.box(-15, -0.605, 5, 50, 1.17, 78, '#716163')
+  for (let s of [-1, 1]) {
+    k.ground(s * 4.3, 0.009, 21, 3.52, 42, tiled('brick', 0.75, 9))
+    for (let j = 0; j < 42; j++)
+      if (j < 19 || j > 26) k.box(s * 2.59, 0.044, j + 0.5, 0.19, 0.088, 0.98, '#c8b7a3')
+    for (let j of [0, 1, 2, 3, 6, 7, 8]) k.box(s * 2.19, 0.014, 2.9 + j * 4.51, 0.068, 0.014, 2.8, '#f2dca8')
+  }
+  k.ground(0, 0.023, 1.35, 4.08, 1.17, label('止 ま れ', '#e4d5b5', 'transparent'))
+  k.box(0, 0.02, 0.46, 4.1, 0.012, 0.094, '#ffe0b1')
+  for (const z of [4, 14, 30, 39]) {
+    k.cyl(1.28, 0.026, z, 0.45, 0.024, iron, 32)
+    k.cyl(1.28, 0.043, z, 0.381, 0.02, '#666975', 32)
+    for (let j = -2; j <= 2; j++) k.box(1.28, 0.056, z + j * 0.114, 0.54, 0.012, 0.031, iron)
+  }
+  office(k, g)
+  house(k, g, -8.63, 14.87, 10.67, half, '月見堂', '#873e56', 1, 2)
+  house(k, g, 9.16, 10.01, 7.6, -half, 'ラムネ', '#12707c', 1, 2)
+  house(k, g, 9.16, 16.96, 5.93, -half, '海風荘', '#aa483f', 0, 2)
+  streetscape(k, g)
+  for (const [x, z, s, pink] of [
+    [-5.07, 0.23, 1.02, 1],
+    [5.03, -1.73, 0.93, 0],
+    [-4.48, 18.95, 1.07, 0],
+    [4.6, 18.8, 0.92, 1],
+    [-9.82, -23.56, 1.19, 0],
+    [-5.59, -22.38, 1.07, 1],
+    [5.88, -22, 1.13, 0],
+    [8.98, -21.03, 1.11, 1],
+    [7.24, -6.85, 1.18, 0],
+    [-10, -4, 1.29, 1],
+    [-13, -23, 1.21, 0],
+  ]) {
+    k.cyl(x, 0.184, z, 0.84, 0.38, '#aa8d78', 12)
+    k.cyl(x, 0.398, z, 0.9, 0.123, cream, 12)
+    k.cyl(x, 0.465, z, 0.774, 0.03, '#415e40', 12)
+    g.block(x, z, 1.48, 1.48, 0.5)
+    tree(k, g, x, 0.48, z, s, pink)
+  }
+  for (const [x, z] of [
+    [-3.4, 1.39],
+    [4.75, 12.64],
+    [-3.56, 16.55],
+    [3.23, 6.3],
+    [-5.52, -7.34],
+    [5.52, -7.34],
+    [5.52, -20.66],
+    [-5.52, -20.66],
+    [9.44, -11.6],
+    [9.44, -16.4],
+    [-11.4, -9.9],
+    [-11.4, -18.1],
+  ])
+    lamp(k, g, x, 0, z)
+  for (const [x, z, a] of [
+    [-1.99, -22, 0],
+    [1.99, -22, 0],
+    [7.6, -15.72, -half],
+    [7.6, -12.1, -half],
+    [-8.45, -6.39, 0],
+    [4.66, 14.54, -half],
+    [-12.25, -7.12, Math.PI],
+    [-12.25, -20.97, 0],
+  ])
+    bench(k, g, x, 0, z, a)
+  board(k, g, 3.88, 0, 0.25, -0.22, ['↑ 噴水広場', '高台の階段 →'])
+  board(k, g, 8.32, 0, -10.72, -0.73, ['海 岸  →', '←  噴水広場'])
+  board(k, g, -4.15, 0, -3.28, 0.39, ['← Neon Club', '開発局通り ↓'])
+  for (let z of [5.5, 12.94, 18.2, 32, 38]) strand(k, -5.95, 5.36, z, 6.46, 5.62, z - 1.79, 1.14, 16)
+  for (let x of [-5.52, 5.52]) {
+    strand(k, x, 3.09, -7.34, x, 3.09, -20.66, 0.68, 13)
+  }
+  // Raised planting beds divide the town from the lower shore.
+  for (const [start, end] of [
+    [-32, -17.3],
+    [-10.7, 0.04],
+    [6.24, 19.7],
+    [26.3, 42],
+  ]) {
+    const z = (start + end) / 2,
+      d = end - start
+    k.box(11.97, -0.25, z, 3.95, 1.53, d, stone)
+    k.box(11.97, 0.57, z, 4.04, 0.16, d, cream)
+    for (let j = 0; j < d * 3; j++)
+      k.ball(
+        10.58 + rand() * 2.6,
+        0.792,
+        z + (rand() - 0.5) * (d - 0.7),
+        0.74,
+        0.48,
+        0.65,
+        j % 2 ? '#337454' : '#528c55',
+      )
+  }
+  for (const s of [-1, 1]) {
+    k.box(9.5, -0.15, 3.25 + s * 2.44, 9.1, 0.26, 1.15, stone)
+    k.box(9.5, -0.56, 3.25 + s * 2.44, 9, 1, 1, stone)
+  }
+  const water = fountain(k, g, scene),
+    wind = evening(scene)
+  return {
+    floors,
+    tick: (t) => {
+      water(t)
+      wind(t)
+    },
+  }
+}
