@@ -204,8 +204,11 @@ export function makeVisual(person, scene) {
     mesh,
     nam,
     update(camera, time, beat, occupied, ground, playing, player) {
-      const { x, z, action, dir } = person
+      const { action, dir } = person
+      const seat = action === 'sit' && person.life?.seat
+      const { x, z } = seat || person
       const y =
+        (seat?.y || 0) +
         height(x, z) +
         (person.clerk
           ? 0.49
@@ -218,7 +221,8 @@ export function makeVisual(person, scene) {
                 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
       const shown = !person.npc || (!person.hidden && distance < 25 && distance > 2.2)
-      mesh.visible = shade.visible = shown
+      mesh.visible = shown
+      shade.visible = shown && !seat
       tag.hidden = true
       if (!shown) return
       if (person.npc) {

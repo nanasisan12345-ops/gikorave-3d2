@@ -9,6 +9,7 @@
     "dev": "node tools/serve.mjs"
   },
   "dependencies": {
+    "@mlc-ai/web-llm": "0.2.89",
     "three": "0.180.0"
   },
   "devDependencies": {

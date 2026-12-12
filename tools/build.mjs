@@ -26,3 +26,15 @@ await mkdir('dist', { recursive: true })
 await writeFile('dist/index.html', page)
 await writeFile('dist/.nojekyll', '')
 console.log('dist/index.html', Math.round(Buffer.byteLength(page) / 1024), 'KiB')
+await build({
+  entryPoints: ['src/ai/worker.js'],
+  outfile: 'dist/npc-worker.js',
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  minify: true,
+  legalComments: 'eof',
+  target: 'es2022',
+  banner: { js: '/*! Includes @mlc-ai/web-llm under Apache-2.0. See webllm-LICENSE.txt */' },
+})
+await writeFile('dist/webllm-LICENSE.txt', await readFile('node_modules/@mlc-ai/web-llm/LICENSE'))

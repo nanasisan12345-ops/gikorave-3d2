@@ -1,3 +1,6 @@
+import { aiPanel } from './ai/panel.js'
+import { createLife, resumePatrol } from './ai/life.js'
+import { akari } from './ai/profile.js'
 import { room, category } from './inside.js'
 import { clerk } from './actors.js'
 import { T, Kit, half } from './art.js'
@@ -62,7 +65,42 @@ let time = 0,
   zone = '',
   mode = 0,
   keyboard = new Set()
-const chat = localChat(player, npcs, () => time)
+const resident = npcs.find((p) => p.name === akari.name)
+let life
+const period = () => ['夜', '夕方', '昼'][mode]
+const { ai, mount: mountAI } = aiPanel(
+  () => ({
+    place: $('where').textContent,
+    period: period(),
+    resident,
+    neighborhood: places.find((p) => p.id === resident.room)?.name,
+  }),
+  panel,
+  (talk) => {
+    if (resident.hidden) {
+      toast('設定であかりを表示してください')
+      modal.close()
+      return
+    }
+    const place = places.find((p) => p.id === resident.room)
+    if (
+      !playing ||
+      player.room !== resident.room ||
+      Math.hypot(player.x - resident.x, player.z - resident.z) > 7
+    ) {
+      go(place)
+      if (resident.room === 'street' && resident.z < 4) player.z = 7
+    }
+    // Look toward her actual position, including after she has left the postbox.
+    yaw = Math.atan2(player.x - resident.x, player.z - resident.z) - 0.48
+    pitch = 0.26
+    modal.close()
+    if ($('log').hidden) $('fold').click()
+    if (talk) chooseNPC(resident)
+    else chat.select(null)
+  },
+)
+const chat = localChat(player, npcs, () => time, ai)
 function chooseNPC(p) {
   if (!playing || p.hidden) return
   if (p.room !== player.room || Math.hypot(p.x - player.x, p.z - player.z) > 12) {
@@ -71,7 +109,7 @@ function chooseNPC(p) {
   }
   keyboard.clear()
   path = []
-  p.wait = time + 35
+  p.wait = time + (p === resident && ai.enabled ? 9 : 35)
   chat.select(p)
 }
 visuals.forEach((v, i) => {
@@ -188,14 +226,15 @@ $('full').onclick = async () => {
 $('options').onclick = () => {
   panel(
     '設定',
-    '<label>音楽の音量<input type="range" id="master" value="' +
+    '<section id="aiBox"></section><label>音楽の音量<input type="range" id="master" value="' +
       Math.round(music.volume * 100) +
       '"></label><label>高精細表示<input type="checkbox" id="detail" ' +
       (quality > 1 ? 'checked' : '') +
       '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
       ($('tips').hidden ? '' : 'checked') +
-      '></label><p>住人の表示</p><small>非表示にした住人の発言も隠れます。</small><div id="mutelist"></div><small>一人用の試作です。名前や会話は外部に送信されません。</small>',
+      '></label><p>住人の表示</p><small>非表示にした住人の発言も隠れます。</small><div id="mutelist"></div><small>一人用の試作です。AIを無効にしても通常の会話で遊べます。</small>',
   )
+  mountAI()
   $('master').oninput = (e) => setVolume(e.target.value)
   $('detail').onchange = (e) => {
     quality = e.target.checked ? 1.55 : 0.87
@@ -531,7 +570,16 @@ function loop(now) {
     locateDoor()
     chat.tick(time)
   }
-  for (const p of npcs) tickNPC(p, dt, time, world, player)
+  if (ai.enabled && !life) life = createLife(resident, akari)
+  else if (!ai.enabled && life) {
+    life.stop()
+    life = null
+  }
+  for (const p of npcs) {
+    if (p === resident && life) {
+      if (playing && !modal.open) life.tick(dt, time, world, player, npcs, period())
+    } else if (p !== resident || !resumePatrol(p, dt, time, world)) tickNPC(p, dt, time, world, player)
+  }
   follow()
   const beat = music.beat,
     occupied = []
