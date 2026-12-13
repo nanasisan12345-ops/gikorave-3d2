@@ -9,6 +9,7 @@ import { atmosphere } from './sky.js'
 import { town } from './plaza.js'
 import { coast } from './coast.js'
 import { club, moves, toggleDance } from './dance.js'
+import { hillLevel, clubLevel, approach } from './audibility.js'
 import { HillRadio } from './radio.js'
 import { Music, tracks } from './music.js'
 import { createGreetings } from './nearby.js'
@@ -58,7 +59,9 @@ const core = town(kit, ground, outside),
 kit.finish()
 const player = actor('ゲスト', 0, 0, 13)
 const music = new Music()
+music.proximity = 0
 const radio = new HillRadio(music, renderRadio)
+radio.proximity = 0
 const greet = createGreetings()
 const actors = [player, ...npcs],
   visuals = actors.map((p) => makeVisual(p, scene))
@@ -83,7 +86,12 @@ const {
   () => ({
     place: $('where').textContent,
     period: period(),
-    track: radio.playing ? radio.track.label : music.inside && music.playing ? music.track.label : null,
+    track:
+      music.inside && music.playing
+        ? music.track.label
+        : radio.playing && hillLevel(player) > 0
+          ? radio.track.label
+          : null,
     people: npcs,
     nearest: inside ? clerk : npcs.find((p) => !p.hidden && p.room === player.room),
     neighborhood: (p) =>
@@ -407,13 +415,27 @@ function updateZone() {
   zone = r
   $('where').textContent = entrance?.name ?? places.find((p) => p.id === r).name
   $('radio').hidden = !playing || r !== 'hill'
-  if ($('radio').hidden) {
-    radio.stop()
-    canvas.classList.remove('radioTarget')
+  if ($('radio').hidden) canvas.classList.remove('radioTarget')
+  $('music').hidden = !playing || r !== 'club'
+  updateSound(0)
+}
+function updateSound(elapsed) {
+  if (!playing) return
+  const club = clubLevel(player)
+  for (const source of [music, radio]) {
+    const target = source === music ? club : hillLevel(player)
+    const level = approach(source.proximity, target, elapsed)
+    if (source.proximity === level) continue
+    source.proximity = level
+    source.setVolume(source.volume)
   }
-  music.inside = playing && r === 'club'
-  $('music').hidden = !music.inside
-  syncPlayer()
+  // Once started, both clocks continue outside earshot. Only a manual
+  // stop should rewind a song or suppress the next automatic club entry.
+  const near = club > 0
+  if (near !== music.inside) {
+    music.inside = near
+    if (near) syncPlayer()
+  }
 }
 function locateDoor() {
   const d = inside ? entrance : world.doors.find((d) => Math.hypot(player.x - d.x, player.z - d.z) < 2.08)
@@ -731,6 +753,7 @@ function loop(now) {
   }
   advanceResidents(elapsed, updateResidents)
   follow()
+  updateSound(elapsed)
   if (playing) music.ambience?.update(player, mode === 0, wavesEnabled)
   const beat = music.beat,
     occupied = []

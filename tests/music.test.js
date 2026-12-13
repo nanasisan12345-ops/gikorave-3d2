@@ -1,3 +1,4 @@
+import { hillLevel, clubLevel, approach } from '../src/audibility.js'
 import { radioFiles } from '../tools/radio.mjs'
 import { HillRadio } from '../src/radio.js'
 import test from 'node:test'
@@ -200,7 +201,7 @@ test('the hill playlist resolves to dedicated MP3 files, separate from the club'
   }
 })
 
-test('hill radio requests music only on click and ignores stale playback after departure', async (t) => {
+test('hill radio requests music only on click and ignores stale playback after manual stop', async (t) => {
   const requests = []
   const oldAudio = globalThis.Audio
   globalThis.Audio = class {
@@ -260,4 +261,30 @@ test('hill radio requests music only on click and ignores stale playback after d
   assert.equal(radio.audio, null)
   assert.equal(music.index, 8)
   assert.equal(music.mutedByUser, true)
+})
+test('the deck and stage fade continuously on the stairs and through the plaza', () => {
+  for (const [level, z, xs] of [
+    [hillLevel, 3.25, [2, 5, 8, 10, 12, 14]],
+    [clubLevel, -14, [0, -5, -7, -10, -12, -14]],
+  ]) {
+    const levels = xs.map((x) => level({ x, z, room: roomAt(x, z) }))
+    assert.equal(levels[0], 0)
+    assert.equal(levels.at(-1), 1)
+    assert.ok(levels.slice(1).every((n, i) => n > levels[i]))
+    assert.equal(level({ x: xs.at(-1), z, room: 'inside' }), 0)
+  }
+  for (const point of places) {
+    if (point.id !== 'hill' && point.id !== 'stairs') assert.equal(hillLevel(point), 0)
+    if (point.id !== 'club') assert.equal(clubLevel(point), 0)
+  }
+})
+test('warps ramp in both directions, reverse smoothly and settle at silence', () => {
+  let v = 1
+  for (let i = 0; i < 5; i++) v = approach(v, 0, 0.1)
+  assert.ok(v > 0 && v < 0.5)
+  assert.ok(approach(v, 1, 0.1) > v)
+  for (let i = 0; i < 5; i++) v = approach(v, 0, 0.1)
+  assert.equal(v, 0)
+  for (let i = 0; i < 60; i++) v = approach(v, 1, 1 / 60)
+  assert.equal(v, 1)
 })

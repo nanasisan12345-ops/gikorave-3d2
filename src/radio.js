@@ -11,6 +11,7 @@ export class HillRadio {
   index = 0
   audio = null
   playing = false
+  proximity = 1
   volume = 0.55
   constructor(music, render) {
     this.music = music
@@ -21,7 +22,7 @@ export class HillRadio {
   }
   setVolume(value) {
     this.volume = value
-    const level = this.music.volume * 0.72 * value
+    const level = this.music.volume * 0.72 * value * this.proximity
     if (this.gain) this.gain.gain.setTargetAtTime(level, this.music.ctx.currentTime, 0.018)
     else if (this.audio) this.audio.volume = level
   }
