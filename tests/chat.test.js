@@ -59,3 +59,25 @@ test('chat cooldown uses elapsed time even when rendering stalls and preserves a
   assert.equal(rows.length, 2)
   assert.equal(input.value, '')
 })
+
+test('disabling AI while addressing an indoor visitor dismisses the absent speaker', (t) => {
+  const original = globalThis.document
+  t.after(() => {
+    if (original === undefined) delete globalThis.document
+    else globalThis.document = original
+  })
+  const address = {}
+  const input = { value: '', focus() {}, blur() {} }
+  const elements = { '#say': {}, '#address': address, '#log': {}, '#msg': input }
+  globalThis.document = { querySelector: (s) => elements[s] }
+  const player = { x: 0, z: -87, room: 'inside' }
+  const visitor = { ...player, name: '文', visitor: true }
+  const ai = { enabled: true, cancel() {} }
+  const chat = localChat(player, [visitor], () => 1, ai)
+  chat.select(visitor)
+  assert.equal(address.hidden, false)
+  ai.enabled = false
+  visitor.hidden = true
+  chat.tick(1)
+  assert.equal(address.hidden, true)
+})

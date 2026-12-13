@@ -27,7 +27,7 @@ export function bench(k, g, x, y, z, yaw = 0) {
   g.block(x, z, swap ? 0.69 : 2.5, swap ? 2.5 : 0.69, 1.05, y)
   const s = Math.sin(yaw),
     c = Math.cos(yaw)
-  g.seat(x + s * 0.77, z + c * 0.77)
+  g.seat(x + s * 0.77, z + c * 0.77, yaw)
   k.group(x, y, z, yaw, () => {
     k.shade(0, 0, 0, 4.1, 1.8)
     for (let j = -1; j <= 1; j++) k.box(0, 0.48, j * 0.19, 2.5, 0.095, 0.165, '#c37947')

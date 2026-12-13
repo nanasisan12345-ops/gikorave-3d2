@@ -1,5 +1,4 @@
 import { reply, smallTalk, introduction } from './dialogue.js'
-import { akari } from './ai/profile.js'
 import { createEncounters } from './ai/encounters.js'
 export function localChat(player, npcs, clock, ai, now = () => performance.now()) {
   let turn = 0
@@ -17,12 +16,11 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
       .filter((p) => !p.hidden && p.room === player.room && Math.hypot(p.x - player.x, p.z - player.z) < 12)
       .sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))
   const address = document.querySelector('#address')
-  const actor = npcs.find((n) => n.name === akari.name)
-  const encounters = createEncounters({ actor, profile: akari, player, peers: npcs, ai, clock, say: speak })
+  const encounters = createEncounters({ player, peers: npcs, ai, clock, say: speak })
   function select(p) {
     if (p !== target) {
       turn++
-      if (target === actor && ai.enabled) actor.wait = clock() + 1
+      if (target && ai.enabled) target.wait = clock() + 1
       encounters.stop(5)
       ai.cancel()
       replyAt = 0
@@ -34,7 +32,7 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
       return
     }
     address.textContent = 'NPC・' + p.name + ' と会話中　×'
-    if (!p.met && !(ai.enabled && p === actor)) {
+    if (!p.met && !ai.enabled) {
       speak(p, introduction(p))
       p.met = true
     }
@@ -89,7 +87,7 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
     e.preventDefault()
     const line = input.value.trim().slice(0, 80)
     if (line && ai.busy && !ai.background) {
-      input.setCustomValidity('あかりが考え中です。待つかキャンセルしてください。')
+      input.setCustomValidity(ai.snapshot().speaker + 'が考え中です。待つかキャンセルしてください。')
       input.reportValidity()
       input.setCustomValidity('')
       return
@@ -110,16 +108,16 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
     pending =
       target ||
       near.find((p) => line.startsWith(p.name)) ||
-      (ai.enabled && encounters.addressed && near.includes(actor) ? actor : near[0])
+      (ai.enabled && near.includes(encounters.addressed) ? encounters.addressed : near[0])
     encounters.stop(12)
     last = clock()
     speak(player, line)
-    if (pending === actor && ai.enabled) {
+    if (pending && ai.enabled) {
       const npc = pending,
         stamp = ++turn
       replyAt = 0
       npc.wait = last + 36
-      ai.ask(line, player, encounters.details()).then((result) => {
+      ai.ask(line, player, encounters.details(npc)).then((result) => {
         if (turn === stamp) npc.wait = clock() + (result?.cancelled ? 1 : 10)
         if (turn !== stamp || result?.cancelled || npc.hidden || npc.room !== player.room) return
         speak(npc, result?.text || reply(npc, line, player, clock()), result)
@@ -143,7 +141,7 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
     hide(p) {
       if (target === p) select(null)
       encounters.stop(4)
-      if (p === actor) ai.clear()
+      ai.clear(p.name)
       p.hidden = !p.hidden
       for (const row of log.children) if (row.dataset.name === p.name) row.hidden = p.hidden
     },
@@ -155,25 +153,17 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
       }
       if (
         target &&
-        (target.room !== player.room || Math.hypot(target.x - player.x, target.z - player.z) > 13)
+        (target.hidden ||
+          target.room !== player.room ||
+          Math.hypot(target.x - player.x, target.z - player.z) > 13)
       )
         select(null)
       const typing = !!input.value.trim()
-      if (target === actor && ai.enabled && typing) actor.wait = Math.max(actor.wait, t + 3)
-      const speaking = encounters.tick(
-        t,
-        typing || (target && target !== actor) || !!replyAt || t - last < 11 || document.hidden,
-      )
-      if (actor.life) actor.life.inConversation = speaking
+      if (target && ai.enabled && typing) target.wait = Math.max(target.wait, t + 3)
+      const speaking = encounters.tick(t, typing || target || !!replyAt || t - last < 11 || document.hidden)
       if (speaking) ambience = t + 11
-      if (t > ambience) {
-        const a = nearby().filter(
-          (p) =>
-            !(
-              ai.enabled &&
-              (p === actor || (akari.friends.includes(p.name) && p.room === actor.room && !actor.hidden))
-            ),
-        )
+      if (!ai.enabled && t > ambience) {
+        const a = nearby()
         if (a.length && !target && !ai.busy) {
           const p = a[idx++ % a.length]
           speak(p, smallTalk(p))

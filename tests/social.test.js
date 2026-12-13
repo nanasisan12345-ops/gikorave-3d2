@@ -59,3 +59,23 @@ test('reset and new encounters forget prior lines, unknown pairs stay quiet', ()
   assert.equal(social.next(' '), null)
   assert.equal(social.next('再開しない'), null)
 })
+
+test('returning friends alternate speakers and can change from an anecdote to a question', () => {
+  const a = { name: 'ハル', life: { goal: '跳ぶ' } },
+    b = { name: 'ユズ', life: { goal: '盆踊りを練習する' } }
+  const chat = createSocial({ random: () => 0.5 })
+  const first = chat.start(a, b, context)
+  assert.equal(first.speaker, a)
+  assert.match(first.render(1), /ジャンプ/)
+  const two = chat.next(first.render(1))
+  assert.equal(two.speaker, b)
+  assert.ok(two.messages[1].content.includes(first.render(1)))
+  assert.equal(chat.start(a, b, context).speaker, b)
+  const third = chat.start(b, a, context)
+  assert.equal(third.speaker, a)
+  assert.match(third.render(1), /ジャンプ合わせる？/)
+  const response = chat.next(third.render(1))
+  const ending = chat.next(response.render(2))
+  assert.match(ending.render(1), /勝手に跳ぶ/)
+  assert.equal(chat.next(ending.render(1)), null)
+})

@@ -1,3 +1,4 @@
+import { profiles } from './neighbors.js'
 // Resolve cities locally. Forecast requests contain public municipal coordinates only.
 // No geolocation permission, geocoding requests or dialogue data are needed.
 const towns = new Map(
@@ -149,6 +150,9 @@ export function articleKey(s, player) {
   const nick = player.replace(/[^\p{L}0-9ー・々]/gu, '').toLowerCase()
   if (
     !key ||
+    profiles.has(key) ||
+    key === 'モコ' ||
+    key === 'DJモコ' ||
     (nick && key.toLowerCase().includes(nick)) ||
     /わたし|ワタシ|あなた|僕|私|ぼく|俺|本名|住所|名前|あかり|むぎ|しずく|噴水広場|開発局|さっき|メール|電話|パスワード|この町|ダンス|踊り|ここ|お前|友達|自分|好き|趣味|ゲスト|[0-9]{4}/.test(
       key,

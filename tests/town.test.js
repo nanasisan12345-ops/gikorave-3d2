@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Ground, places, roomAt } from '../src/town.js'
 import { npcs, actor, stride } from '../src/actors.js'
+import { createLife, visitPoint, resumePatrol } from '../src/ai/life.js'
+import { profiles, visits } from '../src/ai/neighbors.js'
 import { reply, introduction } from '../src/dialogue.js'
 globalThis.document = {
   createElement: () => ({
@@ -91,4 +93,80 @@ test('opening a conversation does not bury a question or repeat the greeting', (
   const a = { name: 'つき' }
   assert.match(reply(a, '聞きたいことある？', {}, 1), /船/)
   assert.match(reply(a, 'うん', {}, 3), /ほんと/)
+})
+
+test('residents move safely, take breaks, find seats and remain visitable over five minutes', () => {
+  let seed = 5
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const folks = npcs.filter((n) => !n.hidden).map((n) => ({ ...n, wait: 0 }))
+  const lives = folks.map((n) => createLife(n, profiles.get(n.name), { random }))
+  const player = actor('test', 0, 0, 13)
+  const motions = folks.map(() => new Set())
+  const goals = folks.map(() => new Set())
+  const seated = new Set()
+  for (let i = 0; i < 7500; i++) {
+    for (const [k, n] of folks.entries()) {
+      const { x, z } = n
+      lives[k].tick(0.04, i * 0.04, g, player, folks, ['昼', '夕方', '夜'][Math.floor(i / 2500)])
+      assert.ok(n.dj || g.can(n.x, n.z), n.name)
+      assert.equal(n.room, roomAt(n.x, n.z))
+      assert.ok(Math.hypot(n.x - x, n.z - z) < 0.09, n.name)
+      motions[k].add(n.action)
+      goals[k].add(n.life.goal)
+      if (n.action === 'sit') {
+        assert.ok(n.life.seat.y > 0)
+        assert.ok(g.seats.some((b) => Math.hypot(b.x - n.x, b.z - n.z) < 0.2))
+        seated.add(n.name)
+      }
+      if (i % 100 === 0) {
+        const spot = visitPoint(n, g, folks)
+        assert.ok(spot && g.can(spot.x, spot.z) && roomAt(spot.x, spot.z) === n.room, n.name)
+      }
+    }
+  }
+  assert.ok(seated.size >= 8)
+  for (const [k, n] of folks.entries()) {
+    assert.ok(goals[k].size >= 2, n.name)
+    if (!n.dj) assert.ok(motions[k].has('walk'), n.name)
+    if (n.room === 'club') assert.ok(motions[k].has('dance'), n.name)
+    lives[k].stop()
+    assert.equal(n.life, undefined)
+    if (n.room === 'club') assert.equal(n.action, 'dance')
+    else
+      for (let t = 0; t < 70; t += 0.04) {
+        if (!resumePatrol(n, 0.04, 301 + t, g)) break
+        assert.ok(g.can(n.x, n.z))
+      }
+  }
+})
+
+test('each indoor role has a distinct visiting friend who can reach the counter and walk away', () => {
+  for (const [style, name] of [
+    ['office', '巡'],
+    ['office', '文'],
+    ['bar', 'マスター'],
+    ['cafe', 'マスター'],
+    ['shop', 'ほたる'],
+    ['vinyl', 'ほたる'],
+  ]) {
+    const { ground } = room(scene, style)
+    const visit = visits[name]
+    const staff = actor(name, 0, 0.69, -93.29, { clerk: true })
+    const guest = actor(visit[0], 1, -1, -87.2, { visitor: true, visit })
+    const people = [staff, guest]
+    assert.ok(profiles.get(name).friends.includes(guest.name))
+    const player = actor('test', 0, 0, -86.45)
+    const lives = people.map((p) => createLife(p, profiles.get(p.name), { random: () => 0.48 }))
+    let arrived = false,
+      departed = false
+    for (let i = 0; i < 1250; i++) {
+      for (const life of lives) life.tick(0.04, i * 0.04, ground, player, people, '昼')
+      assert.ok(ground.can(guest.x, guest.z))
+      if (guest.z < -90.3) arrived = true
+      if (arrived && guest.z > -89.85) departed = true
+      if (i % 250 === 0) for (const p of people) assert.ok(visitPoint(p, ground, people), p.name)
+    }
+    assert.ok(arrived && departed, style)
+    for (const life of lives) life.stop()
+  }
 })

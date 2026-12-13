@@ -1,3 +1,4 @@
+import { profiles } from './neighbors.js'
 import { akari } from './profile.js'
 
 // Local topics provide the vocabulary. The model chooses a conversational
@@ -73,11 +74,13 @@ const rhythm = {
 
 export function createSocial({ random = Math.random } = {}) {
   const previous = new Map()
+  const lastTopic = new Map()
   const pick = (items) => items[Math.floor(random() * items.length)]
   let scene
 
   function turn(ctx, speaker, other, intents, lines, delay) {
-    const voice = speaker === ctx.npc ? akari.character : ctx.friend.voice
+    const profile = profiles.get(speaker.name)
+    const voice = profile.character + '。' + profile.voice
     const mood = speaker.life?.mood
     const messages = [
       {
@@ -102,9 +105,119 @@ export function createSocial({ random = Math.random } = {}) {
     return { speaker, messages, delay, render: (choice) => lines[choice - 1] }
   }
 
+  function neighbors(a, b, place, period) {
+    const key = [a.name, b.name].sort().join('/')
+    const last = previous.get(key)
+    const first = last ? (a.name === last ? b : a) : random() < 0.35 ? b : a
+    const second = first === a ? b : a
+    const author = profiles.get(first.name)
+    const listener = profiles.get(second.name)
+    if (!author?.story || !listener?.story) return null
+    previous.set(key, first.name)
+    // Alternate between a personal anecdote and a question. On a return
+    // visit, a different speaker can pick up a new subject.
+    const asking = lastTopic.get(first.name) === 'story' || (!lastTopic.has(first.name) && random() < 0.32)
+    lastTopic.set(first.name, asking ? 'question' : 'story')
+    if (asking) {
+      const { question } = author.notes
+      const topic = { subject: question, detail: first.life?.goal || author.character }
+      scene = { first, second, place, period, topic, history: [], author, listener, asking }
+      const address = second.name + (author.polite ? 'さん、' : '、')
+      const recent = first.life?.goal
+      const plan = recent
+        ? recent + (author.polite ? 'つもりです。' : 'つもり。')
+        : author.polite
+          ? 'ところで、'
+          : 'あのさ、'
+      return turn(
+        scene,
+        first,
+        second,
+        ['短く質問する', '友達を誘う', '今の予定も話す'],
+        [question, address + question, plan + question],
+        0.55 + random(),
+      )
+    }
+    const { subject, discovery } = author.story
+    const topic = { subject, detail: discovery }
+    scene = { first, second, place, period, topic, history: [], author, listener }
+    const hey = author.polite ? 'そういえば、' : first.action === 'dance' ? 'ね、' : 'あのさ、'
+    return turn(
+      scene,
+      first,
+      second,
+      ['最近あったことを話す', '相手に呼びかける', 'ふと思い出す'],
+      [discovery, second.name + (author.polite ? 'さん、' : '、') + discovery, hey + discovery],
+      0.45 + random() * 1.25,
+    )
+  }
+  function respond(ctx, text, pause) {
+    const { first, second, history, author, listener } = ctx
+    if (ctx.asking) {
+      if (!history.length) {
+        history.push(first.name + '「' + text + '」')
+        const choices = listener.polite
+          ? ['ええ、もちろん。', '実はちょっと苦手で。', 'うーん、どうでしょうね。']
+          : [
+              pick(['うん！', 'もちろん。', 'うん、わりと。']),
+              pick(['ううん、あんまり。', 'いや、まだ。']),
+              pick(['どうだろ。', 'んー、微妙。']),
+            ]
+        ctx.answers = choices
+        return turn(ctx, second, first, ['肯定する', 'やんわり否定する', '迷う'], choices, pause)
+      }
+      scene = null
+      const index = ctx.answers.indexOf(text)
+      if (index < 0 || (index === 2 && random() < 0.65)) return null
+      history.push(second.name + '「' + text + '」')
+      const short = author.polite ? 'そうなんですね。' : 'そっか。'
+      const reaction = [author.notes.yes, author.notes.no, short][index]
+      return turn(
+        ctx,
+        first,
+        second,
+        ['相手の答えに反応する', '自分の話に移る', 'あいづち'],
+        [reaction, author.story.discovery, short],
+        pause,
+      )
+    }
+    const { response, idea, ack } = author.story
+    if (!history.length) {
+      history.push(first.name + '「' + text + '」')
+      const answer = listener.polite && !/です|ます|ました/.test(response) ? listener.story.ack : response
+      return turn(
+        ctx,
+        second,
+        first,
+        ['感想を伝える', '提案する', 'ひと言返す'],
+        [
+          answer,
+          listener.polite && !/です|ます/.test(idea) ? 'それ、今度もう少し聞かせてください。' : idea,
+          listener.polite ? 'へえ、そうなんですか。' : pick(['へえ。', 'ふふっ。', 'そうなんだ。']),
+        ],
+        pause,
+      )
+    }
+    scene = null
+    if (!/[?？]$/.test(text) && random() < 0.35) return null
+    history.push(second.name + '「' + text + '」')
+    const segue = author.polite ? 'あ、そうだ。' : 'あ、そういえば。'
+    const reply = text.includes(idea) ? (author.polite ? 'ええ、ぜひ。' : 'いいね、そうしよ。') : ack
+    return turn(
+      ctx,
+      first,
+      second,
+      ['相づち', '少し脱線する', '別の話を振る'],
+      [reply, segue + author.notes.aside, author.notes.question],
+      pause + (random() < 0.28 ? 1.7 : 0),
+    )
+  }
+
   function start(npc, friend, { place, period }) {
     scene = null
-    if (npc.name !== akari.name || !Object.hasOwn(friends, friend.name)) return null
+    if (friend.name === akari.name) [npc, friend] = [friend, npc]
+    if (npc.name !== akari.name) return neighbors(npc, friend, place, period)
+    if (!Object.hasOwn(friends, friend.name)) return null
     const detail = friends[friend.name]
     const topic = pick(detail.topics.filter((t) => t !== previous.get(friend.name)))
     previous.set(friend.name, topic)
@@ -135,6 +248,7 @@ export function createSocial({ random = Math.random } = {}) {
     }
     const { first, second, friend, topic, history } = ctx
     const pause = 0.9 + Math.min(1.7, text.length * 0.04) + random() * 1.1
+    if (ctx.author) return respond(ctx, text, pause)
     const question = /[?？]$/.test(text)
     if (!history.length) {
       history.push(first.name + '「' + text + '」')

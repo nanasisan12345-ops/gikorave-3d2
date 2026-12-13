@@ -1,8 +1,7 @@
 import { aiPanel } from './ai/panel.js'
-import { createLife, resumePatrol } from './ai/life.js'
-import { akari } from './ai/profile.js'
+import { createLife, resumePatrol, visitPoint } from './ai/life.js'
+import { profiles, visits } from './ai/neighbors.js'
 import { room, category } from './inside.js'
-import { clerk } from './actors.js'
 import { T, Kit, half } from './art.js'
 import { places, Ground, roomAt, height } from './town.js'
 import { atmosphere } from './sky.js'
@@ -11,7 +10,7 @@ import { coast } from './coast.js'
 import { club, moves, toggleDance } from './dance.js'
 import { Music } from './music.js'
 import { portrait, types, makeVisual } from './avatar.js'
-import { actor, advanceResidents, npcs, tickNPC, stride } from './actors.js'
+import { actor, advanceResidents, npcs, tickNPC, stride, clerk, visitor } from './actors.js'
 import { localChat } from './chat.js'
 import { icon } from './icons.js'
 const $ = (id) => document.getElementById(id)
@@ -65,34 +64,40 @@ let time = 0,
   zone = '',
   mode = 0,
   keyboard = new Set()
-const resident = npcs.find((p) => p.name === akari.name)
-let life
+const lives = new Map()
+const muted = new Set()
 const period = () => ['夜', '夕方', '昼'][mode]
-const { ai, mount: mountAI } = aiPanel(
+const {
+  ai,
+  mount: mountAI,
+  refresh: refreshAI,
+} = aiPanel(
   () => ({
     place: $('where').textContent,
     period: period(),
-    resident,
-    neighborhood: places.find((p) => p.id === resident.room)?.name,
+    people: npcs,
+    nearest: inside ? clerk : npcs.find((p) => !p.hidden && p.room === player.room),
+    neighborhood: (p) =>
+      p.room === 'inside' ? entrance?.name : places.find((place) => place.id === p.room)?.name,
   }),
   panel,
-  (talk) => {
-    if (resident.hidden) {
-      toast('設定であかりを表示してください')
-      modal.close()
+  (talk, resident) => {
+    if (!resident || resident.hidden) return
+    const dest = visitPoint(resident, resident.room === 'inside' ? ground : world, npcs)
+    if (!dest) {
+      toast('今は近くに立てる場所がありません')
       return
     }
-    const place = places.find((p) => p.id === resident.room)
-    if (
-      !playing ||
-      player.room !== resident.room ||
-      Math.hypot(player.x - resident.x, player.z - resident.z) > 7
-    ) {
-      go(place)
-      if (resident.room === 'street' && resident.z < 4) player.z = 7
+    if (!playing || resident.room !== player.room) go(dest)
+    else {
+      chat.select(null)
+      path = []
+      keyboard.clear()
+      Object.assign(player, { x: dest.x, z: dest.z, action: 'idle' })
     }
-    // Look toward her actual position, including after she has left the postbox.
-    yaw = Math.atan2(player.x - resident.x, player.z - resident.z) - 0.48
+    player.dir = dest.yaw + Math.PI
+    yaw = dest.yaw - 0.25
+    zoom = inside ? 5.7 : 6.4
     pitch = 0.26
     modal.close()
     if ($('log').hidden) $('fold').click()
@@ -109,7 +114,7 @@ function chooseNPC(p) {
   }
   keyboard.clear()
   path = []
-  p.wait = time + (p === resident && ai.enabled ? 9 : 35)
+  p.wait = time + (ai.enabled ? 9 : 35)
   chat.select(p)
 }
 visuals.forEach((v, i) => {
@@ -242,10 +247,15 @@ $('options').onclick = () => {
   }
   $('guide').onchange = (e) => ($('tips').hidden = !e.target.checked)
   for (const p of npcs) {
-    if (p.clerk && !inside) continue
+    if (((p.clerk || p.visitor) && !inside) || (p.visitor && !ai.enabled)) continue
     const l = document.createElement('label')
     l.innerHTML = 'NPC・' + p.name + '<input type="checkbox" ' + (p.hidden ? '' : 'checked') + '>'
-    l.querySelector('input').onchange = () => chat.hide(p)
+    l.querySelector('input').onchange = () => {
+      chat.hide(p)
+      if (p.hidden) muted.add(p.name)
+      else muted.delete(p.name)
+      refreshAI()
+    }
     $('mutelist').append(l)
   }
 }
@@ -351,7 +361,11 @@ function leaveShop() {
   inside = entrance = null
   ground = world
   outside.visible = true
-  clerk.hidden = true
+  clerk.hidden = visitor.hidden = true
+  for (const p of [clerk, visitor]) {
+    lives.get(p)?.stop()
+    lives.delete(p)
+  }
   moveDoor(x, z, a, roomAt(x, z))
   player.dir = a
 }
@@ -379,10 +393,17 @@ $('door').onclick = () => {
   Object.assign(clerk, {
     name,
     avatar: name === '文' || name === '巡' ? 0 : name === 'マスター' ? 2 : 1,
-    hidden: false,
+    hidden: muted.has(name),
+    wait: 0,
     memory: null,
     met: false,
   })
+  const visit = visits[name]
+  Object.assign(
+    visitor,
+    actor(visit[0], visit[0] === 'マスター' ? 2 : visit[0] === 'ほたる' ? 1 : 0, -1, -87.2),
+    { visit, hidden: !ai.enabled || muted.has(visit[0]), met: false, memory: null, dir: Math.PI, wait: 0 },
+  )
   moveDoor(0, -86.45, 0, 'inside')
 }
 const actions = { KeyE: 'door', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help' }
@@ -562,17 +583,28 @@ function follow() {
 }
 function updateResidents(dt) {
   time += dt
-  if (playing && !modal.open) chat.tick(time)
-  if (ai.enabled && !life) life = createLife(resident, akari)
-  else if (!ai.enabled && life) {
-    life.stop()
-    life = null
-  }
+  const before = lives.size
+  visitor.hidden = !inside || !ai.enabled || muted.has(visitor.name)
   for (const p of npcs) {
-    if (p === resident && life) {
-      if (playing && !modal.open) life.tick(dt, time, world, player, npcs, period())
-    } else if (p !== resident || !resumePatrol(p, dt, time, world)) tickNPC(p, dt, time, world, player)
+    let life = lives.get(p)
+    if (ai.enabled && ((!p.clerk && !p.visitor) || inside)) {
+      if (!life) {
+        life = createLife(p, profiles.get(p.name))
+        lives.set(p, life)
+        p.wait = 0
+      }
+      if (playing && !modal.open)
+        life.tick(dt, time, p.room === 'inside' ? ground : world, player, npcs, period())
+    } else {
+      if (life) {
+        life.stop()
+        lives.delete(p)
+      }
+      if (!resumePatrol(p, dt, time, world)) tickNPC(p, dt, time, world, player)
+    }
   }
+  if (before !== lives.size && modal.open) refreshAI()
+  if (playing && !modal.open) chat.tick(time)
 }
 let last = performance.now()
 function loop(now) {

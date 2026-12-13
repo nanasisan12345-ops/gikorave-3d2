@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { createAssistant, reactionTime } from '../src/ai/controller.js'
 import { article, articleKey, lookup, forecast } from '../src/ai/lookup.js'
 import { cleanReply, supported, inappropriate, messages } from '../src/ai/model.js'
+import { profiles } from '../src/ai/neighbors.js'
+import { planConversation } from '../src/ai/conversation.js'
 import { akari } from '../src/ai/profile.js'
 import { remember, removeEcho } from '../src/ai/response.js'
 import { createEncounters } from '../src/ai/encounters.js'
@@ -296,4 +298,115 @@ test('nearby friends take turns in earshot, stay quiet out of range and never fo
   )
   assert.ok(log.length <= 3)
   assert.notEqual(log[0][2], log[1][2])
+})
+
+test('each resident can introduce their own interests, present plans and friends without echoing', () => {
+  assert.equal(profiles.size, 23)
+  const hobbies = new Set()
+  for (const p of profiles.values()) {
+    assert.ok(
+      p.friends.every((name) => profiles.has(name) && name !== p.name),
+      p.name,
+    )
+    assert.equal(articleKey(p.name + 'って誰？', player.name), '')
+    if (p === akari) continue
+    const life = { goal: p.routine.夜, mood: p.stops[2].mood }
+    function answer(line, hist = [], choice = 1) {
+      const plan = planConversation(line, player, '街', '夜', hist, { profile: p, life }, () => 0)
+      const text = plan?.render(choice)
+      assert.ok(text && cleanReply(text, p), p.name + ': ' + line + ' ' + text)
+      assert.notEqual(text, line)
+      return text
+    }
+    assert.ok(answer('何してる？').includes(life.goal))
+    assert.ok(answer('今の気分は？').includes(life.mood))
+    assert.ok(answer('誰と仲良し？').includes(p.friends[0]))
+    assert.ok(answer('友だちは誰？').includes(p.friends[0]))
+    assert.ok(answer('何が好き？').includes(p.likes[0]))
+    hobbies.add(answer('趣味は？'))
+    const first = answer('こんにちは', [], 3)
+    const follow = [{ role: 'assistant', content: first }]
+    assert.notEqual(answer('うん', follow), answer('まだ', follow))
+  }
+  assert.equal(hobbies.size, 22)
+})
+
+test('switching between residents isolates personal memory and pending follow-up questions', async (t) => {
+  const { ai, sent, event, start } = rig(t)
+  start()
+  function to(name) {
+    const profile = profiles.get(name)
+    return { profile, life: { goal: profile.routine.夕方, mood: profile.stops[1].mood } }
+  }
+  async function chat(name, line) {
+    const pending = ai.ask(line, player, to(name))
+    await Promise.resolve()
+    const req = sent.at(-1)
+    assert.equal(ai.snapshot().speaker, name)
+    assert.equal(req.planning, true)
+    event({ type: 'answer', id: req.id, text: '2', elapsed: 70 })
+    return (await pending).text
+  }
+  await chat('ハル', '僕は白い猫が好きなんだ')
+  assert.doesNotMatch(await chat('ユズ', '好きなもの覚えてる？'), /白い猫/)
+  assert.doesNotMatch(JSON.stringify(sent.at(-1)), /白い猫/)
+  assert.match(await chat('ハル', '僕の好きなもの覚えてる？'), /白い猫/)
+  ai.clear('ハル')
+  assert.doesNotMatch(await chat('ハル', '好きなもの覚えてる？'), /白い猫/)
+  const first = await ai.ask('明日は雨？', player, to('ユズ'))
+  assert.ok(first.question)
+  const other = ai.ask('東京だよ', player, to('ハル'))
+  await Promise.resolve()
+  assert.equal(sent.at(-1).messages.at(-1).content, '東京だよ /no_think')
+  ai.cancel()
+  assert.ok((await other).cancelled)
+})
+
+test('dancers converse without Akari, pause for a direct chat, and drop a muted reply', async (t) => {
+  const { ai, sent, event, start } = rig(t)
+  start()
+  let now = 0
+  const user = { ...player, room: 'club', x: 0, z: 0 }
+  const peers = ['ハル', 'ユズ'].map((name, i) => ({
+    name,
+    x: 1 + i,
+    z: 1,
+    room: 'club',
+    action: 'dance',
+    life: { mood: '上機嫌', goal: '踊る' },
+  }))
+  const log = []
+  const chat = createEncounters({
+    player: user,
+    peers,
+    ai,
+    clock: () => now,
+    random: () => 0.5,
+    say: (who, text, info) => log.push([who.name, info.to, text]),
+  })
+  for (; now < 15; now += 0.25) {
+    chat.tick(now)
+    await Promise.resolve()
+    if (!ai.background) continue
+    const req = sent.at(-1)
+    assert.doesNotMatch(JSON.stringify(req), /試験太郎|あかり/)
+    if (log.length === 1) {
+      peers[1].hidden = true
+      chat.tick(now)
+      assert.ok(!ai.busy)
+    }
+    event({ type: 'answer', id: req.id, text: '1', elapsed: 50 })
+    await Promise.resolve()
+    if (peers[1].hidden) break
+  }
+  assert.deepEqual(
+    log.map((item) => item.slice(0, 2)),
+    [['ハル', 'ユズ']],
+  )
+  assert.ok(peers.every((p) => !p.life.inConversation))
+  peers[1].hidden = false
+  chat.reset()
+  for (let i = 0; i < 30; i++) chat.tick(++now, true)
+  assert.ok(!ai.busy)
+  assert.equal(chat.details(peers[1]).profile.name, 'ユズ')
 })

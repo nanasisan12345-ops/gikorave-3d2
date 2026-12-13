@@ -39,7 +39,8 @@ export const npcs = residents.map(([name, type, x, z, tx, tz, line], i) =>
   }),
 )
 export const clerk = actor('ほたる', 1, 0.69, -93.29, { npc: true, clerk: true, hidden: true })
-npcs.push(clerk)
+export const visitor = actor('文', 0, -1, -87.2, { npc: true, visitor: true, hidden: true })
+npcs.push(clerk, visitor)
 
 // Keep short collision steps without losing conversation time at low frame rates.
 // After suspension, advance at most one second instead of replaying the whole absence.
@@ -50,7 +51,7 @@ export function advanceResidents(seconds, step) {
 }
 
 export function tickNPC(p, dt, t, ground, player) {
-  if (p.hidden || p.clerk || p.action === 'dance') return
+  if (p.hidden || p.clerk || p.visitor || p.action === 'dance') return
   if (t < p.wait || Math.hypot(p.x - player.x, p.z - player.z) < 1.31) {
     p.action = 'idle'
     return

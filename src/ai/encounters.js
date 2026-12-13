@@ -1,3 +1,4 @@
+import { profiles } from './neighbors.js'
 import { createSocial } from './social.js'
 
 const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -7,8 +8,9 @@ const face = (a, b) => {
 }
 
 // Only audible encounters use GPU time. The player's thread and overheard dialogue stay separate.
-export function createEncounters({ actor, profile, player, peers, ai, say, clock, random = Math.random }) {
+export function createEncounters({ player, peers, ai, say, clock, random = Math.random }) {
   const social = createSocial({ random })
+  const cooldown = new Map()
   let scene = null,
     nextAt = 0,
     nextGreeting = 0,
@@ -16,7 +18,12 @@ export function createEncounters({ actor, profile, player, peers, ai, say, clock
     opening = null,
     previous = ''
   function stop(delay = 0) {
-    if (scene && ai.background) ai.cancel()
+    if (scene) {
+      if (ai.background) ai.cancel()
+      for (const who of [scene.actor, scene.partner]) {
+        if (who.life) who.life.inConversation = false
+      }
+    }
     scene = null
     social.reset()
     nextAt = clock() + delay
@@ -26,99 +33,124 @@ export function createEncounters({ actor, profile, player, peers, ai, say, clock
     started = false
     opening = null
     previous = ''
+    cooldown.clear()
   }
-  function details() {
-    const extra = { profile, life: actor.life, action: actor.action }
-    if (opening && opening.until > clock())
+  function details(actor) {
+    const extra = { profile: profiles.get(actor.name), life: actor.life, action: actor.action }
+    if (opening?.actor === actor && opening.until > clock())
       extra.style = 'あなたがさっき話しかけた言葉は「' + opening.text + '」。'
     opening = null
     return extra
   }
-  function hold(partner, t) {
-    face(actor, partner)
-    actor.wait = Math.max(actor.wait || 0, t + 3)
-    if (partner !== player) {
-      face(partner, actor)
-      partner.wait = Math.max(partner.wait || 0, t + 3)
+  function hold(a, b, t) {
+    for (const [who, other] of [
+      [a, b],
+      [b, a],
+    ]) {
+      if (who === player) continue
+      face(who, other)
+      if (who.life) who.life.inConversation = true
+      who.wait = Math.max(who.wait || 0, t + 1.3)
     }
   }
-  function valid(partner) {
+  function valid(a, b) {
     return (
       ai.enabled &&
-      !actor.hidden &&
-      nearby(player, actor, 11) &&
-      nearby(actor, partner, partner === player ? 8 : 6.4)
+      nearby(player, a, 11) &&
+      nearby(a, b, b === player ? 8 : 6.4) &&
+      (b === player || nearby(player, b, 11))
     )
   }
   function advance(t) {
     const turn = scene
-    const { partner, line } = turn
-    if (!valid(partner)) return stop(5)
-    hold(partner, t)
+    const { actor, partner, line } = turn
+    if (!valid(actor, partner)) return stop(4)
+    hold(actor, partner, t)
     if (turn.sent || t < turn.at || ai.busy) return
     turn.sent = true
-    const toPlayer = partner === player
-    const topic =
-      player.action === 'dance'
-        ? '相手の踊りを見て、ひと言。'
-        : actor.action === 'sit'
-          ? 'ベンチの隣に誘ってみる。'
-          : actor.life.activity === 'post'
-            ? '今から出す絵はがきの話をして。'
-            : '手紙を最近書いたか友達に聞いてみる。'
-    const request = toPlayer
-      ? { profile, life: actor.life, action: actor.action, initiate: 'player', topic }
-      : { dialogue: line.messages, render: line.render, profile: { name: line.speaker.name } }
+    const direct = partner === player
+    const request = direct
+      ? { ...details(actor), initiate: 'player', topic: actor.life.goal }
+      : { dialogue: line.messages, render: line.render, profile: profiles.get(line.speaker.name) }
     ai.ask('', player, request).then((result) => {
       if (scene !== turn) return
-      if (!result?.text || !valid(partner) || previous === result.text) return stop(7)
+      if (!result?.text || !valid(actor, partner) || previous === result.text) return stop(5)
       const listener = line.speaker === actor ? partner : actor
-      say(line.speaker, result.text, { ...result, to: toPlayer ? '' : listener.name })
+      say(line.speaker, result.text, { ...result, to: direct ? '' : listener.name })
       previous = result.text
       const now = clock()
-      if (toPlayer) {
-        opening = { text: result.text, until: now + 32 }
-        nextGreeting = now + 75 + random() * 35
+      if (direct) {
+        opening = { actor, text: result.text, until: now + 30 }
+        nextGreeting = now + 70 + random() * 35
         actor.wait = Math.max(actor.wait, now + 5)
       }
-      const next = !toPlayer && social.next(result.text)
-      if (!next) return stop(toPlayer ? 7 : 21 + random() * 12)
-      scene = { partner, line: next, at: now + next.delay }
+      const next = !direct && social.next(result.text)
+      if (!next) {
+        for (const who of [actor, partner])
+          if (who !== player) cooldown.set(who.name, now + 22 + random() * 10)
+        return stop(direct ? 7 : 9 + random() * 6)
+      }
+      scene = { actor, partner, line: next, at: now + next.delay }
     })
   }
   function tick(t, occupied = false) {
-    if (!ai.enabled || !actor.life || actor.hidden) {
+    if (!ai.enabled) {
       if (started) reset()
       return false
     }
     if (occupied) {
-      if (scene) stop(7)
+      if (scene) stop(6)
       return false
     }
     if (!started) {
       started = true
       nextAt = Math.max(nextAt, t + 3)
-      nextGreeting = t + 4 + random() * 2
+      nextGreeting = t + 5 + random() * 3
     }
     if (scene) {
       advance(t)
-      return true
+      return !!scene
     }
-    if (t < nextAt || ai.busy || actor.action === 'walk' || actor.until > t || !nearby(player, actor, 11))
-      return false
-    const { partner: name, withPlayer } = actor.life
-    const friend = peers.find(
-      (p) =>
-        profile.friends.includes(p.name) && nearby(actor, p, name === p.name ? 6.4 : 4.6) && !(p.until > t),
-    )
-    if (friend && !withPlayer && actor.action !== 'dance') {
-      const line = social.start(actor, friend, ai.context())
-      if (!line) return false
-      scene = { partner: friend, line, at: t + line.delay }
-    } else if (t >= nextGreeting && nearby(actor, player, withPlayer ? 8 : 6.8)) {
-      scene = { partner: player, line: { speaker: actor }, at: t + 0.55 + random() * 0.7 }
-    } else return false
-    hold(scene.partner, t)
+    if (t < nextAt || ai.busy) return false
+    nextAt = t + 0.45
+    const local = peers.filter((p) => nearby(player, p, 11) && !(p.until > t) && !(cooldown.get(p.name) > t))
+    const available = local
+      .filter((p) => p.life && profiles.has(p.name))
+      .sort((a, b) => apart(a, player) - apart(b, player))
+    // Prioritise a deliberate visit, then friends within earshot. The nearest
+    // pair can also strike up a conversation while crossing paths.
+    let best = Infinity
+    for (const actor of available) {
+      const { partner: name, withPlayer } = actor.life
+      if (withPlayer) continue
+      for (const partner of local) {
+        if (actor === partner || !profiles.get(actor.name).friends.includes(partner.name)) continue
+        const intentional = name === partner.name
+        if (!nearby(actor, partner, intentional ? 6.4 : 5.3)) continue
+        if (actor.action === 'walk' && partner.action === 'walk' && !intentional) continue
+        const score =
+          apart(player, actor) + apart(player, partner) + apart(actor, partner) - (intentional ? 15 : 0)
+        if (score < best) {
+          best = score
+          scene = { actor, partner }
+        }
+      }
+    }
+    if (scene) {
+      const line = social.start(scene.actor, scene.partner, ai.context())
+      if (!line) {
+        scene = null
+        return false
+      }
+      Object.assign(scene, { line, at: t + line.delay })
+    } else if (t >= nextGreeting) {
+      const actor = available.find(
+        (p) => p.action !== 'walk' && nearby(p, player, p.life.withPlayer ? 8 : 6.8),
+      )
+      if (actor) scene = { actor, partner: player, line: { speaker: actor }, at: t + 0.55 + random() * 0.7 }
+    }
+    if (!scene) return false
+    hold(scene.actor, scene.partner, t)
     return true
   }
   return {
@@ -127,7 +159,7 @@ export function createEncounters({ actor, profile, player, peers, ai, say, clock
     stop,
     details,
     get addressed() {
-      return opening?.until > clock()
+      return opening?.until > clock() ? opening.actor : null
     },
   }
 }

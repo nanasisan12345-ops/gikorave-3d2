@@ -30,8 +30,8 @@ export class Ground {
   block(x, z, w, d, h = 1, y = height(x, z)) {
     this.solids.push({ x, z, w: w / 2, d: d / 2, h: h + y, base: y })
   }
-  seat(x, z) {
-    this.seats.push({ x, z })
+  seat(x, z, dir) {
+    this.seats.push({ x, z, dir })
   }
   can(x, z, r = 0.32) {
     if (z < -80)

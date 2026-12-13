@@ -43,7 +43,7 @@ const scripts = {
     '噴水と月が一緒に入る角度、探し中。',
     '夕方の広場、もう見た？',
     'あの窓が一斉に明るく見える瞬間、いいよね。',
-    '右上の月のマークを押してみて。いい色になるよ。',
+    '日が沈む少し前、窓がオレンジ色になるんです。',
     '風で花びらが流れてくるのを待ってるんだ。',
   ],
   つき: [
@@ -79,7 +79,7 @@ const scripts = {
     'この曲で盆踊り、意外と合うんだよね。',
     '盆踊り、やってみた？',
     'でしょ？　手を合わせるとこがお気に入り。',
-    '踊りの名前か V を押すと変わるよ。四つ目ね。',
+    '最初は手だけでいいよ〜。ほら、ぱん、ぱん。',
     'ちょっと待って、今のステップもう一回見せて。',
   ],
   リズ: [
@@ -106,7 +106,7 @@ const scripts = {
     '次はベースが細かく刻むところ。',
     '低音、好き？',
     'よし。二回目のドロップはもっと細かく割ってるよ。',
-    '右上で音量を絞れるよ。無理せずね。',
+    'そっか。次は少し静かな曲も探しておこうかな。',
     'かけてるのは TIDAL BREAK。140 BPMだよ。',
   ],
   紺: [
@@ -208,6 +208,11 @@ const scripts = {
     'あ、近くから来たのかな。',
     'お客さんが来ると、つい話しかけちゃう。',
   ],
+}
+// The same first-person vocabulary is available when AI is enabled.
+export function voiceNotes(name) {
+  const [hello, bio, thought, question, yes, no, aside] = scripts[name]
+  return { hello, bio, thought, question, yes, no, aside }
 }
 export function introduction(npc) {
   return scripts[npc.name][0]

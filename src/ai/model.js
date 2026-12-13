@@ -52,6 +52,7 @@ export function messages(line, player, place, period, history, extra = {}) {
     /いつも|普段|ふだん|毎日/.test(subject) &&
       p.routine[period] &&
       `いつもは${period}に${p.routine[period]}。`,
+    p.story && 'あなたが最近気になっている話題は' + p.story.subject + '。' + p.story.discovery,
     detail && `自分の経験は、${detail}。`,
     `今は${place}の${period}。相手は${friend ? '友達の' + partner : partner + 'さん'}${other ? 'で、' + other : ''}。`,
     actions[extra.action] && `自分は今${actions[extra.action]}。`,
@@ -64,7 +65,7 @@ export function messages(line, player, place, period, history, extra = {}) {
   const input = initiate ? `${partner}に自分から気軽に話しかけて。${topic || '目の前のことをひと言。'}` : line
   return [
     { role: 'system', content: guide.join('\n') },
-    ...(initiate || history.length
+    ...(initiate || history.length || p !== akari
       ? []
       : [
           { role: 'user', content: '最近いいことあった？' },

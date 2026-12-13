@@ -29,14 +29,12 @@ export function createAssistant({
     detail = unavailable,
     progress = 0,
     index = 0
+  const threads = new Map()
   let worker,
     task,
     watchdog,
     serial = 0,
-    history = [],
-    elapsed = 0,
-    lastUse = 0,
-    question = null
+    elapsed = 0
   const snapshot = () => ({
     state,
     label: names[state],
@@ -44,6 +42,7 @@ export function createAssistant({
     detail,
     index,
     elapsed,
+    speaker: task?.profile.name,
     busy: !!task && !task.background,
   })
   const notify = () => update(snapshot())
@@ -67,8 +66,8 @@ export function createAssistant({
     const show = () => {
       if (current !== task) return
       if (result?.ai && !task.background) {
-        history = [
-          ...history.slice(-2),
+        task.thread.history = [
+          ...task.thread.history.slice(-2),
           { role: 'user', content: task.line },
           { role: 'assistant', content: result.text },
         ]
@@ -84,8 +83,7 @@ export function createAssistant({
     clearTimeout(watchdog)
     worker?.terminate()
     worker = null
-    history = []
-    question = null
+    threads.clear()
     elapsed = progress = 0
     finish(null)
     status(next, text)
@@ -120,7 +118,7 @@ export function createAssistant({
         if (d.type === 'ready') {
           clearTimeout(watchdog)
           progress = 1
-          status('ready', 'あかりは街を散歩中。近くで話しかけたり、そっと見守ったりできます。')
+          status('ready', '近くの住人に話しかけたり、住人同士の雑談を聞いたりできます。')
           return
         }
         if (d.type === 'answer' && task?.id === d.id) {
@@ -133,7 +131,7 @@ export function createAssistant({
               .match(/^([123])(?:\D|$)/)?.[1],
           )
           const spoken = task.render ? (choice ? task.render(choice) : '') : output
-          const candidate = cleanReply(spoken, task.profile, task.background ? [] : history)
+          const candidate = cleanReply(spoken, task.profile, task.thread.history)
           const text = removeEcho(task.prompt, candidate)
           elapsed = (task.spent || 0) + (d.elapsed || 0)
           if (!text) {
@@ -170,11 +168,15 @@ export function createAssistant({
     if (!background && inappropriate(line)) return Promise.resolve({ text: 'んー、その話はちょっとパス。' })
     const id = ++serial,
       controller = new AbortController()
-    if (Date.now() - lastUse > 180000) {
-      history = []
-      question = null
+    const profile = extra.profile || akari
+    // Private turns and unfinished weather questions belong to the addressee.
+    // Overheard exchanges get a disposable thread with no private turns.
+    let thread = !background && threads.get(profile.name)
+    if (!thread || Date.now() - thread.lastUse > 180000) thread = { history: [], question: null }
+    if (!background) {
+      thread.lastUse = Date.now()
+      threads.set(profile.name, thread)
     }
-    if (!background) lastUse = Date.now()
     return new Promise((resolve) => {
       task = {
         id,
@@ -183,7 +185,8 @@ export function createAssistant({
         resolve,
         background,
         started: Date.now(),
-        profile: extra.profile || akari,
+        profile,
+        thread,
         timer: setTimeout(() => error('応答に時間がかかっています。通常会話に戻しました。'), 35000),
       }
       notify()
@@ -191,13 +194,13 @@ export function createAssistant({
       // NPCs never run lookups, and never reuse the player's private exchanges in a public chat.
       const pending = background
         ? Promise.resolve(null)
-        : lookup(line, player.name, question, controller.signal)
+        : lookup(line, player.name, thread.question, controller.signal)
       pending
         .then((result) => {
           if (task?.id !== id) return
-          if (!background) question = result?.question || null
+          if (!background) thread.question = result?.question || null
           if (result) return deliver(result)
-          const memory = background ? [] : history
+          const memory = thread.history
           const plan = planConversation(line, player, place, period, memory, extra)
           const input =
             extra.dialogue ?? plan?.messages ?? messages(line, player, place, period, memory, extra)
@@ -225,10 +228,10 @@ export function createAssistant({
         notify()
       }
     },
-    clear() {
-      cancel()
-      history = []
-      question = null
+    clear(name) {
+      if (!name || task?.profile.name === name) cancel()
+      if (name) threads.delete(name)
+      else threads.clear()
     },
     get enabled() {
       return state === 'ready'

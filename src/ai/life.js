@@ -1,7 +1,29 @@
-import { roomAt } from '../town.js'
+import { height, roomAt } from '../town.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const direction = (a, b) => Math.atan2(b.x - a.x, b.z - a.z)
+
+// Find a clear sight line to a moving resident without placing the player
+// inside scenery, on a different floor, or across a room boundary.
+export function visitPoint(person, terrain, peers) {
+  const start = person.room === 'club' ? Math.PI / 2 : person.room === 'sea' ? -Math.PI / 2 : 0
+  const target = { x: person.x, z: person.z, y: height(person.x, person.z) + 1.6 }
+  for (const radius of [3.55, 2.6, 1.7]) {
+    for (let i = 0; i < 16; i++) {
+      const a = start + (Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI) / 8
+      const x = person.x + radius * Math.sin(a),
+        z = person.z + radius * Math.cos(a)
+      if (
+        roomAt(x, z) !== person.room ||
+        !terrain.can(x, z) ||
+        peers.some((p) => !p.hidden && Math.hypot(x - p.x, z - p.z) < 1.15)
+      )
+        continue
+      if (terrain.obstruct({ x, z, y: height(x, z) + 1.4 }, target, 0.05, true) < 0.99) continue
+      return { x, z, yaw: a, id: person.room }
+    }
+  }
+}
 
 // Walking destinations, not teleports. The bench uses the approach point
 // registered by props.bench. Only the drawing moves onto the seat itself.
@@ -81,6 +103,7 @@ export function resumePatrol(npc, dt, time, ground) {
 
 export function createLife(npc, profile = {}, { random = Math.random, stops = akariStops } = {}) {
   returning.delete(npc)
+  if (profile.stops) return createNeighbor(npc, profile, random)
   const life = (npc.life = {
     activity: 'post',
     goal: stops.post.goal,
@@ -95,8 +118,7 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
     visitor,
     path = [],
     rest = 0,
-    stuck = 0,
-    seated = 0
+    stuck = 0
   const previousMove = npc.move
   let patrolWait = npc.wait,
     lastGreet = -Infinity
@@ -157,16 +179,6 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
     rest = stuck = 0
   }
 
-  function poseOnBench(dt, remaining) {
-    seated = Math.min(1, seated + dt * 3.5, remaining * 3.5)
-    const weight = seated * seated * (3 - 2 * seated)
-    life.seat = {
-      x: current.x - Math.sin(current.dir) * 0.62 * weight,
-      z: current.z - Math.cos(current.dir) * 0.62 * weight,
-      y: 0.46 * weight,
-    }
-  }
-
   function tick(dt, time, ground, player, peers, period) {
     if (npc.hidden || npc.life !== life) return
     world = ground
@@ -177,7 +189,7 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
     }
     if (npc.wait > time) {
       if (npc.action === 'walk') npc.action = 'idle'
-      if (life.seat) poseOnBench(dt, 1)
+      if (life.seat) poseOnBench(life, current, dt, 1)
       if (npc.action === 'idle' && player.room === npc.room && !npc.life.inConversation)
         npc.dir = direction(npc, visitor || player)
       return
@@ -191,7 +203,7 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
         peers.some(occupied)
       ) {
         path = []
-        rest = seated = 0
+        rest = 0
         life.seat = null
         npc.action = 'idle'
         return
@@ -225,11 +237,10 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
     }
     if (visitor) npc.dir = direction(npc, visitor)
     else if (current.dir != null) npc.dir = current.dir
-    if (npc.action === 'sit') poseOnBench(dt, rest)
+    if (npc.action === 'sit') poseOnBench(life, current, dt, rest)
     rest -= dt
     if (rest <= 0) {
       npc.action = 'idle'
-      seated = 0
       life.seat = null
     }
   }
@@ -241,6 +252,166 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
     delete npc.life
     if (world && Number.isFinite(npc.tx) && Number.isFinite(npc.tz))
       returning.set(npc, world.route(npc, { x: npc.tx, z: npc.tz }))
+  }
+  return { tick, stop }
+}
+
+function poseOnBench(life, current, dt, remaining) {
+  const progress = Math.min(1, (life.seat?.progress || 0) + dt * 3.5, remaining * 3.5)
+  const weight = progress * progress * (3 - 2 * progress)
+  life.seat = {
+    progress,
+    x: current.x - Math.sin(current.dir) * 0.62 * weight,
+    z: current.z - Math.cos(current.dir) * 0.62 * weight,
+    y: 0.46 * weight,
+  }
+}
+
+// A destination is chosen only when an activity ends. Time of day biases the
+// choice, with occasional detours to a friend already within walking distance.
+function createNeighbor(npc, p, random) {
+  const initialMove = npc.move
+  const dancer = !npc.clerk && !npc.visitor && !Number.isFinite(npc.tx)
+  const stops = npc.visitor
+    ? [
+        { x: -0.85, z: -90.5, goal: npc.visit[1], mood: 'ちょっと緊張' },
+        { x: 0.8, z: -89.6, goal: npc.visit[2], mood: '楽しみ' },
+        { x: -1, z: -87.2, goal: '入口で少し待つ', mood: 'のんびり' },
+      ]
+    : p.stops
+  const life = (npc.life = {
+    club: npc.room === 'club',
+    visiting: npc.visitor,
+    activity: 'idle',
+    goal: stops[0].goal,
+    mood: stops[0].mood,
+    partner: null,
+    seat: null,
+  })
+  let next,
+    ground,
+    lastStop,
+    friend,
+    delay = 0.4 + random() * 3.6,
+    path = [],
+    stuck = 0,
+    rest = 0,
+    meetAfter = 0
+  const occupied = (point, others) => others.some((o) => o !== npc && !o.hidden && distance(point, o) < 0.87)
+  function plan(time, player, peers, period) {
+    life.partner = null
+    life.seat = null
+    friend = null
+    const options = stops.filter((s) => s !== lastStop && (s.station || !occupied(s, [player, ...peers])))
+    const favorite = stops[{ 昼: 0, 夕方: 1, 夜: 2 }[period]]
+    let stop =
+      options.includes(favorite) && random() < 0.65
+        ? favorite
+        : options[Math.floor(random() * options.length)]
+    if (npc.visitor && !lastStop) stop = options[0]
+    if (!stop) {
+      delay = 2
+      return
+    }
+    if (lastStop && !stop.station && !npc.visitor && time > meetAfter && random() < 0.35) {
+      const other = peers.find(
+        (o) =>
+          !o.hidden &&
+          !o.dj &&
+          !o.life?.inConversation &&
+          p.friends.includes(o.name) &&
+          o.room === npc.room &&
+          distance(npc, o) < 11 &&
+          distance(npc, o) > 2,
+      )
+      const point = other && approach(ground, npc, other)
+      if (point && !occupied(point, [player, ...peers])) {
+        friend = other
+        meetAfter = time + 40
+        stop = { ...point, goal: other.name + 'に声をかける', mood: '話したいことがある' }
+      }
+    }
+    lastStop = stop
+    next = { ...stop }
+    if (stop.bench) {
+      const seat = ground.seats.find((s) => distance(s, stop) < 0.05)
+      if (seat?.dir == null) {
+        delay = 1
+        next = null
+        return
+      }
+      Object.assign(next, seat)
+    }
+    life.goal = stop.goal
+    life.mood = stop.mood
+    life.activity = stop.station
+      ? 'shift'
+      : friend
+        ? 'chat'
+        : stop.bench
+          ? 'bench'
+          : stop.move != null
+            ? 'dance'
+            : 'visit'
+    path = stop.station ? [] : ground.route(npc, next)
+    stuck = rest = 0
+  }
+  function finish() {
+    next = null
+    life.partner = null
+    life.seat = null
+    npc.action = 'idle'
+    delay = 0.35 + random() * 0.7
+  }
+  function tick(dt, time, world, player, peers, period) {
+    if (npc.hidden || npc.life !== life) return
+    ground = world
+    if (npc.wait > time || life.inConversation) {
+      if (npc.action === 'walk') npc.action = 'idle'
+      if (life.seat) poseOnBench(life, next, dt, 1)
+      if (!life.inConversation && npc.action === 'idle' && player.room === npc.room)
+        npc.dir = direction(npc, player)
+      return
+    }
+    if (!next) {
+      delay -= dt
+      if (delay > 0) return
+      plan(time, player, peers, period)
+      if (!next) return
+    }
+    if (friend && (friend.hidden || friend.room !== npc.room)) return finish()
+    if (friend && distance(friend, npc) <= 1.75) path.length = 0
+    if (!next.station && path.length) {
+      const moved = walk(npc, path, world, dt * p.speed)
+      if (moved !== null) {
+        stuck = moved < dt * 0.1 ? stuck + dt : 0
+        if (stuck > 0.5) finish()
+        return
+      }
+    }
+    if (!next.station && (friend ? distance(friend, npc) > 4.5 : distance(npc, next) > 0.2)) return finish()
+    if (next.bench && occupied(next, [player, ...peers])) return finish()
+    if (!rest) {
+      life.partner = friend?.name ?? null
+      rest = (next.move != null ? 10 : next.bench ? 7 : 4) + random() * 6
+      npc.move = next.move ?? initialMove
+      npc.action = next.bench ? 'sit' : next.move != null ? 'dance' : 'idle'
+      if (next.station) npc.dir = npc.dj ? Math.PI / 2 : (random() - 0.5) * 1.3
+      else if (npc.visitor) npc.dir = Math.PI
+      else if (next.dir != null) npc.dir = next.dir
+      else if (npc.room === 'club') npc.dir = -Math.PI / 2
+    }
+    if (friend) npc.dir = direction(npc, friend)
+    if (next.bench) poseOnBench(life, next, dt, rest)
+    rest -= dt
+    if (rest <= 0) finish()
+  }
+  function stop() {
+    if (npc.life !== life) return
+    delete npc.life
+    npc.move = initialMove
+    npc.action = dancer ? 'dance' : 'idle'
+    if (ground && Number.isFinite(npc.tx)) returning.set(npc, ground.route(npc, { x: npc.tx, z: npc.tz }))
   }
   return { tick, stop }
 }
