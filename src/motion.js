@@ -3,7 +3,7 @@ const mix = (a, b, t) => a + (b - a) * t
 
 // Movement drives the clock. Measure travelled distance, including collision
 // slides, instead of making stationary feet keep pace with a wall clock.
-export function createMotion(actor, onFootfall) {
+export function createMotion(actor) {
   let x = actor.x,
     z = actor.z,
     t,
@@ -26,13 +26,8 @@ export function createMotion(actor, onFootfall) {
     const rate = 1 - Math.exp(-dt * 15)
     speed = mix(speed, velocity, rate)
     walking = mix(walking, velocity > 0.05 ? 1 : 0, rate)
-    if (step && distance > 0) {
-      const before = phase
+    if (step)
       phase = (phase + (Math.PI * 2 * distance) / (0.92 + 0.29 * Math.max(0.6, velocity))) % (2 * Math.PI)
-      // Feet touch down at the extremes of the stride, twice per cycle.
-      if (onFootfall && !seat && Math.cos(before) < 0 !== Math.cos(phase) < 0)
-        onFootfall(Math.sin(phase) > 0 ? 1 : -1, velocity)
-    }
     const dance = actor.action === 'dance'
     dancing = clamp(dancing + (dance ? 1 : -1) * dt * 5.6)
     sitting = seat ? seat.weight : clamp(sitting + (actor.action === 'sit' ? 1 : -1) * dt * 5.2)

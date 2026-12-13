@@ -48,28 +48,3 @@ test('faster steps swing more, stopped feet settle and pose changes ease in', ()
   person.z = 50
   assert.equal(step(2).sitting, 0)
 })
-
-test('footfalls alternate with the actual stride and ignore blocked motion, dancing and warps', () => {
-  const person = { x: 0, z: 0, action: 'walk' }
-  const feet = []
-  const update = createMotion(person, (side, speed) => feet.push([side, speed]))
-  update(0)
-  for (let i = 1; i <= 60; i++) {
-    person.x += 3.68 / 60
-    update(i / 60)
-  }
-  assert.deepEqual(
-    feet.map(([side]) => side),
-    [1, -1, 1, -1],
-  )
-  assert.ok(feet.every(([, v]) => Math.abs(v - 3.68) < 0.01))
-  for (let i = 61; i <= 120; i++) update(i / 60)
-  person.x += 15
-  update(2.02)
-  person.action = 'dance'
-  for (let i = 122; i <= 180; i++) {
-    person.x += 0.064
-    update(i / 60)
-  }
-  assert.equal(feet.length, 4)
-})

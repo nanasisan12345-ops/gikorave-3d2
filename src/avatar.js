@@ -281,8 +281,8 @@ function animatedPortrait(person) {
     return tex
   }
 }
-export function makeVisual(person, scene, onFootfall) {
-  const motionAt = createMotion(person, onFootfall),
+export function makeVisual(person, scene) {
+  const motionAt = createMotion(person),
     animated = animatedPortrait(person)
   let lastDance
   const mat = new T.MeshBasicMaterial({

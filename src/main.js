@@ -10,7 +10,7 @@ import { town } from './plaza.js'
 import { coast } from './coast.js'
 import { club, moves, toggleDance } from './dance.js'
 import { Music, tracks } from './music.js'
-import { createGreetings, nearbyStep } from './nearby.js'
+import { createGreetings } from './nearby.js'
 import { makeVisual } from './avatar.js'
 import { avatarPicker } from './picker.js'
 import { actor, advanceResidents, npcs, tickNPC, stride, clerk, visitor, indoorAvatar } from './actors.js'
@@ -57,18 +57,11 @@ kit.finish()
 const player = actor('ゲスト', 0, 0, 13)
 const music = new Music()
 const greet = createGreetings()
-function footfall(person, side, speed) {
-  if (!playing || !music.ambience || modal.open || document.hidden) return
-  if (person === player) music.ambience.footstep(player.room, side, speed)
-  else {
-    const sound = nearbyStep(player, person, yaw, ground)
-    if (sound) music.ambience.footstep(person.room, side, speed, sound)
-  }
-}
 const actors = [player, ...npcs],
-  visuals = actors.map((p) => makeVisual(p, scene, (side, speed) => footfall(p, side, speed)))
+  visuals = actors.map((p) => makeVisual(p, scene))
 let time = 0,
   playing = false,
+  wavesEnabled = false,
   yaw = 0.04,
   pitch = 0.164,
   zoom = 9.3,
@@ -236,13 +229,18 @@ $('options').onclick = () => {
       Math.round(music.volume * 100) +
       '"></label><label>環境音の音量<input type="range" id="ambient" value="' +
       Math.round(music.ambientVolume * 100) +
-      '"></label><label>高精細表示<input type="checkbox" id="detail" ' +
+      '"></label><label>海岸で波音を流す<input type="checkbox" id="waves" ' +
+      (wavesEnabled ? 'checked' : '') +
+      '></label><label>高精細表示<input type="checkbox" id="detail" ' +
       (quality > 1 ? 'checked' : '') +
       '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
       ($('tips').hidden ? '' : 'checked') +
       '></label><p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>一人用の試作です。AIを無効にしても通常の会話で遊べます。</small>',
   )
   mountAI()
+  $('waves').onchange = (e) => {
+    wavesEnabled = e.target.checked
+  }
   $('ambient').oninput = (e) => music.setAmbience(+e.target.value / 100)
   $('master').oninput = (e) => setVolume(e.target.value)
   $('detail').onchange = (e) => {
@@ -687,7 +685,7 @@ function loop(now) {
   }
   advanceResidents(elapsed, updateResidents)
   follow()
-  if (playing) music.ambience?.update(player, mode === 0)
+  if (playing) music.ambience?.update(player, mode === 0, wavesEnabled)
   const beat = music.beat,
     occupied = []
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, occupied, ground, playing, player))

@@ -1,25 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Ground } from '../src/town.js'
-import { createGreetings, nearbyStep } from '../src/nearby.js'
+import { createGreetings } from '../src/nearby.js'
 import { createMotion, projectPose } from '../src/motion.js'
 
 const player = { x: 0, z: 12, room: 'street', action: 'idle' }
 const walker = (x) => ({ ...player, x, action: 'walk' })
-
-test('footsteps follow screen direction, fade over distance and stop behind a wall', () => {
-  const ground = new Ground()
-  const step = (person, yaw = 0) => nearbyStep(player, person, yaw, ground)
-  assert.ok(step(walker(-2)).pan < 0)
-  assert.ok(step(walker(-2), Math.PI).pan > 0)
-  assert.ok(step(walker(1)).level > step(walker(4)).level)
-  assert.ok(step(walker(1)).level < 1)
-  assert.equal(step(walker(5)), undefined)
-  assert.equal(step({ ...walker(1), hidden: true }), undefined)
-  assert.equal(step({ ...walker(1), room: 'club' }), undefined)
-  ground.block(1, 12, 0.2, 2, 4)
-  assert.equal(step(walker(2)), undefined)
-})
 
 test('a passerby turns and waves once, without gathering a crowd or interrupting conversation', () => {
   const ground = new Ground()

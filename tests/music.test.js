@@ -79,10 +79,11 @@ test('a slow track cannot restart after selecting the next song or leaving', asy
   assert.equal(m.loading, false)
 })
 
-test('surf starts at the beach boundary and stays silent on the hill and stairs', () => {
+test('surf is opt-in, starts at the beach boundary and stays silent on the hill and stairs', () => {
   for (const night of [false, true]) {
+    assert.deepEqual(soundscape({ room: 'sea', x: 18, z: -12 }, night), [0, 0, 0])
     for (const { id, x, z } of places)
-      assert.equal(soundscape({ room: id, x, z }, night)[1], id === 'sea' ? 1 : 0, id)
+      assert.equal(soundscape({ room: id, x, z }, night, true)[1], id === 'sea' ? 1 : 0, id)
     for (const [x, z] of [
       [11.2, 14],
       [11.2, -10],
@@ -90,9 +91,9 @@ test('surf starts at the beach boundary and stays silent on the hill and stairs'
       [18, 3],
       [20, -90],
     ]) {
-      assert.equal(soundscape({ room: roomAt(x, z), x, z }, night)[1], 0)
+      assert.equal(soundscape({ room: roomAt(x, z), x, z }, night, true)[1], 0)
     }
-    assert.equal(soundscape({ room: roomAt(11.21, 14), x: 11.21, z: 14 }, night)[1], 1)
+    assert.equal(soundscape({ room: roomAt(11.21, 14), x: 11.21, z: 14 }, night, true)[1], 1)
   }
   assert.ok(soundscape({ room: 'plaza', x: 0, z: -9 }, false)[2] > 0)
   assert.deepEqual(soundscape({ room: 'inside' }, false), [0, 0, 0])
@@ -125,13 +126,23 @@ test('leaving immediately cancels the arrival fade even between audio updates', 
     [0.05, 'hill'],
   ]) {
     sound.c.currentTime = time
-    sound.update({ room, x: 11, z: 0 }, true)
+    sound.update({ room, x: 11, z: 0 }, true, true)
   }
+  const beach = { room: 'sea', x: 18, z: -12 }
+  sound.c.currentTime = 1
+  sound.update(beach, false)
+  assert.equal(ramps.length, 4)
+  sound.update(beach, false, true)
+  sound.update(beach, false, false)
   assert.deepEqual(ramps, [
     ['cancel', 0.01],
     [1, 0.86],
     ['cancel', 0.05],
     [0, 0.11],
+    ['cancel', 1],
+    [1, 1.85],
+    ['cancel', 1],
+    [0, 1.06],
   ])
 })
 

@@ -5,21 +5,6 @@ function inSight(player, person, ground) {
   return ground.obstruct(eye(player), eye(person), 0.02) >= 0.99
 }
 
-// Place nearby footsteps relative to the camera. Don't hear the next room or
-// someone walking on the other side of a building.
-export function nearbyStep(player, person, yaw, ground) {
-  if (person.hidden || person.room !== player.room || player.room === 'club') return
-  const dx = person.x - player.x,
-    dz = person.z - player.z
-  const distance = Math.hypot(dx, dz)
-  if (distance >= 5 || !inSight(player, person, ground)) return
-  const across = dx * Math.cos(yaw) - dz * Math.sin(yaw)
-  return {
-    level: 0.58 * (1 - distance / 5) ** 1.5,
-    pan: (0.86 * across) / Math.max(1, distance),
-  }
-}
-
 // One passerby at a time can pause and wave on entering arm's reach. A person
 // who stays next to the player won't greet them on a timer.
 export function createGreetings() {
