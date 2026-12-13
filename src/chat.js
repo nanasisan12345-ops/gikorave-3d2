@@ -1,11 +1,12 @@
 import { reply, smallTalk, introduction } from './dialogue.js'
 import { akari } from './ai/profile.js'
 import { createEncounters } from './ai/encounters.js'
-export function localChat(player, npcs, clock, ai) {
+export function localChat(player, npcs, clock, ai, now = () => performance.now()) {
   let turn = 0
   const log = document.querySelector('#log'),
     input = document.querySelector('#msg')
   let last = -10,
+    nextSend = 0,
     replyAt = 0,
     ambience = 7,
     idx = 0,
@@ -93,15 +94,18 @@ export function localChat(player, npcs, clock, ai) {
       input.setCustomValidity('')
       return
     }
-    if (line && clock() - last < 1.8) {
+    // The simulation slows on low FPS or a background tab. The chat cooldown must not.
+    const sentAt = now()
+    if (line && sentAt < nextSend) {
       input.setCustomValidity('少し待ってから送信してください')
       input.reportValidity()
-      setTimeout(() => input.setCustomValidity(''), 1800)
+      input.setCustomValidity('')
       return
     }
     input.value = ''
     input.blur()
     if (!line) return
+    nextSend = sentAt + 1800
     const near = nearby()
     pending =
       target ||
