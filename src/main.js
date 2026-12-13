@@ -11,7 +11,7 @@ import { coast } from './coast.js'
 import { club, moves, toggleDance } from './dance.js'
 import { Music } from './music.js'
 import { portrait, types, makeVisual } from './avatar.js'
-import { actor, npcs, tickNPC, stride } from './actors.js'
+import { actor, advanceResidents, npcs, tickNPC, stride } from './actors.js'
 import { localChat } from './chat.js'
 import { icon } from './icons.js'
 const $ = (id) => document.getElementById(id)
@@ -560,16 +560,9 @@ function follow() {
   camera.lookAt(look)
   camera.updateMatrixWorld()
 }
-let last = performance.now()
-function loop(now) {
-  const dt = Math.min(0.04, Math.max(0.0001, (now - last) / 1000))
-  last = now
+function updateResidents(dt) {
   time += dt
-  if (playing && !modal.open) {
-    walk(dt)
-    locateDoor()
-    chat.tick(time)
-  }
+  if (playing && !modal.open) chat.tick(time)
   if (ai.enabled && !life) life = createLife(resident, akari)
   else if (!ai.enabled && life) {
     life.stop()
@@ -580,6 +573,16 @@ function loop(now) {
       if (playing && !modal.open) life.tick(dt, time, world, player, npcs, period())
     } else if (p !== resident || !resumePatrol(p, dt, time, world)) tickNPC(p, dt, time, world, player)
   }
+}
+let last = performance.now()
+function loop(now) {
+  const elapsed = Math.max(0.0001, (now - last) / 1000)
+  last = now
+  if (playing && !modal.open) {
+    walk(Math.min(0.04, elapsed))
+    locateDoor()
+  }
+  advanceResidents(elapsed, updateResidents)
   follow()
   const beat = music.beat,
     occupied = []

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Ground, roomAt } from '../src/town.js'
-import { actor, npcs } from '../src/actors.js'
+import { actor, advanceResidents, npcs } from '../src/actors.js'
 import { createLife, resumePatrol } from '../src/ai/life.js'
 import { akari } from '../src/ai/profile.js'
 
@@ -149,4 +149,16 @@ test('turning off in the plaza reenters the normal patrol around the barrier, wi
   assert.ok(time < 100)
   assert.equal(resident.room, 'street')
   assert.ok(Math.hypot(resident.x - resident.tx, resident.z - resident.tz) < 0.06)
+})
+
+test('low frame rates preserve conversation timing and safe walking steps without replaying suspended time', () => {
+  let time = 0
+  const step = (dt) => {
+    assert.ok(dt > 0 && dt <= 0.04)
+    time += dt
+  }
+  for (const seconds of [0.016, 0.084, 0.4, 0.5, 1, 1, 1]) advanceResidents(seconds, step)
+  assert.ok(Math.abs(time - 4) < 1e-9)
+  advanceResidents(600, step)
+  assert.ok(Math.abs(time - 5) < 1e-9)
 })
