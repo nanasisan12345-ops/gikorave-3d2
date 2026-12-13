@@ -23,6 +23,14 @@ export function height(x, z) {
   if (x > 10) return -0.6 * Math.min(1, (x - 10) / 4)
   return 0
 }
+// Navigation follows a smooth incline. Draw feet on the individual treads.
+export function footHeight(x, z) {
+  const id = roomAt(x, z)
+  if (id === 'stairs') return Math.min(24, Math.floor((x - 5) / 0.375) + 1) * 0.1875
+  if (id === 'club') return 0.118
+  if (x >= 24 && Math.abs(z - 23) < (x >= 38 ? 5.3 : 2.35)) return -0.573
+  return height(x, z)
+}
 export class Ground {
   doors = []
   solids = []
@@ -30,8 +38,26 @@ export class Ground {
   block(x, z, w, d, h = 1, y = height(x, z)) {
     this.solids.push({ x, z, w: w / 2, d: d / 2, h: h + y, base: y })
   }
-  seat(x, z, dir) {
-    this.seats.push({ x, z, dir })
+  // A slot has a walkable approach (x,z) and a separate position on the cushion.
+  // Local Z faces forward. Dining booths have to be entered from the sides.
+  seat({ x, z, dir, kind, height, capacity = 1, forward = 0.77, side = 0, spacing = 1.1 }) {
+    const sin = Math.sin(dir),
+      cos = Math.cos(dir)
+    const anchor = { x: x + forward * sin, z: z + forward * cos }
+    for (let i = 0; i < capacity; i++) {
+      const offset = (i - (capacity - 1) / 2) * spacing
+      const approach = side ? (capacity === 1 ? side : Math.sign(offset) * side) : offset
+      this.seats.push({
+        x: anchor.x + approach * cos,
+        z: anchor.z - approach * sin,
+        anchor,
+        center: { x: x + offset * cos, z: z - offset * sin },
+        height,
+        dir,
+        kind,
+        capacity,
+      })
+    }
   }
   can(x, z, r = 0.32) {
     if (z < -80)

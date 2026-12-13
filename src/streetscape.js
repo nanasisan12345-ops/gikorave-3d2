@@ -72,7 +72,11 @@ export function streetscape(k, g) {
       if (j === 6) continue
       const tx = x + (x === -32 ? -0.56 : 0.48)
       if (j % 2 === 0) tree(k, g, tx, 0, z + 3.22, 0.83, j === 4 || j === 8)
-      else bench(k, g, tx, 0, z + 3.21, x === -32 ? half : -half)
+      else {
+        // Clear the utility pole on the west curb and leave space for both seats.
+        const along = x === -32 && j === 1 ? 2.12 : 3.21
+        bench(k, g, tx, 0, z + along, x === -32 ? half : -half)
+      }
     }
   }
   for (let x of [-24, -13, 3.56]) for (const z of [-27.87, 26.44]) lamp(k, g, x, 0, z)

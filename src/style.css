@@ -790,3 +790,39 @@ h2 {
     max-height: 175px;
   }
 }
+#sit.available {
+  color: #182034;
+  background: var(--gold);
+  box-shadow: 0 2px 14px #ffcb672b;
+}
+@media (max-width: 400px) {
+  #controls {
+    max-width: calc(100vw - 20px);
+  }
+  #controls button {
+    gap: 4px;
+    padding: 7px 5px;
+  }
+  #controls #style {
+    font-size: 12px;
+  }
+  #sit.available svg {
+    display: none;
+  }
+}
+#game #door.exit {
+  top: 82px;
+  right: 24px;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  padding: 9px 14px;
+  font-size: 13px;
+}
+@media (max-width: 700px), (max-height: 560px) {
+  #game #door.exit {
+    top: 66px;
+    right: 10px;
+    font-size: 12px;
+  }
+}

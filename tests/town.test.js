@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Ground, places, roomAt } from '../src/town.js'
+import { Ground, places, roomAt, footHeight } from '../src/town.js'
 import { npcs, actor, stride } from '../src/actors.js'
+import { nearbySeat, sitDown, stepSeat } from '../src/seating.js'
 import { createLife, visitPoint, resumePatrol } from '../src/ai/life.js'
 import { profiles, visits } from '../src/ai/neighbors.js'
 import { reply, introduction } from '../src/dialogue.js'
@@ -168,5 +169,99 @@ test('each indoor role has a distinct visiting friend who can reach the counter 
     }
     assert.ok(arrived && departed, style)
     for (const life of lives) life.stop()
+  }
+})
+
+test('every place to sit is reachable, faces its furniture and has a safe exit', () => {
+  function check(terrain, start, count) {
+    assert.equal(terrain.seats.length, count)
+    for (const slot of terrain.seats) {
+      const label = slot.kind + ' ' + slot.x + ' ' + slot.z
+      const { x, z } = slot
+      assert.ok(terrain.can(x, z) && walk(terrain, start, slot), label)
+      assert.equal(terrain.can(slot.center.x, slot.center.z), false, label)
+      assert.equal(terrain.seats.filter((s) => s.anchor === slot.anchor).length, slot.capacity)
+      assert.ok(!terrain.doors.some((d) => Math.hypot(d.x - slot.center.x, d.z - slot.center.z) < 0.9))
+      const p = actor('guest', 0, x, z)
+      assert.equal(nearbySeat(terrain, p, []).slot, slot, label)
+      sitDown(p, slot)
+      stepSeat(p, 0.12)
+      assert.ok(p.seat.progress > 0 && p.seat.progress < 1)
+      stepSeat(p, 0.3)
+      assert.equal(p.dir, slot.dir)
+      assert.ok(Math.abs(p.seat.y + 0.07 - slot.height) < 0.001)
+      assert.ok(Math.hypot(p.seat.x - slot.center.x, p.seat.z - slot.center.z) < 0.001)
+      if (slot.kind === '対局席') assert.ok((8.52 - z) * Math.cos(p.dir) > 0)
+      if (slot.kind === '丸椅子') assert.ok(Math.cos(p.dir) < -0.99)
+      if (['椅子', 'ソファ'].includes(slot.kind)) assert.ok((-87.67 - z) * Math.cos(p.dir) > 0)
+      p.action = 'dance'
+      stepSeat(p, 0.25)
+      assert.equal(p.seat, null)
+      assert.ok(terrain.can(p.x, p.z))
+      assert.ok(walk(terrain, p, start), label + ' exit')
+    }
+  }
+  check(g, places[0], 54)
+  for (const style of ['cafe', 'bar', 'office', 'shop', 'vinyl']) {
+    check(room(scene, style).ground, { x: 0, z: -86.45 }, ['cafe', 'bar'].includes(style) ? 13 : 4)
+  }
+})
+
+test('sharing a bench uses separate slots and never steals an occupied seat', () => {
+  const [a, b] = g.seats.filter((s) => s.kind === 'ベンチ' && s.center.x === 4.66)
+  const one = actor('A', 0, a.x, a.z),
+    two = actor('B', 0, b.x, b.z),
+    three = actor('C', 0, a.anchor.x, a.anchor.z)
+  sitDown(one, a)
+  stepSeat(one, 0.35)
+  const slot = nearbySeat(g, three, [one]).slot
+  assert.equal(slot, b)
+  sitDown(two, slot)
+  stepSeat(two, 0.35)
+  assert.ok(Math.hypot(one.seat.x - two.seat.x, one.seat.z - two.seat.z) > 1)
+  assert.deepEqual(nearbySeat(g, three, [one, two]), { slot: null, full: true })
+  one.hidden = true
+  assert.equal(nearbySeat(g, three, [one, two]).slot, a)
+})
+
+test('visitors can sit at a booth without blocking the doorway, talk and return to the counter', () => {
+  const indoor = room(scene, 'cafe').ground
+  const p = actor('ほたる', 1, -1, -87.2, { visitor: true, visit: visits.マスター })
+  const life = createLife(p, profiles.get(p.name), { random: () => 0.12 })
+  const player = actor('test', 0, 0, -86.45)
+  let seated = false,
+    stood = false
+  for (let i = 0; i < 1400; i++) {
+    life.tick(0.04, i * 0.04, indoor, player, [p], '昼')
+    if (p.life.seat?.weight === 1 && !seated) {
+      assert.equal(p.life.seat.slot.kind, 'ソファ')
+      assert.equal(p.dir, p.life.seat.slot.dir)
+      assert.ok(Math.hypot(player.x - p.x, player.z - p.z) > 1.5)
+      const before = p.life.seat
+      p.wait = i * 0.04 + 1
+      life.tick(0.04, i * 0.04 + 0.04, indoor, player, [p], '昼')
+      assert.deepEqual(p.life.seat, before)
+      seated = true
+    }
+    if (seated && p.action === 'walk' && p.z < -90) stood = true
+  }
+  assert.ok(seated && stood)
+})
+
+test('feet follow the tread tops, both ramps, the stage and pier', () => {
+  for (let i = 0; i < 24; i++) assert.equal(footHeight(5 + 0.375 * (i + 0.5), 3.25), 0.1875 * (i + 1))
+  for (const z of [-14, 23]) assert.equal(footHeight(12, z), -0.3)
+  assert.equal(footHeight(16, 3), 4.5)
+  assert.equal(footHeight(41, 23), -0.573)
+  assert.equal(footHeight(-17, -14), 0.118)
+})
+
+test('normal patrol endpoints and the walks between them stay clear of scenery', () => {
+  for (const p of npcs.filter((n) => Number.isFinite(n.tx))) {
+    for (let i = 0; i <= 100; i++) {
+      const x = p.x + ((p.tx - p.x) * i) / 100,
+        z = p.z + ((p.tz - p.z) * i) / 100
+      assert.ok(g.can(x, z), p.name + ' ' + x + ' ' + z)
+    }
   }
 })

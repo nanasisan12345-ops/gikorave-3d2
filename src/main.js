@@ -1,3 +1,4 @@
+import { nearbySeat, sitDown, stepSeat } from './seating.js'
 import { aiPanel } from './ai/panel.js'
 import { createLife, resumePatrol, visitPoint } from './ai/life.js'
 import { profiles, visits } from './ai/neighbors.js'
@@ -95,6 +96,7 @@ const {
       keyboard.clear()
       Object.assign(player, { x: dest.x, z: dest.z, action: 'idle' })
     }
+    player.seat = null
     player.dir = dest.yaw + Math.PI
     yaw = dest.yaw - 0.25
     zoom = inside ? 5.7 : 6.4
@@ -174,6 +176,7 @@ const enter = () => {
 }
 $('enter').onclick = enter
 function go(dest) {
+  player.seat = null
   if (inside) leaveShop()
 
   Object.assign(player, { x: dest.x, z: dest.z, dir: dest.yaw, room: dest.id, action: 'idle' })
@@ -270,31 +273,45 @@ $('help').onclick = () =>
       ['視点を回す', 'ドラッグ / Q・R'],
       ['ズーム', 'ホイール'],
       ['発言 / 閉じる', 'Enter / Esc'],
-      ['座る・立つ', 'C'],
+      ['近くの席に座る・立つ', 'C'],
       ['踊る・止める', 'Space'],
       ['ダンス切替', 'V'],
       ['ルーラ / 操作方法', 'M / H'],
     ]
       .map(([a, b]) => '<div class="line"><span>' + a + '</span><b>' + b + '</b></div>')
-      .join('') + '<p>タッチ操作は地面をタップして移動、スワイプで回転。噴水の西で音楽を再生できます。</p>',
+      .join('') +
+      '<p>座席の前やテーブル席の横で「座る」を押せます。移動すると自動で立ちます。タッチ操作は地面をタップして移動、スワイプで回転。噴水の西で音楽を再生できます。</p>',
   )
 $('fold').onclick = () => {
   const f = ($('log').hidden = !$('log').hidden)
   $('fold').innerHTML = icon(f ? 'up' : 'down')
   $('game').classList.toggle('folded', f)
 }
-$('sit').onclick = () => {
+const sitButton = $('sit')
+function seatHint() {
+  const sitting = player.action === 'sit'
+  const { slot, full } = sitting ? {} : nearbySeat(ground, player, npcs)
+  const label = sitting ? '立つ' : slot ? slot.kind + 'に座る' : full ? '満席' : '座る'
+  if (sitButton.dataset.label === label) return
+  sitButton.dataset.label = label
+  sitButton.innerHTML = icon(sitting ? 'stand' : 'seat') + '<span>' + label + '</span>'
+  sitButton.classList.toggle('on', sitting)
+  sitButton.classList.toggle('available', !!slot)
+  sitButton.title = label + '（C）'
+}
+sitButton.onclick = () => {
   path = []
-  player.action = player.action === 'sit' ? 'idle' : 'sit'
-  if (player.action === 'sit') {
-    const seat = ground.seats.find(
-      (p) => Math.hypot(p.x - player.x, p.z - player.z) < 1.2 && ground.can(p.x, p.z),
-    )
-    if (seat) {
-      player.x = seat.x
-      player.z = seat.z
+  keyboard.clear()
+  if (player.action === 'sit') player.action = 'idle'
+  else {
+    const { slot, full } = nearbySeat(ground, player, npcs)
+    if (full) {
+      toast('この席は使われています')
+      return
     }
+    sitDown(player, slot)
   }
+  seatHint()
 }
 $('dance').onclick = () => {
   path = []
@@ -340,9 +357,11 @@ function locateDoor() {
   if (d === nearest) return
   nearest = d
   $('door').hidden = !d
+  $('door').classList.toggle('exit', !!inside)
   if (d) $('door').textContent = (inside ? '外に出る' : d.name + ' に入る') + '　E'
 }
 function moveDoor(x, z, dir, where) {
+  player.seat = null
   path = []
   keyboard.clear()
   nearest = null
@@ -541,13 +560,19 @@ function walk(dt) {
 const eye = new T.Vector3(),
   look = new T.Vector3()
 function follow() {
-  const { x, z } = player
-  let y = height(x, z)
+  const { x, z } = player.seat || player
+  const y = height(x, z) + (player.seat?.y || 0)
   const cos = Math.cos(yaw),
     sin = Math.sin(yaw)
   look.set(x, y + (inside ? 1.2 : playing ? 1.59 : 1.98), z)
   const d = zoom * Math.cos(pitch)
   eye.set(x + sin * d, look.y + zoom * Math.sin(pitch), z + cos * d)
+  // From uphill, keep a clear view of the feet over the nearest riser.
+  if (z > 1.35 && z < 5.15 && x > 3 && x < 14) {
+    const weight = T.MathUtils.smoothstep(x, 3, 5) * (1 - T.MathUtils.smoothstep(x, 12.5, 14))
+    const clearance = y + 0.78 * (eye.x - x) + 0.65
+    eye.y += Math.max(0, clearance - eye.y) * weight
+  }
   // Keep the sight line above the solid embankment and the stair treads.
   let f = ground.obstruct(look, eye, 0.21, true)
   if (f < 1 && f * zoom < 3.6) {
@@ -612,6 +637,8 @@ function loop(now) {
   last = now
   if (playing && !modal.open) {
     walk(Math.min(0.04, elapsed))
+    stepSeat(player, Math.min(0.08, elapsed))
+    seatHint()
     locateDoor()
   }
   advanceResidents(elapsed, updateResidents)
@@ -622,15 +649,10 @@ function loop(now) {
   sky.tick(time, camera)
   core.tick(time)
   danceFloor(beat, music.playing)
-  for (const [id, act, key, a, b] of [
-    ['dance', 'dance', 'note', '踊る', '止める'],
-    ['sit', 'sit', 'cup', '座る', '立つ'],
-  ]) {
-    const isOn = player.action === act
-    if ($(id).classList.contains('on') !== isOn) {
-      $(id).classList.toggle('on', isOn)
-      $(id).innerHTML = icon(key) + (isOn ? b : a)
-    }
+  const dancing = player.action === 'dance'
+  if ($('dance').classList.contains('on') !== dancing) {
+    $('dance').classList.toggle('on', dancing)
+    $('dance').innerHTML = icon('note') + (dancing ? '止める' : '踊る')
   }
   renderer.render(scene, camera)
   requestAnimationFrame(loop)

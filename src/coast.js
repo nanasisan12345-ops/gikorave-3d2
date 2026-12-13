@@ -25,7 +25,8 @@ export function coast(k, g, scene) {
   for (let i = 0; i < 24; i++) {
     const x = 5 + (i + 0.5) * 0.375,
       y = (i + 1) * 0.1875
-    k.box(x, y * 0.5 - 0.38, 3.25, 0.38, y + 0.7, 3.93, stone)
+    // End the riser below the 12 cm tread so their front faces don't flicker.
+    k.box(x, y * 0.5 - 0.425, 3.25, 0.38, y + 0.61, 3.93, stone)
     k.box(x, y - 0.06, 3.25, 0.38, 0.12, 3.96, i % 3 ? '#c4b6a8' : '#dfc3a4')
     for (const z of [1.3, 5.2]) {
       if (i % 4 === 0) k.box(x, y + 0.45, z, 0.124, 1, 0.124, iron)
@@ -74,7 +75,7 @@ export function coast(k, g, scene) {
       )
   for (const z of [0.3, 6.7]) lamp(k, g, 21.1, 4.5, z)
   bench(k, g, 17.85, 4.5, 6.47, Math.PI)
-  bench(k, g, 16.33, 4.5, 0.53)
+  bench(k, g, 16.33, 4.5, 0.92)
   board(k, g, 14.51, 4.5, 6.82, half, ['← 開発局通り', '高 台'])
   // Two coin-operated telescopes with fork mounts.
   for (const z of [1.69, 5.17]) {
@@ -179,7 +180,7 @@ export function coast(k, g, scene) {
         }
       }
   board(k, g, 15.2, -0.6, 26.62, -half, ['開発局通り →', '← 桟橋'])
-  for (const z of [-28, -24, -3, 16, 38]) bench(k, g, 16, -0.6, z, half)
+  for (const z of [-28.55, -25.47, -3, 16, 38]) bench(k, g, 16, -0.6, z, half)
   const planks = worldPlane(scene, 20, 4.7, flat(wood), 34, -0.596, 23)
   const dock = worldPlane(scene, 6, 10.6, flat(wood), 41, -0.595, 23)
   for (let j = 0; j < 80; j++)

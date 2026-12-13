@@ -1,3 +1,4 @@
+import { seatAt, occupied as seatOccupied, seated } from '../seating.js'
 import { height, roomAt } from '../town.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -167,6 +168,10 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
       if (activity === 'fountain') next = dancing || period === '夜' || random() < 0.35 ? 'dance' : 'post'
       if (activity === 'dance') next = 'post'
     }
+    if (activity === 'bench') {
+      const slot = seatAt(ground, target, npc, [player, ...peers])
+      target = slot ? { ...target, slot, x: slot.x, z: slot.z, dir: slot.dir } : target
+    }
     current = target
     npc.action = 'idle'
     life.activity = activity
@@ -196,12 +201,7 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
     }
     if (!path.length && rest <= 0) plan(time, ground, player, peers, period)
     if (life.activity === 'bench') {
-      const occupied = (p) => p !== npc && !p.hidden && distance(current, p) < 0.78
-      if (
-        !ground.seats.some((s) => distance(s, current) < 0.05) ||
-        occupied(player) ||
-        peers.some(occupied)
-      ) {
+      if (!current.slot || (!life.seat && seatOccupied(current.slot, npc, [player, ...peers]))) {
         path = []
         rest = 0
         life.seat = null
@@ -258,13 +258,7 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
 
 function poseOnBench(life, current, dt, remaining) {
   const progress = Math.min(1, (life.seat?.progress || 0) + dt * 3.5, remaining * 3.5)
-  const weight = progress * progress * (3 - 2 * progress)
-  life.seat = {
-    progress,
-    x: current.x - Math.sin(current.dir) * 0.62 * weight,
-    z: current.z - Math.cos(current.dir) * 0.62 * weight,
-    y: 0.46 * weight,
-  }
+  life.seat = seated(current.slot, progress)
 }
 
 // A destination is chosen only when an activity ends. Time of day biases the
@@ -302,13 +296,22 @@ function createNeighbor(npc, p, random) {
     life.partner = null
     life.seat = null
     friend = null
-    const options = stops.filter((s) => s !== lastStop && (s.station || !occupied(s, [player, ...peers])))
+    const others = [player, ...peers]
+    const options = stops.filter(
+      (s) =>
+        s !== lastStop && (s.station || (s.bench ? seatAt(ground, s, npc, others) : !occupied(s, others))),
+    )
     const favorite = stops[{ 昼: 0, 夕方: 1, 夜: 2 }[period]]
     let stop =
       options.includes(favorite) && random() < 0.65
         ? favorite
         : options[Math.floor(random() * options.length)]
     if (npc.visitor && !lastStop) stop = options[0]
+    if (npc.visitor && lastStop && !lastStop.bench && random() < 0.4) {
+      const seats = ground.seats.filter((s) => s.kind !== '丸椅子' && !seatOccupied(s, npc, others))
+      const at = seats[Math.floor(random() * seats.length)]
+      if (at) stop = { ...at.anchor, bench: true, goal: at.kind + 'でひと休みする', mood: 'ほっとしてる' }
+    }
     if (!stop) {
       delay = 2
       return
@@ -325,7 +328,7 @@ function createNeighbor(npc, p, random) {
           distance(npc, o) > 2,
       )
       const point = other && approach(ground, npc, other)
-      if (point && !occupied(point, [player, ...peers])) {
+      if (point && !occupied(point, others)) {
         friend = other
         meetAfter = time + 40
         stop = { ...point, goal: other.name + 'に声をかける', mood: '話したいことがある' }
@@ -334,13 +337,13 @@ function createNeighbor(npc, p, random) {
     lastStop = stop
     next = { ...stop }
     if (stop.bench) {
-      const seat = ground.seats.find((s) => distance(s, stop) < 0.05)
-      if (seat?.dir == null) {
+      const slot = seatAt(ground, stop, npc, others)
+      if (!slot) {
         delay = 1
         next = null
         return
       }
-      Object.assign(next, seat)
+      Object.assign(next, { slot, x: slot.x, z: slot.z, dir: slot.dir })
     }
     life.goal = stop.goal
     life.mood = stop.mood
@@ -390,15 +393,15 @@ function createNeighbor(npc, p, random) {
       }
     }
     if (!next.station && (friend ? distance(friend, npc) > 4.5 : distance(npc, next) > 0.2)) return finish()
-    if (next.bench && occupied(next, [player, ...peers])) return finish()
+    if (next.bench && !life.seat && seatOccupied(next.slot, npc, [player, ...peers])) return finish()
     if (!rest) {
       life.partner = friend?.name ?? null
       rest = (next.move != null ? 10 : next.bench ? 7 : 4) + random() * 6
       npc.move = next.move ?? initialMove
       npc.action = next.bench ? 'sit' : next.move != null ? 'dance' : 'idle'
       if (next.station) npc.dir = npc.dj ? Math.PI / 2 : (random() - 0.5) * 1.3
-      else if (npc.visitor) npc.dir = Math.PI
       else if (next.dir != null) npc.dir = next.dir
+      else if (npc.visitor) npc.dir = Math.PI
       else if (npc.room === 'club') npc.dir = -Math.PI / 2
     }
     if (friend) npc.dir = direction(npc, friend)

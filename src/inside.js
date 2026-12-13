@@ -1,6 +1,6 @@
 import { T, Kit, half, label, worldPlane, tiled, flat, canvas } from './art.js'
 import { Ground } from './town.js'
-import { iron, wood, cream, brass, pot, lantern, bench } from './props.js'
+import { iron, wood, cream, brass, pot, lantern } from './props.js'
 
 export function category(name) {
   if (/局|交番/.test(name)) return 'office'
@@ -47,6 +47,7 @@ export function room(scene, style) {
     k.ground(0, 0.017, 4.95, 2.85, 1.41, label('WELCOME', cream, trim))
     for (const s of [-1, 1]) {
       pot(k, s * 5.3, 0, 4.93, 1.67)
+      g.block(s * 5.3, -85.07, 0.75, 0.75, 1.4)
       for (const z of [-2.3, 2.7]) {
         k.cyl(s * 2.79, 5.61, z, 0.025, 4.54, iron)
         k.cyl(s * 2.79, 3.49, z, 0.57, 0.41, trim, 20, 0.22)
@@ -128,7 +129,7 @@ export function room(scene, style) {
         k.cyl(x, 0.39, -0.82, 0.086, 0.71, brass)
         k.cyl(x, 0.073, -0.82, 0.304, 0.11, iron)
         k.cyl(x, 0.76, -0.82, 0.323, 0.141, trim)
-        g.seat(x, -90.11)
+        g.seat({ x, z: -90.82, dir: Math.PI, kind: '丸椅子', height: 0.83, forward: -0.74 })
       }
     }
     for (const s of [-1, 1]) {
@@ -142,10 +143,53 @@ export function room(scene, style) {
     }
   })
   for (let x of [-3.64, 3.64])
-    for (let side of [-1, 1]) bench(k, g, x, 0, -87.67 + side * 1.32, side > 0 ? Math.PI : 0)
+    for (const side of [-1, 1]) {
+      const dir = side > 0 ? Math.PI : 0
+      const z = -87.67 + side * 1.32
+      if (food) booth(k, g, x, z, dir, pub)
+      else chair(k, g, x, z, dir, trim)
+    }
   k.finish()
   const light = new T.PointLight(pub ? 0xff8a62 : 0xffd4ab, 22, 13, 1.8)
   light.position.set(0, 3.4, -90)
   group.add(light)
   return { group, ground: g, floor, kit: k }
+}
+
+// Two cushions, piping, a recessed wooden plinth and a high upholstered back.
+function booth(k, g, x, z, dir, pub) {
+  const cover = pub ? '#9f4150' : '#27786f',
+    cushion = pub ? '#cf5f64' : '#48a393'
+  g.block(x, z, 2.56, 0.88, 1.12)
+  g.seat({ x, z, dir, kind: 'ソファ', height: 0.54, capacity: 2, forward: 0, side: 1.73 })
+  k.group(x, 0, z, dir, () => {
+    k.shade(0, 0, 0, 3.72, 1.72)
+    k.box(0, 0.17, 0, 2.41, 0.32, 0.75, wood)
+    k.box(0, 0.34, 0, 2.56, 0.16, 0.86, cover)
+    k.box(0, 0.388, 0.438, 2.53, 0.024, 0.022, brass)
+    k.box(0, 0.64, -0.35, 2.56, 0.92, 0.18, cover)
+    for (const i of [-1, 1]) {
+      k.box(i * 0.56, 0.45, 0.075, 1.104, 0.18, 0.68, cushion)
+      k.box(i * 0.56, 0.808, -0.242, 1.107, 0.59, 0.19, cushion, 0, -0.12)
+      k.box(i * 0.56, 1.1, -0.28, 1.08, 0.018, 0.14, cream)
+      for (const t of [-0.24, 0.24]) k.cyl(i * 0.56 + t, 0.86, -0.141, 0.027, 0.024, brass, 8, 0.027, half)
+      k.box(i * 1.2, 0.54, 0, 0.16, 0.39, 0.86, cover)
+      k.box(i * 1.2, 0.746, 0, 0.17, 0.042, 0.87, wood)
+    }
+  })
+}
+function chair(k, g, x, z, dir, trim) {
+  g.block(x, z, 0.83, 0.8, 1.13)
+  g.seat({ x, z, dir, kind: '椅子', height: 0.52, forward: 0, side: -Math.sign(x) * Math.cos(dir) * 0.9 })
+  k.group(x, 0, z, dir, () => {
+    k.shade(0, 0, 0, 1.6, 1.28)
+    for (const i of [-1, 1]) {
+      k.box(i * 0.34, 0.23, 0.29, 0.074, 0.46, 0.074, wood)
+      k.box(i * 0.34, 0.55, -0.32, 0.074, 1.1, 0.074, wood)
+    }
+    k.box(0, 0.414, 0, 0.83, 0.092, 0.79, wood)
+    k.box(0, 0.48, 0.024, 0.79, 0.08, 0.69, trim)
+    k.box(0, 0.94, -0.32, 0.81, 0.36, 0.084, wood)
+    k.box(0, 0.94, -0.27, 0.665, 0.26, 0.04, trim)
+  })
 }

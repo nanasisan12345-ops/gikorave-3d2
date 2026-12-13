@@ -233,6 +233,14 @@ export function office(k, g) {
   g.block(3.4, 8.52, 1.36, 1.34, 0.7)
   for (let z of [7.38, 9.66]) {
     g.block(3.4, z, 0.52, 0.52, 0.5)
-    g.seat(2.75, z)
+    g.seat({
+      x: 3.4,
+      z,
+      dir: z < 8.52 ? 0 : Math.PI,
+      kind: '対局席',
+      height: 0.53,
+      forward: 0,
+      side: z < 8.52 ? -0.72 : 0.72,
+    })
   }
 }
