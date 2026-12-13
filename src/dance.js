@@ -1,8 +1,20 @@
 import { T, TAU, half, label, flat, rand } from './art.js'
 import { iron, brass, wood } from './props.js'
 
-export const moves = ['ステップ', 'スイング', 'ジャンプ', '盆踊り']
-export const bpm = 140
+export { moves, bpm } from './steps.js'
+const para = [14, 15, 3, 16, 17, 16, 11, 3, 17, 16, 3, 15, 14, 15, 11, 7]
+const shuffle = [18, 13, 19, 11, 18, 2, 19, 1]
+const robot = [20, 20, 21, 13, 22, 22, 23, 11]
+const freeze = [8, 8, 24, 24, 25, 26, 25, 24, 26, 25, 26, 25, 25, 25, 24, 8]
+function ease(t) {
+  t = Math.max(0, Math.min(1, t))
+  return t * t * (3 - 2 * t)
+}
+function sequence(seq, t, snap = 1) {
+  const n = Math.floor(t)
+  return { frame: seq[n % seq.length], next: seq[(n + 1) % seq.length], blend: ease((t - n) * snap) }
+}
+
 export function toggleDance(p) {
   p.action = p.action === 'dance' ? 'idle' : 'dance'
 }
@@ -10,9 +22,40 @@ export function pose(kind, beat, phase = 0) {
   const t = TAU * (beat + phase),
     s = Math.sin(t),
     b = 0.5 - 0.5 * Math.cos(t)
-  const odd = Math.floor(beat + phase) % 2
+  const step = (((beat + phase) % 8) + 8) % 8
+  const odd = Math.floor(step) % 2
+  if (kind === 4)
+    return {
+      ...sequence(para, step * 2, 1.48),
+      lift: 0.048 * b,
+      lean: 0.07 * Math.cos(t / 2),
+      slide: 0.13 * Math.sin(t / 4),
+    }
+  if (kind === 5) {
+    // One eight-count: crouch, kick up, spin twice, hold the freeze, spring back.
+    const invert = ease((step - 0.52) / 1.17) - ease((step - 6.56) / 1.25)
+    const spin = TAU * 2 * ease((step - 1.8) / 3.83)
+    return {
+      ...sequence(freeze, step * 2),
+      lift: 0.14 * Math.sin(Math.PI * invert) + 0.026 * b,
+      lean: invert * Math.PI + 0.08 * s * (1 - invert),
+      spin,
+      slide: -0.17 * Math.sin(invert * Math.PI),
+    }
+  }
+  if (kind === 6)
+    return {
+      ...sequence(shuffle, step * 2),
+      lift: 0.115 * b,
+      lean: 0.13 * Math.cos(t / 2),
+      slide: 0.24 * Math.sin(t / 2 + 0.52),
+    }
+  if (kind === 7) {
+    const hit = Math.round(Math.sin(Math.PI * step) * 1.4)
+    return { ...sequence(robot, step * 2, 3.6), lift: 0.02 + 0.024 * b, lean: 0.14 * hit, slide: 0.085 * hit }
+  }
   if (kind === 3) {
-    const key = Math.floor((beat + phase) * 2) % 8
+    const key = Math.floor(step * 2) % 8
     return {
       lift: 0.046 * b,
       lean: 0.072 * Math.sin(0.5 * t),
@@ -77,7 +120,7 @@ export function club(k, g, scene) {
       for (let l = 0; l < 4; l++)
         k.box((0.11 + l * 0.112) * s, 1.579, -0.84, 0.051, 0.1, 0.44, l % 2 ? '!#66e5ea' : '#a2a0b2')
     }
-    k.plane(0, 1.023, -0.465, 1.85, 0.474, label('140  BPM', '#6feef7', '#1a1942'))
+    k.plane(0, 1.023, -0.465, 1.85, 0.474, label('ON  AIR', '#6feef7', '#1a1942'))
     k.cyl(0, 4.934, 0.38, 0.022, 1, iron)
     k.glow(0, 4.14, 0.38, 4.2, 0xee7aff)
     k.light(0, 0.106, 2, 9, 7, 0xbc71ff, 0.48)

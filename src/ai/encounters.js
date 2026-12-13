@@ -36,7 +36,14 @@ export function createEncounters({ player, peers, ai, say, clock, random = Math.
     cooldown.clear()
   }
   function details(actor) {
-    const extra = { profile: profiles.get(actor.name), life: actor.life, action: actor.action }
+    const extra = {
+      profile: profiles.get(actor.name),
+      life: actor.life,
+      action: actor.action,
+      avatar: actor.avatar,
+      move: actor.move,
+      seat: actor.life?.seat,
+    }
     if (opening?.actor === actor && opening.until > clock())
       extra.style = 'あなたがさっき話しかけた言葉は「' + opening.text + '」。'
     opening = null
@@ -70,8 +77,13 @@ export function createEncounters({ player, peers, ai, say, clock, random = Math.
     turn.sent = true
     const direct = partner === player
     const request = direct
-      ? { ...details(actor), initiate: 'player', topic: actor.life.goal }
-      : { dialogue: line.messages, render: line.render, profile: profiles.get(line.speaker.name) }
+      ? { ...details(actor), initiate: 'player', topic: 'ゲームで見える相手の動きから気軽にひと言。' }
+      : {
+          dialogue: line.messages,
+          social: line.social,
+          profile: profiles.get(line.speaker.name),
+          action: line.speaker.action,
+        }
     ai.ask('', player, request).then((result) => {
       if (scene !== turn) return
       if (!result?.text || !valid(actor, partner) || previous === result.text) return stop(5)

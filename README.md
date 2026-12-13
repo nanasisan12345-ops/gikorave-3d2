@@ -28,9 +28,18 @@ pnpm dev
 
 旧版の `gikorave-3d` は、比較用に残しています。
 
-## NPC AIと街の住人
+## ダンスと環境音
 
-街とクラブの19人、建物内の4人にそれぞれの趣味、友達、過ごし方がある。PCで街に入ったら、発言ログ横の「NPC AI」を開いて初回容量を確認し、「NPC AIを有効にする」を押す。住人を選んで「様子を見に行く」で近くの雑談を聞いたり、名前を押して直接話したりできる。初期状態は無効で、通常会話はそのまま遊べる。[試し方とデータの扱い](docs/NPC-AI.md)を参照。
+「ルーラ」から **Neon Club** を選ぶ。右上の曲名を開くか、左右の矢印で前後の曲に切り替える。Space で踊る・止める、V または踊りの名前でステップ、スイング、ジャンプ、盆踊り、パラパラ、ブレイクダンス、シャッフル、ロボットの順に切り替える。
+
+- TIDAL BREAK と、制作者が Suno で作った [Minecraft Web のダンス会場用音源](https://github.com/nanasisan12345-ops/minecraft-web/tree/3b9ae2e497ea91823d91b74de005e890ec6b322e/music) 8ジャンル27曲が選べる。追加曲は選んだ時にその曲だけ読み込み、リピート再生する。床、照明、ダンスは再生時間と曲ごとの推定テンポに合わせる。テンポが変化する曲では拍がずれることがある。
+- 通りの車の音、広場の噴水、高台の風、海岸の波は Web Audio で合成する。歯車から「環境音の音量」と「音楽の音量」を個別に調節できる。0 で消音。クラブ内では環境音が静かに消える。
+
+![パラパラと選曲画面](docs/preview/dance-floor.jpg)
+
+## NPCとチャット
+
+街とクラブの19人、建物内の4人にそれぞれの趣味、友達、過ごし方がある。PCで街に入ったら、発言ログ横の「NPC AI」を開き、会話重視の Qwen3 4B または省メモリの Qwen3 1.7B を選んで初回容量を確認し、「NPC AIを有効にする」を押す。住人を選んで「様子を見に行く」で近くの雑談を聞いたり、名前を押して直接話したりできる。AIの初期状態は無効で、通常会話はそのまま遊べる。再会の記憶は初期状態でオン。同じブラウザとニックネームで入り直すと、話したNPCが好きなものや前回の選曲などを最長30日間覚えている。NPC AIの設定で保存の停止と消去ができる。[試し方とデータの扱い](docs/NPC-AI.md)を参照。
 
 ## 散歩と操作
 
@@ -46,4 +55,4 @@ pnpm dev
 
 ## ビルドと公開
 
-初回は pnpm install --frozen-lockfile、pnpm test、pnpm build、pnpm dev の順で実行する。Node.js 22以降を想定。ビルド時に音源を生成し、ゲームのHTMLと別にAI用ワーカーを作る。通常の一人用は dist/index.html の直接起動も可能。AIを試すときは開発サーバーまたは公開URLを使う。main への push で [GitHub Actions](.github/workflows/pages.yml) が dist を GitHub Pages へ公開する。旧版の配布先は使用しない。
+初回は pnpm install --frozen-lockfile、pnpm test、pnpm build、pnpm dev の順で実行する。Node.js 22以降を想定。ビルド時に TIDAL BREAK を生成し、AI用ワーカーを作る。[音源リスト](tools/dance-library.json) にある追加曲を dist/music に取得するので、初回はネット接続が必要。検証済みファイルは次のビルドで再利用する。環境BGMは取得しない。通常の一人用は dist/index.html の直接起動も可能。AIを試すときは開発サーバーまたは公開URLを使う。main への push で [GitHub Actions](.github/workflows/pages.yml) が dist を GitHub Pages へ公開する。旧版の配布先は使用しない。

@@ -9,7 +9,7 @@ import { atmosphere } from './sky.js'
 import { town } from './plaza.js'
 import { coast } from './coast.js'
 import { club, moves, toggleDance } from './dance.js'
-import { Music } from './music.js'
+import { Music, tracks } from './music.js'
 import { makeVisual } from './avatar.js'
 import { avatarPicker } from './picker.js'
 import { actor, advanceResidents, npcs, tickNPC, stride, clerk, visitor, indoorAvatar } from './actors.js'
@@ -77,6 +77,7 @@ const {
   () => ({
     place: $('where').textContent,
     period: period(),
+    track: music.inside && music.playing ? music.track.label : null,
     people: npcs,
     nearest: inside ? clerk : npcs.find((p) => !p.hidden && p.room === player.room),
     neighborhood: (p) =>
@@ -152,6 +153,7 @@ modal.onclick = (e) => {
 const enter = () => {
   music.unlock()
   player.name = Array.from($('nickname').value.trim()).slice(0, 12).join('') || 'ゲスト'
+  ai.interests.identify(player.name)
   playing = true
   $('arrival').hidden = $('arrivalTip').hidden = true
   $('game').hidden = false
@@ -222,13 +224,16 @@ $('options').onclick = () => {
     '設定',
     '<section id="aiBox"></section><label>音楽の音量<input type="range" id="master" value="' +
       Math.round(music.volume * 100) +
+      '"></label><label>環境音の音量<input type="range" id="ambient" value="' +
+      Math.round(music.ambientVolume * 100) +
       '"></label><label>高精細表示<input type="checkbox" id="detail" ' +
       (quality > 1 ? 'checked' : '') +
       '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
       ($('tips').hidden ? '' : 'checked') +
-      '></label><p>住人の表示</p><small>非表示にした住人の発言も隠れます。</small><div id="mutelist"></div><small>一人用の試作です。AIを無効にしても通常の会話で遊べます。</small>',
+      '></label><p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>一人用の試作です。AIを無効にしても通常の会話で遊べます。</small>',
   )
   mountAI()
+  $('ambient').oninput = (e) => music.setAmbience(+e.target.value / 100)
   $('master').oninput = (e) => setVolume(e.target.value)
   $('detail').onchange = (e) => {
     quality = e.target.checked ? 1.55 : 0.87
@@ -330,18 +335,32 @@ function setVolume(v) {
   $('volume').value = v
 }
 $('volume').oninput = (e) => setVolume(e.target.value)
+tracks.forEach((track, i) => $('track').add(new Option(track.label, String(i))))
+function selectTrack(i) {
+  music.select(i)
+  music.mutedByUser = false
+  syncPlayer()
+}
+$('previousTrack').onclick = () => selectTrack(music.index - 1)
+$('nextTrack').onclick = () => selectTrack(music.index + 1)
+$('track').onchange = (e) => {
+  selectTrack(Number(e.target.value))
+  e.target.blur()
+}
 async function syncPlayer() {
+  $('track').value = String(music.index)
+  $('tempo').textContent = music.index + 1 + ' / ' + tracks.length + '　·　' + music.track.bpm + ' BPM'
   try {
     if (music.inside && !music.mutedByUser) await music.play()
     else music.stop()
   } catch {
-    toast('再生ボタンを押して音声を開始してください')
+    toast('曲を再生できませんでした。再生ボタンで再試行できます')
   }
   $('play').innerHTML = icon(music.playing ? 'pause' : 'play')
   $('play').setAttribute('aria-label', music.playing ? '停止' : '再生')
 }
 $('play').onclick = () => {
-  music.mutedByUser = music.playing
+  music.mutedByUser = music.playing || music.loading
   syncPlayer()
 }
 function updateZone() {
@@ -449,6 +468,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') enter()
     return
   }
+  if (e.target.tagName === 'SELECT') return
   if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
     e.preventDefault()
     $('msg').focus()
@@ -654,6 +674,7 @@ function loop(now) {
   }
   advanceResidents(elapsed, updateResidents)
   follow()
+  if (playing) music.ambience?.update(player, mode === 0)
   const beat = music.beat,
     occupied = []
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, occupied, ground, playing, player))

@@ -9,7 +9,7 @@ function compact(s) {
 function core(s) {
   return compact(s)
     .replace(
-      /^(?:えっと|そっか|そうだね|なるほど|あかり|うん|ええ|へえ|へぇ|あのね|えっ|あっ|ねえ|じゃあ|わあ|私も|僕も)/,
+      /^(?:えっと|そっか|そうだね|なるほど|あかり|うん|ええ|へえ|へぇ|あのね|えっ|あっ|ねえ|ね|じゃあ|わあ|私も|僕も)/,
       '',
     )
     .replace(
@@ -20,7 +20,13 @@ function core(s) {
 function same(input, sentence) {
   const a = compact(input),
     b = compact(sentence)
-  if (!b || a === b) return true
+  if (
+    !b ||
+    a === b ||
+    (b.length >= 5 && a.includes(b)) ||
+    (a.length >= 5 && b.includes(a) && b.length <= a.length + 3)
+  )
+    return true
   const x = core(input),
     y = core(sentence)
   if (x && x === y) return true
@@ -41,42 +47,78 @@ function same(input, sentence) {
 }
 export function removeEcho(line, answer) {
   if (!line) return answer
+  if (line.length >= 4 && answer.startsWith(line))
+    answer = answer.slice(line.length).replace(/^[、。！？!?\s]+/, '')
+  const spoken = line.match(/[^。！？!?]+[。！？!?]*/g) || [line]
   const parts = answer.match(/[^。！？!?]+[。！？!?]*/g) || []
   return parts
-    .filter((s) => !same(line, s))
+    .filter((s) => !same(line, s) && !spoken.some((part) => part.length >= 4 && same(part, s)))
     .join('')
     .trim()
 }
 
-// Extract a fact only from an explicit statement in the two recent turns.
-// Never populate this from an NPC utterance, a tool result or an external query.
-export function remember(line, history) {
-  if (!/覚えて|おぼえて|さっき|なんだっけ|何だっけ|だったっけ|でしたっけ|覚えた/.test(line)) return null
-  const facts = [
-    [/集め|コレクション/, /(.{1,25})を(?:集め|あつめ|コレクション)/],
-    [
-      /好[き物]|すき|お気に入り/,
-      /(?:好きな.{1,8}は|好物は)(.{1,23}?)(?:だよ|です|なんだ|だ|$)|(.{1,23}?)(?:が|は|のことが)(?:大好き|好き|すき|お気に入り)/,
-    ],
-    [/食べ|たべ/, /(.{1,23})を(?:食べ|たべ)/],
-    [/行っ|行く|行き/, /(.{1,23})(?:に|へ)行(?:っ|く|き)/],
-  ]
-  const requested = facts.find(([topic]) => topic.test(line))
-  for (const msg of history.slice(-4).reverse()) {
-    if (msg.role !== 'user' || /[?？]|っけ|教えて|覚えて|さっき|何が|どこ/.test(msg.content)) continue
-    const s = msg.content
-      .split(/[、。！？!]/)
-      .filter(Boolean)
-      .at(-1)
-      ?.trim()
+const topics = [
+  ['collection', /集め|あつめ|コレクション/, /^(.{1,24}?)を(?:集め|あつめ|コレクション)/],
+  [
+    'like',
+    /好[き物]|すき|お気に入り/,
+    /^(?:好きな.{1,8}は|好物は)(.{1,23}?)(?:だよ|です|なんだ|だ|$)|^(.{1,23}?)(?:が|は|のことが)(?:大好き|好き|すき|お気に入り)/,
+  ],
+  ['meal', /食べ|たべ/, /^(.{1,23})を(?:食べ|たべ)/],
+  ['visit', /行っ|行く|行き/, /^(.{1,23})(?:に|へ)行(?:っ|く|き)/],
+]
+export const recalling = (line) =>
+  /覚えて|おぼえて|さっき|なんだっけ|何だっけ|だったっけ|でしたっけ|覚えた|なんて言った|何て言った|言ったっけ/.test(
+    line,
+  )
+export const topicOf = (line) => topics.find(([, re]) => re.test(line))?.[0]
+
+// Read the last assertion, never the model's guess, a question, or a quoted statement.
+export function statement(line, kind) {
+  if (/かな$/.test(line) && !/^(?:私|俺|僕|ぼく|わたし|自分)は/.test(line)) return
+  if (/[?？「」]|っけ|教えて|覚えて|何が|どこ|と言って|って言|ですか/.test(line)) return
+  const parts = line.split(/けど|じゃなくて|ではなくて|[、。！!]/)
+  for (const part of parts.reverse()) {
+    const s = part
+      .trim()
       .replace(/^(?:私|わたし|ぼく|僕|俺|自分)(?:は|の|ね|も)/, '')
-      .replace(/^(?:今日|最近|きのう|昨日|ずっと|実は)(?:は|も)?/, '')
-    if (!s) continue
-    for (const [, re] of requested ? [requested] : facts) {
-      const match = s.match(re)
-      const fact = match?.[1] || match?.[2]
-      if (fact && /^[\p{L}0-9ー・々]+$/u.test(fact)) return fact
+      .replace(/^(?:今|今日|最近|きのう|昨日|ずっと|実は|やっぱり|やっぱ)(?:は|も)?/, '')
+    for (const [key, , re] of topics) {
+      if (kind && key !== kind) continue
+      const m = s.match(re)
+      const value = m?.[1] || m?.[2]
+      if (!value || !/^[\p{L}0-9ー・々]+$/u.test(value) || /は|あなた|君|何|なに|どんな|誰/.test(value))
+        continue
+      const negated =
+        /(?:好き|すき)(?:じゃ|では|だった)|(?:集め|あつめ)(?:てな|ていな|るのをやめ|てたけど)/.test(s)
+      return { key, value: negated ? null : value }
     }
   }
-  return null
+}
+export function remember(line, history, saved = {}) {
+  if (!recalling(line)) return null
+  const kind = topicOf(line)
+  for (const msg of history.slice(-16).reverse()) {
+    if (msg.role !== 'user') continue
+    const fact = statement(msg.content, kind)
+    if (fact) return fact.value
+  }
+  return (kind ? saved[kind] : saved.like || saved.collection) || null
+}
+
+export function conflict(text, { profile, action, place }) {
+  if (
+    /(?:パラパラ|ダンス|ステップ).{0,5}食べ|通り雨|雨が降って|寝てろ|ほっとけ|住んでる|この町の住民|わっしょい|つまらないこと|って言ってくれた|に決まって|って言ってたら/.test(
+      text,
+    )
+  )
+    return true
+  if (/(?:実は|私は|僕は|俺は)?(?:本物の)?人間だ|中の人がいる|AIじゃない|この(?:街|町)に住んで/.test(text))
+    return true
+  const identity = text.match(/(?:私|僕|俺)の名前は([ぁ-んァ-ヶ一-龯 ]{1,10}?)(?:です|だよ|だ[。！])/)
+  if (identity && identity[1] !== profile.name) return true
+  const at = text.match(/今(?:は|、)?(海岸|噴水広場|開発局通り|高台|Neon Club)にい(?:る|ます)/)
+  if (at && place && at[1] !== place) return true
+  const doing = text.match(/今(?:は|、)?(?:ここで)?(座っ|踊っ|歩い)て(?:る|います)/)
+  return !!(doing && action && { 座っ: 'sit', 歩い: 'walk', 踊っ: 'dance' }[doing[1]] !== action)
 }

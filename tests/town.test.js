@@ -81,11 +81,11 @@ test('every resident has a voice and valid spawn', () => {
   }
   assert.deepEqual(bad, [])
 })
-test('four dance patterns', () => {
-  assert.equal(moves.length, 4)
+test('eight dance patterns', () => {
+  assert.equal(moves.length, 8)
   assert.equal(
     new Set(moves.map((_, i) => JSON.stringify(Array.from({ length: 8 }, (_, n) => pose(i, n / 4))))).size,
-    4,
+    8,
   )
 })
 test('opening a conversation does not bury a question or repeat the greeting', () => {

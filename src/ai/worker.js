@@ -21,7 +21,8 @@ async function run(data) {
   active = data
   try {
     if (type === 'init' || type === 'delete') {
-      const model = models[data.index].id
+      const model = models[data.index]?.id
+      if (!model) throw Error('Unknown model')
       if (type === 'delete') {
         await deleteModelAllInfoInCache(model, appConfig)
         send('deleted')
@@ -48,7 +49,7 @@ async function run(data) {
               preparing: /shader|pipeline|finish|GPU cache/i.test(text),
             }),
         },
-        { context_window_size: 2048 },
+        { context_window_size: 4096 },
       )
       // Trigger WebGPU shader compilation while the application is still in setup.
       send('loading', { value: 0.99, preparing: true })
@@ -64,8 +65,8 @@ async function run(data) {
       const start = performance.now()
       const output = await engine.chat.completions.create({
         messages: data.messages,
-        max_tokens: data.planning ? 8 : 65,
-        temperature: data.planning ? 0.86 : 0.45,
+        max_tokens: data.planning ? 8 : 100,
+        temperature: data.planning ? 0.84 : data.social ? 0.64 : 0.52,
         top_p: 0.83,
         repetition_penalty: 1.04,
         extra_body: { enable_thinking: false },
@@ -82,7 +83,7 @@ async function run(data) {
       : /storage|quota/i.test(reason)
         ? 'ブラウザの空き容量が足りません。'
         : /GPU|memory|adapter|f16/i.test(reason)
-          ? 'GPU の初期化やメモリ確保に失敗しました。軽量版や別のブラウザをお試しください。'
+          ? 'GPU の初期化やメモリ確保に失敗しました。1.7Bや別のブラウザをお試しください。'
           : type === 'talk'
             ? '返事を作れませんでした。通常会話に戻しました。'
             : type === 'delete'

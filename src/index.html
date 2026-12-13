@@ -44,12 +44,15 @@
  <button class="primary" id="enter">街に入る <span>→</span></button>
  </div>
  <small>16歳未満の方は入室できません</small>
+ <small>NPCはこのブラウザと名前で再会を覚えます。設定で変更できます。</small>
 </main>
 <div id="arrivalTip" class="pill">ドラッグで見回す　・　ホイールでズーム</div>
 <div id="game" hidden>
  <button id="door" class="glass" hidden></button><section id="music" class="glass" hidden>
   <button id="play" data-icon="play" aria-label="再生"></button>
-  <div><strong>TIDAL BREAK</strong><small>DUBSTEP　/　140 BPM</small></div>
+  <button id="previousTrack" aria-label="前の曲">◀</button>
+  <div class="now"><select id="track" aria-label="ダンス曲"></select><small id="tempo" aria-live="polite"></small></div>
+  <button id="nextTrack" aria-label="次の曲">▶</button>
   <input type="range" min="0" max="100" value="32" aria-label="音楽の音量" id="volume">
  </section>
  <section id="radio" class="glass" hidden><b>高台ラヂヲ</b><small>配信休止中　・　配信者なし</small><button disabled>受信開始</button><input type="range" value="35" disabled aria-label="配信の音量"></section>

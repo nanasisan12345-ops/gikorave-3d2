@@ -1,3 +1,5 @@
+import { reunion, returningGreeting, aboutVisit } from './ai/memory.js'
+import { moves } from './steps.js'
 import { reply, smallTalk, introduction } from './dialogue.js'
 import { createEncounters } from './ai/encounters.js'
 export function localChat(player, npcs, clock, ai, now = () => performance.now()) {
@@ -17,6 +19,26 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
       .sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))
   const address = document.querySelector('#address')
   const encounters = createEncounters({ player, peers: npcs, ai, clock, say: speak })
+  const welcomed = new Set()
+  function offline(p, line) {
+    const memory = ai.interests
+    const last =
+      memory &&
+      reunion(aboutVisit(line) ? memory.read(p.name) : !welcomed.has(p.name) ? memory.returning(p.name) : {})
+    const text =
+      last && (returningGreeting(line) || aboutVisit(line))
+        ? 'おかえり、' + last.phrase
+        : reply(p, line, player, clock())
+    if (memory) {
+      const { place, track } = ai.context()
+      memory.save(p.name, line, {
+        place: player.room === 'inside' ? 'お店の中' : place,
+        track,
+        dance: player.action === 'dance' ? moves[player.move] : null,
+      })
+    }
+    return text
+  }
   function select(p) {
     if (p !== target) {
       turn++
@@ -33,7 +55,9 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
     }
     address.textContent = 'NPC・' + p.name + ' と会話中　×'
     if (!p.met && !ai.enabled) {
-      speak(p, introduction(p))
+      const past = ai.interests && reunion(ai.interests.returning(p.name))
+      if (past) welcomed.add(p.name)
+      speak(p, past ? 'おかえり、' + past.phrase : introduction(p))
       p.met = true
     }
     ambience = clock() + 32
@@ -120,7 +144,7 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
       ai.ask(line, player, encounters.details(npc)).then((result) => {
         if (turn === stamp) npc.wait = clock() + (result?.cancelled ? 1 : 10)
         if (turn !== stamp || result?.cancelled || npc.hidden || npc.room !== player.room) return
-        speak(npc, result?.text || reply(npc, line, player, clock()), result)
+        speak(npc, result?.text || (ai.enabled ? 'んー、うまく言えないや' : offline(npc, line)), result)
         ambience = clock() + 15
       })
     } else replyAt = last + 1.25
@@ -130,7 +154,8 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
     select,
     clear() {
       turn++
-      ai.clear()
+      if (ai.leave) ai.leave()
+      else ai.clear()
       encounters.reset()
       select(null)
       pending = null
@@ -149,7 +174,7 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
       if (replyAt && t >= replyAt) {
         const p = pending
         replyAt = 0
-        if (p && !p.hidden && p.room === player.room) speak(p, reply(p, player.message, player, t))
+        if (p && !p.hidden && p.room === player.room) speak(p, offline(p, player.message))
       }
       if (
         target &&

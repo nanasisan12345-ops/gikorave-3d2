@@ -1,3 +1,4 @@
+import { moves } from './steps.js'
 import { avatarIndex } from './characters.js'
 import { roomAt } from './town.js'
 export function actor(name, avatar, x, z, extra = {}) {
@@ -33,7 +34,7 @@ export const npcs = residents.map(([name, type, x, z, tx, tz, line], i) =>
     homeZ: z,
     phase: i * 1.38,
     wait: i * 1.44,
-    move: i % 4,
+    move: i % moves.length,
     action: line ? 'idle' : 'dance',
     line: line || '一緒に踊ろう！　Space でスタート。',
     dj: name.startsWith('DJ'),

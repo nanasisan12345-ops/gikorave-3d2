@@ -4,7 +4,7 @@ import { createAssistant, reactionTime } from '../src/ai/controller.js'
 import { article, articleKey, lookup, forecast } from '../src/ai/lookup.js'
 import { cleanReply, supported, inappropriate, messages } from '../src/ai/model.js'
 import { profiles } from '../src/ai/neighbors.js'
-import { planConversation } from '../src/ai/conversation.js'
+import { interests, players } from '../src/ai/players.js'
 import { akari } from '../src/ai/profile.js'
 import { remember, removeEcho } from '../src/ai/response.js'
 import { createEncounters } from '../src/ai/encounters.js'
@@ -38,7 +38,8 @@ function rig(t, system = env) {
   })
   t.after(() => ai.disable())
   const event = (data) => workers.at(-1).onmessage({ data })
-  const start = () => {
+  const start = (index = 1) => {
+    ai.select(index)
     ai.start()
     event({ type: 'ready' })
   }
@@ -48,6 +49,9 @@ test('no worker or transfer on page load or model selection, opt-in starts just 
   const { ai, sent, workers, event } = rig(t)
   assert.equal(ai.snapshot().state, 'off')
   assert.equal(await ai.ask('元気？', player), null)
+  assert.equal(ai.snapshot().index, -1)
+  ai.start()
+  assert.equal(workers.length, 0)
   ai.select(1)
   assert.equal(workers.length, 0)
   ai.start()
@@ -72,11 +76,13 @@ test('missing GPU, file launch, missing shader-f16 and initialization errors lea
   assert.equal(unsupported.workers.length, 0)
   assert.match(unsupported.ai.snapshot().detail, /WebGPU/)
   const { ai, event } = rig(t)
+  ai.select(0)
   ai.start()
   event({ type: 'unsupported', text: 'shader-f16' })
   assert.equal(ai.snapshot().state, 'unsupported')
   assert.equal(await ai.ask('遊ぼう', player), null)
   const failed = rig(t)
+  failed.ai.select(1)
   failed.ai.start()
   failed.event({ type: 'error', text: '失敗' })
   assert.equal(failed.ai.snapshot().state, 'error')
@@ -99,32 +105,31 @@ test('cancel prevents concurrent generations and late replies, exceptions return
   assert.equal(await next, null)
   assert.equal(ai.enabled, false)
 })
-test('two-turn history only, no hidden reasoning or code, even familiar topics use open generation', async (t) => {
+test('eight-turn history only, no hidden reasoning or code, even familiar topics use open generation', async (t) => {
   const { ai, sent, event, start } = rig(t)
   start()
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 10; i++) {
     const response = ai.ask('風がいいね' + i, player)
     await Promise.resolve()
     const req = sent.at(-1)
-    assert.match(req.messages[0].content, /開発局通り.*夕方/)
-    assert.match(req.messages[0].content, /踊っている/)
-    assert.match(req.messages[0].content, /試験太郎/)
-    if (i === 3) assert.doesNotMatch(JSON.stringify(req), /風がいいね0/)
+    assert.doesNotMatch(req.messages[0].content, /開発局通り|踊っている|試験太郎/)
+    if (i === 8) assert.match(JSON.stringify(req), /風がいいね0/)
+    if (i === 9) assert.doesNotMatch(JSON.stringify(req), /風がいいね0/)
     event({
       type: 'answer',
       id: req.id,
-      text: '<think>内緒</think>気持ちいいね。' + ['春だね。', 'うん。', '夏だね。', 'へへ。'][i],
+      text: '<think>内緒</think>気持ちいいね。' + i + '時だね。',
     })
-    assert.match((await response).text, /^気持ちいいね。/)
+    assert.equal((await response).text, (i % 9 === 0 ? '気持ちいいね。' : '') + i + '時だね。')
   }
-  const p = ai.ask('どんな切手が好き？', player)
+  const p = ai.ask('どんな踊りが好き？', player)
   await Promise.resolve()
   const req = sent.at(-1)
-  assert.match(req.messages.at(-1).content, /どんな切手/)
+  assert.match(req.messages.at(-1).content, /どんな踊り/)
   assert.doesNotMatch(JSON.stringify(req), /番号だけ/)
-  event({ type: 'answer', id: req.id, text: '灯台の切手かな。' })
+  event({ type: 'answer', id: req.id, text: 'パラパラかな。' })
   const result = await p
-  assert.match(result.text, /切手/)
+  assert.match(result.text, /パラパラ/)
   assert.equal(result.ai, true)
   assert.equal(cleanReply('<think>日本語の思考'), '')
   assert.equal(cleanReply('秘密</think>こんばんは。'), 'こんばんは。')
@@ -219,16 +224,16 @@ test('memory recalls the player’s hobby separately from the resident, and forg
   const { ai, sent, event, start } = rig(t)
   const extra = { profile: akari, life: { activity: 'post', mood: 'のんびり', goal: '投函する' } }
   start()
-  const chat = async (line, choice) => {
+  const chat = async (line, answer) => {
     const turn = ai.ask(line, player, extra)
     await Promise.resolve()
     const req = sent.at(-1)
-    assert.equal(req.planning, true)
-    event({ type: 'answer', id: req.id, text: choice, elapsed: 55 })
+    assert.equal(req.planning, line.includes('何だったっけ'))
+    event({ type: 'answer', id: req.id, text: answer, elapsed: 55 })
     return (await turn).text
   }
-  assert.match(await chat('私は猫の切手を集めてるんだ', '2'), /灯台/)
-  assert.match(await chat('私が集めてるのは何の切手だったっけ？', '3'), /^猫の切手/)
+  assert.match(await chat('私はスクショを集めてるんだ', '私もついつい撮っちゃう'), /撮/)
+  assert.match(await chat('私が集めてるのは何だったっけ？', 'スクショだったよね'), /スクショ/)
   assert.equal(
     remember('好きな物覚えてる？', [
       { role: 'user', content: '僕は白い猫が好きなんだ' },
@@ -237,8 +242,8 @@ test('memory recalls the player’s hobby separately from the resident, and forg
     '白い猫',
   )
   ai.clear()
-  assert.doesNotMatch(await chat('何の切手だったっけ？', '1'), /猫の切手/)
-  assert.doesNotMatch(JSON.stringify(sent.at(-1)), /猫の切手/)
+  assert.doesNotMatch(await chat('何を集めてたっけ？', 'ごめん覚えてないや'), /スクショ/)
+  assert.doesNotMatch(JSON.stringify(sent.at(-1)), /スクショ/)
   assert.ok(reactionTime('うん', () => 0) < reactionTime('あとで噴水を見に行きたいな。', () => 1))
 })
 test('a direct message interrupts the NPC exchange and an old answer cannot leak', async (t) => {
@@ -284,8 +289,13 @@ test('nearby friends take turns in earshot, stay quiet out of range and never fo
     if (ai.background) {
       const req = sent.at(-1)
       assert.doesNotMatch(JSON.stringify(req), /試験太郎/)
-      assert.ok(req.planning)
-      event({ type: 'answer', id: req.id, text: '1', elapsed: 90 })
+      assert.ok(req.social)
+      event({
+        type: 'answer',
+        id: req.id,
+        text: ['今日何で遊ぶ？', 'クラブ行く？', 'いいね'][log.length],
+        elapsed: 90,
+      })
       await Promise.resolve()
     }
   }
@@ -309,26 +319,15 @@ test('each resident can introduce their own interests, present plans and friends
       p.name,
     )
     assert.equal(articleKey(p.name + 'って誰？', player.name), '')
-    if (p === akari) continue
-    const life = { goal: p.routine.夜, mood: p.stops[2].mood }
-    function answer(line, hist = [], choice = 1) {
-      const plan = planConversation(line, player, '街', '夜', hist, { profile: p, life }, () => 0)
-      const text = plan?.render(choice)
-      assert.ok(text && cleanReply(text, p), p.name + ': ' + line + ' ' + text)
-      assert.notEqual(text, line)
-      return text
-    }
-    assert.ok(answer('何してる？').includes(life.goal))
-    assert.ok(answer('今の気分は？').includes(life.mood))
-    assert.ok(answer('誰と仲良し？').includes(p.friends[0]))
-    assert.ok(answer('友だちは誰？').includes(p.friends[0]))
-    assert.ok(answer('何が好き？').includes(p.likes[0]))
-    hobbies.add(answer('趣味は？'))
-    const first = answer('こんにちは', [], 3)
-    const follow = [{ role: 'assistant', content: first }]
-    assert.notEqual(answer('うん', follow), answer('まだ', follow))
+    const prompt = messages('何が好き？', player, '街', '夜', [], { profile: p })[0].content
+    assert.ok(prompt.includes(interests[p.name]))
+    assert.ok(prompt.includes(players[p.name]))
+    hobbies.add(interests[p.name])
+    const friends = messages('よく話す友達は？', player, '街', '夜', [], { profile: p })[0].content
+    assert.ok(friends.includes(p.friends[0]))
+    assert.doesNotMatch(prompt, /手紙|切手|はがき|町に住む/)
   }
-  assert.equal(hobbies.size, 22)
+  assert.equal(hobbies.size, 23)
 })
 
 test('switching between residents isolates personal memory and pending follow-up questions', async (t) => {
@@ -343,8 +342,12 @@ test('switching between residents isolates personal memory and pending follow-up
     await Promise.resolve()
     const req = sent.at(-1)
     assert.equal(ai.snapshot().speaker, name)
-    assert.equal(req.planning, true)
-    event({ type: 'answer', id: req.id, text: '2', elapsed: 70 })
+    const answer = line.includes('覚えて')
+      ? JSON.stringify(req).includes('白い猫')
+        ? '白い猫だよね'
+        : 'あれ、聞いたっけ？'
+      : '写真見てみたいな'
+    event({ type: 'answer', id: req.id, text: answer, elapsed: 70 })
     return (await pending).text
   }
   await chat('ハル', '僕は白い猫が好きなんだ')
@@ -395,7 +398,7 @@ test('dancers converse without Akari, pause for a direct chat, and drop a muted 
       chat.tick(now)
       assert.ok(!ai.busy)
     }
-    event({ type: 'answer', id: req.id, text: '1', elapsed: 50 })
+    event({ type: 'answer', id: req.id, text: '今のジャンプ見た？', elapsed: 50 })
     await Promise.resolve()
     if (peers[1].hidden) break
   }
@@ -409,4 +412,55 @@ test('dancers converse without Akari, pause for a direct chat, and drop a muted 
   for (let i = 0; i < 30; i++) chat.tick(++now, true)
   assert.ok(!ai.busy)
   assert.equal(chat.details(peers[1]).profile.name, 'ユズ')
+})
+test('4B replies freely, remembers across movement, retries contradictions and keeps overheard chatter separate', async (t) => {
+  const { ai, start, sent, event } = rig(t)
+  start(0)
+  const extra = {
+    profile: akari,
+    action: 'sit',
+    life: { goal: 'ひと休み', mood: 'のんびり', activity: 'bench' },
+  }
+  const speak = (text) => event({ type: 'answer', id: sent.at(-1).id, text })
+  const first = ai.ask('私は白い猫が好きなんだ', player, extra)
+  await Promise.resolve()
+  assert.ok(!sent.at(-1).planning)
+  speak('毛布に隠れたら見つからないねｗ')
+  await first
+  ai.leave()
+  const second = ai.ask('何が好きだったっけ？', player, extra)
+  await Promise.resolve()
+  assert.match(JSON.stringify(sent.at(-1).messages), /白い猫/)
+  assert.ok(sent.at(-1).planning)
+  speak('2')
+  assert.match((await second).text, /白い猫/)
+  const third = ai.ask('調子は？', player, extra)
+  await Promise.resolve()
+  const prior = sent.at(-1).id
+  speak('今踊ってるよ')
+  assert.notEqual(sent.at(-1).id, prior)
+  assert.match(JSON.stringify(sent.at(-1).messages), /毛布/)
+  speak('まあまあかな')
+  assert.match((await third).text, /まあまあ/)
+  const bg = ai.ask('', player, {
+    dialogue: [{ role: 'user', content: '踊ろう' }],
+    social: { messages: [{ role: 'user', content: '踊ろう' }], last: '踊ろう', history: [] },
+  })
+  await Promise.resolve()
+  assert.equal(sent.at(-1).social, true)
+  assert.doesNotMatch(JSON.stringify(sent.at(-1)), /白い猫|毛布/)
+  speak('もう足がつりそうｗ')
+  assert.match((await bg).text, /つりそう/)
+  assert.match((await ai.ask('中の人いる？', player, extra)).text, /AI/)
+})
+test('the latest preference overrides stale assertions, never a question or an NPC line', () => {
+  const facts = ['猫が好き', '猫が好きだったけど今は犬が好き', '魚が好き？'].map((content) => ({
+    role: 'user',
+    content,
+  }))
+  facts.push({ role: 'assistant', content: 'カレーが好き！' })
+  assert.equal(remember('好きなもの覚えてる？', facts), '犬')
+  facts.push({ role: 'user', content: '犬は好きじゃないよ' })
+  assert.equal(remember('好きなもの覚えてる？', facts), null)
+  assert.equal(removeEcho('ね、どう？ 一緒に踊ろう！', '一緒に踊ろう！'), '')
 })

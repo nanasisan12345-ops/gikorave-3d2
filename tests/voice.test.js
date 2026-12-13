@@ -13,18 +13,16 @@ test('the resident prompt follows the current purpose, mood, activity and time o
       life: { goal: '絵はがきを書く', mood: 'そわそわ' },
     })
     const prompt = input[0].content
-    for (const fact of [
-      akari.name,
-      akari.voice,
-
-      'うみさんで、踊っている',
-      '座っている',
-      '絵はがきを書く',
-      'そわそわ',
-    ])
+    for (const fact of [akari.name, 'アバターを動かして遊ぶ', 'うみさんで、踊っている', '座っている', period])
       assert.ok(prompt.includes(fact), fact)
+    assert.doesNotMatch(prompt, /手紙|はがき|切手/)
     const usual = messages('いつもどんな友達といるの？', player, '通り', period, [])[0].content
-    assert.ok(usual.includes(akari.routine[period]))
+    assert.ok(
+      messages('気分は？', player, '通り', period, [], {
+        action: 'sit',
+        life: { mood: 'そわそわ' },
+      })[0].content.includes('そわそわ'),
+    )
     assert.ok(akari.friends.every((name) => usual.includes(name)))
     assert.ok(!prompt.includes('むぎ'))
     assert.deepEqual(input.at(-1), { role: 'user', content: '何してる？ /no_think' })
@@ -35,8 +33,8 @@ test('details are selected as context only and a different profile does not inhe
   const question = 'むぎとは何して遊ぶの？'
   const ask = (profile) => messages(question, player, '噴水広場', '夕方', [], { profile })[0].content
   const own = ask(akari)
-  assert.match(own, /石段を一緒に数えた/)
-  assert.doesNotMatch(own, /二枚ずつ買う/)
+  assert.match(own, /スクショ/)
+  assert.doesNotMatch(own, /二枚ずつ買う|はがき/)
   const another = ask({ ...akari, name: '別人', details: [], friends: ['しずく'] })
   assert.doesNotMatch(another, /あかり|むぎ|石段を一緒に数えた/)
   assert.match(another, /あなたは別人/)

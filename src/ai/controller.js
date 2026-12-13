@@ -1,8 +1,10 @@
 import { akari } from './profile.js'
 import { models, supported, cleanReply, messages, inappropriate } from './model.js'
 import { lookup } from './lookup.js'
-import { removeEcho } from './response.js'
-import { planConversation } from './conversation.js'
+import { createMemory } from './memory.js'
+import { removeEcho, conflict } from './response.js'
+import { moves } from '../steps.js'
+import { conversationalCue, chooseReaction } from './conversation.js'
 
 const names = {
   off: '無効',
@@ -28,8 +30,9 @@ export function createAssistant({
   let state = unavailable ? 'unsupported' : 'off',
     detail = unavailable,
     progress = 0,
-    index = 0
+    index = -1
   const threads = new Map()
+  const interests = createMemory(env)
   let worker,
     task,
     watchdog,
@@ -66,8 +69,9 @@ export function createAssistant({
     const show = () => {
       if (current !== task) return
       if (result?.ai && !task.background) {
+        interests.save(task.profile.name, task.line, task.scene)
         task.thread.history = [
-          ...task.thread.history.slice(-2),
+          ...task.thread.history.slice(-14),
           { role: 'user', content: task.line },
           { role: 'assistant', content: result.text },
         ]
@@ -96,7 +100,7 @@ export function createAssistant({
     watchdog = setTimeout(() => error('読み込みが長時間止まりました。再試行してください。'), 180000)
   }
   function start(type = 'init') {
-    if (worker || unavailable) return
+    if (worker || unavailable || !models[index]) return
     status(type === 'delete' ? 'deleting' : 'init')
     try {
       const instance = (worker = workerFactory())
@@ -118,34 +122,29 @@ export function createAssistant({
         if (d.type === 'ready') {
           clearTimeout(watchdog)
           progress = 1
-          status('ready', '近くの住人に話しかけたり、住人同士の雑談を聞いたりできます。')
+          status('ready', '近くのNPCに話しかけたり、NPC同士の雑談を聞いたりできます。')
           return
         }
         if (d.type === 'answer' && task?.id === d.id) {
           task.sent = false
           const output = String(d.text ?? '')
-          const choice = Number(
-            output
-              .replace(/<think>[\s\S]*?<\/think>/gi, '')
-              .trim()
-              .match(/^([123])(?:\D|$)/)?.[1],
-          )
-          const spoken = task.render ? (choice ? task.render(choice) : '') : output
-          const candidate = cleanReply(spoken, task.profile, task.thread.history)
-          const text = removeEcho(task.prompt, candidate)
+          const candidate = task.render ? task.render(output) : cleanReply(output, task.profile, task.history)
+          const text = task.render ? candidate : removeEcho(task.prompt, candidate)
           elapsed = (task.spent || 0) + (d.elapsed || 0)
-          if (!text) {
+          if (!text || conflict(text, task)) {
             if (!task.retried) {
               task.retried = task.sent = true
               task.spent = elapsed
               task.id = ++serial
-              const note = '相手の言葉は引用しない。自分の気持ちか体験を一つだけ、友達に話す言葉で返す。'
-              const retry = task.render
-                ? task.input
-                : [{ role: 'system', content: task.input[0].content + '\n' + note }, task.input.at(-1)]
-              worker.postMessage({ type: 'talk', id: task.id, messages: retry, planning: !!task.render })
+              const note = '質問文の引用や前と同じ答えは避けて、一言で返す。'
+              const retry = [
+                { role: 'system', content: task.input[0].content + '\n' + note },
+                ...task.input.slice(1),
+              ]
+              worker.postMessage({ type: 'talk', id: task.id, messages: retry, social: task.social })
               return
             }
+            if (task.fallback) return deliver({ text: task.fallback, elapsed, ai: true, planned: true })
             return deliver(null)
           }
           deliver({ text, elapsed, ai: true, planned: !!task.render })
@@ -166,13 +165,19 @@ export function createAssistant({
     if (!background && task?.background) cancel()
     if (task || state !== 'ready') return Promise.resolve(null)
     if (!background && inappropriate(line)) return Promise.resolve({ text: 'んー、その話はちょっとパス。' })
+    if (
+      !background &&
+      /(?:人間|AI|ＡＩ|中の人|bot|ボット)(?:なの|ですか|いる|いんの|[？?]|が操作|だよね|なのかな)/i.test(line)
+    )
+      return Promise.resolve({ text: 'AIだよ。このブラウザで動いてるよ' })
     const id = ++serial,
       controller = new AbortController()
     const profile = extra.profile || akari
     // Private turns and unfinished weather questions belong to the addressee.
     // Overheard exchanges get a disposable thread with no private turns.
     let thread = !background && threads.get(profile.name)
-    if (!thread || Date.now() - thread.lastUse > 180000) thread = { history: [], question: null }
+    if (!thread || Date.now() - thread.lastUse > 1800000) thread = { history: [], question: null }
+    if (Date.now() - thread.lastUse > 180000) thread.question = null
     if (!background) {
       thread.lastUse = Date.now()
       threads.set(profile.name, thread)
@@ -190,7 +195,7 @@ export function createAssistant({
         timer: setTimeout(() => error('応答に時間がかかっています。通常会話に戻しました。'), 35000),
       }
       notify()
-      const { place, period } = context()
+      const { place, period, track } = context()
       // NPCs never run lookups, and never reuse the player's private exchanges in a public chat.
       const pending = background
         ? Promise.resolve(null)
@@ -201,14 +206,43 @@ export function createAssistant({
           if (!background) thread.question = result?.question || null
           if (result) return deliver(result)
           const memory = thread.history
-          const plan = planConversation(line, player, place, period, memory, extra)
+          const social = extra.social
+          const cue = background
+            ? {}
+            : conversationalCue(
+                line,
+                memory,
+                { ...extra, profile, track },
+                interests.read(profile.name),
+                interests.read(profile.name, true),
+              )
+          const choice = cue.options ? chooseReaction(line, profile, memory, cue.options) : null
+          task.render = choice?.render
           const input =
-            extra.dialogue ?? plan?.messages ?? messages(line, player, place, period, memory, extra)
-          task.render = extra.render ?? plan?.render
-          task.prompt = extra.dialogue && !task.render ? input.at(-1).content.replace(' /no_think', '') : line
-          task.input = input
-          task.sent = true
-          worker.postMessage({ type: 'talk', id, messages: input, planning: !!task.render })
+            choice?.messages ??
+            extra.dialogue ??
+            messages(line, player, place, period, memory, { ...extra, memory: cue.guide, track })
+          task.prompt = social
+            ? social.last || ''
+            : extra.dialogue
+              ? input.at(-1).content.replace(' /no_think', '')
+              : line
+          const scene = {
+            place: player.room === 'inside' ? 'お店の中' : place,
+            track,
+            dance: player.action === 'dance' ? moves[player.move] : null,
+          }
+          Object.assign(task, {
+            input,
+            sent: true,
+            scene,
+            fallback: cue.fallback,
+            place,
+            action: extra.action,
+            history: social?.history ?? memory,
+            social: !!social,
+          })
+          worker.postMessage({ type: 'talk', id, messages: input, planning: !!choice, social: !!social })
         })
         .catch(() => {
           if (task?.id === id) finish(null)
@@ -217,6 +251,11 @@ export function createAssistant({
   }
   return {
     context,
+    interests,
+    leave() {
+      cancel()
+      for (const thread of threads.values()) thread.question = null
+    },
     snapshot,
     start,
     cancel,

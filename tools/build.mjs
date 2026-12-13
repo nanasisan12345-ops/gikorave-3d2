@@ -38,3 +38,4 @@ await build({
   banner: { js: '/*! Includes @mlc-ai/web-llm under Apache-2.0. See webllm-LICENSE.txt */' },
 })
 await writeFile('dist/webllm-LICENSE.txt', await readFile('node_modules/@mlc-ai/web-llm/LICENSE'))
+await import('./fetch-music.mjs')

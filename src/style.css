@@ -1147,3 +1147,58 @@ h2 {
     width: 49px;
   }
 }
+#music {
+  gap: 7px;
+  padding: 9px 12px;
+  max-width: calc(100vw - 20px);
+}
+#music .now {
+  min-width: 0;
+  width: 172px;
+}
+#music button:not(#play) {
+  color: var(--gold);
+  background: transparent;
+  font-size: 13px;
+  padding: 8px;
+}
+#music button:not(#play):hover {
+  background: #ffffff18;
+}
+#track {
+  width: 100%;
+  cursor: pointer;
+  border: 0;
+  color: var(--gold);
+  background: transparent;
+  font: bold 14px/1.4 system-ui;
+}
+#track option {
+  background: #171d31;
+  color: #fff;
+}
+#tempo {
+  display: block;
+  padding-left: 4px;
+  font: 11px/1.5 system-ui;
+  letter-spacing: 1px;
+}
+@media (max-width: 460px) {
+  #music {
+    width: calc(100vw - 20px);
+    gap: 3px;
+    padding: 6px;
+  }
+  #music .now {
+    flex: 1;
+  }
+  #music #volume {
+    width: 15vw;
+  }
+  #track {
+    font-size: 12px;
+  }
+  #music button:not(#play) {
+    padding: 5px;
+  }
+}

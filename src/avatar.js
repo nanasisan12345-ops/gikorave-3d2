@@ -63,8 +63,25 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     [65, 125, 71, 142, 96, 127, 124, 124, 122, 144, 99, 127, 78, 199, 114, 199],
     [66, 125, 40, 131, 29, 112, 121, 124, 146, 137, 159, 151, 73, 192, 128, 199],
     [66, 126, 51, 141, 64, 151, 122, 126, 127, 142, 112, 151, 75, 199, 119, 199],
+    // Para Para: sweep across, hands above the head, reverse.
+    [66, 126, 42, 124, 20, 123, 122, 126, 101, 135, 78, 119, 64, 199, 120, 197],
+    [66, 126, 41, 112, 26, 83, 122, 126, 105, 110, 98, 85, 69, 199, 123, 196],
+    [66, 126, 82, 110, 92, 85, 122, 126, 148, 112, 164, 83, 69, 196, 123, 199],
+    [66, 126, 89, 135, 111, 119, 122, 126, 150, 124, 172, 123, 70, 197, 126, 199],
+    // Running man, locked elbows and an inverted split.
+    [66, 126, 42, 150, 29, 142, 122, 126, 135, 147, 105, 132, 50, 199, 106, 163],
+    [66, 126, 55, 147, 85, 132, 122, 126, 148, 150, 161, 142, 84, 163, 140, 199],
+    [66, 126, 36, 126, 36, 91, 122, 126, 155, 126, 155, 160, 58, 199, 126, 199],
+    [66, 126, 36, 126, 36, 160, 122, 126, 155, 126, 155, 160, 58, 199, 143, 179],
+    [66, 126, 36, 126, 36, 160, 122, 126, 155, 126, 155, 91, 64, 199, 132, 199],
+    [66, 126, 36, 126, 36, 91, 122, 126, 155, 126, 155, 91, 47, 179, 132, 199],
+    [66, 126, 36, 113, 17, 80, 122, 126, 155, 114, 170, 80, 38, 185, 149, 188],
+    [66, 126, 41, 149, 35, 120, 122, 126, 151, 149, 155, 120, 27, 153, 158, 176],
+    [66, 126, 37, 132, 24, 104, 122, 126, 154, 130, 172, 100, 56, 195, 163, 151],
   ]
   const key = poses[frame] || poses[0]
+  const next = poses[motion?.move?.next]
+  if (next) for (let i = 0; i < key.length; i++) key[i] += (next[i] - key[i]) * motion.move.blend
   const projected = motion && projectPose(motion, side, back, poses[0], key)
   const p = projected?.p || key
   if (rest) {
@@ -335,6 +352,8 @@ export function makeVisual(person, scene) {
       if (dance) lastDance = pose(person.move, beat, person.phase * 0.04)
       const move = motion.dancing ? lastDance : null
       const yaw = Math.atan2(camera.position.x - x, camera.position.z - z)
+      motion.move = move
+      const turn = Math.cos(move?.spin || 0)
       const frame = move?.frame ?? (motion.sitting > 0.5 ? 4 : (time + person.phase) % 5 < 0.109 ? 5 : 0)
       const talking = person.until > time
       const facing = Math.cos(dir - yaw)
@@ -349,7 +368,7 @@ export function makeVisual(person, scene) {
         motion.recline = rest
       } else mesh.geometry = upright
       motion.groove = motion.dancing * Math.sin(beat * 2 * Math.PI + person.phase) * 0.88
-      const back = rest ? behind : !move && playing && facing < -0.62
+      const back = rest ? behind : move ? turn < 0 : playing && facing < -0.62
       const side = !rest && playing && !move && Math.abs(facing) < 0.72 && !back
       const speech = !back && talking && Math.sin(time * 13) > 0.25
       const active =
@@ -382,6 +401,7 @@ export function makeVisual(person, scene) {
           0,
         )
       mesh.scale.set(side && Math.sin(dir - yaw) < 0 ? -1 : 1, 1, 1)
+      if (move?.spin) mesh.scale.x *= 0.35 + 0.65 * Math.abs(turn)
       const onSteps = person.room === 'stairs'
       if (onSteps) {
         // Give the paper figure a little depth clearance against the risers.

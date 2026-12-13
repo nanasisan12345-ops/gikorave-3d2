@@ -7,13 +7,20 @@ const files = new Map([
   ['/npc-worker.js', 'npc-worker.js'],
   ['/webllm-LICENSE.txt', 'webllm-LICENSE.txt'],
 ])
+const { source } = JSON.parse(await readFile('tools/dance-library.json', 'utf8'))
+for (const id of Object.keys(source)) files.set('/music/' + id + '.mp3', 'music/' + id + '.mp3')
 createServer(async (req, res) => {
   const name = files.get(req.url.split('?')[0])
   if (!name) return res.writeHead(404).end()
   const mime = name.endsWith('.js') ? 'text/javascript' : name.endsWith('.txt') ? 'text/plain' : 'text/html'
   try {
     const bytes = await readFile('dist/' + name)
-    res.writeHead(200, { 'Content-Type': mime + '; charset=utf-8', 'Cache-Control': 'no-store' }).end(bytes)
+    res
+      .writeHead(200, {
+        'Content-Type': name.endsWith('.mp3') ? 'audio/mpeg' : mime + '; charset=utf-8',
+        'Cache-Control': 'no-store',
+      })
+      .end(bytes)
   } catch {
     res.writeHead(503).end('Run pnpm build first.')
   }
