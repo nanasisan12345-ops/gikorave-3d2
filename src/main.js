@@ -10,6 +10,7 @@ import { town } from './plaza.js'
 import { coast } from './coast.js'
 import { club, moves, toggleDance } from './dance.js'
 import { Music, tracks } from './music.js'
+import { createGreetings, nearbyStep } from './nearby.js'
 import { makeVisual } from './avatar.js'
 import { avatarPicker } from './picker.js'
 import { actor, advanceResidents, npcs, tickNPC, stride, clerk, visitor, indoorAvatar } from './actors.js'
@@ -54,9 +55,18 @@ const core = town(kit, ground, outside),
   danceFloor = club(kit, ground, outside)
 kit.finish()
 const player = actor('ゲスト', 0, 0, 13)
-const actors = [player, ...npcs],
-  visuals = actors.map((p) => makeVisual(p, scene))
 const music = new Music()
+const greet = createGreetings()
+function footfall(person, side, speed) {
+  if (!playing || !music.ambience || modal.open || document.hidden) return
+  if (person === player) music.ambience.footstep(player.room, side, speed)
+  else {
+    const sound = nearbyStep(player, person, yaw, ground)
+    if (sound) music.ambience.footstep(person.room, side, speed, sound)
+  }
+}
+const actors = [player, ...npcs],
+  visuals = actors.map((p) => makeVisual(p, scene, (side, speed) => footfall(p, side, speed)))
 let time = 0,
   playing = false,
   yaw = 0.04,
@@ -660,7 +670,10 @@ function updateResidents(dt) {
     }
   }
   if (before !== lives.size && modal.open) refreshAI()
-  if (playing && !modal.open) chat.tick(time)
+  if (playing && !modal.open) {
+    greet(time, player, npcs, ground)
+    chat.tick(time)
+  }
 }
 let last = performance.now()
 function loop(now) {

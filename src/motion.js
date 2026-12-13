@@ -3,7 +3,7 @@ const mix = (a, b, t) => a + (b - a) * t
 
 // Movement drives the clock. Measure travelled distance, including collision
 // slides, instead of making stationary feet keep pace with a wall clock.
-export function createMotion(actor) {
+export function createMotion(actor, onFootfall) {
   let x = actor.x,
     z = actor.z,
     t,
@@ -26,8 +26,13 @@ export function createMotion(actor) {
     const rate = 1 - Math.exp(-dt * 15)
     speed = mix(speed, velocity, rate)
     walking = mix(walking, velocity > 0.05 ? 1 : 0, rate)
-    if (step)
+    if (step && distance > 0) {
+      const before = phase
       phase = (phase + (Math.PI * 2 * distance) / (0.92 + 0.29 * Math.max(0.6, velocity))) % (2 * Math.PI)
+      // Feet touch down at the extremes of the stride, twice per cycle.
+      if (onFootfall && !seat && Math.cos(before) < 0 !== Math.cos(phase) < 0)
+        onFootfall(Math.sin(phase) > 0 ? 1 : -1, velocity)
+    }
     const dance = actor.action === 'dance'
     dancing = clamp(dancing + (dance ? 1 : -1) * dt * 5.6)
     sitting = seat ? seat.weight : clamp(sitting + (actor.action === 'sit' ? 1 : -1) * dt * 5.2)
@@ -35,7 +40,9 @@ export function createMotion(actor) {
     const amplitude = swing * clamp(0.28 + 0.145 * speed)
     const stride = Math.sin(phase) * amplitude
     const lift = 0.036 * Math.cos(phase) ** 2 * amplitude
-    return { phase, walking: swing, sitting, dancing, amplitude, stride, lift }
+    const age = time - actor.waveStart
+    const wave = actor.action === 'idle' && actor.waveStart != null && age > 0 && age < 1.22 ? age : 0
+    return { phase, walking: swing, sitting, dancing, amplitude, stride, lift, wave }
   }
 }
 
@@ -82,6 +89,13 @@ export function projectPose(motion, side, back, neutral, dance) {
       hip: 95 + sign * (17 - 10 * flex),
       knee: 95 + sign * (18 - 10 * flex) + flex * (reach * 17 + recovery * 15 + 27 * sitting),
     })
+  }
+  if (motion.wave) {
+    const t = motion.wave
+    const raised = Math.sin(Math.PI * 0.5 * clamp(Math.min(t, 1.22 - t) / 0.24)) ** 2
+    const swing = Math.sin((t - 0.24) * Math.PI * 5.2)
+    const arm = [66, 126, 31, 136, 20 + 7 * swing, 93 + 5 * swing * swing]
+    for (let i = 0; i < 6; i++) p[i] = mix(p[i], arm[i], raised)
   }
   if (dancing > 0) for (let i = 0; i < p.length; i++) p[i] = mix(p[i], dance[i], dancing)
   return { p, legs }

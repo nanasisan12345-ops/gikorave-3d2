@@ -25,7 +25,7 @@ export const tracks = [
 // audio clock is shared by every dancer, light and floor tile in the world.
 export class Music {
   volume = 0.32
-  ambientVolume = 0.33
+  ambientVolume = 0.15
   index = 0
   revision = 0
   get track() {

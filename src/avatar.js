@@ -281,8 +281,8 @@ function animatedPortrait(person) {
     return tex
   }
 }
-export function makeVisual(person, scene) {
-  const motionAt = createMotion(person),
+export function makeVisual(person, scene, onFootfall) {
+  const motionAt = createMotion(person, onFootfall),
     animated = animatedPortrait(person)
   let lastDance
   const mat = new T.MeshBasicMaterial({
@@ -372,7 +372,13 @@ export function makeVisual(person, scene) {
       const side = !rest && playing && !move && Math.abs(facing) < 0.72 && !back
       const speech = !back && talking && Math.sin(time * 13) > 0.25
       const active =
-        rest || motion.walking > 0.012 || motion.sitting > 0 || motion.dancing > 0 || speech || frame !== 0
+        rest ||
+        motion.wave ||
+        motion.walking > 0.012 ||
+        motion.sitting > 0 ||
+        motion.dancing > 0 ||
+        speech ||
+        frame !== 0
       mat.map = active
         ? animated(time, frame, side, speech, back, motion)
         : portrait(person.avatar, side, back, person.npc ? 1 : 2)

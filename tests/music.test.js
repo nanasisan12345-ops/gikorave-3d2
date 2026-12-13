@@ -95,7 +95,7 @@ test('surf starts at the beach boundary and stays silent on the hill and stairs'
     assert.equal(soundscape({ room: roomAt(11.21, 14), x: 11.21, z: 14 }, night)[1], 1)
   }
   assert.ok(soundscape({ room: 'plaza', x: 0, z: -9 }, false)[2] > 0)
-  assert.deepEqual(soundscape({ room: 'inside' }, false), [0.13, 0, 0])
+  assert.deepEqual(soundscape({ room: 'inside' }, false), [0, 0, 0])
   assert.deepEqual(soundscape({ room: 'club' }, true), [0, 0, 0])
 })
 
@@ -115,6 +115,7 @@ test('leaving immediately cancels the arrival fade even between audio updates', 
   const sound = Object.assign(Object.create(Ambience.prototype), {
     c: { currentTime: 0 },
     buses: [{ gain }, { gain }, { gain }],
+    out: { gain: { value: 0.15 } },
     event: 5,
     next: 0,
   })
@@ -132,4 +133,46 @@ test('leaving immediately cancels the arrival fade even between audio updates', 
     ['cancel', 0.05],
     [0, 0.11],
   ])
+})
+
+test('quiet ambience starts at 15% without changing dance music', () => {
+  const m = new Music()
+  assert.equal(m.ambientVolume, 0.15)
+  assert.equal(m.volume, 0.32)
+  m.setAmbience(0)
+  assert.equal(m.volume, 0.32)
+})
+
+test('outdoor sounds leave quiet gaps, spare the club and keep birds to daylight', (t) => {
+  const calls = []
+  const gain = { value: 0.15, setTargetAtTime() {} }
+  const sound = Object.assign(Object.create(Ambience.prototype), {
+    c: { currentTime: 0 },
+    out: { gain },
+    buses: [{ gain }, { gain }, { gain }],
+    event: 3,
+    next: 0,
+    call(...args) {
+      calls.push(args)
+    },
+  })
+  t.mock.method(Math, 'random', () => 0.2)
+  function update(time, room, night) {
+    sound.c.currentTime = time
+    sound.update({ room, x: 0, z: 13 }, night)
+  }
+  update(1, 'street', true)
+  update(3, 'hill', true)
+  update(4, 'inside', false)
+  update(5, 'club', false)
+  assert.equal(calls.length, 0)
+  update(6, 'street', true)
+  assert.equal(calls.length, 3)
+  assert.ok(calls.every(([bus, , pitch, to, duration]) => bus === 0 && pitch > to && duration < 5))
+  calls.length = 0
+  update(17, 'street', true)
+  assert.equal(calls.length, 0)
+  update(50, 'hill', false)
+  assert.equal(calls.length, 2)
+  assert.ok(calls.every(([bus, , pitch, , duration]) => bus === 0 && pitch > 2000 && duration < 0.2))
 })
