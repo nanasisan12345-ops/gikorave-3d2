@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { tracks, Music } from '../src/music.js'
-import { soundscape } from '../src/ambience.js'
+import { Ambience, soundscape } from '../src/ambience.js'
+import { places, roomAt } from '../src/town.js'
 import { moves } from '../src/steps.js'
 
 test('club catalog matches the pinned dance tracks only', async () => {
@@ -78,13 +79,57 @@ test('a slow track cannot restart after selecting the next song or leaving', asy
   assert.equal(m.loading, false)
 })
 
-test('coastal approach crossfades smoothly, fountains are local and the club is isolated', () => {
-  const street = (x) => soundscape({ room: x > 11.2 ? 'sea' : 'street', x, z: 14 }, false)
-  const mix = street(12)
-  assert.ok(mix[0] > 0 && mix[1] > 0)
-  assert.equal(street(0)[1], 0)
-  assert.equal(street(21)[0], 0)
+test('surf starts at the beach boundary and stays silent on the hill and stairs', () => {
+  for (const night of [false, true]) {
+    for (const { id, x, z } of places)
+      assert.equal(soundscape({ room: id, x, z }, night)[1], id === 'sea' ? 1 : 0, id)
+    for (const [x, z] of [
+      [11.2, 14],
+      [11.2, -10],
+      [13, 3],
+      [18, 3],
+      [20, -90],
+    ]) {
+      assert.equal(soundscape({ room: roomAt(x, z), x, z }, night)[1], 0)
+    }
+    assert.equal(soundscape({ room: roomAt(11.21, 14), x: 11.21, z: 14 }, night)[1], 1)
+  }
   assert.ok(soundscape({ room: 'plaza', x: 0, z: -9 }, false)[2] > 0)
-  assert.ok(soundscape({ room: 'inside' }, false)[0] < street(0)[0])
-  assert.deepEqual(soundscape({ room: 'club' }, true), [0, 0, 0, 0])
+  assert.deepEqual(soundscape({ room: 'inside' }, false), [0.13, 0, 0])
+  assert.deepEqual(soundscape({ room: 'club' }, true), [0, 0, 0])
+})
+
+test('leaving immediately cancels the arrival fade even between audio updates', () => {
+  const ramps = []
+  const gain = {
+    value: 0,
+    setTargetAtTime() {},
+    cancelScheduledValues(time) {
+      ramps.push(['cancel', time])
+    },
+    setValueAtTime() {},
+    linearRampToValueAtTime(level, time) {
+      ramps.push([level, time])
+    },
+  }
+  const sound = Object.assign(Object.create(Ambience.prototype), {
+    c: { currentTime: 0 },
+    buses: [{ gain }, { gain }, { gain }],
+    event: 5,
+    next: 0,
+  })
+  for (const [time, room] of [
+    [0, 'street'],
+    [0.01, 'sea'],
+    [0.05, 'hill'],
+  ]) {
+    sound.c.currentTime = time
+    sound.update({ room, x: 11, z: 0 }, true)
+  }
+  assert.deepEqual(ramps, [
+    ['cancel', 0.01],
+    [1, 0.86],
+    ['cancel', 0.05],
+    [0, 0.11],
+  ])
 })
