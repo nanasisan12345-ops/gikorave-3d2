@@ -1,3 +1,4 @@
+import { loadViewer } from './model.mjs'
 import { stat } from 'node:fs/promises'
 const stamp = async (name) => (await stat(name).catch(() => ({ mtimeMs: 0 }))).mtimeMs
 if ((await stamp('tools/compose.mjs')) > (await stamp('dist/Tidal-Break.mp3'))) await import('./compose.mjs')
@@ -8,7 +9,7 @@ const {
   outputFiles: [js],
 } = await build({
   entryPoints: ['src/main.js'],
-  define: { embeddedTrack: JSON.stringify(master) },
+  define: { embeddedTrack: JSON.stringify(master), embeddedViewer: JSON.stringify(await loadViewer()) },
   bundle: true,
   minify: true,
   write: false,

@@ -1,7 +1,8 @@
-import { T, half, rand, TAU, label, tiled, worldPlane, flat } from './art.js'
+import { promenade, lookout } from './lookout.js'
+import { T, half, rand, TAU, tiled, worldPlane, flat } from './art.js'
 import { wood, stone, iron, brass, cream, board, tree, lamp, bench, rail, pot, strand } from './props.js'
 import { ramps } from './town.js'
-export function coast(k, g, scene) {
+export function coast(k, g, scene, viewer) {
   const sand = worldPlane(scene, 17, 79, tiled('sand', 3, 14), 19, -0.601, 5)
   const slopes = ramps.map((z) => {
     const ramp = worldPlane(scene, Math.hypot(4, 0.6), 6.6, tiled('stone', 1.3, 2), 12, -0.3, z)
@@ -9,8 +10,8 @@ export function coast(k, g, scene) {
     ramp.rotation.z = -Math.atan(0.15)
     return ramp
   })
-  k.box(18, 1.875, 3.5, 8, 5.25, 8, stone)
-  const platform = worldPlane(scene, 8, 8, tiled('stone', 1.6, 2.8), 18, 4.5, 3.5)
+  k.box(18, 1.86, 3.5, 8, 5.22, 8, stone)
+  const platform = promenade(scene)
   const stairs = worldPlane(
     scene,
     Math.hypot(9, 4.5),
@@ -73,34 +74,13 @@ export function coast(k, g, scene) {
         0.58,
         i ? '#4d5662' : '#7d7581',
       )
-  for (const z of [0.3, 6.7]) lamp(k, g, 21.1, 4.5, z)
+  for (const z of [0.3, 6.7]) lamp(k, g, 21.1, 4.5, z, 0.98)
   bench(k, g, 17.85, 4.5, 6.47, Math.PI)
   bench(k, g, 16.33, 4.5, 0.92)
   board(k, g, 14.51, 4.5, 6.82, half, ['← 開発局通り', '高 台'])
-  // Two coin-operated telescopes with fork mounts.
-  for (const z of [1.69, 5.17]) {
-    g.block(20.69, z, 0.65, 0.65, 1.68, 4.5)
-    k.group(20.69, 4.5, z, 0, () => {
-      k.shade(0, 0, 0, 1.8)
-      k.cyl(0, 0.11, 0, 0.32, 0.21, iron)
-      k.cyl(0, 0.75, 0, 0.083, 1.18, brass)
-      k.box(0, 1.28, 0, 0.27, 0.32, 0.39, iron)
-      for (let s of [-1, 1]) {
-        k.cyl(0, 1.5, 0.142 * s, 0.127, 0.57, cream, 12, 0.16, 0, -half)
-        k.cyl(0.286, 1.5, 0.142 * s, 0.164, 0.121, iron, 12, 0.158, 0, -half)
-        k.cyl(-0.31, 1.5, 0.142 * s, 0.09, 0.12, iron, 12, 0.085, 0, -half)
-      }
-    })
-  }
-  tree(k, g, 14.94, 4.5, 0.29, 0.67, true)
-  tree(k, g, 16.02, 4.5, 6.92, 0.56)
-  // Access to the listening area.
-  k.box(18.18, 4.99, 0.56, 0.99, 0.97, 0.54, wood)
-  g.block(18.18, 0.56, 0.99, 0.54, 1.4)
-  k.box(18.18, 5.67, 0.56, 0.81, 0.44, 0.37, iron)
-  for (let i of [-1, 1]) k.cyl(18.18 + i * 0.238, 5.67, 0.757, 0.133, 0.043, brass, 14, 0.13, half)
-  k.beam([18, 5.89, 0.6], [17.58, 6.52, 0.6], 0.022, cream)
-  k.plane(18.18, 5.16, 0.841, 0.84, 0.315, label('RADIO', '#ffcc82', '#4e3633'))
+  lookout(k, g, viewer)
+  tree(k, g, 14.94, 4.5, -0.08, 0.49, true)
+  tree(k, g, 16.02, 4.5, 7.12, 0.49)
   for (const [x, z] of [
     [17, -22.4],
     [18.76, -6.3],

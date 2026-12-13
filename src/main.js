@@ -51,7 +51,7 @@ let ground = world,
   nearest = null
 const interiors = new Map()
 const core = town(kit, ground, outside),
-  floors = [...core.floors, ...coast(kit, ground, outside)],
+  floors = [...core.floors, ...coast(kit, ground, outside, embeddedViewer)],
   danceFloor = club(kit, ground, outside)
 kit.finish()
 const player = actor('ゲスト', 0, 0, 13)
@@ -172,9 +172,11 @@ function go(dest) {
 
   Object.assign(player, { x: dest.x, z: dest.z, dir: dest.yaw, room: dest.id, action: 'idle' })
   path = []
-  yaw = dest.yaw
+  const portraitHill = dest.id === 'hill' && camera.aspect < 0.8
+  yaw = dest.yaw - (portraitHill ? 0.062 : 0)
   pitch = { hill: 0.107, stairs: 0.137, club: 0.144, plaza: 0.22, sea: 0.107, street: 0.21 }[dest.id]
-  zoom = { hill: 5.19, club: 8.6, plaza: 9.9, stairs: 7.7, street: 9.3 }[dest.id] ?? 7.75
+  zoom =
+    { hill: portraitHill ? 6.95 : 5.19, club: 8.6, plaza: 9.9, stairs: 7.7, street: 9.3 }[dest.id] ?? 7.75
   if (!playing) enter()
   keyboard.clear()
   modal.close()

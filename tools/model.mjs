@@ -1,0 +1,24 @@
+import { readFile } from 'node:fs/promises'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+
+// The deck uses flat colors. Bake the static GLB at build time so offline play
+// needs neither a network request nor a second copy of the glTF loader.
+export async function loadViewer() {
+  const file = await readFile(new URL('../assets/lookout.glb', import.meta.url))
+  const { scene } = await new GLTFLoader().parseAsync(
+    file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
+    '',
+  )
+  scene.updateMatrixWorld(true)
+  const parts = []
+  scene.traverse((mesh) => {
+    if (!mesh.isMesh) return
+    const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld)
+    parts.push({
+      color: mesh.material.color.getHex(),
+      mm: Array.from(geo.attributes.position.array, (x) => Math.round(x * 1000)),
+      indices: Array.from(geo.index.array),
+    })
+  })
+  return parts
+}

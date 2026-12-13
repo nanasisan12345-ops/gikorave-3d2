@@ -5,20 +5,20 @@ export const wood = '#783e30',
   cream = '#f4d7ad',
   tile = '#354660',
   stone = '#9c9395'
-export function lamp(k, g, x, y, z) {
-  g.block(x, z, 0.24, 0.24, 3.8, y)
+export function lamp(k, g, x, y, z, shorten = 0) {
+  g.block(x, z, 0.24, 0.24, 3.8 - shorten, y)
   k.group(x, y, z, 0, () => {
     k.shade(0, 0, 0, 1.6)
     k.cyl(0, 0.18, 0, 0.23, 0.36, iron, 8, 0.17)
-    k.cyl(0, 1.65, 0, 0.083, 2.95, iron, 10, 0.064)
-    for (const h of [0.39, 0.52, 2.84, 3]) k.cyl(0, h, 0, 0.12, 0.075, brass)
-    k.cyl(0, 3.05, 0, 0.22, 0.12, iron, 8, 0.32)
-    k.cyl(0, 3.41, 0, 0.24, 0.63, '!#fff2b6', 8, 0.32)
+    k.cyl(0, 1.65 - shorten / 2, 0, 0.083, 2.95 - shorten, iron, 10, 0.064)
+    for (const h of [0.39, 0.52, 2.84 - shorten, 3 - shorten]) k.cyl(0, h, 0, 0.12, 0.075, brass)
+    k.cyl(0, 3.05 - shorten, 0, 0.22, 0.12, iron, 8, 0.32)
+    k.cyl(0, 3.41 - shorten, 0, 0.24, 0.63, '!#fff2b6', 8, 0.32)
     for (let i = 0; i < 4; i++)
-      k.group(0, 0, 0, i * half, () => k.box(0.2, 3.4, 0.2, 0.034, 0.72, 0.034, iron))
-    k.cyl(0, 3.82, 0, 0.48, 0.23, iron, 8, 0.12)
-    k.ball(0, 4, 0, 0.09, 0.12, 0.09, brass)
-    k.glow(0, 3.42, 0, 4.4, 0xffb449, 0.68)
+      k.group(0, 0, 0, i * half, () => k.box(0.2, 3.4 - shorten, 0.2, 0.034, 0.72, 0.034, iron))
+    k.cyl(0, 3.82 - shorten, 0, 0.48, 0.23, iron, 8, 0.12)
+    k.ball(0, 4 - shorten, 0, 0.09, 0.12, 0.09, brass)
+    k.glow(0, 3.42 - shorten, 0, 4.4, 0xffb449, 0.68)
     k.light(0, 0, 0, 8, 8)
   })
 }

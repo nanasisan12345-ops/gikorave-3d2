@@ -14,6 +14,8 @@ export function atmosphere(scene, k) {
     mid: { value: null },
     water: { value: null },
     night: { value: 1 },
+    dusk: { value: 0 },
+    disc: { value: new T.Vector3() },
   }
   const sky = new T.Mesh(
     new T.SphereGeometry(225, 48, 24),
@@ -23,18 +25,30 @@ export function atmosphere(scene, k) {
       uniforms,
       vertexShader,
       fragmentShader: `
- varying vec3 v;uniform vec3 top,low,mid;uniform float night,time;
+ varying vec3 v;uniform vec3 top,low,mid,disc;uniform float night,time,dusk;
  ${noise}
  void main(){
   vec3 dir=normalize(v-cameraPosition);float h=max(dir.y,0.);
   vec3 col=mix(low,mid,smoothstep(-.02,.25,h));
   col=mix(col,top,smoothstep(.10,.65,h));
-  float moon=distance(dir,normalize(vec3(.92,.195,-.347)));
-  col+=vec3(1.,.75,.45)*(.088*exp(-moon*5.)+.24*exp(-moon*21.));
-  col=mix(col,vec3(1.,.951,.72),1.-smoothstep(.038,.04,moon));
-  vec2 q=dir.xz/(h+.035);
-  float cloud=noise(q*vec2(.74,2.3)+time*.008)*.72+noise(q*vec2(1.5,4.6))*.28;
-  col=mix(col,mix(low,vec3(1.),.26),smoothstep(.62,.81,cloud)*.28*(1.-smoothstep(.18,.52,h)));
+  float r=distance(dir,disc);
+  float radius=.032+.024*dusk;
+  vec3 light=mix(vec3(1.,.55,.2),vec3(.45,.67,1.),night);
+  col+=light*(.16*exp(-r*5.)+.37*exp(-r*17.));
+  vec2 q=dir.xz/(h+.045);
+  float cloud=noise(q*vec2(.49,1.84)+time*.007)*.71+noise(q*vec2(.97,3.68))*.29;
+  float streak=smoothstep(.53,.73,cloud)*smoothstep(.02,.08,h)*(1.-smoothstep(.22,.55,h));
+  col=mix(col,mix(low,vec3(1.,.84,.79),.24),streak*(.38-.26*night));
+  col=mix(col,vec3(1.,.968,.79),1.-smoothstep(radius-.0015,radius,r));
+  // A broken, misty headland below the sun. Keep an opening towards the east.
+  if(dir.x>0. && dir.y<.12) {
+    float u=dir.z;
+    float ridge=.054*noise(vec2(u*9.,3.))+.017*noise(vec2(u*36.,0.))-.037+.04*smoothstep(.12,.5,abs(u+.1));
+    vec3 mist=mix(low,mid,.53);
+    col=mix(col,mist,(1.-smoothstep(ridge,ridge+.002,dir.y))*.64*smoothstep(0.,.36,dir.x));
+    float cape=ridge*.55-.026+.027*sin(u*13.);
+    col=mix(col,mix(mid,top,.41),(1.-smoothstep(cape,cape+.002,dir.y))*.53*smoothstep(.14,.46,abs(u+.1))*smoothstep(0.,.36,dir.x));
+  }
   vec2 p=dir.xz/(h+.36)*99.;
   float star=hash(floor(p));
   col+=smoothstep(.977,1.,star)*(1.-smoothstep(0.,.17,length(fract(p)-.5)))*smoothstep(.04,.23,h)*night;
@@ -52,7 +66,7 @@ export function atmosphere(scene, k) {
       uniforms,
       vertexShader,
       fragmentShader: `
-  varying vec3 v;uniform vec3 water,low;uniform float time,night;
+  varying vec3 v;uniform vec3 water,low,disc;uniform float time,night,dusk;
   ${noise}
   void main(){
    vec2 p=v.xz; float t=time;
@@ -61,12 +75,14 @@ export function atmosphere(scene, k) {
    float n=noise(p*vec2(3.1,.48)+vec2(t*.81,t*.1));
    float swell=sin(edge*5.+n*3.+t*1.7);
    float d=distance(cameraPosition,v);vec3 dir=normalize(v-cameraPosition);
-   vec3 col=mix(water,low*.88,smoothstep(14.,67.,d));
+   vec3 col=mix(water,mix(water,low,.54),smoothstep(14.,95.,d));
    col+=vec3(.05,.11,.14)*(n+.27*swell);
    col+=vec3(.02,.22,.19)*(1.-smoothstep(-1.,5.,edge));
-   float ref=abs(dir.z+.38+(n-.5)*.27);
-   col+=vec3(1.,.69,.4)*smoothstep(.49,.88,n)*exp(-12.*ref)*1.6;
-   col+=vec3(.33,.61,.65)*smoothstep(.9,1.,swell)*smoothstep(.54,.88,n);
+   float ref=abs(dir.z-disc.z+(n-.5)*.14);
+   float path=exp(-16.*ref)*smoothstep(.3,.95,dir.x);
+   vec3 glint=mix(vec3(1.,.66,.27),vec3(.57,.8,1.),night);
+   col+=glint*path*(.23+.29*dusk+smoothstep(.46,.88,n)*1.33);
+   col+=vec3(.39,.61,.65)*smoothstep(.93,1.,swell)*smoothstep(.56,.83,n)*(.76-.52*night);
    if(edge<-.65)discard;
    col=mix(col,vec3(.81,.96,1.),.79*(1.-smoothstep(-.50,-.18,edge+n*.38)));
    gl_FragColor=vec4(col,1.);
@@ -87,8 +103,8 @@ export function atmosphere(scene, k) {
   sun.shadow.camera.updateProjectionMatrix()
   scene.add(hemi, sun)
   const moods = [
-    ['#0e1549', '#333775', '#996061', '#0e3158', 0x343360, 0xb6c7ff, 1.31, 0xffc49d, 1.55, 1],
-    ['#423781', '#bc659d', '#ffbf78', '#294371', 0xaf728a, 0xeddaff, 1.65, 0xffba71, 2.24, 0.2],
+    ['#090f38', '#293775', '#866399', '#0e3158', 0x343360, 0xb6c7ff, 1.31, 0xffc49d, 1.55, 1],
+    ['#463b8b', '#b95e91', '#ffad60', '#294371', 0xaf728a, 0xeddaff, 1.65, 0xffba71, 2.24, 0.2],
     ['#2371cc', '#70bfee', '#ffe8c5', '#1389b3', 0xafcada, 0xfffcff, 2.0, 0xfff0d8, 2.05, 0],
   ]
   function set(i) {
@@ -96,6 +112,8 @@ export function atmosphere(scene, k) {
     for (const [j, key] of ['top', 'mid', 'low', 'water'].entries())
       uniforms[key].value = new T.Color(a[j]).convertLinearToSRGB()
     uniforms.night.value = a[9]
+    uniforms.dusk.value = i === 1 ? 1 : 0
+    uniforms.disc.value.set(1, [0.217, 0.107, 0.296][i], -0.103).normalize()
     scene.fog = new T.FogExp2(a[4], i === 2 ? 0.012 : 0.016)
     hemi.color.set(a[5])
     hemi.intensity = a[6]
@@ -129,34 +147,116 @@ export function atmosphere(scene, k) {
     })
   }
   // Lighthouse, rocky islet, sails.
-  k.group(52, 0, -12, 0, () => {
+  k.group(55, 0, -26.4, 0, () => {
     for (let n = 0; n < 25; n++)
       k.ball(rand() * 9 - 4.5, -0.7, rand() * 7 - 3.5, 2, rand() * 2 + 0.5, 2, '#526073')
     for (let i = 0; i < 5; i++)
       k.cyl(0, 1.4 + 1.7 * i, 0, 1.5 - i * 0.14, 1.71, i % 2 ? '#c84941' : '#fff1cf', 16, 1.36 - i * 0.14)
+    // Pine silhouettes, a keeper's cottage and lantern gallery.
+    for (let i = 0; i < 13; i++) {
+      const z = (i < 6 ? -1 : 1) * (2.3 + (i % 7) * 0.82)
+      const h = 1.7 + 1.4 * Math.abs(Math.sin(i * 3.74))
+      k.ball(0, -0.7, z, 3, 2, 2, '#475464')
+      k.cyl(0.4, 1.05 + h / 2, z, 0.92, h, i % 2 ? '#244452' : '#37615e', 7, 0.05)
+    }
+    k.box(-2.1, 2, 3.6, 2.4, 2.2, 3.25, '#f9c5a5')
+    for (const sign of [-1, 1]) {
+      k.box(-2.1 + sign * 0.78, 3.33, 3.6, 1.89, 0.2, 3.73, '#913841', 0, 0, -sign * 0.5)
+      k.box(-3.32, 2.12, 3.6 + sign * 0.72, 0.1, 0.68, 0.61, '!#ffbc5b')
+    }
+    for (const h of [3.4, 6.8]) k.box(-1.06, h, 0, 0.46, 0.68, 0.43, '#26364a')
+    for (let i = 0; i < 10; i++)
+      k.group(0, 0, 0, (i * TAU) / 10, () => {
+        k.box(1.39, 9.61, 0, 0.07, 0.72, 0.07, '#293946')
+        k.box(1.39, 9.97, 0, 0.08, 0.07, 0.94, '#293946')
+        if (i % 2 === 0) k.box(0.82, 9.98, 0, 0.083, 1.51, 0.083, '#293946')
+      })
+    k.cyl(0, 11.8, 0, 0.064, 1.24, '#203341')
+    k.ball(0, 12.45, 0, 0.13, 0.13, 0.13, '!#ffc069')
     k.cyl(0, 9.15, 0, 1.44, 0.3, '#384455')
     k.cyl(0, 9.96, 0, 0.82, 1.35, '!#fff69c')
     k.cyl(0, 11, 0, 1.45, 0.9, '#982e30', 12, 0.1)
     k.glow(0, 10, 0, 10)
   })
   for (const [x, z] of [
-    [35, -6],
+    [40, 2.5],
     [44, 9],
     [65, -5],
     [56, 18],
   ]) {
-    k.group(x, 0, z, half, () => {
+    k.group(x, 0, z, -half, () => {
       k.cyl(0, -0.43, 0, 0.77, 0.54, '#ab5041', 6, 1.15)
       k.box(0, 1, 0, 0.055, 3, 0.055, '#554442')
-      for (let j = 0; j < 11; j++)
-        k.box(0.5 - j * 0.042, 0.02 + j * 0.21, 0, 1 - j * 0.084, 0.22, 0.05, '#fff4d5')
+      k.box(0, 2.4, 0, 0.024, 1.9, 0.024, '#493c40')
+      k.box(0.24, 3.24, 0, 0.46, 0.21, 0.025, '#ef5742')
+      for (const side of [-1, 1]) {
+        const shape = new T.Shape()
+        shape.moveTo(0.065 * side, -0.06)
+        shape.lineTo(1.26 * side, -0.06)
+        shape.quadraticCurveTo(0.63 * side, 0.82, 0.065 * side, side > 0 ? 3.02 : 2.29)
+        const geo = new T.ShapeGeometry(shape)
+        // ShapeGeometry faces +Z. The viewer is on the west shore.
+        k.add(geo, side > 0 ? '#fff3d8' : '#ffb066', 0, 0, 0, 1, 1, 1)
+      }
     })
   }
+  const flight = gulls(scene)
   return {
     set,
     tick: (t, camera) => {
       uniforms.time.value = t
       sky.position.copy(camera.position)
+      flight(t, uniforms.night.value)
     },
+  }
+}
+
+// A single dynamic mesh for three distant gulls. The outer wing trails the
+// shoulder on a downstroke. Most of the orbit is a shallow banking glide.
+function gulls(scene) {
+  const geometry = new T.BufferGeometry()
+  const points = new T.BufferAttribute(new Float32Array(3 * 2 * 3 * 3 * 3), 3)
+  points.setUsage(T.DynamicDrawUsage)
+  geometry.setAttribute('position', points)
+  geometry.boundingSphere = new T.Sphere(new T.Vector3(49, 14, -14), 20)
+  const flock = new T.Mesh(geometry, flat('#3b324a', { side: T.DoubleSide }))
+  scene.add(flock)
+  return (t, night) => {
+    flock.visible = night < 1
+    if (!flock.visible) return
+    let index = 0
+    for (let i = 0; i < 3; i++) {
+      const phase = t * 0.175 - i * 0.23 - 0.52
+      const x = 49 + 14 * Math.sin(phase)
+      const y = 13 + Math.sin(phase * 2) + [0, 1.1, -0.46][i]
+      const z = -15 + 9 * Math.cos(phase) + i * 1.8
+      const bearing = Math.atan2(-9 * Math.sin(phase), 14 * Math.cos(phase))
+      const ux = Math.cos(bearing),
+        uz = Math.sin(bearing)
+      const flap = Math.max(0, Math.cos(phase * 3.1)) ** 4
+      const beat = t * 6.1 + i
+      for (const side of [-1, 1]) {
+        const bank = 0.14 * side * Math.sin(phase)
+        const elbow = 0.26 + flap * 0.24 * Math.sin(beat) + bank
+        const tip = 0.06 + flap * 0.54 * Math.sin(beat - 0.55) + bank * 2
+        const vertex = (forward, up, span) =>
+          points.setXYZ(
+            index++,
+            x + ux * forward - uz * side * span,
+            y + up,
+            z + uz * forward + ux * side * span,
+          )
+        vertex(0.24, 0, 0)
+        vertex(-0.24, 0, 0)
+        vertex(0.09, elbow, 0.42)
+        vertex(-0.24, 0, 0)
+        vertex(-0.14, elbow, 0.42)
+        vertex(0.09, elbow, 0.42)
+        vertex(-0.14, elbow, 0.42)
+        vertex(0.09, elbow, 0.42)
+        vertex(-0.26, tip, 1.06)
+      }
+    }
+    points.needsUpdate = true
   }
 }

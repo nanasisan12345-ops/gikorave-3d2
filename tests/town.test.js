@@ -1,3 +1,4 @@
+import { loadViewer } from '../tools/model.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Ground, places, roomAt, footHeight } from '../src/town.js'
@@ -27,7 +28,16 @@ const g = new Ground(),
   scene = new T.Scene(),
   kit = new Kit(scene)
 town(kit, g, scene)
-coast(kit, g, scene)
+const viewer = await loadViewer()
+coast(kit, g, scene, viewer)
+test('lookout GLB fits the pedestal and keeps its enamel and brass finishes', () => {
+  const vertices = viewer.flatMap((p) => p.mm)
+  assert.ok(viewer.length >= 5 && new Set(viewer.map((p) => p.color)).size === viewer.length)
+  assert.ok(vertices.length > 0 && viewer.reduce((n, p) => n + p.indices.length / 3, 0) < 3500)
+  const y = vertices.filter((_, i) => i % 3 === 1)
+  assert.equal(Math.min(...y), 0)
+  assert.ok(Math.max(...y) > 1500 && Math.max(...y) <= 1680)
+})
 club(kit, g, scene)
 function walk(g, from, to) {
   const p = actor('test', 0, from.x, from.z)
