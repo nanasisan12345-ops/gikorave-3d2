@@ -10,7 +10,7 @@ const files = new Map([
 ])
 const { source } = JSON.parse(await readFile('tools/dance-library.json', 'utf8'))
 for (const id of Object.keys(source)) files.set('/music/' + id + '.mp3', 'music/' + id + '.mp3')
-for (const { src } of radioFiles) files.set('/' + src, src)
+for (const { src } of radioFiles) files.set('/' + encodeURI(src), src)
 createServer(async (req, res) => {
   const name = files.get(req.url.split('?')[0])
   if (!name) return res.writeHead(404).end()

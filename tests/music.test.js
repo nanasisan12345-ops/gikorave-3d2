@@ -1,3 +1,4 @@
+import { radioFiles } from '../tools/radio.mjs'
 import { HillRadio } from '../src/radio.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -187,6 +188,16 @@ test('outdoor sounds leave quiet gaps, spare the club and keep birds to daylight
   update(50, 'hill', false)
   assert.equal(calls.length, 2)
   assert.ok(calls.every(([bus, , pitch, , duration]) => bus === 0 && pitch > 2000 && duration < 0.2))
+})
+
+test('the hill playlist resolves to dedicated MP3 files, separate from the club', async () => {
+  assert.ok(radioFiles.length > 0)
+  for (const { label, src } of radioFiles) {
+    assert.ok(label.trim())
+    assert.ok(!tracks.some((track) => track.src === src))
+    const audio = await readFile('assets/' + src)
+    assert.ok(audio.length > 0)
+  }
 })
 
 test('hill radio requests music only on click and ignores stale playback after departure', async (t) => {

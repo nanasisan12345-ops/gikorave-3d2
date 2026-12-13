@@ -327,7 +327,7 @@ input[type='range'] {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) 34px;
   gap: 6px 12px;
-  width: 240px;
+  width: 286px;
   max-width: calc(100vw - 20px);
 }
 #radioPower {
