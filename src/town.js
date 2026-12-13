@@ -40,7 +40,20 @@ export class Ground {
   }
   // A slot has a walkable approach (x,z) and a separate position on the cushion.
   // Local Z faces forward. Dining booths have to be entered from the sides.
-  seat({ x, z, dir, kind, height, capacity = 1, forward = 0.77, side = 0, spacing = 1.1 }) {
+  seat({
+    x,
+    z,
+    dir,
+    kind,
+    height,
+    capacity = 1,
+    forward = 0.77,
+    side = 0,
+    spacing = 1.1,
+    recline = false,
+    flank,
+    viewSide,
+  }) {
     const sin = Math.sin(dir),
       cos = Math.cos(dir)
     const anchor = { x: x + forward * sin, z: z + forward * cos }
@@ -56,6 +69,9 @@ export class Ground {
         dir,
         kind,
         capacity,
+        recline,
+        flank,
+        viewSide,
       })
     }
   }

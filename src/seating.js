@@ -22,13 +22,15 @@ export function nearbySeat(ground, actor, others) {
     best = 1.34,
     full = false
   for (const s of ground.seats) {
-    const d = distance(s, actor)
-    if (d > best || !ground.can(s.x, s.z)) continue
+    // A lounger can also be reached along the outside of its parasol.
+    const approach = s.flank && distance(s.flank, actor) < distance(s, actor) ? s.flank : s
+    const d = distance(approach, actor)
+    if (d > best || !ground.can(approach.x, approach.z)) continue
     // Don't reach through the back of a chair or cross a counter.
     if (
       ground.obstruct(
         { x: actor.x, z: actor.z, y: height(actor.x, actor.z) + 0.2 },
-        { x: s.x, z: s.z, y: height(s.x, s.z) + 0.2 },
+        { x: approach.x, z: approach.z, y: height(approach.x, approach.z) + 0.2 },
         0.18,
       ) < 0.999
     )
@@ -64,20 +66,22 @@ export function sitDown(actor, slot) {
     actor.seat = null
     return
   }
+  // Keep the actual walkable return point when boarding from the side.
+  const entry = slot.recline ? actor : slot
   if (actor.seat?.slot === slot) {
-    Object.assign(actor, { x: slot.x, z: slot.z, dir: slot.dir })
+    Object.assign(actor, { x: entry.x, z: entry.z, dir: slot.dir })
     return
   }
   const from = { x: actor.x, z: actor.z }
   actor.seat = { ...seated(slot, 0, from), from }
-  Object.assign(actor, { x: slot.x, z: slot.z, dir: slot.dir })
+  Object.assign(actor, { x: entry.x, z: entry.z, dir: slot.dir })
 }
 
 export function stepSeat(actor, dt) {
   if (!actor.seat) return
   const { slot, progress, from } = actor.seat
   const rising = actor.action !== 'sit'
-  const t = progress + (rising ? -5 : 3.6) * dt
+  const t = progress + (rising ? -5 : 3.6) * dt * (slot.recline ? 0.59 : 1)
   if (t <= 0 && rising) {
     actor.seat = null
     return

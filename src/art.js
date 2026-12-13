@@ -101,6 +101,7 @@ export class Kit {
     this.frame = new T.Matrix4()
     this.batches = new Map()
     this.focus = new T.Vector3()
+    this.lounging = { value: 0 }
     this.solid = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })
     this.unlit = flat(0xffffff, { vertexColors: true })
     this.hot = new Map()
@@ -241,6 +242,7 @@ export class Kit {
       if (mat !== shadowMat) {
         mat.onBeforeCompile = (shader) => {
           shader.uniforms.hero = { value: this.focus }
+          shader.uniforms.lounging = this.lounging
           shader.vertexShader =
             'varying vec3 vObject;\n' +
             shader.vertexShader.replace(
@@ -248,17 +250,17 @@ export class Kit {
               '#include <project_vertex>\nvObject=(modelMatrix*vec4(transformed,1.)).xyz;',
             )
           shader.fragmentShader =
-            'varying vec3 vObject; uniform vec3 hero;\n' +
+            'varying vec3 vObject; uniform vec3 hero; uniform float lounging;\n' +
             shader.fragmentShader.replace(
               '#include <clipping_planes_fragment>',
               `
       #include <clipping_planes_fragment>
       vec3 ray=hero-cameraPosition, pos=vObject-cameraPosition;
       float f=dot(pos,ray)/max(dot(ray,ray),.001);
-      if(f<.95&&f>0.){
+      if(f<.95&&f>0. && (lounging<.1 || vObject.y>hero.y+.25)){
         vec3 delta=pos-f*ray;
         float gap=length(delta*vec3(1.,.64,1.));
-        float cut=mix(1.92,.82,smoothstep(.0,.57,f));
+        float cut=mix(1.92,.82,smoothstep(.0,.57,f))*(1.-.46*lounging);
         if(gap<cut*(.85+.15*fract(dot(gl_FragCoord.xy,vec2(.73,.49)))))discard;
       }`,
             )

@@ -108,7 +108,12 @@ export function coast(k, g, scene) {
     [17.4, 31.1],
     [21, 35.6],
   ]) {
-    k.group(x, -0.6, z, 0.31, () => {
+    const angle = 0.31
+    const point = (u, v) => ({
+      x: x + u * Math.cos(angle) + v * Math.sin(angle),
+      z: z - u * Math.sin(angle) + v * Math.cos(angle),
+    })
+    k.group(x, -0.6, z, angle, () => {
       k.cyl(0, 1.206, 0, 0.046, 2.56, wood)
       k.shade(0, 0, 0, 4.67, 4.67)
       for (let j = 0; j < 12; j++) {
@@ -120,8 +125,19 @@ export function coast(k, g, scene) {
       }
       k.ball(0, 2.56, 0, 0.108, 0.11, 0.108, brass)
       for (let s of [-1, 1]) {
-        k.box(0.08, 0.31, s * 0.83, 1.69, 0.133, 0.657, cream)
-        k.box(-0.88, 0.545, s * 0.83, 0.643, 0.13, 0.651, '#69b6bb', 0, 0, -0.84)
+        const center = point(0, s * 0.83)
+        g.seat({
+          ...center,
+          dir: angle + half,
+          kind: 'ビーチチェア',
+          height: 0.377,
+          forward: 1.79,
+          recline: true,
+          flank: point(0.3, s * 1.95),
+          viewSide: -s,
+        })
+        k.box(0.08, 0.31, s * 0.83, 1.69, 0.133, 0.79, cream)
+        k.box(-0.88, 0.545, s * 0.83, 0.643, 0.13, 0.79, '#69b6bb', 0, 0, -0.84)
         for (let i of [-1, 1]) k.box(0.55 * i, 0.13, s * 0.83, 0.074, 0.293, 0.594, wood)
         k.shade(0.08, 0, s * 0.83, 2.98, 1.33)
       }

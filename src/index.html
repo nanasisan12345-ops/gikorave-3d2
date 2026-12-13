@@ -26,10 +26,23 @@
 <main id="arrival" class="glass">
  <div class="eyebrow"><i></i> 海辺の町　/　ひとりで散策</div>
  <h1>gikorave<span>-3d2</span></h1>
+ <div class="groups" role="group" aria-label="アバターの種類">
+  <button data-group="aa">AAキャラ <span></span></button>
+  <button data-group="items">季節・小物 <span></span></button>
+  <button data-group="animals">どうぶつ <span></span></button>
+ </div>
+ <div id="fitting">
+  <div id="stage">
+   <b id="avatarName" aria-live="polite"></b>
+   <div class="turntable"><canvas id="preview" width="384" height="448" aria-label="アバターのプレビュー。左右にドラッグして回転"></canvas></div>
+   <div class="turn"><button id="turnLeft" aria-label="左に回す">‹</button><span id="direction">正面</span><button id="turnRight" aria-label="右に回す">›</button></div>
+  </div>
+  <div id="avatars" role="group" aria-label="アバターを選ぶ"></div>
+ </div>
+ <div class="admit">
  <label>ニックネーム<input id="nickname" maxlength="12" placeholder="ゲスト" autocomplete="off"></label>
- <div class="caption">アバター</div>
- <div id="avatars"></div>
  <button class="primary" id="enter">街に入る <span>→</span></button>
+ </div>
  <small>16歳未満の方は入室できません</small>
 </main>
 <div id="arrivalTip" class="pill">ドラッグで見回す　・　ホイールでズーム</div>

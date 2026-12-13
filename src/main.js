@@ -10,8 +10,9 @@ import { town } from './plaza.js'
 import { coast } from './coast.js'
 import { club, moves, toggleDance } from './dance.js'
 import { Music } from './music.js'
-import { portrait, types, makeVisual } from './avatar.js'
-import { actor, advanceResidents, npcs, tickNPC, stride, clerk, visitor } from './actors.js'
+import { makeVisual } from './avatar.js'
+import { avatarPicker } from './picker.js'
+import { actor, advanceResidents, npcs, tickNPC, stride, clerk, visitor, indoorAvatar } from './actors.js'
 import { localChat } from './chat.js'
 import { icon } from './icons.js'
 const $ = (id) => document.getElementById(id)
@@ -140,22 +141,7 @@ function panel(name, html) {
 document
   .querySelectorAll('[data-icon]')
   .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
-function choose(i) {
-  player.avatar = i
-  Array.from($('avatars').children).forEach((b, n) => b.setAttribute('aria-pressed', String(i === n)))
-}
-types.forEach((name, i) => {
-  const b = document.createElement('button'),
-    img = document.createElement('img')
-  b.title = name
-  b.setAttribute('aria-label', name)
-  img.src = portrait(i).image.toDataURL()
-  img.alt = ''
-  b.append(img)
-  b.onclick = () => choose(i)
-  $('avatars').append(b)
-})
-choose(0)
+avatarPicker(player)
 $('close').onclick = () => modal.close()
 modal.onclick = (e) => {
   if (e.target === modal) {
@@ -280,18 +266,29 @@ $('help').onclick = () =>
     ]
       .map(([a, b]) => '<div class="line"><span>' + a + '</span><b>' + b + '</b></div>')
       .join('') +
-      '<p>座席の前やテーブル席の横で「座る」を押せます。移動すると自動で立ちます。タッチ操作は地面をタップして移動、スワイプで回転。噴水の西で音楽を再生できます。</p>',
+      '<p>座席の前やテーブル席の横で「座る」を押せます。海岸のパラソルの下では「寝そべる」でひと休み。移動すると自動で立ちます。タッチ操作は地面をタップして移動、スワイプで回転。噴水の西で音楽を再生できます。</p>',
   )
 $('fold').onclick = () => {
   const f = ($('log').hidden = !$('log').hidden)
   $('fold').innerHTML = icon(f ? 'up' : 'down')
   $('game').classList.toggle('folded', f)
 }
+let restAngle = 0
 const sitButton = $('sit')
 function seatHint() {
   const sitting = player.action === 'sit'
   const { slot, full } = sitting ? {} : nearbySeat(ground, player, npcs)
-  const label = sitting ? '立つ' : slot ? slot.kind + 'に座る' : full ? '満席' : '座る'
+  const label = sitting
+    ? player.seat?.slot.recline
+      ? '起きる'
+      : '立つ'
+    : slot?.recline
+      ? '寝そべる'
+      : slot
+        ? slot.kind + 'に座る'
+        : full
+          ? '満席'
+          : '座る'
   if (sitButton.dataset.label === label) return
   sitButton.dataset.label = label
   sitButton.innerHTML = icon(sitting ? 'stand' : 'seat') + '<span>' + label + '</span>'
@@ -308,6 +305,11 @@ sitButton.onclick = () => {
     if (full) {
       toast('この席は使われています')
       return
+    }
+    if (slot?.recline) {
+      // Frame the face from the outside of the chosen chair, away from the pole.
+      const delta = slot.dir + slot.viewSide * 0.84 - yaw
+      restAngle = Math.atan2(Math.sin(delta), Math.cos(delta))
     }
     sitDown(player, slot)
   }
@@ -411,18 +413,21 @@ $('door').onclick = () => {
           : 'ほたる'
   Object.assign(clerk, {
     name,
-    avatar: name === '文' || name === '巡' ? 0 : name === 'マスター' ? 2 : 1,
+    avatar: indoorAvatar(name),
     hidden: muted.has(name),
     wait: 0,
     memory: null,
     met: false,
   })
   const visit = visits[name]
-  Object.assign(
-    visitor,
-    actor(visit[0], visit[0] === 'マスター' ? 2 : visit[0] === 'ほたる' ? 1 : 0, -1, -87.2),
-    { visit, hidden: !ai.enabled || muted.has(visit[0]), met: false, memory: null, dir: Math.PI, wait: 0 },
-  )
+  Object.assign(visitor, actor(visit[0], indoorAvatar(visit[0]), -1, -87.2), {
+    visit,
+    hidden: !ai.enabled || muted.has(visit[0]),
+    met: false,
+    memory: null,
+    dir: Math.PI,
+    wait: 0,
+  })
   moveDoor(0, -86.45, 0, 'inside')
 }
 const actions = { KeyE: 'door', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help' }
@@ -562,11 +567,16 @@ const eye = new T.Vector3(),
 function follow() {
   const { x, z } = player.seat || player
   const y = height(x, z) + (player.seat?.y || 0)
-  const cos = Math.cos(yaw),
-    sin = Math.sin(yaw)
-  look.set(x, y + (inside ? 1.2 : playing ? 1.59 : 1.98), z)
-  const d = zoom * Math.cos(pitch)
-  eye.set(x + sin * d, look.y + zoom * Math.sin(pitch), z + cos * d)
+  const rest = player.seat?.slot.recline ? player.seat.weight : 0
+  // Keep the player under the canopy in frame while preserving manual orbit and zoom.
+  const viewZoom = zoom + (Math.max(3.6, zoom * 0.57) - zoom) * rest
+  const viewPitch = pitch + (0.31 - 0.3 * pitch) * rest
+  const angle = yaw + restAngle * rest
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle)
+  look.set(x, y + (inside ? 1.2 : playing ? 1.59 - 1.05 * rest : 1.98), z)
+  const d = viewZoom * Math.cos(viewPitch)
+  eye.set(x + sin * d, look.y + viewZoom * Math.sin(viewPitch), z + cos * d)
   // From uphill, keep a clear view of the feet over the nearest riser.
   if (z > 1.35 && z < 5.15 && x > 3 && x < 14) {
     const weight = T.MathUtils.smoothstep(x, 3, 5) * (1 - T.MathUtils.smoothstep(x, 12.5, 14))
@@ -575,7 +585,7 @@ function follow() {
   }
   // Keep the sight line above the solid embankment and the stair treads.
   let f = ground.obstruct(look, eye, 0.21, true)
-  if (f < 1 && f * zoom < 3.6) {
+  if (f < 1 && f * viewZoom < 3.6) {
     // Slide the eye along a facade instead of climbing vertically over the player.
     const side = new T.Vector3(cos, 0, -sin)
     const end = eye.clone().lerp(look, 1 - f * 0.93)
@@ -597,11 +607,12 @@ function follow() {
       break
     }
   }
-  if (f * zoom < 3.5) {
+  if (f * viewZoom < 3.5) {
     eye.lerpVectors(look, eye, Math.min(1, Math.max(0, f - 0.025)))
     eye.y = Math.max(eye.y, look.y + Math.sqrt(Math.max(0, 3.52 ** 2 - (d * f) ** 2)))
   } else eye.lerpVectors(look, eye, Math.min(1, f - 0.01))
-  ;(inside?.kit ?? kit).focus.set(x, y + 0.98, z)
+  kit.lounging.value = rest
+  ;(inside?.kit ?? kit).focus.set(x, y + 0.98 - rest * 0.65, z)
   camera.position.copy(eye)
   camera.lookAt(look)
   camera.updateMatrixWorld()

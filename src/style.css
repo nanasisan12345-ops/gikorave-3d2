@@ -139,13 +139,9 @@ header > div,
 }
 #arrival {
   position: fixed;
-  bottom: 7%;
   left: 4.4%;
-  width: 330px;
   max-width: 92vw;
-  padding: 26px 28px 19px;
   border-radius: 24px;
-  background: linear-gradient(138deg, #191f33fa, #12192bf2);
 }
 .eyebrow {
   font-size: 12px;
@@ -198,29 +194,6 @@ input:focus {
 }
 .caption {
   margin: 16px 0 7px;
-}
-#avatars {
-  display: flex;
-  gap: 8px;
-}
-#avatars button {
-  width: 25%;
-  height: 61px;
-  padding: 3px;
-  background: #ffffff0b;
-  border: 1px solid var(--line);
-  overflow: hidden;
-}
-#avatars button[aria-pressed='true'] {
-  background: #ffd18c24;
-  border: 2px solid var(--gold);
-}
-#avatars img {
-  width: 54px;
-  transform: translateY(6px);
-}
-#avatars button:hover {
-  background: #ffffff25;
 }
 .primary {
   margin-top: 21px;
@@ -532,12 +505,6 @@ h2 {
   .caption {
     margin-top: 10px;
   }
-  #avatars button {
-    height: 46px;
-  }
-  #avatars img {
-    width: 42px;
-  }
   #chat {
     left: 10px;
     bottom: 9px;
@@ -612,15 +579,6 @@ h2 {
     display: none;
   }
 }
-@media (min-width: 701px) {
-  #avatars button {
-    height: 71px;
-  }
-  #avatars img {
-    width: 56px;
-    transform: none;
-  }
-}
 @media (max-width: 700px) {
   .brand b {
     max-width: 23vw;
@@ -636,9 +594,6 @@ h2 {
   }
   #game:has(#address:not([hidden])) #door {
     bottom: 266px;
-  }
-  #avatars img {
-    width: 37px;
   }
 }
 @media (max-height: 560px) {
@@ -824,5 +779,371 @@ h2 {
     top: 66px;
     right: 10px;
     font-size: 12px;
+  }
+}
+/* Entry screen. The same drawings are used in the street and in the picker. */
+#arrival {
+  --panel-pad: 23px;
+  width: min(535px, 48vw);
+  padding: var(--panel-pad) var(--panel-pad) 16px;
+  max-height: calc(100dvh - 108px);
+  overflow: auto;
+  bottom: clamp(15px, 5vh, 44px);
+  background: linear-gradient(131deg, #242d44fa, #101628f7 90%);
+}
+#arrival h1 {
+  margin: 4px 0 16px;
+}
+#fitting {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 14px;
+}
+#stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 52% 47%, #475777, #2b374e 69%, #222b40);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  padding: 13px 0 6px;
+  user-select: none;
+}
+#avatarName {
+  font-size: 17px;
+  letter-spacing: 0.045em;
+  color: #ffe4b9;
+}
+.turntable {
+  position: relative;
+  width: 93%;
+}
+.turntable::before {
+  content: '';
+  position: absolute;
+  left: 17%;
+  width: 66%;
+  height: 11%;
+  bottom: 1%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #151b32aa, transparent 72%);
+  border: 1px solid #bddeff52;
+}
+#preview {
+  width: 100%;
+  display: block;
+  cursor: grab;
+  position: relative;
+  touch-action: none;
+}
+#preview:active {
+  cursor: grabbing;
+}
+.turn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.turn span {
+  min-width: 51px;
+  text-align: center;
+  font-size: 12px;
+  color: #e7eefc;
+}
+.turn button {
+  font: 24px/1 sans-serif;
+  width: 38px;
+  height: 36px;
+  border-radius: 50%;
+  padding: 0;
+  color: var(--gold);
+}
+#avatars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+#avatars button {
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 0;
+  font-size: 11px;
+  border: 1px solid var(--line);
+  background: #c0cdf30b;
+  color: #dbe2f0;
+}
+#avatars canvas {
+  display: block;
+  width: 51px;
+  pointer-events: none;
+}
+#avatars button:hover {
+  background: #ffffff20;
+}
+#avatars button[aria-pressed='true'] {
+  background: #ffd18c23;
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+  color: var(--gold);
+}
+.admit {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 14px;
+  align-items: end;
+  margin-top: 16px;
+}
+#nickname,
+#enter {
+  height: 46px;
+  margin-top: 4px;
+}
+#nickname {
+  font-size: 16px;
+}
+.groups {
+  display: flex;
+  gap: 18px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.groups button {
+  font-size: 14px;
+  padding: 3px 1px 7px;
+  border-radius: 0;
+  color: #b2bfd5;
+  border-bottom: 2px solid transparent;
+}
+.groups button[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: currentColor;
+}
+.groups span {
+  font: 600 12px/1.6 sans-serif;
+  background: #ffffff0e;
+  padding: 0 6px;
+  border-radius: 7px;
+}
+@media (max-width: 700px), (max-height: 660px) {
+  .groups {
+    margin-bottom: 8px;
+  }
+  .groups button {
+    font-size: 12px;
+    padding: 2px 0 5px;
+  }
+}
+@media (max-width: 840px) {
+  #arrivalTip {
+    display: none;
+  }
+}
+@media (max-width: 930px) {
+  #arrival {
+    --panel-pad: 15px;
+    width: 400px;
+    bottom: 14px;
+    max-height: calc(100dvh - 82px);
+    border-radius: 19px;
+  }
+  #fitting {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  #stage {
+    display: grid;
+    grid-template-columns: 42% 58%;
+    grid-template-rows: 1fr 1fr;
+    justify-items: center;
+    padding: 3px 0;
+  }
+  .turntable {
+    width: 94px;
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  #avatarName {
+    align-self: end;
+  }
+  .turn {
+    align-self: start;
+    margin-top: 3px;
+  }
+  .turn button {
+    background: #ffffff10;
+  }
+  #arrival h1 {
+    margin: 1px 0 10px;
+  }
+  .admit {
+    gap: 9px;
+    margin-top: 9px;
+    grid-template-columns: 1fr 44%;
+  }
+  #enter {
+    font-size: 14px;
+    padding: 0;
+  }
+  #enter span {
+    right: 10px;
+  }
+  #avatars canvas {
+    width: min(12vw, 45px);
+  }
+  #avatars button {
+    padding: 2px 0;
+  }
+  #arrival small {
+    margin-top: 7px;
+  }
+}
+@media (max-height: 720px) and (max-width: 930px), (max-height: 660px) {
+  #arrival {
+    --panel-pad: 13px;
+    bottom: 10px;
+    max-height: calc(100dvh - 74px);
+  }
+  #arrival h1 {
+    font-size: 27px;
+    margin: 0 0 8px;
+  }
+  #arrival .eyebrow {
+    display: none;
+  }
+  .admit {
+    margin-top: 8px;
+  }
+  #avatars canvas {
+    width: 39px;
+  }
+  .turntable {
+    max-width: 76px;
+  }
+  #preview {
+    max-height: 140px;
+    object-fit: contain;
+  }
+}
+@media (max-height: 610px) and (max-width: 524px) {
+  #arrival {
+    padding: 10px 12px;
+  }
+  #arrival h1 {
+    font-size: 23px;
+    margin: 0 0 4px;
+  }
+  #avatars canvas {
+    width: 32px;
+  }
+  #avatars {
+    gap: 4px;
+  }
+  .turntable {
+    width: 61px;
+  }
+  #nickname,
+  #enter {
+    height: 40px;
+  }
+}
+@media (max-height: 560px) and (min-width: 525px) {
+  #arrival {
+    width: 505px;
+    top: 58px;
+    max-height: calc(100dvh - 64px);
+  }
+  #fitting {
+    grid-template-columns: 30% 1fr;
+  }
+  #stage {
+    display: flex;
+  }
+  #avatars button {
+    padding: 0;
+  }
+  #avatars canvas {
+    width: 32px;
+  }
+  .turntable {
+    width: 82px;
+  }
+  #avatarName,
+  .turn {
+    align-self: center;
+  }
+  #arrival h1 {
+    font-size: 21px;
+    float: left;
+    margin: 1px 0 0;
+  }
+  #arrival .groups {
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  #arrival {
+    padding: 7px 12px 4px;
+  }
+  .admit label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  #nickname,
+  #enter {
+    height: 35px;
+    margin-top: 0;
+  }
+  #arrival small {
+    margin-top: 3px;
+  }
+  #avatars {
+    gap: 4px;
+  }
+  .turntable {
+    max-width: 76px;
+  }
+}
+#arrival:has([data-group='items'][aria-pressed='true']) #avatars {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#arrival:has([data-group='items'][aria-pressed='true']) #avatars canvas {
+  width: 80px;
+}
+@media (max-width: 930px) {
+  .groups {
+    gap: 12px;
+  }
+  .groups button {
+    gap: 4px;
+    font-size: 12px;
+  }
+  #arrival:has([data-group='items'][aria-pressed='true']) #avatars canvas {
+    width: min(19vw, 74px);
+  }
+}
+@media (max-width: 370px) {
+  .groups {
+    gap: 8px;
+  }
+  .groups button {
+    font-size: 11px;
+  }
+  .groups span {
+    padding: 0 4px;
+  }
+  header button {
+    padding: 6px 5px;
+    gap: 4px;
+  }
+  .brand b {
+    max-width: 21vw;
+  }
+}
+@media (max-height: 610px) and (max-width: 524px), (max-height: 560px) {
+  #arrival:has([data-group='items'][aria-pressed='true']) #avatars canvas {
+    width: 49px;
   }
 }

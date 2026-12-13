@@ -187,7 +187,7 @@ test('every place to sit is reachable, faces its furniture and has a safe exit',
       sitDown(p, slot)
       stepSeat(p, 0.12)
       assert.ok(p.seat.progress > 0 && p.seat.progress < 1)
-      stepSeat(p, 0.3)
+      stepSeat(p, slot.recline ? 0.45 : 0.3)
       assert.equal(p.dir, slot.dir)
       assert.ok(Math.abs(p.seat.y + 0.07 - slot.height) < 0.001)
       assert.ok(Math.hypot(p.seat.x - slot.center.x, p.seat.z - slot.center.z) < 0.001)
@@ -195,13 +195,13 @@ test('every place to sit is reachable, faces its furniture and has a safe exit',
       if (slot.kind === '丸椅子') assert.ok(Math.cos(p.dir) < -0.99)
       if (['椅子', 'ソファ'].includes(slot.kind)) assert.ok((-87.67 - z) * Math.cos(p.dir) > 0)
       p.action = 'dance'
-      stepSeat(p, 0.25)
+      stepSeat(p, slot.recline ? 0.4 : 0.25)
       assert.equal(p.seat, null)
       assert.ok(terrain.can(p.x, p.z))
       assert.ok(walk(terrain, p, start), label + ' exit')
     }
   }
-  check(g, places[0], 54)
+  check(g, places[0], 64)
   for (const style of ['cafe', 'bar', 'office', 'shop', 'vinyl']) {
     check(room(scene, style).ground, { x: 0, z: -86.45 }, ['cafe', 'bar'].includes(style) ? 13 : 4)
   }
@@ -262,6 +262,31 @@ test('normal patrol endpoints and the walks between them stay clear of scenery',
       const x = p.x + ((p.tx - p.x) * i) / 100,
         z = p.z + ((p.tz - p.z) * i) / 100
       assert.ok(g.can(x, z), p.name + ' ' + x + ' ' + z)
+    }
+  }
+})
+
+test('all ten loungers can be used from the foot or the outer edge and return to the approach', () => {
+  const chairs = g.seats.filter((s) => s.recline)
+  assert.equal(chairs.length, 10)
+  for (const slot of chairs) {
+    for (const entry of [slot, slot.flank]) {
+      const id = JSON.stringify({ center: slot.center, entry: [entry.x, entry.z] })
+      assert.ok(g.can(entry.x, entry.z) && walk(g, places[4], entry), id)
+      const player = actor('guest', 0, entry.x, entry.z)
+      assert.equal(nearbySeat(g, player, []).slot, slot, id)
+      sitDown(player, slot)
+      stepSeat(player, 0.2)
+      assert.ok(player.seat.weight > 0 && player.seat.weight < 1)
+      stepSeat(player, 0.35)
+      assert.equal(player.seat.weight, 1)
+      assert.equal(player.dir, slot.dir)
+      assert.notEqual(nearbySeat(g, actor('other', 0, entry.x, entry.z), [player]).slot, slot, id)
+      player.action = 'idle'
+      stepSeat(player, 0.4)
+      assert.equal(player.seat, null)
+      assert.equal(player.x, entry.x)
+      assert.equal(player.z, entry.z)
     }
   }
 })

@@ -1,30 +1,31 @@
+import { avatarIndex } from './characters.js'
 import { roomAt } from './town.js'
 export function actor(name, avatar, x, z, extra = {}) {
   return { name, avatar, x, z, room: roomAt(x, z), dir: 0, action: 'idle', move: 0, phase: 0, ...extra }
 }
 const residents = [
-  ['あかり', 1, -2.42, 7.2, -1.65, 10.5, '局の横に赤いポスト、見つけた？'],
-  ['むぎ', 3, 1.23, 3.85, 3.79, 4.51, '石段を登ると、海が見えるよ。'],
-  ['しずく', 0, -3.96, -11.5, 1.63, -9.53, '噴水の近く、涼しいね。'],
-  ['こはく', 2, 2.86, -16.6, 4.49, -13.65, '西の商店街まで歩いてみようかな。'],
-  ['すず', 1, -0.2, -18.4, -3.1, -18, '水の音って、落ち着くね。'],
-  ['つき', 3, 18.81, 5.74, 17.43, 4.97, 'あの灯台まで、光が届くかな。'],
-  ['なぎ', 1, 20.76, -17.2, 23.1, -15.14, '砂浜に貝が落ちてるよ。'],
-  ['ハル', 2, -17.89, -16.72],
-  ['ユズ', 1, -16.56, -15.49],
-  ['リズ', 0, -17.4, -12.36],
-  ['ミント', 3, -15.88, -10.79],
-  ['DJ モコ', 2, -19.71, -15.6],
-  ['紺', 0, -29, -16, -29, 5, 'この道はぐるっと一周できるよ。'],
-  ['いと', 1, -8, 23, -23, 22, '桟橋で海を眺めるのが好き。'],
-  ['ちどり', 3, -16, -25, 2, -26, 'クラブの音楽、聞いていく？'],
-  ['ラムネ', 1, 36.8, 23, 40, 24, '桟橋の先まで来たんだね。'],
-  ['まめ', 2, 1, 28, -1, 36, '噴水までまっすぐだよ。'],
-  ['こなつ', 0, -30, 23, -28, 37, 'この辺はお店がいっぱいだよ。'],
-  ['ミオ', 1, 23, 30, 24, 37, '今日は波が穏やかだね。'],
+  ['あかり', 'blush', -2.42, 7.2, -1.65, 10.5, '局の横に赤いポスト、見つけた？'],
+  ['むぎ', 'pup', 1.23, 3.85, 3.79, 4.51, '石段を登ると、海が見えるよ。'],
+  ['しずく', 'doze', -3.96, -11.5, 1.63, -9.53, '噴水の近く、涼しいね。'],
+  ['こはく', 'tanuki', 2.86, -16.6, 4.49, -13.65, '西の商店街まで歩いてみようかな。'],
+  ['すず', 'sprout', -0.2, -18.4, -3.1, -18, '水の音って、落ち着くね。'],
+  ['つき', 'snow', 18.81, 5.74, 17.43, 4.97, 'あの灯台まで、光が届くかな。'],
+  ['なぎ', 'breeze', 20.76, -17.2, 23.1, -15.14, '砂浜に貝が落ちてるよ。'],
+  ['ハル', 'stripe', -17.89, -16.72],
+  ['ユズ', 'fox', -16.56, -15.49],
+  ['リズ', 'hook', -17.4, -12.36],
+  ['ミント', 'frog', -15.88, -10.79],
+  ['DJ モコ', 'dj', -19.71, -15.6],
+  ['紺', 'lens', -29, -16, -29, 5, 'この道はぐるっと一周できるよ。'],
+  ['いと', 'moon', -8, 23, -23, 22, '桟橋で海を眺めるのが好き。'],
+  ['ちどり', 'sparrow', -16, -25, 2, -26, 'クラブの音楽、聞いていく？'],
+  ['ラムネ', 'penguin', 36.8, 23, 40, 24, '桟橋の先まで来たんだね。'],
+  ['まめ', 'apple', 1, 28, -1, 36, '噴水までまっすぐだよ。'],
+  ['こなつ', 'noel', -30, 23, -28, 37, 'この辺はお店がいっぱいだよ。'],
+  ['ミオ', 'white', 23, 30, 24, 37, '今日は波が穏やかだね。'],
 ]
 export const npcs = residents.map(([name, type, x, z, tx, tz, line], i) =>
-  actor(name, type, x, z, {
+  actor(name, avatarIndex(type), x, z, {
     npc: true,
     tx,
     tz,
@@ -38,8 +39,15 @@ export const npcs = residents.map(([name, type, x, z, tx, tz, line], i) =>
     dj: name.startsWith('DJ'),
   }),
 )
-export const clerk = actor('ほたる', 1, 0.69, -93.29, { npc: true, clerk: true, hidden: true })
-export const visitor = actor('文', 0, -1, -87.2, { npc: true, visitor: true, hidden: true })
+// A familiar face follows the resident when they visit a different shop.
+export const indoorAvatar = (name) =>
+  avatarIndex({ ほたる: 'bunny', 文: 'holly', 巡: 'round', マスター: 'bear' }[name])
+export const clerk = actor('ほたる', indoorAvatar('ほたる'), 0.69, -93.29, {
+  npc: true,
+  clerk: true,
+  hidden: true,
+})
+export const visitor = actor('文', indoorAvatar('文'), -1, -87.2, { npc: true, visitor: true, hidden: true })
 npcs.push(clerk, visitor)
 
 // Keep short collision steps without losing conversation time at low frame rates.
