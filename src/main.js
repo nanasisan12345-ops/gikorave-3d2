@@ -9,6 +9,7 @@ import { atmosphere } from './sky.js'
 import { town } from './plaza.js'
 import { coast } from './coast.js'
 import { club, moves, toggleDance } from './dance.js'
+import { HillRadio } from './radio.js'
 import { Music, tracks } from './music.js'
 import { createGreetings } from './nearby.js'
 import { makeVisual } from './avatar.js'
@@ -51,11 +52,13 @@ let ground = world,
   nearest = null
 const interiors = new Map()
 const core = town(kit, ground, outside),
-  floors = [...core.floors, ...coast(kit, ground, outside, embeddedViewer)],
+  shore = coast(kit, ground, outside, embeddedViewer),
+  floors = [...core.floors, ...shore.floors],
   danceFloor = club(kit, ground, outside)
 kit.finish()
 const player = actor('ゲスト', 0, 0, 13)
 const music = new Music()
+const radio = new HillRadio(music, renderRadio)
 const greet = createGreetings()
 const actors = [player, ...npcs],
   visuals = actors.map((p) => makeVisual(p, scene))
@@ -80,7 +83,7 @@ const {
   () => ({
     place: $('where').textContent,
     period: period(),
-    track: music.inside && music.playing ? music.track.label : null,
+    track: radio.playing ? radio.track.label : music.inside && music.playing ? music.track.label : null,
     people: npcs,
     nearest: inside ? clerk : npcs.find((p) => !p.hidden && p.room === player.room),
     neighborhood: (p) =>
@@ -198,7 +201,7 @@ $('rooms').onclick = () => {
               ? '　演奏中'
               : '　ダンス可'
             : p.id === 'hill'
-              ? '　配信休止中'
+              ? '　高台ラヂヲ'
               : '') +
           '</small></div><em>' +
           (p.id === player.room
@@ -342,6 +345,8 @@ $('style').onclick = () => {
 }
 function setVolume(v) {
   music.setVolume(+v / 100)
+  radio.setVolume(radio.volume)
+  renderRadio()
   $('volume').value = v
 }
 $('volume').oninput = (e) => setVolume(e.target.value)
@@ -373,15 +378,42 @@ $('play').onclick = () => {
   music.mutedByUser = music.playing || music.loading
   syncPlayer()
 }
+function renderRadio(failed = false) {
+  const active = !!radio.audio
+  shore.radio.light(radio.playing)
+  $('radio').toggleAttribute('data-on', radio.playing)
+  $('radioPower').innerHTML = icon(active ? 'stop' : 'play')
+  $('radioPower').setAttribute('aria-label', active ? 'ラジオを停止' : 'ラジオを再生')
+  $('radioStatus').title = radio.playing ? radio.track.label : ''
+  $('radioStatus').textContent = failed
+    ? '再生できませんでした'
+    : !active
+      ? '本体をタップで再生'
+      : !radio.playing
+        ? '読み込み中…'
+        : !music.volume
+          ? '設定で音楽が消音中'
+          : radio.track.label + (radio.volume ? '  •  再生中' : '  •  消音中')
+}
+$('radioPower').onclick = () => radio.toggle()
+$('radioNext').onclick = () => radio.next()
+$('radioVolume').oninput = (e) => {
+  radio.setVolume(+e.target.value / 100)
+  renderRadio()
+}
 function updateZone() {
   const r = player.room
   if (playing && zone && zone !== r) chat.clear()
   zone = r
   $('where').textContent = entrance?.name ?? places.find((p) => p.id === r).name
+  $('radio').hidden = !playing || r !== 'hill'
+  if ($('radio').hidden) {
+    radio.stop()
+    canvas.classList.remove('radioTarget')
+  }
   music.inside = playing && r === 'club'
   $('music').hidden = !music.inside
   syncPlayer()
-  $('radio').hidden = !playing || r !== 'hill'
 }
 function locateDoor() {
   const d = inside ? entrance : world.doors.find((d) => Math.hypot(player.x - d.x, player.z - d.z) < 2.08)
@@ -478,7 +510,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') enter()
     return
   }
-  if (e.target.tagName === 'SELECT') return
+  if (e.target.tagName === 'SELECT' || (e.target === $('radioVolume') && e.code.startsWith('Arrow'))) return
   if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
     e.preventDefault()
     $('msg').focus()
@@ -515,8 +547,12 @@ const ring = new T.Mesh(
 )
 ring.rotation.x = -half
 scene.add(ring)
-function clickWalk(x, y) {
+function aim(x, y) {
   ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, (-y / innerHeight) * 2 + 1), camera)
+  return player.room === 'hill' ? shore.radio.hitDistance(ray.ray) : Infinity
+}
+function clickWalk(x, y) {
+  const radioDistance = aim(x, y)
   const clicked = ray
     .intersectObjects(
       visuals
@@ -526,12 +562,17 @@ function clickWalk(x, y) {
       false,
     )
     .find((a) => a.uv.x > 0.12 && a.uv.x < 0.88)
-  if (clicked) {
+  if (clicked && clicked.distance < radioDistance) {
     const p = actors[visuals.findIndex((v) => v.mesh === clicked.object)]
     if (p.room === player.room && ground.obstruct(camera.position, clicked.point, 0.01) > 0.94) {
       chooseNPC(p)
       return
     }
+  }
+  if (Number.isFinite(radioDistance)) {
+    path = []
+    radio.toggle()
+    return
   }
   const hit = ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
   if (!hit) return
@@ -550,6 +591,9 @@ canvas.onpointerdown = (e) => {
   drag = { x: e.clientX, y: e.clientY, yaw, pitch, move: false }
 }
 canvas.onpointermove = (e) => {
+  if (!drag && playing && player.room === 'hill' && e.pointerType === 'mouse') {
+    canvas.classList.toggle('radioTarget', Number.isFinite(aim(e.clientX, e.clientY)))
+  }
   if (!drag || !e.isPrimary) return
   const dx = e.clientX - drag.x,
     dy = e.clientY - drag.y

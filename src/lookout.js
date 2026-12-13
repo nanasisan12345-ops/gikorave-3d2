@@ -1,4 +1,4 @@
-import { T, half, TAU, canvas, label, worldPlane } from './art.js'
+import { T, half, TAU, canvas, flat, label, worldPlane } from './art.js'
 import { brass, wood, iron } from './props.js'
 
 // Eight metres square. Paint seams and brass inlay on the walkable plane,
@@ -77,8 +77,11 @@ function flowerBox(k, x, z, yaw) {
 }
 
 function radio(k, g) {
+  const dial = flat('#ffc46e')
+  const inverse = new T.Matrix4()
   g.block(18.18, 0.56, 0.99, 0.54, 1.4)
   k.group(18.18, 4.5, 0.56, -0.35, () => {
+    inverse.copy(k.frame).invert()
     k.shade(0, 0, 0, 1.64)
     k.box(0, 0.46, 0, 0.96, 0.92, 0.52, enamel)
     for (let h of [0.07, 0.92]) k.box(0, h, 0, 1.025, 0.09, 0.58, wood)
@@ -86,7 +89,7 @@ function radio(k, g) {
     k.box(0, 1.24, 0, 0.89, 0.52, 0.38, '#af5837')
     k.box(0, 1.24, 0.175, 0.84, 0.46, 0.065, '#ffe3a4')
     k.box(0, 1.24, 0.207, 0.76, 0.4, 0.038, iron)
-    k.box(0, 1.3, 0.23, 0.36, 0.112, 0.01, '!#ffc46e')
+    k.box(0, 1.3, 0.23, 0.36, 0.112, 0.01, dial)
     for (let i = -4; i <= 4; i++) k.box(i * 0.037, 1.33, 0.239, 0.008, i % 2 ? 0.039 : 0.07, 0.01, wood)
     for (let s of [-1, 1]) {
       k.cyl(s * 0.276, 1.24, 0.238, 0.09, 0.043, brass, 16, 0.09, half)
@@ -98,6 +101,20 @@ function radio(k, g) {
     k.beam([-0.32, 1.5, 0], [-0.68, 2.11, 0], 0.019, '#fff0c7')
     k.ball(-0.68, 2.11, 0, 0.035, 0.035, 0.035, brass)
   })
+  // The visible boxes are batched with the rest of the deck. Pick in cabinet
+  // coordinates, including the handle and the station sign, but not the floor.
+  const bounds = new T.Box3(new T.Vector3(-0.51, 0.39, -0.3), new T.Vector3(0.51, 1.68, 0.3))
+  const localRay = new T.Ray(),
+    hit = new T.Vector3()
+  return {
+    hitDistance(ray) {
+      if (!localRay.copy(ray).applyMatrix4(inverse).intersectBox(bounds, hit)) return Infinity
+      return hit.distanceTo(localRay.origin)
+    },
+    light(on) {
+      dial.color.set(on ? '#71ffd9' : '#ffc46e')
+    },
+  }
 }
 
 export function lookout(k, g, parts) {
@@ -123,7 +140,6 @@ export function lookout(k, g, parts) {
     })
   }
   for (const { geo } of viewer) geo.dispose()
-  radio(k, g)
   for (const z of [0.5, 2.5, 4.5, 6.5]) {
     k.box(22, 5.54, z, 0.215, 0.096, 0.215, enamel)
     k.box(22, 5.68, z, 0.144, 0.196, 0.144, '!#ffe9ae')
@@ -137,4 +153,5 @@ export function lookout(k, g, parts) {
   }
   k.box(22, 5.504, 3.5, 0.134, 0.068, 8, wood)
   for (const z of [0.51, 6.49]) flowerBox(k, 22.16, z, half)
+  return radio(k, g)
 }

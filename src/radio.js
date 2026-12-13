@@ -1,0 +1,87 @@
+import { tracks } from './music.js'
+
+const playlist =
+  typeof embeddedRadio !== 'undefined' && embeddedRadio.length
+    ? embeddedRadio
+    : tracks.filter((track) => track.src?.startsWith('music/chill-'))
+
+// A separate transport so tuning the radio never changes the club's song,
+// mute flag or beat clock. No audio element is created before the first click.
+export class HillRadio {
+  index = 0
+  audio = null
+  playing = false
+  volume = 0.55
+  constructor(music, render) {
+    this.music = music
+    this.render = render
+  }
+  get track() {
+    return playlist[this.index]
+  }
+  setVolume(value) {
+    this.volume = value
+    const level = this.music.volume * 0.72 * value
+    if (this.gain) this.gain.gain.setTargetAtTime(level, this.music.ctx.currentTime, 0.018)
+    else if (this.audio) this.audio.volume = level
+  }
+  toggle() {
+    if (this.audio) this.stop()
+    else return this.play()
+  }
+  next() {
+    this.index = (this.index + 1) % playlist.length
+    return this.play()
+  }
+  async play() {
+    this.release()
+    const audio = (this.audio = new Audio())
+    const fail = () => {
+      if (this.audio !== audio) return
+      this.release()
+      this.render(true)
+    }
+    try {
+      this.music.unlock()
+      const ctx = this.music.ctx
+      // Web Audio also provides a working volume dial on phones with fixed media volume.
+      if (ctx?.createMediaElementSource && location.protocol !== 'file:') {
+        this.source = ctx.createMediaElementSource(audio)
+        this.gain = ctx.createGain()
+        this.gain.gain.value = 0
+        this.source.connect(this.gain).connect(ctx.destination)
+      }
+      this.setVolume(this.volume)
+      audio.onended = () => {
+        if (this.audio === audio) this.next()
+      }
+      audio.onerror = fail
+      audio.src = this.track.src
+      this.render()
+      await audio.play()
+      if (this.audio !== audio) return
+      this.playing = true
+      this.render()
+    } catch {
+      fail()
+    }
+  }
+  release() {
+    const audio = this.audio
+    if (!audio) return
+    this.audio = null
+    this.playing = false
+    audio.onended = audio.onerror = null
+    audio.pause()
+    audio.removeAttribute('src')
+    audio.load()
+    this.source?.disconnect()
+    this.gain?.disconnect()
+    this.gain = this.source = null
+  }
+  stop() {
+    if (!this.audio) return
+    this.release()
+    this.render()
+  }
+}

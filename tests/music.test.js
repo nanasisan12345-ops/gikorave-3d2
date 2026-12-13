@@ -1,3 +1,4 @@
+import { HillRadio } from '../src/radio.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -186,4 +187,66 @@ test('outdoor sounds leave quiet gaps, spare the club and keep birds to daylight
   update(50, 'hill', false)
   assert.equal(calls.length, 2)
   assert.ok(calls.every(([bus, , pitch, , duration]) => bus === 0 && pitch > 2000 && duration < 0.2))
+})
+
+test('hill radio requests music only on click and ignores stale playback after departure', async (t) => {
+  const requests = []
+  const oldAudio = globalThis.Audio
+  globalThis.Audio = class {
+    pause() {
+      this.paused = true
+    }
+    removeAttribute() {}
+    load() {}
+    play() {
+      requests.push(this)
+      return new Promise((resolve, reject) => {
+        this.resolve = resolve
+        this.reject = reject
+      })
+    }
+  }
+  t.after(() => {
+    if (oldAudio) globalThis.Audio = oldAudio
+    else delete globalThis.Audio
+  })
+  const music = new Music()
+  music.unlock = () => {}
+  music.select(8)
+  music.mutedByUser = true
+  const states = []
+  const radio = new HillRadio(music, (failed) =>
+    states.push(failed ? 'error' : radio.playing ? 'playing' : radio.audio ? 'loading' : 'off'),
+  )
+  assert.equal(requests.length, 0)
+  const first = radio.toggle()
+  assert.equal(requests.length, 1)
+  const staleEnd = requests[0].onended
+  radio.toggle()
+  requests[0].resolve()
+  await first
+  staleEnd()
+  assert.equal(requests.length, 1)
+  assert.ok(requests[0].paused)
+  assert.equal(states.at(-1), 'off')
+  const playing = radio.toggle()
+  requests[1].resolve()
+  await playing
+  assert.equal(states.at(-1), 'playing')
+  assert.ok(requests[1].volume > 0 && requests[1].volume < music.volume)
+  radio.setVolume(0)
+  assert.equal(requests[1].volume, 0)
+  requests[1].onended()
+  assert.equal(requests.length, 3)
+  assert.equal(requests[2].volume, 0)
+  assert.equal(requests[2].src, radio.track.src)
+  assert.ok(requests[1].paused)
+  const next = radio.next()
+  requests[2].reject(new Error('cancelled'))
+  requests[3].reject(new Error('unavailable'))
+  await next
+  assert.equal(states.at(-1), 'error')
+  assert.equal(radio.audio, null)
+  assert.equal(music.index, 8)
+  assert.equal(music.mutedByUser, true)
 })

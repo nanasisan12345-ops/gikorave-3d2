@@ -29,7 +29,16 @@ const g = new Ground(),
   kit = new Kit(scene)
 town(kit, g, scene)
 const viewer = await loadViewer()
-coast(kit, g, scene, viewer)
+const { radio } = coast(kit, g, scene, viewer)
+test('radio picking follows the rotated dial and sign and leaves deck clicks alone', () => {
+  const origin = new T.Vector3(13.3, 6.65, 4.8)
+  const pick = (x, y, z) =>
+    radio.hitDistance(new T.Ray(origin, new T.Vector3(x, y, z).sub(origin).normalize()))
+  assert.ok(Number.isFinite(pick(18.1, 5.8, 0.78)))
+  assert.ok(Number.isFinite(pick(18.1, 5.23, 0.8)))
+  assert.equal(pick(18.23, 4.5, 3.32), Infinity)
+  assert.equal(pick(18.18, 6.68, 0.56), Infinity)
+})
 test('lookout GLB fits the pedestal and keeps its enamel and brass finishes', () => {
   const vertices = viewer.flatMap((p) => p.mm)
   assert.ok(viewer.length >= 5 && new Set(viewer.map((p) => p.color)).size === viewer.length)

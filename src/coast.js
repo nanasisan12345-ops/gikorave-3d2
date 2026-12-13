@@ -78,7 +78,7 @@ export function coast(k, g, scene, viewer) {
   bench(k, g, 17.85, 4.5, 6.47, Math.PI)
   bench(k, g, 16.33, 4.5, 0.92)
   board(k, g, 14.51, 4.5, 6.82, half, ['← 開発局通り', '高 台'])
-  lookout(k, g, viewer)
+  const radio = lookout(k, g, viewer)
   tree(k, g, 14.94, 4.5, -0.08, 0.49, true)
   tree(k, g, 16.02, 4.5, 7.12, 0.49)
   for (const [x, z] of [
@@ -191,5 +191,5 @@ export function coast(k, g, scene, viewer) {
   rail(k, 44, 17.7, 44, 28.3, -0.59, 7)
   for (let j = 0; j < 11; j++)
     for (const x of [22.6, 24.9]) k.ball(x, -0.61, j * 0.61 + (j % 2 ? 35 : -33), 1.2, 1, 1.1, '#736872')
-  return [sand, ...slopes, platform, stairs, planks, dock]
+  return { floors: [sand, ...slopes, platform, stairs, planks, dock], radio }
 }

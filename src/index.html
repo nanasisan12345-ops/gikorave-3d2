@@ -55,7 +55,12 @@
   <button id="nextTrack" aria-label="次の曲">▶</button>
   <input type="range" min="0" max="100" value="32" aria-label="音楽の音量" id="volume">
  </section>
- <section id="radio" class="glass" hidden><b>高台ラヂヲ</b><small>配信休止中　・　配信者なし</small><button disabled>受信開始</button><input type="range" value="35" disabled aria-label="配信の音量"></section>
+ <section id="radio" class="glass" hidden aria-label="高台ラヂヲ">
+  <button id="radioPower" aria-label="ラジオを再生" data-icon="play"></button>
+  <div><b>高台ラヂヲ</b><small id="radioStatus" aria-live="polite">本体をタップで再生</small></div>
+  <button id="radioNext" aria-label="次の曲を再生" title="次の曲を再生"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 5v14l10-7zM16 5h2v14h-2z"/></svg></button>
+  <input id="radioVolume" type="range" min="0" max="100" value="55" aria-label="ラジオの音量">
+ </section>
  <section id="chat" class="glass">
   <div id="logtop"><b>発言ログ</b><button id="aiButton" aria-label="NPC AIの設定">NPC AI　無効</button><button id="fold" data-icon="down" aria-label="発言ログを開閉"></button></div>
   <div id="log" aria-live="polite"></div>
