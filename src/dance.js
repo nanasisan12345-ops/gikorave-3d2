@@ -1,5 +1,6 @@
+import { neonStage, sodaCart } from './neon.js'
 import { T, TAU, half, label, flat, rand } from './art.js'
-import { iron, brass, wood } from './props.js'
+import { iron } from './props.js'
 
 export { moves, bpm } from './steps.js'
 const para = [14, 15, 3, 16, 17, 16, 11, 3, 17, 16, 3, 15, 14, 15, 11, 7]
@@ -73,22 +74,16 @@ export function pose(kind, beat, phase = 0) {
     frame: b < 0.25 ? 13 : odd ? 1 : 2,
   }
 }
-export function club(k, g, scene) {
+export function club(k, g, scene, speaker) {
   const root = new T.Group()
   scene.add(root)
   root.position.set(-18, 0, -14)
   root.rotation.y = half
-  const orb = new T.Group()
-  root.add(orb)
-  orb.position.set(0, 4.14, 0.38)
-  const mirror = new T.Mesh(
-    new T.IcosahedronGeometry(0.546, 2),
-    new T.MeshNormalMaterial({ flatShading: true }),
-  )
-  orb.add(mirror)
-  const tiles = [],
-    bars = []
+  sodaCart(k, g)
+  const bars = []
+  let stage
   k.group(-18, 0, -14, half, () => {
+    stage = neonStage(k, root)
     k.box(0, 2.79, -2.995, 11.96, 5.67, 0.33, '#202039')
     k.box(0, 0.044, 0.555, 10.66, 0.084, 7.5, '#282444')
     k.box(0, 0.29, -1.776, 10.81, 0.58, 2.584, '#242038')
@@ -97,21 +92,13 @@ export function club(k, g, scene) {
     k.box(0, 5.39, 1.764, 11.66, 0.07, 0.07, '!#cf75ff')
     for (let s of [-1, 1]) {
       k.box(s * 5.56, 2.74, -0.79, 0.23, 5.5, 4.986, iron)
-      k.box(s * 5.551, 2.74, 1.71, 0.14, 5.38, 0.075, '!#6de1e7')
-      k.box(s * 4.24, 1.91, -1.09, 1.31, 2.67, 1.08, '#1b2233')
-      for (let y of [1.23, 2.339]) {
-        k.cyl(s * 4.24, y, -0.513, 0.509, 0.092, '#63708d', 24, 0.506, half)
-        k.cyl(s * 4.24, y, -0.449, 0.453, 0.09, '#14152a', 24, 0.45, half)
-        k.cyl(s * 4.24, y, -0.389, 0.177, 0.099, '#6c6588', 24, 0.145, half)
-      }
+      k.group(s * 4.34, 0.59, -0.605, 0, () => k.model(speaker))
       for (let i = 0; i < 3; i++) {
         k.box(s * (5 - i * 1.35), 5.14, 1.51, 0.41, 0.46, 0.427, iron, 0, -0.46)
         k.ball(s * (5 - i * 1.35), 4.956, 1.67, 0.136, 0.13, 0.13, '!#fff3e6')
         k.glow(s * (5 - i * 1.35), 4.91, 1.71, 2.62, s > 0 ? 0xf767fd : 0x50f9ff, 0.62)
       }
     }
-    k.plane(0, 3.634, -2.773, 6.2, 1.38, label('NEON CLUB', '#ff98e8', '#211e3d', 100))
-    for (let y of [2.9, 4.377]) k.box(0, y, -2.733, 6.87, 0.042, 0.056, '!#75f7ff')
     k.box(0, 1, -0.915, 3.31, 0.89, 0.874, '#3a3d56')
     k.box(0, 1.48, -0.915, 3.47, 0.099, 0.99, iron)
     for (let s of [-1, 1]) {
@@ -120,29 +107,36 @@ export function club(k, g, scene) {
       for (let l = 0; l < 4; l++)
         k.box((0.11 + l * 0.112) * s, 1.579, -0.84, 0.051, 0.1, 0.44, l % 2 ? '!#66e5ea' : '#a2a0b2')
     }
-    k.plane(0, 1.023, -0.465, 1.85, 0.474, label('ON  AIR', '#6feef7', '#1a1942'))
-    k.cyl(0, 4.934, 0.38, 0.022, 1, iron)
-    k.glow(0, 4.14, 0.38, 4.2, 0xee7aff)
-    k.light(0, 0.106, 2, 9, 7, 0xbc71ff, 0.48)
+    k.box(0, 1, -0.452, 3.31, 0.79, 0.06, '#1d1738')
+    for (const y of [0.665, 1.355]) k.box(0, y, -0.416, 3.26, 0.042, 0.022, '!#b677ff')
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        k.box(
+          s * (1.48 - i * 0.136),
+          1.016,
+          -0.414,
+          0.032,
+          0.45,
+          0.05,
+          s < 0 ? '!#3fd6ff' : '!#ff538c',
+          0,
+          0,
+          -0.31,
+        )
+      }
+      k.cyl(s * 1.415, 1.61, -0.69, 0.047, 0.163, '!#ffba64', 12)
+      k.beam([s * 1.42, 1.66, -0.96], [s * 1.18, 1.74, -0.71], 0.04, '#d89555')
+    }
+    k.plane(0, 1.024, -0.404, 1.49, 0.433, label('DJ  MOCO', '#ffe1ad', '#191328'))
   })
   g.block(-19.69, -14, 2.56, 10.9, 2.58)
   g.block(-21, -14, 0.4, 11.77, 5.69)
   for (const s of [-1, 1]) g.block(-18.8, -14 + s * 5.56, 5, 0.23, 5.53)
   const geo = new T.BoxGeometry(1, 1, 1)
-  const colors = ['#1d788b', '#504da1', '#ad408a', '#554276', '#405484'].map((c) => new T.Color(c))
-  const squares = new T.InstancedMesh(geo, flat('#ffffff'), 50)
-  root.add(squares)
-  for (let i = 0; i < 10; i++)
-    for (let j = 0; j < 5; j++) {
-      const mat = new T.Matrix4().makeScale(0.946, 0.026, 0.885)
-      mat.setPosition(i - 4.5, 0.092, 0.065 + j * 0.936)
-      squares.setMatrixAt(tiles.length, mat)
-      tiles.push([i, j])
-    }
   const leds = new T.InstancedMesh(geo, flat('#ffffff'), 38)
   root.add(leds)
   for (let i = 0; i < 38; i++) {
-    leds.setColorAt(i, colors[i % 5])
+    leds.setColorAt(i, new T.Color(0xffffff))
     bars.push(rand() * TAU)
   }
   leds.frustumCulled = false
@@ -170,9 +164,9 @@ export function club(k, g, scene) {
       lamps.push({ cone, j, s })
     }
   for (let s of [-1, 1])
-    for (let y of [1.23, 2.339]) {
-      const band = new T.Mesh(new T.TorusGeometry(0.485, 0.018, 6, 36), flat(s < 0 ? '#55edff' : '#ff75dd'))
-      band.position.set(s * 4.24, y, -0.366)
+    for (let y of [1.293, 2.53]) {
+      const band = new T.Mesh(new T.TorusGeometry(0.53, 0.026, 6, 36), flat(s < 0 ? '#55edff' : '#ff75dd'))
+      band.position.set(s * 4.34, y, -0.512)
       root.add(band)
     }
   const spots = new T.InstancedMesh(
@@ -183,14 +177,40 @@ export function club(k, g, scene) {
   spots.frustumCulled = false
   root.add(spots)
   const spin = new T.Object3D()
-  return (beat, playing) => {
-    const bar = Math.floor(beat / 4) % 64
-    const heavy = playing && ((bar >= 8 && bar < 24) || (bar >= 36 && bar < 60))
+  const { uniforms, halo, star } = stage
+  const palettes = [
+    [0x21eafa, 0xff3cba],
+    [0x876bff, 0xff934f],
+    [0x16ffd6, 0xb056ff],
+    [0xff61a9, 0x6a9dff],
+  ].map((pair) => pair.map((hex) => new T.Color(hex)))
+  return (beat, playing, track = 0, mode = 0, bands = null) => {
     const pulse = 0.5 + 0.5 * Math.cos(beat * Math.PI * 2)
+    const colors = palettes[track % palettes.length]
+    const bass = bands ? Math.max(bands[0], bands[1], bands[2]) : pulse
+    const energy = playing ? 0.12 + 0.35 * pulse + 0.51 * bass : 0.08
+    uniforms.beat.value = beat
+    uniforms.energy.value = energy
+    for (const [i, key] of ['leftColor', 'rightColor'].entries()) {
+      const c = temp.copy(colors[i]).convertLinearToSRGB()
+      uniforms[key].value.set(c.r, c.g, c.b)
+    }
+    halo.color
+      .copy(colors[0])
+      .lerp(colors[1], 0.5 + 0.5 * Math.sin(beat * 0.38))
+      .multiplyScalar((mode === 0 ? 1.11 : 0.74) + energy * 0.44)
+    star.rotation.y = 0.35 * Math.sin(beat * 0.15)
     for (const { cone, j, s } of lamps) {
-      cone.rotation.z = -s * (0.44 + 0.29 * Math.sin(beat * 0.48 + j * 1.47))
+      cone.rotation.z = -s * (0.39 + 0.28 * Math.sin(beat * 0.48 + j * 1.47))
       cone.rotation.x = -0.16 + 0.23 * Math.cos(beat * 0.33 + s * j)
-      cone.material.uniforms.power.value = 0.26 + (heavy ? 0.22 : 0.08) * pulse
+      const intensity = mode === 0 ? 1 : 0.76
+      cone.material.uniforms.power.value = (0.235 + 0.19 * energy) * intensity
+      const range = 4.84 / (Math.cos(cone.rotation.z) * Math.cos(cone.rotation.x))
+      cone.scale.y = range / 5.3
+      uniforms.pools.value[(s < 0 ? 0 : 3) + j].set(
+        cone.position.x + Math.sin(cone.rotation.z) * range,
+        cone.position.z - 4.84 * Math.tan(cone.rotation.x),
+      )
     }
     for (let i = 0; i < 62; i++) {
       const a = TAU * i * 0.618 + beat * 0.18,
@@ -202,21 +222,16 @@ export function club(k, g, scene) {
       spots.setMatrixAt(i, spin.matrix)
     }
     spots.instanceMatrix.needsUpdate = true
-    orb.rotation.y = beat * 0.475
-    orb.rotation.z = 0.21
-    for (let i = 0; i < tiles.length; i++) {
-      const [u, v] = tiles[i]
-      temp
-        .copy(colors[(u + v * 2) % 5])
-        .multiplyScalar(0.68 + Math.sin((u + v * 0.73 - beat) * 1.397) * 0.29 + (heavy ? 0.21 : 0.08) * pulse)
-      squares.setColorAt(i, temp)
-    }
-    squares.instanceColor.needsUpdate = true
     bars.forEach((phase, i) => {
-      const h = 1.17 + 0.646 * Math.sin(phase + beat * Math.PI) + 0.23 * Math.cos(beat * TAU)
-      mx.makeScale(0.196, h, 0.101).setPosition((i - 18.5) * 0.275, 0.66 + h * 0.5, -2.662)
+      const band = i < 19 ? 18 - i : i - 19
+      const h = bands
+        ? 0.12 + 2.05 * bands[band] ** 2
+        : 0.16 + (0.49 + 0.29 * Math.sin(phase + beat * 1.72) + 0.41 * energy) * (playing ? 1.57 : 0.6)
+      leds.setColorAt(i, temp.copy(colors[i < 19 ? 0 : 1]).multiplyScalar(0.47 + h * 0.16))
+      mx.makeScale(0.185, h, 0.06).setPosition((i - 18.5) * 0.275, 0.65 + h * 0.5, -2.66)
       leds.setMatrixAt(i, mx)
     })
     leds.instanceMatrix.needsUpdate = true
+    leds.instanceColor.needsUpdate = true
   }
 }

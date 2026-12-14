@@ -68,6 +68,35 @@ export class Music {
     }
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {})
   }
+  // Measure the stage mix before the listener's distance/volume control.
+  // The analyser has no connection to the speakers or the radio.
+  connectTrack(node) {
+    node.connect(this.master)
+    if (!this.analyser) {
+      const analyser = (this.analyser = this.ctx.createAnalyser())
+      analyser.fftSize = 1024
+      analyser.smoothingTimeConstant = 0.74
+      analyser.minDecibels = -80
+      analyser.maxDecibels = -9
+      this.bins = new Uint8Array(analyser.frequencyBinCount)
+      this.bands = new Float32Array(19)
+      const hz = this.ctx.sampleRate / analyser.fftSize
+      this.edges = Array.from({ length: 20 }, (_, i) =>
+        Math.min(this.bins.length, Math.max(1 + i, Math.round((70 * 190 ** (i / 19)) / hz))),
+      )
+    }
+    node.connect(this.analyser)
+  }
+  spectrum() {
+    if (!this.playing || !this.analyser || (this.audio && !this.media) || !this.inside) return null
+    this.analyser.getByteFrequencyData(this.bins)
+    for (let i = 0; i < this.bands.length; i++) {
+      let peak = 0
+      for (let j = this.edges[i]; j < this.edges[i + 1]; j++) peak = Math.max(peak, this.bins[j])
+      this.bands[i] = peak / 255
+    }
+    return this.bands
+  }
   async play() {
     this.unlock()
     if (!this.ctx || this.playing || this.loading || !this.inside || this.mutedByUser) return
@@ -79,7 +108,7 @@ export class Music {
         audio.loop = true
         if (this.ctx.createMediaElementSource && location.protocol !== 'file:') {
           this.media = this.ctx.createMediaElementSource(audio)
-          this.media.connect(this.master)
+          this.connectTrack(this.media)
         }
         this.setVolume(this.volume)
         audio.src = this.track.src
@@ -112,7 +141,7 @@ export class Music {
     this.source.loop = true
     this.source.loopStart = 1105 / 44100
     this.source.loopEnd = this.source.loopStart + (256 * 60) / bpm
-    this.source.connect(this.master)
+    this.connectTrack(this.source)
     this.start = c.currentTime + 0.02
     this.source.start(this.start, this.source.loopStart)
     this.playing = true

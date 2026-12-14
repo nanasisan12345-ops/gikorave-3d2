@@ -288,3 +288,41 @@ test('warps ramp in both directions, reverse smoothly and settle at silence', ()
   for (let i = 0; i < 60; i++) v = approach(v, 1, 1 / 60)
   assert.equal(v, 1)
 })
+
+test('stage reads bass and treble independently and skips analysis away from the club', () => {
+  const music = new Music()
+  let samples = 0
+  music.ctx = {
+    sampleRate: 48000,
+    createAnalyser: () => ({
+      frequencyBinCount: 512,
+      getByteFrequencyData(bins) {
+        samples++
+        bins.fill(0)
+        bins[1] = 255
+        bins[260] = 128
+      },
+    }),
+  }
+  music.master = {}
+  const outputs = []
+  music.connectTrack({
+    connect(out) {
+      outputs.push(out)
+    },
+  })
+  assert.deepEqual(outputs, [music.master, music.analyser])
+  music.playing = true
+  music.inside = false
+  assert.equal(music.spectrum(), null)
+  assert.equal(samples, 0)
+  music.inside = true
+  const bands = music.spectrum()
+  assert.equal(bands.length, 19)
+  assert.equal(bands[0], 1)
+  assert.equal(bands[7], 0)
+  assert.ok(bands[18] > 0.49 && bands[18] < 0.51)
+  music.playing = false
+  assert.equal(music.spectrum(), null)
+  assert.equal(samples, 1)
+})

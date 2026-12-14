@@ -1,4 +1,4 @@
-import { loadViewer } from '../tools/model.mjs'
+import { loadModel } from '../tools/model.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Ground, places, roomAt, footHeight } from '../src/town.js'
@@ -28,7 +28,7 @@ const g = new Ground(),
   scene = new T.Scene(),
   kit = new Kit(scene)
 town(kit, g, scene)
-const viewer = await loadViewer()
+const viewer = await loadModel('lookout')
 const { radio } = coast(kit, g, scene, viewer)
 test('radio picking follows the rotated dial and sign and leaves deck clicks alone', () => {
   const origin = new T.Vector3(13.3, 6.65, 4.8)
@@ -47,7 +47,15 @@ test('lookout GLB fits the pedestal and keeps its enamel and brass finishes', ()
   assert.equal(Math.min(...y), 0)
   assert.ok(Math.max(...y) > 1500 && Math.max(...y) <= 1680)
 })
-club(kit, g, scene)
+const speaker = await loadModel('speaker')
+const lighting = club(kit, g, scene, speaker)
+test('club lights handle track and time changes without blocking the dance floor', () => {
+  assert.ok(speaker.length >= 4 && speaker.reduce((n, p) => n + p.indices.length / 3, 0) < 3000)
+  for (const beat of [0, 24.5, 64, 130.1, 256]) {
+    for (const mode of [0, 1, 2]) lighting(beat, beat > 0, mode * 11, mode)
+  }
+  for (const z of [-17, -14, -11]) for (const x of [-17.9, -16, -14]) assert.ok(g.can(x, z))
+})
 function walk(g, from, to) {
   const p = actor('test', 0, from.x, from.z)
   const path = g.route(from, to)

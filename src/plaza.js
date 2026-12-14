@@ -136,9 +136,9 @@ export function town(k, g, scene) {
   board(k, g, 8.32, 0, -10.72, -0.73, ['海 岸  →', '←  噴水広場'])
   board(k, g, -4.15, 0, -3.28, 0.39, ['← Neon Club', '開発局通り ↓'])
   for (let z of [5.5, 12.94, 18.2, 32, 38]) strand(k, -5.95, 5.36, z, 6.46, 5.62, z - 1.79, 1.14, 16)
-  for (let x of [-5.52, 5.52]) {
-    strand(k, x, 3.09, -7.34, x, 3.09, -20.66, 0.68, 13)
-  }
+  strand(k, 5.52, 3.09, -7.34, 5.52, 3.09, -20.66, 0.68, 13)
+  // Frame the stage with two strings between the plaza lamps, leaving the sightline clear.
+  for (const s of [-1, 1]) strand(k, -5.52, 3.09, -14 + s * 6.66, -11.4, 3.09, -14 + s * 4.1, 0.42, 7)
   // Raised planting beds divide the town from the lower shore.
   for (const [start, end] of [
     [-32, -17.3],

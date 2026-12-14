@@ -55,7 +55,7 @@ const interiors = new Map()
 const core = town(kit, ground, outside),
   shore = coast(kit, ground, outside, embeddedViewer),
   floors = [...core.floors, ...shore.floors],
-  danceFloor = club(kit, ground, outside)
+  danceFloor = club(kit, ground, outside, embeddedSpeaker)
 kit.finish()
 const player = actor('ゲスト', 0, 0, 13)
 const music = new Music()
@@ -185,9 +185,15 @@ function go(dest) {
   path = []
   const portraitHill = dest.id === 'hill' && camera.aspect < 0.8
   yaw = dest.yaw - (portraitHill ? 0.062 : 0)
-  pitch = { hill: 0.107, stairs: 0.137, club: 0.144, plaza: 0.22, sea: 0.107, street: 0.21 }[dest.id]
+  pitch = { hill: 0.107, stairs: 0.137, club: 0.139, plaza: 0.22, sea: 0.107, street: 0.21 }[dest.id]
   zoom =
-    { hill: portraitHill ? 6.95 : 5.19, club: 8.6, plaza: 9.9, stairs: 7.7, street: 9.3 }[dest.id] ?? 7.75
+    {
+      hill: portraitHill ? 6.95 : 5.19,
+      club: camera.aspect < 0.8 ? 11.2 : 8.68,
+      plaza: 9.9,
+      stairs: 7.7,
+      street: 9.3,
+    }[dest.id] ?? 7.75
   if (!playing) enter()
   keyboard.clear()
   modal.close()
@@ -760,7 +766,7 @@ function loop(now) {
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, occupied, ground, playing, player))
   sky.tick(time, camera)
   core.tick(time)
-  danceFloor(beat, music.playing)
+  danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'
   if ($('dance').classList.contains('on') !== dancing) {
     $('dance').classList.toggle('on', dancing)

@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
-// The deck uses flat colors. Bake the static GLB at build time so offline play
+// The props use flat colors. Bake the static GLB at build time so offline play
 // needs neither a network request nor a second copy of the glTF loader.
-export async function loadViewer() {
-  const file = await readFile(new URL('../assets/lookout.glb', import.meta.url))
+export async function loadModel(name) {
+  const file = await readFile(new URL('../assets/' + name + '.glb', import.meta.url))
   const { scene } = await new GLTFLoader().parseAsync(
     file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),
     '',

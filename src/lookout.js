@@ -118,28 +118,13 @@ function radio(k, g) {
 }
 
 export function lookout(k, g, parts) {
-  const viewer = parts.map(({ color, mm, indices }) => {
-    const geo = new T.BufferGeometry()
-    geo.setAttribute(
-      'position',
-      new T.Float32BufferAttribute(
-        mm.map((v) => v / 1000),
-        3,
-      ),
-    )
-    geo.setAttribute('uv', new T.BufferAttribute(new Float32Array((mm.length / 3) * 2), 2))
-    geo.setIndex(indices)
-    geo.computeVertexNormals()
-    return { geo, color }
-  })
   for (const z of [1.69, 5.17]) {
     g.block(20.69, z, 0.65, 0.65, 1.68, 4.5)
     k.group(20.69, 4.5, z, z < 3 ? 0.72 : -0.32, () => {
       k.shade(0, 0, 0, 1.8)
-      for (const { geo, color } of viewer) k.add(geo, color, 0, 0, 0, 1, 1, 1)
+      k.model(parts)
     })
   }
-  for (const { geo } of viewer) geo.dispose()
   for (const z of [0.5, 2.5, 4.5, 6.5]) {
     k.box(22, 5.54, z, 0.215, 0.096, 0.215, enamel)
     k.box(22, 5.68, z, 0.144, 0.196, 0.144, '!#ffe9ae')

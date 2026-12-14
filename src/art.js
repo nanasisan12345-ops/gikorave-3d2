@@ -128,6 +128,24 @@ export class Kit {
     if (!this.batches.has(mat)) this.batches.set(mat, [])
     this.batches.get(mat).push(g)
   }
+  // Turn the compact, millimetre-scale model into static geometry in this batch.
+  model(parts) {
+    for (const { color, mm, indices } of parts) {
+      const geo = new T.BufferGeometry()
+      geo.setAttribute(
+        'position',
+        new T.Float32BufferAttribute(
+          mm.map((v) => v / 1000),
+          3,
+        ),
+      )
+      geo.setAttribute('uv', new T.BufferAttribute(new Float32Array((mm.length / 3) * 2), 2))
+      geo.setIndex(indices)
+      geo.computeVertexNormals()
+      this.add(geo, color, 0, 0, 0, 1, 1, 1)
+      geo.dispose()
+    }
+  }
   box(x, y, z, w, h, d, c, ry = 0, rx = 0, rz = 0) {
     this.add(
       primitive('b', () => new T.BoxGeometry()),
@@ -257,7 +275,7 @@ export class Kit {
       #include <clipping_planes_fragment>
       vec3 ray=hero-cameraPosition, pos=vObject-cameraPosition;
       float f=dot(pos,ray)/max(dot(ray,ray),.001);
-      if(f<.95&&f>0. && (lounging<.1 || vObject.y>hero.y+.25)){
+      if(f<.95&&f>0. && vObject.y>hero.y-.82 && (lounging<.1 || vObject.y>hero.y+.25)){
         vec3 delta=pos-f*ray;
         float gap=length(delta*vec3(1.,.64,1.));
         float cut=mix(1.92,.82,smoothstep(.0,.57,f))*(1.-.46*lounging);

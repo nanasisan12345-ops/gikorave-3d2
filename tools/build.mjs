@@ -1,5 +1,5 @@
 import { radioFiles } from './radio.mjs'
-import { loadViewer } from './model.mjs'
+import { loadModel } from './model.mjs'
 import { stat } from 'node:fs/promises'
 const stamp = async (name) => (await stat(name).catch(() => ({ mtimeMs: 0 }))).mtimeMs
 if ((await stamp('tools/compose.mjs')) > (await stamp('dist/Tidal-Break.mp3'))) await import('./compose.mjs')
@@ -13,7 +13,8 @@ const {
   define: {
     embeddedRadio: JSON.stringify(radioFiles),
     embeddedTrack: JSON.stringify(master),
-    embeddedViewer: JSON.stringify(await loadViewer()),
+    embeddedViewer: JSON.stringify(await loadModel('lookout')),
+    embeddedSpeaker: JSON.stringify(await loadModel('speaker')),
   },
   bundle: true,
   minify: true,
