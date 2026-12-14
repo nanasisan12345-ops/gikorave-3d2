@@ -1,3 +1,4 @@
+import { Shuffle } from './shuffle.js'
 import { bpm } from './steps.js'
 import { Ambience } from './ambience.js'
 // Estimated from the kick / onset intervals of the supplied masters.
@@ -27,14 +28,22 @@ export class Music {
   proximity = 1
   volume = 0.32
   ambientVolume = 0.15
-  index = 0
+  order = new Shuffle(tracks.length)
+  get index() {
+    return this.order.current
+  }
   revision = 0
   get track() {
     return tracks[this.index]
   }
   select(index) {
     this.stop()
-    this.index = (index + tracks.length) % tracks.length
+    this.order.pick((index + tracks.length) % tracks.length)
+  }
+  skip(back = false) {
+    this.stop()
+    if (back) this.order.previous()
+    else this.order.next()
   }
   setAmbience(value) {
     this.ambientVolume = value
@@ -97,15 +106,17 @@ export class Music {
     }
     return this.bands
   }
-  async play() {
+  async play(continuing = false) {
     this.unlock()
-    if (!this.ctx || this.playing || this.loading || !this.inside || this.mutedByUser) return
+    if (!this.ctx || this.playing || this.loading || (!this.inside && !continuing) || this.mutedByUser) return
     const revision = ++this.revision
     this.loading = true
     try {
       if (this.track.src) {
         const audio = (this.audio = new Audio())
-        audio.loop = true
+        audio.onended = () => {
+          if (revision === this.revision) this.onEnd?.()
+        }
         if (this.ctx.createMediaElementSource && location.protocol !== 'file:') {
           this.media = this.ctx.createMediaElementSource(audio)
           this.connectTrack(this.media)
@@ -138,12 +149,12 @@ export class Music {
     if (revision !== this.revision) return
     this.source = c.createBufferSource()
     this.source.buffer = buffer
-    this.source.loop = true
-    this.source.loopStart = 1105 / 44100
-    this.source.loopEnd = this.source.loopStart + (256 * 60) / bpm
+    this.source.onended = () => {
+      if (revision === this.revision) this.onEnd?.()
+    }
     this.connectTrack(this.source)
     this.start = c.currentTime + 0.02
-    this.source.start(this.start, this.source.loopStart)
+    this.source.start(this.start, 1105 / 44100, (256 * 60) / bpm)
     this.playing = true
     this.setVolume(this.volume)
   }
@@ -155,6 +166,7 @@ export class Music {
     if (this.audio) {
       this.media?.disconnect()
       this.media = null
+      this.audio.onended = null
       this.audio.pause()
       this.audio.removeAttribute('src')
       this.audio.load()
@@ -162,6 +174,7 @@ export class Music {
     }
     if (!this.source) return
     this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.032)
+    this.source.onended = null
     this.source.stop(this.ctx.currentTime + 0.17)
     this.source = null
   }

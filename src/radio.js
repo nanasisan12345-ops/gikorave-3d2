@@ -1,3 +1,4 @@
+import { Shuffle } from './shuffle.js'
 import { tracks } from './music.js'
 
 const playlist =
@@ -6,9 +7,12 @@ const playlist =
     : tracks.filter((track) => track.src?.startsWith('music/chill-'))
 
 // A separate transport so tuning the radio never changes the club's song,
-// mute flag or beat clock. No audio element is created before the first click.
+// mute flag or beat clock. No audio element is created before entry.
 export class HillRadio {
-  index = 0
+  order = new Shuffle(playlist.length)
+  get index() {
+    return this.order.current
+  }
   audio = null
   playing = false
   proximity = 1
@@ -31,7 +35,7 @@ export class HillRadio {
     else return this.play()
   }
   next() {
-    this.index = (this.index + 1) % playlist.length
+    this.order.next()
     return this.play()
   }
   async play() {

@@ -69,6 +69,7 @@ const actors = [player, ...npcs],
 let time = 0,
   playing = false,
   wavesEnabled = false,
+  fountainEnabled = false,
   yaw = 0.04,
   pitch = 0.164,
   zoom = 9.3,
@@ -173,7 +174,9 @@ modal.onclick = (e) => {
   }
 }
 const enter = () => {
+  if (playing) return
   music.unlock()
+  radio.play()
   player.name = Array.from($('nickname').value.trim()).slice(0, 12).join('') || 'ゲスト'
   ai.interests.identify(player.name)
   playing = true
@@ -273,6 +276,8 @@ $('options').onclick = () => {
       Math.round(music.ambientVolume * 100) +
       '"></label><label>海岸で波音を流す<input type="checkbox" id="waves" ' +
       (wavesEnabled ? 'checked' : '') +
+      '></label><label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound" ' +
+      (fountainEnabled ? 'checked' : '') +
       '></label><label>高精細表示<input type="checkbox" id="detail" ' +
       (quality > 1 ? 'checked' : '') +
       '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
@@ -284,6 +289,9 @@ $('options').onclick = () => {
   $('clockMode').onchange = (e) => {
     clock.select(e.target.value, Date.now())
     saveClock()
+  }
+  $('fountainSound').onchange = (e) => {
+    fountainEnabled = e.target.checked
   }
   $('waves').onchange = (e) => {
     wavesEnabled = e.target.checked
@@ -398,17 +406,23 @@ function selectTrack(i) {
   music.mutedByUser = false
   syncPlayer()
 }
-$('previousTrack').onclick = () => selectTrack(music.index - 1)
-$('nextTrack').onclick = () => selectTrack(music.index + 1)
+function skipTrack(back = false) {
+  music.skip(back)
+  music.mutedByUser = false
+  syncPlayer(true)
+}
+music.onEnd = () => skipTrack()
+$('previousTrack').onclick = () => skipTrack(true)
+$('nextTrack').onclick = () => skipTrack()
 $('track').onchange = (e) => {
   selectTrack(Number(e.target.value))
   e.target.blur()
 }
-async function syncPlayer() {
+async function syncPlayer(continuing = false) {
   $('track').value = String(music.index)
   $('tempo').textContent = music.index + 1 + ' / ' + tracks.length + '　·　' + music.track.bpm + ' BPM'
   try {
-    if (music.inside && !music.mutedByUser) await music.play()
+    if ((music.inside || continuing) && !music.mutedByUser) await music.play(continuing)
     else music.stop()
   } catch {
     toast('曲を再生できませんでした。再生ボタンで再試行できます')
@@ -792,7 +806,7 @@ function loop(now) {
   advanceResidents(elapsed, updateResidents)
   follow()
   updateSound(elapsed)
-  if (playing) music.ambience?.update(player, mode === 0, wavesEnabled)
+  if (playing) music.ambience?.update(player, mode === 0, wavesEnabled, fountainEnabled)
   const beat = music.beat,
     occupied = []
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, occupied, ground, playing, player))

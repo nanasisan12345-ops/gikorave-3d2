@@ -1,9 +1,9 @@
 // Occasional outdoor sounds, surf and fountain. Use the same shore boundary as the location label.
-export function soundscape({ room, x, z }, night, wavesEnabled = false) {
+export function soundscape({ room, x, z }, night, wavesEnabled = false, fountainEnabled = false) {
   if (room === 'club' || room === 'inside') return [0, 0, 0]
   if (room === 'sea') return [0, wavesEnabled ? 1 : 0, 0]
   const hill = room === 'hill' || room === 'stairs'
-  const fountain = room === 'plaza' ? Math.max(0, 1 - Math.hypot(x, z + 9) / 10) : 0
+  const fountain = fountainEnabled && room === 'plaza' ? Math.max(0, 1 - Math.hypot(x, z + 14) / 10) : 0
   return [(night ? 0.58 : 1) * (hill ? 0.3 : 1), 0, fountain]
 }
 
@@ -66,13 +66,20 @@ export class Ambience {
   setVolume(value) {
     this.out.gain.setTargetAtTime(value, this.c.currentTime, 0.045)
   }
-  update(player, night, wavesEnabled = false) {
+  update(player, night, wavesEnabled = false, fountainEnabled = false) {
     const t = this.c.currentTime
     const shore = player.room === 'sea'
     const audible = shore && wavesEnabled
-    if (t < this.next && player.room === this.room && audible === this.surf) return
+    if (
+      t < this.next &&
+      player.room === this.room &&
+      audible === this.surf &&
+      fountainEnabled === this.fountainEnabled
+    )
+      return
+    this.fountainEnabled = fountainEnabled
     this.next = t + 0.18
-    const mix = soundscape(player, night, wavesEnabled)
+    const mix = soundscape(player, night, wavesEnabled, fountainEnabled)
     if (audible !== !!this.surf) {
       // Fade up on arrival. A short release avoids clicks and reaches exact silence.
       const surf = this.buses[1].gain
@@ -84,7 +91,15 @@ export class Ambience {
     this.surf = audible
     this.room = player.room
     this.buses[0].gain.setTargetAtTime(mix[0], t, mix[0] ? 0.3 : 0.04)
-    this.buses[2].gain.setTargetAtTime(mix[2], t, mix[2] ? 0.45 : 0.06)
+    const water = this.buses[2].gain
+    if (mix[2]) water.setTargetAtTime(mix[2], t, 0.45)
+    else if (this.fountain) {
+      const v = water.value
+      water.cancelScheduledValues(t)
+      water.setValueAtTime(v, t)
+      water.linearRampToValueAtTime(0, t + 0.06)
+    }
+    this.fountain = mix[2]
     if (t < this.event || this.out.gain.value < 0.001) return
     const road = player.room === 'street' || player.room === 'plaza'
     if (!road && (night || !mix.some(Boolean))) return

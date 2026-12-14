@@ -1,3 +1,4 @@
+import { Shuffle } from '../src/shuffle.js'
 import { hillLevel, clubLevel, approach } from '../src/audibility.js'
 import { radioFiles } from '../tools/radio.mjs'
 import { HillRadio } from '../src/radio.js'
@@ -98,7 +99,12 @@ test('surf is opt-in, starts at the beach boundary and stays silent on the hill 
     }
     assert.equal(soundscape({ room: roomAt(11.21, 14), x: 11.21, z: 14 }, night, true)[1], 1)
   }
-  assert.ok(soundscape({ room: 'plaza', x: 0, z: -9 }, false)[2] > 0)
+  const plaza = { room: 'plaza', x: 0, z: -9 }
+  assert.equal(soundscape(plaza, false)[2], 0)
+  assert.equal(soundscape(plaza, false, true)[2], 0)
+  assert.equal(soundscape(plaza, false, false, true)[2], 0.5)
+  assert.equal(soundscape({ ...plaza, z: -14 }, false, false, true)[2], 1)
+  assert.equal(soundscape({ ...plaza, room: 'sea' }, false, false, true)[1], 0)
   assert.deepEqual(soundscape({ room: 'inside' }, false), [0, 0, 0])
   assert.deepEqual(soundscape({ room: 'club' }, true), [0, 0, 0])
 })
@@ -201,7 +207,7 @@ test('the hill playlist resolves to dedicated MP3 files, separate from the club'
   }
 })
 
-test('hill radio requests music only on click and ignores stale playback after manual stop', async (t) => {
+test('hill radio requests music only after starting and ignores stale playback after manual stop', async (t) => {
   const requests = []
   const oldAudio = globalThis.Audio
   globalThis.Audio = class {
@@ -249,6 +255,7 @@ test('hill radio requests music only on click and ignores stale playback after m
   radio.setVolume(0)
   assert.equal(requests[1].volume, 0)
   requests[1].onended()
+  assert.notEqual(requests[1].src, requests[2].src)
   assert.equal(requests.length, 3)
   assert.equal(requests[2].volume, 0)
   assert.equal(requests[2].src, radio.track.src)
@@ -325,4 +332,32 @@ test('stage reads bass and treble independently and skips analysis away from the
   music.playing = false
   assert.equal(music.spectrum(), null)
   assert.equal(samples, 1)
+})
+test('both playlists shuffle the first song and avoid repeats even across rounds', () => {
+  for (const n of [1, 3, tracks.length]) {
+    const order = new Shuffle(n, () => 0.999)
+    const alt = new Shuffle(n, () => 0)
+    if (n > 1) assert.notEqual(order.current, alt.current)
+    for (let round = 0; round < 8; round++) {
+      const set = new Set()
+      for (let i = 0; i < n; i++) {
+        const last = order.current
+        set.add(last)
+        order.next()
+        if (n > 1) assert.notEqual(order.current, last)
+      }
+      assert.equal(set.size, n)
+    }
+  }
+})
+test('back follows actual playback and a manual choice leaves the shuffle queue', () => {
+  const order = new Shuffle(4, () => 0.999)
+  order.pick(2)
+  order.next()
+  assert.equal(order.current, 1)
+  order.previous()
+  assert.equal(order.current, 2)
+  order.next()
+  order.next()
+  assert.equal(order.current, 3)
 })
