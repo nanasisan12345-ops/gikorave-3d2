@@ -301,7 +301,7 @@ function createNeighbor(npc, p, random) {
       (s) =>
         s !== lastStop && (s.station || (s.bench ? seatAt(ground, s, npc, others) : !occupied(s, others))),
     )
-    const favorite = stops[{ 昼: 0, 夕方: 1, 夜: 2 }[period]]
+    const favorite = stops[{ 早朝: 0, 昼: 0, 夕方: 1, 夜: 2 }[period]]
     let stop =
       options.includes(favorite) && random() < 0.65
         ? favorite

@@ -1,3 +1,4 @@
+import { windowLights } from './houses.js'
 import { T, rand, half, TAU, flat, worldPlane } from './art.js'
 const noise = `
  float hash(vec2 p){return fract(sin(dot(p,vec2(51.23,64.29)))*4392.113);}
@@ -102,27 +103,160 @@ export function atmosphere(scene, k) {
   sun.shadow.normalBias = 0.026
   sun.shadow.camera.updateProjectionMatrix()
   scene.add(hemi, sun)
+  // Night, sunset, daytime and dawn. Keep the palette in display space
+  // for the custom sky/sea shaders and in linear space for Three's lights.
   const moods = [
-    ['#090f38', '#293775', '#866399', '#0e3158', 0x343360, 0xb6c7ff, 1.31, 0xffc49d, 1.55, 1],
-    ['#463b8b', '#b95e91', '#ffad60', '#294371', 0xaf728a, 0xeddaff, 1.65, 0xffba71, 2.24, 0.2],
-    ['#2371cc', '#70bfee', '#ffe8c5', '#1389b3', 0xafcada, 0xfffcff, 2.0, 0xfff0d8, 2.05, 0],
-  ]
-  function set(i) {
-    const a = moods[i]
-    for (const [j, key] of ['top', 'mid', 'low', 'water'].entries())
-      uniforms[key].value = new T.Color(a[j]).convertLinearToSRGB()
-    uniforms.night.value = a[9]
-    uniforms.dusk.value = i === 1 ? 1 : 0
-    uniforms.disc.value.set(1, [0.217, 0.107, 0.296][i], -0.103).normalize()
-    scene.fog = new T.FogExp2(a[4], i === 2 ? 0.012 : 0.016)
-    hemi.color.set(a[5])
-    hemi.intensity = a[6]
-    sun.color.set(a[7])
-    sun.intensity = a[8]
-    sun.position.set(64, i === 1 ? 32 : 79, i === 2 ? -26 : 29)
-    sun.shadow.needsUpdate = true
+    [
+      '#090f38',
+      '#293775',
+      '#866399',
+      '#0e3158',
+      0x343360,
+      0xb6c7ff,
+      1.31,
+      0xffc49d,
+      1.55,
+      1,
+      0,
+      0.217,
+      -0.103,
+      79,
+      29,
+      1,
+      0.016,
+    ],
+    [
+      '#463b8b',
+      '#b95e91',
+      '#ffad60',
+      '#294371',
+      0xaf728a,
+      0xeddaff,
+      1.65,
+      0xffba71,
+      2.24,
+      0.2,
+      1,
+      0.107,
+      -0.103,
+      32,
+      29,
+      0.83,
+      0.016,
+    ],
+    [
+      '#2371cc',
+      '#70bfee',
+      '#ffe8c5',
+      '#1389b3',
+      0xafcada,
+      0xfffcff,
+      2,
+      0xfff0d8,
+      2.05,
+      0,
+      0,
+      0.296,
+      -0.103,
+      79,
+      -26,
+      0.13,
+      0.012,
+    ],
+    [
+      '#425eaa',
+      '#81bbdb',
+      '#ffc6a6',
+      '#377aaa',
+      0xe4bab0,
+      0xffe7ed,
+      1.69,
+      0xffc897,
+      1.91,
+      0.09,
+      0.36,
+      0.092,
+      -0.211,
+      26,
+      -38,
+      0.36,
+      0.019,
+    ],
+  ].map(
+    ([top, mid, low, water, fog, ambient, fill, light, key, night, dusk, alt, az, y, z, lamps, density]) => ({
+      top: new T.Color(top).convertLinearToSRGB(),
+      mid: new T.Color(mid).convertLinearToSRGB(),
+      low: new T.Color(low).convertLinearToSRGB(),
+      water: new T.Color(water).convertLinearToSRGB(),
+      fog: new T.Color(fog),
+      ambient: new T.Color(ambient),
+      light: new T.Color(light),
+      disc: new T.Vector3(1, alt, az).normalize(),
+      direction: new T.Vector3(64, y, z),
+      fill,
+      key,
+      night,
+      dusk,
+      lamps,
+      density,
+    }),
+  )
+  const state = {}
+  const from = {}
+  const fields = Object.keys(moods[0])
+  for (const field of fields) {
+    const value = moods[0][field]
+    state[field] = value.clone?.() ?? value
+    from[field] = value.clone?.() ?? value
   }
-  set(0)
+  scene.fog = new T.FogExp2()
+  let target = moods[0],
+    progress = 0,
+    duration = 0,
+    lastShadow = -1,
+    dirty = true
+  function set(i, seconds = 1.55) {
+    // Snapshot the visible sky so rapid taps never jump to an old target.
+    for (const field of fields) {
+      const value = state[field]
+      if (typeof value === 'number') from[field] = value
+      else from[field].copy(value)
+    }
+    progress = 0
+    duration = seconds
+    target = moods[i]
+    dirty = true
+    lastShadow = -1
+  }
+  function daylight(dt) {
+    if (!dirty) return false
+    progress = duration ? Math.min(1, progress + dt / duration) : 1
+    const mix = progress * progress * (3 - 2 * progress)
+    for (const field of fields) {
+      const a = from[field],
+        b = target[field]
+      if (typeof a === 'number') state[field] = a + (b - a) * mix
+      else state[field].copy(a).lerp(b, mix)
+    }
+    for (const key of ['top', 'mid', 'low', 'water', 'disc', 'night', 'dusk'])
+      uniforms[key].value = state[key]
+    state.disc.normalize()
+    scene.fog.color.copy(state.fog)
+    scene.fog.density = state.density
+    hemi.color.copy(state.ambient)
+    hemi.intensity = state.fill
+    sun.color.copy(state.light)
+    sun.intensity = state.key
+    k.outdoorLights(state.lamps)
+    windowLights(state.lamps)
+    dirty = progress < 1
+    // Bound full 3072px shadow passes even on a long real-time fade.
+    if (dirty && mix - lastShadow < 0.054) return false
+    lastShadow = mix
+    sun.position.copy(state.direction)
+    sun.shadow.needsUpdate = true
+    return true
+  }
   // Distant silhouettes and individually lit windows. Clear the entire sea horizon.
   for (let i = 0; i < 56; i++) {
     let a = (TAU * i) / 56
@@ -203,10 +337,12 @@ export function atmosphere(scene, k) {
   const flight = gulls(scene)
   return {
     set,
-    tick: (t, camera) => {
+    tick: (t, camera, elapsed) => {
       uniforms.time.value = t
       sky.position.copy(camera.position)
+      const changed = daylight(elapsed)
       flight(t, uniforms.night.value)
+      return changed
     },
   }
 }

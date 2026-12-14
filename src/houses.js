@@ -13,6 +13,11 @@ function roof(k, w, y, z, d, slope) {
 }
 // Layered shop windows with printed curtains, silhouettes and glass highlights.
 const glazing = new Map()
+export function windowLights(strength) {
+  for (const material of glazing.values()) {
+    material.color.setRGB(0.52 + strength * 0.48, 0.77 + strength * 0.23, 1)
+  }
+}
 function shopGlass(shade, kind) {
   const id = shade + kind
   if (glazing.has(id)) return glazing.get(id)

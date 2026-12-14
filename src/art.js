@@ -244,6 +244,12 @@ export class Kit {
     s.position.set(x, y, z).applyMatrix4(this.frame)
     this.root.add(s)
   }
+  outdoorLights(strength) {
+    for (const material of this.hot.values()) {
+      material.userData.baseOpacity ??= material.opacity
+      material.opacity = material.userData.baseOpacity * strength
+    }
+  }
   beam(a, b, t, c) {
     const p = new T.Vector3(...a),
       q = new T.Vector3(...b),

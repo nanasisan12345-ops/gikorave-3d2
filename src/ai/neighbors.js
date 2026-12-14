@@ -7,7 +7,7 @@ const sit = (x, z, goal, mood) => ({ x, z, goal, mood, bench: true })
 const shift = (goal, mood, move) => ({ goal, mood, move, station: true })
 const people = []
 function person(name, friends, places, speed, stops, polite = false) {
-  const routine = { 昼: stops[0].goal, 夕方: stops[1].goal, 夜: stops[2].goal }
+  const routine = { 早朝: stops[0].goal, 昼: stops[0].goal, 夕方: stops[1].goal, 夜: stops[2].goal }
   people.push({ name, friends, places, speed, stops, routine, polite })
 }
 

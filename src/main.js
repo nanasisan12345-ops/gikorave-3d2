@@ -1,3 +1,4 @@
+import { DayCycle, periods } from './daycycle.js'
 import { nearbySeat, sitDown, stepSeat } from './seating.js'
 import { aiPanel } from './ai/panel.js'
 import { createLife, resumePatrol, visitPoint } from './ai/life.js'
@@ -77,7 +78,14 @@ let time = 0,
   keyboard = new Set()
 const lives = new Map()
 const muted = new Set()
-const period = () => ['夜', '夕方', '昼'][mode]
+const clockKey = 'gikorave.clock.v1'
+let savedMode
+try {
+  savedMode = localStorage.getItem(clockKey)
+} catch {}
+const clock = new DayCycle(savedMode, Date.now())
+const period = () => periods[mode]
+let clockCheck = 0
 const {
   ai,
   mount: mountAI,
@@ -228,11 +236,26 @@ $('rooms').onclick = () => {
   document.querySelectorAll('.dest').forEach((b, i) => (b.onclick = () => go(places[i])))
 }
 $('time').onclick = () => {
-  mode = (mode + 1) % 3
-  sky.set(mode)
-  renderer.shadowMap.needsUpdate = true
-  $('time').innerHTML = icon(mode ? 'sun' : 'moon') + ['夜', '夕方', '昼'][mode]
+  if (clock.mode !== 'manual') toast('時刻を手動に切り替えました')
+  clock.manualStep(Date.now())
+  saveClock()
 }
+function saveClock() {
+  try {
+    localStorage.setItem(clockKey, clock.mode)
+  } catch {}
+  refreshClock(1.55)
+}
+function refreshClock(seconds) {
+  const next = clock.period(Date.now())
+  if (next !== mode) {
+    mode = next
+    sky.set(mode, seconds)
+    $('time').innerHTML = icon(mode ? 'sun' : 'moon') + period()
+  }
+  $('time').title = { manual: '手動', auto: '自動', local: '端末の時刻' }[clock.mode] + '・押すと次の時間帯へ'
+}
+refreshClock(0)
 $('full').onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen()
@@ -244,7 +267,7 @@ $('full').onclick = async () => {
 $('options').onclick = () => {
   panel(
     '設定',
-    '<section id="aiBox"></section><label>音楽の音量<input type="range" id="master" value="' +
+    '<label>街の時間<select id="clockMode"><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。</small><section id="aiBox"></section><label>音楽の音量<input type="range" id="master" value="' +
       Math.round(music.volume * 100) +
       '"></label><label>環境音の音量<input type="range" id="ambient" value="' +
       Math.round(music.ambientVolume * 100) +
@@ -257,6 +280,11 @@ $('options').onclick = () => {
       '></label><p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>一人用の試作です。AIを無効にしても通常の会話で遊べます。</small>',
   )
   mountAI()
+  $('clockMode').value = clock.mode
+  $('clockMode').onchange = (e) => {
+    clock.select(e.target.value, Date.now())
+    saveClock()
+  }
   $('waves').onchange = (e) => {
     wavesEnabled = e.target.checked
   }
@@ -757,6 +785,10 @@ function loop(now) {
     seatHint()
     locateDoor()
   }
+  if (clock.mode !== 'manual' && now >= clockCheck) {
+    clockCheck = now + 1000
+    refreshClock(clock.mode === 'local' ? 90 : 15)
+  }
   advanceResidents(elapsed, updateResidents)
   follow()
   updateSound(elapsed)
@@ -764,7 +796,7 @@ function loop(now) {
   const beat = music.beat,
     occupied = []
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, occupied, ground, playing, player))
-  sky.tick(time, camera)
+  if (sky.tick(time, camera, elapsed)) renderer.shadowMap.needsUpdate = true
   core.tick(time)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'

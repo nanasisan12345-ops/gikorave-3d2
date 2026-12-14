@@ -1235,3 +1235,13 @@ h2 {
     padding: 5px;
   }
 }
+#clockMode {
+  font: inherit;
+  font-size: 13px;
+  max-width: 68%;
+  padding: 9px 6px;
+  border-radius: 8px;
+  background: #151c31;
+  border: 1px solid #ffffff32;
+  color: var(--gold);
+}
