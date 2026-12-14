@@ -279,13 +279,15 @@ main small {
 #log b.mine {
   color: var(--gold);
 }
-#say {
+#say,
+#townForm {
   display: flex;
   background: #101829bb;
   border-radius: 10px;
   align-items: center;
 }
-#say input {
+#say input,
+#townForm input {
   border: 0;
   background: none;
   margin: 0;
@@ -293,7 +295,8 @@ main small {
   font-size: 14px;
   min-width: 0;
 }
-#say button {
+#say button,
+#townForm button {
   color: var(--gold);
 }
 #tips {
@@ -1514,4 +1517,23 @@ h2 {
 }
 #station #gridPages button {
   padding-block: 4px;
+}
+
+#logtop [aria-pressed] { font-size: 12px; color: #c6d3e6; }
+#logtop [aria-pressed=true], #townJoin { background: #88e6ce21; color: #92efd2; }
+#townTab.unread::after { content: ' ●'; color: var(--gold); }
+#chat:has(#townPanel:not([hidden])) :is(#log,#address,#aiCancel,#say,#aiButton) { display: none; }
+#townPanel { margin-top: 5px; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+#townPanel button { font-size: 12px; padding: 4px 7px; }
+.townRow { display: flex; justify-content: space-between; align-items: center; }
+#townCount { color: #a6c8eb; }
+#townInfo, #townLog { color: #c3d1e6; margin: 4px 0; }
+#townLog, #townList { max-height: min(17vh,110px); overflow: auto; scrollbar-width: thin; }
+#townLog b { color: var(--gold); margin-right: 6px; }
+#townLog p { color: white; margin: 2px 0; font-size: 13px; }
+#townPanel #townLog button { padding: 0 5px 0 0; color: #92efd2; font-weight: bold; }
+#townList button { color: var(--gold); }
+@media (max-width: 700px) and (min-height: 561px) {
+  #game:has(#townPanel:not([hidden])) #controls { bottom: 251px; }
+  #townLog, #townList { max-height: 81px; }
 }

@@ -21,6 +21,7 @@ import { createGreetings } from './nearby.js'
 import { makeVisual } from './avatar.js'
 import { avatarPicker } from './picker.js'
 import { actor, advanceResidents, npcs, tickNPC, stride, clerk, visitor, indoorAvatar } from './actors.js'
+import { townChat } from './town-chat.js'
 import { localChat } from './chat.js'
 import { icon } from './icons.js'
 const $ = (id) => document.getElementById(id)
@@ -144,6 +145,7 @@ const {
   },
 )
 const chat = localChat(player, npcs, () => time, ai)
+const onlineChat = townChat(player)
 function chooseNPC(p) {
   if (!playing || p.hidden) return
   if (p.room !== player.room || Math.hypot(p.x - player.x, p.z - player.z) > 12) {
@@ -153,6 +155,7 @@ function chooseNPC(p) {
   keyboard.clear()
   path = []
   p.wait = time + (ai.enabled ? 9 : 35)
+  onlineChat.local()
   chat.select(p)
 }
 visuals.forEach((v, i) => {
@@ -309,7 +312,7 @@ $('options').onclick = () => {
       (quality > 1 ? 'checked' : '') +
       '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
       ($('tips').hidden ? '' : 'checked') +
-      '></label><p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>一人用の試作です。AIを無効にしても通常の会話で遊べます。</small>',
+      '></label><p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>街チャットは参加自由です。AIを無効にしても通常の会話で遊べます。</small>',
   )
   showTowerTime()
   mountAI()
@@ -384,6 +387,7 @@ $('help').onclick = () =>
       '<p>座席の前やテーブル席の横で「座る」を押せます。海岸のパラソルの下では「寝そべる」でひと休み。移動すると自動で立ちます。タッチ操作は地面をタップして移動、スワイプで回転。噴水の西で音楽を再生できます。</p>',
   )
 $('fold').onclick = () => {
+  if (!$('townPanel').hidden) onlineChat.local()
   const f = ($('log').hidden = !$('log').hidden)
   $('fold').innerHTML = icon(f ? 'up' : 'down')
   $('game').classList.toggle('folded', f)
@@ -636,7 +640,8 @@ window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'SELECT' || (e.target === $('radioVolume') && e.code.startsWith('Arrow'))) return
   if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
     e.preventDefault()
-    $('msg').focus()
+    if ($('townPanel').hidden) $('msg').focus()
+    else if (!$('townForm').hidden) $('townText').focus()
     keyboard.clear()
     path = []
     return

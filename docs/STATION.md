@@ -16,13 +16,13 @@
 
 ## 共有の範囲
 
-局内で先に再生を始めた1人が選曲する。放送中の別の曲への割り込みはできない。局内の接続上限は選曲者を含む20人。選曲の共有だけが対象で、名前・アバター・チャット・高台の通常放送は端末ごとに独立している。
+局内で先に再生を始めた1人が選曲する。放送中の別の曲への割り込みはできない。局内の接続上限は選曲者を含む20人。選曲の共有だけが対象で、街チャットへの参加は独立している。名前や発言は選曲用の接続には送らない。
 
 参加中は端末の通常放送を消音する。YouTubeを選んだ場合は[YouTubeの公式プレーヤー](https://developers.google.com/youtube/iframe_api_reference)を表示する。別タブや設定画面に移ると再生を一時停止する。曲はそれぞれのブラウザでYouTubeから再生する。サーバーに音源を保存しない。地域・年齢制限、広告、埋め込みの可否は視聴者によって異なる。
 
 ## 通信と確認
 
-- GitHub Pagesのアプリはラヂヲ局内でだけ専用Workerに接続する。WebSocketで共有するのは検証済みの動画IDまたは曲ID・再生時刻・長さと制御情報。投稿したURLの追跡パラメーターや名前は送らない。YouTubeの読み込みは選曲または参加したときに始まる。
+- GitHub Pagesのアプリはラヂヲ局内でだけ専用Workerの /studio に接続する。WebSocketで共有するのは検証済みの動画IDまたは曲ID・再生時刻・長さと制御情報。投稿したURLの追跡パラメーターや名前は送らない。YouTubeの読み込みは選曲または参加したときに始まる。
 - SQLite対応のDurable Objectと[WebSocket Hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)を使用。選曲状態は放送者の接続に紐づけ、選曲履歴をデータベースに書き込まない。満員や通信障害、無料枠の上限で接続できない場合も通常のラジオを利用できる。
 - 通常のテストは `pnpm test`。同期の結合テストはNode.js 24で `pnpm dlx wrangler@4 dev --local --port 8793` を起動し、別のターミナルで `node tools/check-station.mjs` を実行する。ローカルのエミュレーター上で3接続による途中参加・割り込み防止・放送終了・切断を確認する。
 - 本番のWorkerは `wrangler.jsonc` で管理する。GitHub PagesのワークフローはWebアプリだけを公開する。Workerの変更は別途Wranglerによるデプロイが必要。認証情報はリポジトリに含めない。

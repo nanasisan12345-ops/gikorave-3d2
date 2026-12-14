@@ -1,14 +1,20 @@
 import { DurableObject } from 'cloudflare:workers'
 import { program, live } from '../src/broadcast.js'
+export { Town } from './town.js'
 
 export default {
   fetch(request, env) {
     const url = new URL(request.url)
-    if (url.pathname !== '/studio' || request.method !== 'GET') return new Response(null, { status: 404 })
+    if (!['/studio', '/town'].includes(url.pathname) || request.method !== 'GET') return new Response(null, { status: 404 })
     if (request.headers.get('Origin') !== 'https://nanasisan12345-ops.github.io')
       return new Response(null, { status: 403 })
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
       return new Response(null, { status: 426 })
+    if (url.pathname === '/town') {
+      // A single isolated room for public smoke tests. Never accept arbitrary room names.
+      const room = url.searchParams.get('check') === '1' ? 'check' : 'main'
+      return env.TOWN.getByName(room).fetch(request)
+    }
     return env.STUDIO.getByName('radio').fetch(request)
   },
 }

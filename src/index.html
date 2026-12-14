@@ -24,7 +24,7 @@
  </div>
 </header>
 <main id="arrival" class="glass">
- <div class="eyebrow"><i></i> 海辺の町　/　ひとりで散策</div>
+ <div class="eyebrow"><i></i> 海辺の町　/　街チャットは参加自由</div>
  <h1>gikorave<span>-3d2</span></h1>
  <div class="groups" role="group" aria-label="アバターの種類">
   <button data-group="aa">AAキャラ <span></span></button>
@@ -104,7 +104,14 @@
  </section>
  <div id="sleeveTip" hidden></div>
  <section id="chat" class="glass">
-  <div id="logtop"><b>発言ログ</b><button id="aiButton" aria-label="NPC AIの設定">NPC AI　無効</button><button id="fold" data-icon="down" aria-label="発言ログを開閉"></button></div>
+  <div id="logtop"><button id="localTab" aria-pressed="true">NPC</button><button id="townTab" aria-pressed="false">街チャット</button><button id="aiButton" aria-label="NPC AIの設定">NPC AI　無効</button><button id="fold" data-icon="down" aria-label="発言ログを開閉"></button></div>
+  <div id="townPanel" hidden>
+   <div class="townRow"><button id="townCount" aria-expanded="false" disabled>未参加</button><button id="townJoin">参加する</button></div>
+   <div id="townInfo" role="status"></div>
+   <div id="townList" hidden></div>
+   <div id="townLog" role="log" hidden></div>
+   <form id="townForm" hidden><input id="townText" maxlength="80" placeholder="街のみんなに話す" aria-label="街チャットへの発言" autocomplete="off"><button type="submit" data-icon="send" aria-label="街に送信"></button></form>
+  </div>
   <div id="log" aria-live="polite"></div>
   <button id="address" hidden></button><button id="aiCancel" hidden>考え中…　キャンセル</button><form id="say"><input id="msg" maxlength="80" placeholder="Enter で話す" aria-label="メッセージ" autocomplete="off"><button type="submit" data-icon="send" aria-label="送信"></button></form>
  </section>
