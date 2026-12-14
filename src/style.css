@@ -1270,3 +1270,148 @@ h2 {
     height: 32px;
   }
 }
+#stationOpen {
+  grid-column: 1/-1;
+  color: var(--gold);
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 8px 0 1px;
+  font-size: 13px;
+}
+#stationOpen.live {
+  color: #83efd1;
+}
+#radio:has(+ #station:not([hidden])) {
+  display: none;
+}
+#station {
+  position: fixed;
+  top: 86px;
+  right: 24px;
+  width: min(444px, calc(100vw - 48px));
+  max-height: calc(100dvh - 100px);
+  padding: 12px;
+  z-index: 14;
+  background: #11182bf5;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.stationHead,
+.stationFoot,
+#stationForm div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stationHead span {
+  display: inline-block;
+  font-size: 12px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: #d73144;
+}
+.stationHead small {
+  color: #83efd1;
+}
+#station button {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+#stationClose,
+#stationSync {
+  margin-left: auto;
+  color: var(--gold);
+  background: #ffffff0c;
+}
+#stationForm,
+#stationInvite {
+  margin-top: 12px;
+}
+#stationForm label {
+  font-size: 15px;
+  font-weight: 700;
+}
+#stationForm div {
+  margin: 10px 0;
+}
+#songURL {
+  min-width: 0;
+  flex: 1;
+  background: #0a1021;
+  border: 1px solid #76849b88;
+  border-radius: 9px;
+  padding: 9px 10px;
+  margin: 0;
+  font-size: 16px;
+}
+#songURL::placeholder {
+  font-size: 13px;
+  color: #a8b6ca;
+}
+#stationPlay,
+#stationJoin {
+  background: #83efd1;
+  color: #122031;
+}
+#stationJoin {
+  width: 100%;
+  margin: 12px 0;
+}
+#stationInvite a {
+  color: var(--gold);
+}
+#stationInvite p {
+  margin: 5px 0;
+}
+#station small {
+  font-size: 12px;
+  line-height: 1.55;
+}
+#stationNotice,
+#stationForm small {
+  color: #b9c6dc;
+}
+#stationStatus {
+  color: #83efd1;
+  overflow-wrap: anywhere;
+}
+#stationStatus.warn {
+  color: var(--gold);
+}
+.stationFoot:not(:has(#stationStatus:empty)) {
+  margin-top: 8px;
+}
+#stationVideo {
+  margin-top: 10px;
+  width: 100%;
+  aspect-ratio: 16/9;
+  min-height: 200px;
+  background: #090d18;
+}
+#stationVideo iframe {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+}
+@media (max-width: 700px), (max-height: 560px) {
+  #station {
+    top: 112px;
+    right: 10px;
+    width: min(424px, calc(100vw - 20px));
+    max-height: calc(100dvh - 120px);
+    padding: 10px;
+  }
+  #stationOpen {
+    font-size: 12px;
+  }
+}
+@media (max-height: 535px) {
+  #station {
+    top: 6px;
+    max-height: calc(100dvh - 12px);
+  }
+  #stationVideo {
+    aspect-ratio: 2/1;
+  }
+}

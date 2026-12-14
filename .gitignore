@@ -37,3 +37,6 @@ dist/
 
 # 旧版の比較画像はローカルでのみ参照する
 docs/audit/legacy/
+.wrangler/
+.dev.vars
+.dev.vars.*

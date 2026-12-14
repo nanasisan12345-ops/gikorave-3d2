@@ -239,9 +239,15 @@ export function reply(npc, text, player, now, track) {
     ) &&
     (track || npc.name === 'ひびき')
   ) {
-    res = track
-      ? another(['「' + track + '」だよ', '今は「' + track + '」だね'])
-      : another(['あれ、今は止まってるっぽい', '今こっちは止まってるよ'])
+    res =
+      track === 'YouTube'
+        ? another([
+            '今はYouTubeだね。曲名は動画のタイトルに出てるかも',
+            'あ、今かかってるのはYouTubeのほう！',
+          ])
+        : track
+          ? another(['「' + track + '」だよ', '今は「' + track + '」だね'])
+          : another(['あれ、今は止まってるっぽい', '今こっちは止まってるよ'])
   } else if (/名前|だれ|誰|自己紹介/.test(s)) res = bio
   else if (
     !s ||

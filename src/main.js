@@ -1,3 +1,4 @@
+import { station } from './station.js'
 import { localClimate } from './weather.js'
 import { weatherTypes, seasons } from './climate.js'
 import { strikes, DayCycle, periods } from './daycycle.js'
@@ -66,6 +67,7 @@ const music = new Music()
 music.proximity = 0
 const radio = new HillRadio(music, renderRadio)
 radio.proximity = 0
+const broadcast = station(music, toast)
 const greet = createGreetings()
 const actors = [player, ...npcs],
   visuals = actors.map((p) => makeVisual(p, scene))
@@ -103,9 +105,11 @@ const {
     track:
       music.inside && music.playing
         ? music.track.label
-        : radio.playing && (inside?.screen || hillLevel(player) > 0)
-          ? radio.track.label
-          : null,
+        : broadcast.active
+          ? 'YouTube'
+          : radio.playing && (inside?.screen || hillLevel(player) > 0)
+            ? radio.track.label
+            : null,
     people: npcs,
     nearest: inside ? clerk : npcs.find((p) => !p.hidden && p.room === player.room),
     neighborhood: (p) =>
@@ -427,6 +431,7 @@ $('style').onclick = () => {
 }
 function setVolume(v) {
   music.setVolume(+v / 100)
+  broadcast.setVolume()
   radio.setVolume(radio.volume)
   renderRadio()
   $('volume').value = v
@@ -494,6 +499,7 @@ function updateZone() {
   if (playing && zone && zone !== r) chat.clear()
   zone = r
   $('where').textContent = entrance?.name ?? places.find((p) => p.id === r).name
+  broadcast.visit(playing && !!inside?.screen)
   $('radio').hidden = !playing || (r !== 'hill' && !inside?.screen)
   if ($('radio').hidden) canvas.classList.remove('radioTarget')
   $('music').hidden = !playing || r !== 'club'
@@ -503,7 +509,7 @@ function updateSound(elapsed) {
   if (!playing) return
   const club = clubLevel(player)
   for (const source of [music, radio]) {
-    const target = source === music ? club : inside?.screen ? 1 : hillLevel(player)
+    const target = source === music ? club : inside?.screen ? (broadcast.active ? 0 : 1) : hillLevel(player)
     const level = approach(source.proximity, target, elapsed)
     if (source.proximity === level) continue
     source.proximity = level
@@ -598,6 +604,7 @@ $('door').onclick = () => {
 const actions = { KeyE: 'door', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help' }
 window.addEventListener('keydown', (e) => {
   if (e.isComposing || modal.open) return
+  if (e.target.closest?.('#station')) return
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range') {
     if (e.code === 'Escape') {
       e.target.value = ''
@@ -859,7 +866,7 @@ function loop(now) {
     music.ambience?.chime(player, mode === 0, climate.season)
   lastMinute = minute
   core.tick(time, minute, climate)
-  inside?.screen?.(time, radio)
+  inside?.screen?.(time, radio, broadcast.active)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'
   if ($('dance').classList.contains('on') !== dancing) {
