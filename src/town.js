@@ -1,15 +1,17 @@
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
   ['street', '開発局通り', 0, 13, 0, '局舎・西の商店街・海へ続く並木道'],
-  ['plaza', '噴水広場', -0.63, -6.4, 0.07, '水盤と花壇を囲む待ち合わせ場所'],
+  ['plaza', '噴水広場', -0.63, -6.4, 0.07, '時計塔と噴水を囲む待ち合わせ場所'],
   ['stairs', '高台の階段', 5.8, 3.25, -Math.PI / 2, '石段と海風の小径'],
   ['hill', '高台', 18.23, 3.32, -1.285, '展望台と望遠鏡'],
   ['sea', '海岸', 18.8, -13.2, -1.49, '波打ち際と木の桟橋'],
   ['club', 'Neon Club', -14.48, -14, 1.57, '広場の西のダンスフロア'],
+  ['arcade', '西の商店街', -32.96, -12.91, Math.PI / 2, 'ラヂヲ局の入口・レコードと音楽の通り'],
 ].map(([id, name, x, z, yaw, hint]) => ({ id, name, x, z, yaw, hint }))
 export const ramps = [-14, 23]
 export function roomAt(x, z) {
   if (z < -80) return 'inside'
+  if (x < -22.5) return 'arcade'
   if (z > 1.35 && z < 5.15 && x >= 5 && x < 14) return 'stairs'
   if (x >= 14 && x <= 22 && z > -0.6 && z < 7.6) return 'hill'
   if (x > 11.2) return 'sea'

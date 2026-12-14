@@ -22,7 +22,7 @@ const scripts = {
   しずく: [
     'おつかれさま。こっち、涼しいよ。',
     'しずく。ここでぼーっとするのが日課。',
-    '水の音って、ずっと聞いていられる。',
+    '噴水ぼーっと見てたらもうこんな時間…',
     '静かなとこ、好き？',
     'よかった。じゃ、もう少しここにいよ。',
     'そっか。向こうのクラブ、ちょうど盛り上がってるよ。',
@@ -53,7 +53,7 @@ const scripts = {
     '船、見えた？',
     'ほんと？　私もそっちから眺めてみよ。',
     '望遠鏡の間から左のほう。白い帆があるよ。',
-    'ラヂヲが始まったら、ここで聴きたいな。',
+    'こことスタジオ、同じ曲が続くのちょっと好き。',
   ],
   なぎ: [
     'や。足元、貝があるからね。',
@@ -199,6 +199,15 @@ const scripts = {
     'じゃあ環境音だけでも落ち着きますね',
     'この席、画面の端に置いておくのにちょうどいいんですよ',
   ],
+  ひびき: [
+    'あ、こんー。今ちょうどこっちの画面に戻ってきた',
+    'ひびきです。作業用の曲探してたらここにいたｗ',
+    '作業用リスト作るほうに夢中で作業が進まん',
+    '曲ってイントロで決めちゃうほう？',
+    'わかる。最初の数秒で、あ、これ好きってなる',
+    '私せっかちでさ、サビまで待てない時あるｗ',
+    '一曲だけのつもりだったんだけどなあ',
+  ],
   ほたる: [
     'あ、やほ！ここ見つけたんだ',
     'ほたるだよ。マップの小物見るの好きなんだ',
@@ -212,7 +221,7 @@ const scripts = {
 export function introduction(npc) {
   return scripts[npc.name][0]
 }
-export function reply(npc, text, player, now) {
+export function reply(npc, text, player, now, track) {
   const [hi, bio, thought, q, yes, no, second] = scripts[npc.name]
   const memory = (npc.memory ??= { count: 0, last: '', topic: '', until: 0 })
   const s = text
@@ -224,7 +233,16 @@ export function reply(npc, text, player, now) {
     return pool[memory.count % pool.length] || q
   }
   let res
-  if (/名前|だれ|誰|自己紹介/.test(s)) res = bio
+  if (
+    /曲名|今の曲(?:は?$|何|なに|なん|の名前)|(?:これ|今|この曲).*(?:なんて曲|何の曲|何て曲)|何が流れ/.test(
+      s,
+    ) &&
+    (track || npc.name === 'ひびき')
+  ) {
+    res = track
+      ? another(['「' + track + '」だよ', '今は「' + track + '」だね'])
+      : another(['あれ、今は止まってるっぽい', '今こっちは止まってるよ'])
+  } else if (/名前|だれ|誰|自己紹介/.test(s)) res = bio
   else if (
     !s ||
     /^(こんにちは|こんばんは|こんち|おはよ|やっほ|はじめまして|やあ|こんちゃ|こん|hello)(ー|う|です|ございます|だよ)?$/.test(
@@ -248,6 +266,8 @@ export function reply(npc, text, player, now) {
     /^(うん|ある|はい|好き|得意|そう|見た|やった|いい|よく|行く|もちろん|おねがい|お願い|する|大好き)/.test(s)
   )
     res = yes
+  else if (npc.name === 'ひびき' && /曲|音楽|ラジオ|ラヂヲ|イントロ/.test(s))
+    res = another([q, thought, second])
   else if (/曲|音楽|踊|ダンス|低音|クラブ|ビート|dj|ダブステップ/.test(s))
     res =
       npc.room === 'club'

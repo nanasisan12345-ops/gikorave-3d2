@@ -91,7 +91,8 @@ test('all shop entrances reachable from the guest spawn', () => {
 test('cross street leads to the end of the pier', () => assert.ok(walk(g, places[0], { x: 42, z: 23 })))
 test('indoor entrances and counters', () => {
   const types = new Set(g.doors.map((d) => category(d.name)))
-  assert.equal(types.size, 5)
+  assert.equal(types.size, 6)
+  assert.ok(types.has('studio'))
   for (const style of types) {
     const { ground } = room(scene, style)
     assert.ok(walk(ground, { x: 0, z: -86.45 }, { x: 0, z: -90 }), style)
@@ -176,6 +177,7 @@ test('each indoor role has a distinct visiting friend who can reach the counter 
     ['cafe', 'マスター'],
     ['shop', 'ほたる'],
     ['vinyl', 'ほたる'],
+    ['studio', 'ひびき'],
   ]) {
     const { ground } = room(scene, style)
     const visit = visits[name]
@@ -316,4 +318,20 @@ test('all ten loungers can be used from the foot or the outer edge and return to
       assert.equal(player.z, entry.z)
     }
   }
+})
+test('arcade warp is within reach of the station and the studio has listening seats', () => {
+  const point = places.find((p) => p.id === 'arcade')
+  const door = g.doors.find((d) => d.name === 'ラヂヲ局')
+  assert.ok(Math.hypot(point.x - door.x, point.z - door.z) < 2.08)
+  const studio = room(scene, category(door.name))
+  assert.ok(studio.screen)
+  assert.ok(studio.ground.seats.length >= 4)
+})
+test('the studio listener follows the current track, even with AI disabled', () => {
+  const npc = { name: 'ひびき', room: 'inside' }
+  const guest = { name: 'ゲスト' }
+  assert.ok(introduction(npc))
+  assert.match(reply(npc, '今の曲の名前は？', guest, 0, '十七時の水平線'), /十七時の水平線/)
+  assert.match(reply(npc, 'この曲名は？', guest, 2, 'ソーダ色の休日'), /ソーダ色の休日/)
+  assert.match(reply(npc, '今の曲なに？', guest, 4, null), /止まって/)
 })

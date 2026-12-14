@@ -1,6 +1,6 @@
 import { localClimate } from './weather.js'
 import { weatherTypes, seasons } from './climate.js'
-import { DayCycle, periods } from './daycycle.js'
+import { strikes, DayCycle, periods } from './daycycle.js'
 import { nearbySeat, sitDown, stepSeat } from './seating.js'
 import { aiPanel } from './ai/panel.js'
 import { createLife, resumePatrol, visitPoint } from './ai/life.js'
@@ -73,6 +73,8 @@ let time = 0,
   playing = false,
   wavesEnabled = false,
   fountainEnabled = false,
+  bells = false,
+  lastMinute,
   yaw = 0.04,
   pitch = 0.164,
   zoom = 9.3,
@@ -101,7 +103,7 @@ const {
     track:
       music.inside && music.playing
         ? music.track.label
-        : radio.playing && hillLevel(player) > 0
+        : radio.playing && (inside?.screen || hillLevel(player) > 0)
           ? radio.track.label
           : null,
     people: npcs,
@@ -199,12 +201,15 @@ function go(dest) {
   path = []
   const portraitHill = dest.id === 'hill' && camera.aspect < 0.8
   yaw = dest.yaw - (portraitHill ? 0.062 : 0)
-  pitch = { hill: 0.107, stairs: 0.137, club: 0.139, plaza: 0.22, sea: 0.107, street: 0.21 }[dest.id]
+  pitch = { hill: 0.107, stairs: 0.137, club: 0.139, plaza: 0.061, arcade: 0.165, sea: 0.107, street: 0.21 }[
+    dest.id
+  ]
   zoom =
     {
       hill: portraitHill ? 6.95 : 5.19,
       club: camera.aspect < 0.8 ? 11.2 : 8.68,
-      plaza: 9.9,
+      plaza: 10.2,
+      arcade: 7.8,
       stairs: 7.7,
       street: 9.3,
     }[dest.id] ?? 7.75
@@ -237,7 +242,10 @@ $('rooms').onclick = () => {
             : npcs.filter((n) => n.room === p.id && !n.hidden).length + ' NPC　→') +
           '</em></button>',
       )
-      .join('') + '<p><small>試作版の6地点。歩いて移動することもできます。</small></p>',
+      .join('') +
+      '<p><small>屋外の' +
+      places.length +
+      '地点。歩いて移動することもできます。</small></p>',
   )
   document.querySelectorAll('.dest').forEach((b, i) => (b.onclick = () => go(places[i])))
 }
@@ -281,6 +289,8 @@ $('options').onclick = () => {
       (wavesEnabled ? 'checked' : '') +
       '></label><label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound" ' +
       (fountainEnabled ? 'checked' : '') +
+      '></label><label>広場で時計塔の鐘を鳴らす<input type="checkbox" id="bells" ' +
+      (bells ? 'checked' : '') +
       '></label><label>街の時間<select id="clockMode"><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。</small><label>天気<select id="weather"></select></label><label>季節<select id="season"></select></label><label>雨・雪・花びらの量<select id="density"></select></label><section id="aiBox"></section><label>高精細表示<input type="checkbox" id="detail" ' +
       (quality > 1 ? 'checked' : '') +
       '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
@@ -306,6 +316,11 @@ $('options').onclick = () => {
   $('clockMode').onchange = (e) => {
     clock.select(e.target.value, Date.now())
     saveClock()
+  }
+  $('bells').onchange = (e) => {
+    bells = e.target.checked
+    if (bells) music.ambience?.chime(player, mode === 0, climate.season)
+    else music.ambience?.silenceBell()
   }
   $('fountainSound').onchange = (e) => {
     fountainEnabled = e.target.checked
@@ -461,7 +476,7 @@ function renderRadio(failed = false) {
   $('radioStatus').textContent = failed
     ? '再生できませんでした'
     : !active
-      ? '本体をタップで再生'
+      ? '再生ボタンで放送を聴く'
       : !radio.playing
         ? '読み込み中…'
         : !music.volume
@@ -479,7 +494,7 @@ function updateZone() {
   if (playing && zone && zone !== r) chat.clear()
   zone = r
   $('where').textContent = entrance?.name ?? places.find((p) => p.id === r).name
-  $('radio').hidden = !playing || r !== 'hill'
+  $('radio').hidden = !playing || (r !== 'hill' && !inside?.screen)
   if ($('radio').hidden) canvas.classList.remove('radioTarget')
   $('music').hidden = !playing || r !== 'club'
   updateSound(0)
@@ -488,7 +503,7 @@ function updateSound(elapsed) {
   if (!playing) return
   const club = clubLevel(player)
   for (const source of [music, radio]) {
-    const target = source === music ? club : hillLevel(player)
+    const target = source === music ? club : inside?.screen ? 1 : hillLevel(player)
     const level = approach(source.proximity, target, elapsed)
     if (source.proximity === level) continue
     source.proximity = level
@@ -518,8 +533,8 @@ function moveDoor(x, z, dir, where) {
   $('door').hidden = true
   Object.assign(player, { x, z, dir, room: where, action: 'idle' })
   yaw = dir
-  pitch = inside ? 0.216 : 0.21
-  zoom = inside ? 5.7 : 8.23
+  pitch = inside?.screen ? 0.18 : inside ? 0.216 : 0.21
+  zoom = inside?.screen && camera.aspect < 0.8 ? 6.55 : inside ? 5.7 : 8.23
   updateZone()
   chat.clear()
   renderer.shadowMap.needsUpdate = true
@@ -552,13 +567,15 @@ $('door').onclick = () => {
   outside.visible = false
   inside.group.visible = true
   const name =
-    entrance.name === '交番'
-      ? '巡'
-      : kind === 'office'
-        ? '文'
-        : kind === 'bar' || kind === 'cafe'
-          ? 'マスター'
-          : 'ほたる'
+    kind === 'studio'
+      ? 'ひびき'
+      : entrance.name === '交番'
+        ? '巡'
+        : kind === 'office'
+          ? '文'
+          : kind === 'bar' || kind === 'cafe'
+            ? 'マスター'
+            : 'ほたる'
   Object.assign(clerk, {
     name,
     avatar: indoorAvatar(name),
@@ -687,7 +704,7 @@ canvas.onpointermove = (e) => {
   if (Math.hypot(dx, dy) > 4) drag.move = true
   if (drag.move) {
     yaw = drag.yaw - dx * 0.006
-    pitch = T.MathUtils.clamp(drag.pitch + dy * 0.004, 0.095, 0.975)
+    pitch = T.MathUtils.clamp(drag.pitch + dy * 0.004, 0.06, 0.975)
   }
 }
 canvas.onpointerup = (e) => {
@@ -837,7 +854,12 @@ function loop(now) {
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, occupied, ground, playing, player))
   if (sky.tick(time, camera, elapsed, !!inside)) renderer.shadowMap.needsUpdate = true
   climate.tick(time, player, renderer.getPixelRatio())
-  core.tick(time)
+  const minute = clock.minutes(Date.now())
+  if (playing && bells && strikes(lastMinute, minute, clock.mode))
+    music.ambience?.chime(player, mode === 0, climate.season)
+  lastMinute = minute
+  core.tick(time, minute, climate)
+  inside?.screen?.(time, radio)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'
   if ($('dance').classList.contains('on') !== dancing) {

@@ -311,7 +311,7 @@ test('nearby friends take turns in earshot, stay quiet out of range and never fo
 })
 
 test('each resident can introduce their own interests, present plans and friends without echoing', () => {
-  assert.equal(profiles.size, 23)
+  assert.equal(profiles.size, 24)
   const hobbies = new Set()
   for (const p of profiles.values()) {
     assert.ok(
@@ -327,7 +327,7 @@ test('each resident can introduce their own interests, present plans and friends
     assert.ok(friends.includes(p.friends[0]))
     assert.doesNotMatch(prompt, /手紙|切手|はがき|町に住む/)
   }
-  assert.equal(hobbies.size, 23)
+  assert.equal(hobbies.size, 24)
 })
 
 test('switching between residents isolates personal memory and pending follow-up questions', async (t) => {

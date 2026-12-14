@@ -66,8 +66,34 @@ export class Ambience {
   setVolume(value) {
     this.out.gain.setTargetAtTime(value, this.c.currentTime, 0.045)
   }
+  silenceBell() {
+    if (!this.bell) return
+    this.bell.gain.setTargetAtTime(0, this.c.currentTime, 0.012)
+    this.bell = null
+  }
+  chime(player, night, season) {
+    this.silenceBell()
+    if (player.room !== 'plaza' || this.out.gain.value < 0.001) return
+    const volume = (night ? 0.019 : 0.03) * Math.max(0, 1 - Math.hypot(player.x, player.z + 18) / 22)
+    if (!volume) return
+    this.bell = this.c.createGain()
+    this.bell.connect(this.out)
+    const root = { 春: 523.25, 夏: 587.33, 秋: 440, 冬: 493.88 }[season]
+    for (const [i, step] of (night ? [0, -5] : [0, 4, 7]).entries()) {
+      const hz = root * 2 ** (step / 12)
+      for (const [ratio, gain] of [
+        [1, 1],
+        [2.01, 0.4],
+        [2.76, 0.18],
+      ]) {
+        const f = hz * ratio
+        this.call(this.bell, this.c.currentTime + i * 0.42, f, f, 2.4 / ratio, volume * gain, 0, 0, 0.012)
+      }
+    }
+  }
   update(player, night, wavesEnabled = false, fountainEnabled = false) {
     const t = this.c.currentTime
+    if (player.room !== 'plaza') this.silenceBell()
     const shore = player.room === 'sea'
     const audible = shore && wavesEnabled
     if (
@@ -101,7 +127,7 @@ export class Ambience {
     }
     this.fountain = mix[2]
     if (t < this.event || this.out.gain.value < 0.001) return
-    const road = player.room === 'street' || player.room === 'plaza'
+    const road = player.room === 'arcade' || player.room === 'street' || player.room === 'plaza'
     if (!road && (night || !mix.some(Boolean))) return
     this.event = t + (night ? 24 : 12) + Math.random() * 16
     if (!night && (!road || Math.random() < 0.65)) {
@@ -136,7 +162,7 @@ export class Ambience {
       }
     }
   }
-  call(bus, t, from, to, length, level, startPan, endPan) {
+  call(bus, t, from, to, length, level, startPan, endPan, attack = length * 0.23) {
     const osc = this.c.createOscillator(),
       g = this.c.createGain(),
       pan = this.c.createStereoPanner()
@@ -152,10 +178,13 @@ export class Ambience {
       )
     } else {
       g.gain.setValueAtTime(0, t)
-      g.gain.linearRampToValueAtTime(level, t + length * 0.23)
+      g.gain.linearRampToValueAtTime(level, t + attack)
       g.gain.exponentialRampToValueAtTime(0.00001, t + length)
     }
-    osc.connect(g).connect(pan).connect(this.buses[bus])
+    osc
+      .connect(g)
+      .connect(pan)
+      .connect(typeof bus === 'number' ? this.buses[bus] : bus)
     osc.start(t)
     osc.stop(t + length)
   }

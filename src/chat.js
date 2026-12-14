@@ -22,15 +22,15 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
   const welcomed = new Set()
   function offline(p, line) {
     const memory = ai.interests
+    const { place, track } = ai.context?.() ?? {}
     const last =
       memory &&
       reunion(aboutVisit(line) ? memory.read(p.name) : !welcomed.has(p.name) ? memory.returning(p.name) : {})
     const text =
       last && (returningGreeting(line) || aboutVisit(line))
         ? 'おかえり、' + last.phrase
-        : reply(p, line, player, clock())
+        : reply(p, line, player, clock(), track)
     if (memory) {
-      const { place, track } = ai.context()
       memory.save(p.name, line, {
         place: player.room === 'inside' ? 'お店の中' : place,
         track,

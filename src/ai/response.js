@@ -117,7 +117,9 @@ export function conflict(text, { profile, action, place }) {
     return true
   const identity = text.match(/(?:私|僕|俺)の名前は([ぁ-んァ-ヶ一-龯 ]{1,10}?)(?:です|だよ|だ[。！])/)
   if (identity && identity[1] !== profile.name) return true
-  const at = text.match(/今(?:は|、)?(海岸|噴水広場|開発局通り|高台|Neon Club)にい(?:る|ます)/)
+  const at = text.match(
+    /今(?:は|、)?(海岸|噴水広場|開発局通り|高台|西の商店街|ラヂヲ局|Neon Club)にい(?:る|ます)/,
+  )
   if (at && place && at[1] !== place) return true
   const doing = text.match(/今(?:は|、)?(?:ここで)?(座っ|踊っ|歩い)て(?:る|います)/)
   return !!(doing && action && { 座っ: 'sit', 歩い: 'walk', 踊っ: 'dance' }[doing[1]] !== action)

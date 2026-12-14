@@ -1,8 +1,10 @@
+import { broadcast } from './studio.js'
 import { T, Kit, half, label, worldPlane, tiled, flat, canvas } from './art.js'
 import { Ground } from './town.js'
 import { iron, wood, cream, brass, pot, lantern } from './props.js'
 
 export function category(name) {
+  if (name === 'ラヂヲ局') return 'studio'
   if (/局|交番/.test(name)) return 'office'
   if (/宵待|夜ふかし/.test(name)) return 'bar'
   if (/喫茶|茶房|珈琲|洋食|うどん|たこ焼き|風見|夕月|菓子|カステラ|海の家/.test(name)) return 'cafe'
@@ -17,13 +19,25 @@ export function room(scene, style) {
   group.visible = false
   const pub = style === 'bar',
     office = style === 'office',
-    music = style === 'vinyl',
+    studio = style === 'studio',
+    music = style === 'vinyl' || studio,
     food = pub || style === 'cafe'
-  const trim = pub ? '#663652' : office ? '#305663' : food ? '#39816f' : music ? '#5e3666' : '#8a4f40'
-  const wall = pub || music ? '#322b46' : office ? '#bdc7b6' : '#d2aa79'
+  const trim = studio
+    ? '#196666'
+    : pub
+      ? '#663652'
+      : office
+        ? '#305663'
+        : food
+          ? '#39816f'
+          : music
+            ? '#5e3666'
+            : '#8a4f40'
+  const wall = studio ? '#14243b' : pub || music ? '#322b46' : office ? '#bdc7b6' : '#d2aa79'
   k.ground(0, -0.025, -90, 80, 80, flat('#221c2c'))
   const floor = worldPlane(group, 13, 12, tiled('wood', 3, 3), 0, 0, -90)
   // Single-sided walls let the orbit camera see into the building from outside.
+  let screen
   k.group(0, 0, -90, 0, () => {
     for (let i = 0; i < 4; i++)
       k.group(0, 0, 0, i * half, () => {
@@ -44,7 +58,7 @@ export function room(scene, style) {
     k.plane(0, 1.45, 5.91, 2, 2.9, flat(wood), Math.PI)
     k.plane(0, 1.55, 5.88, 1.61, 2.3, flat('#342430'), Math.PI)
     k.plane(0, 1.8, 5.85, 1.17, 0.42, label('出 口', cream, trim), Math.PI)
-    k.ground(0, 0.017, 4.95, 2.85, 1.41, label('WELCOME', cream, trim))
+    k.ground(0, 0.017, 4.95, 2.85, 1.41, label(studio ? 'FM  •  TAKADAI' : 'WELCOME', cream, trim))
     for (const s of [-1, 1]) {
       pot(k, s * 5.3, 0, 4.93, 1.67)
       g.block(s * 5.3, -85.07, 0.75, 0.75, 1.4)
@@ -60,6 +74,7 @@ export function room(scene, style) {
     for (let j of [-1, 0, 1]) {
       const x = j * 3.93
       g.block(x, -95.42, 3.61, 1.18, 3.46)
+      if (studio && j === 0) continue
       k.box(x, 1.66, -5.46, 3.5, 3.34, 0.84, wood)
       k.box(x, 1.83, -5.013, 3.25, 2.91, 0.08, '#301f2a')
       for (let l = 0; l < 4; l++) {
@@ -88,8 +103,9 @@ export function room(scene, style) {
         }
       }
     }
-    k.box(0, 0.235, -3.56, 3.31, 0.47, 1.64, wood)
-    g.block(0, -93.56, 3.31, 1.64, 0.47)
+    g.platformHeight = studio ? 0.89 : 0.47
+    k.box(0, g.platformHeight / 2, -3.56, 3.31, g.platformHeight, 1.64, wood)
+    g.block(0, -93.56, 3.31, 1.64, g.platformHeight)
     const tx = food ? 6.83 : 4.75
     g.block(0, -92, tx, 1.21, 1.2)
     k.box(0, 0.526, -2, tx, 1.05, 1.16, trim)
@@ -103,12 +119,20 @@ export function room(scene, style) {
       1.94,
       0.454,
       label(
-        { office: '受　付', cafe: 'CAFÉ', bar: 'BAR', vinyl: 'RECORDS', shop: 'お会計' }[style],
+        {
+          office: '受　付',
+          cafe: 'CAFÉ',
+          bar: 'BAR',
+          studio: 'STUDIO  01',
+          vinyl: 'RECORDS',
+          shop: 'お会計',
+        }[style],
         cream,
         trim,
       ),
     )
-    if (office || !food) {
+    if (studio) screen = broadcast(k)
+    else if (office || !food) {
       k.box(-1.32, 1.56, -2.17, 1.16, 0.732, 0.139, iron)
       k.box(-1.32, 1.57, -2.091, 1.059, 0.641, 0.025, '#576e86')
       k.box(-1.32, 1.23, -2.17, 0.152, 0.291, 0.225, iron)
@@ -139,21 +163,24 @@ export function room(scene, style) {
       k.box(x, 0.723, 2.33, 2.11, 0.11, 0.91, wood)
       for (const i of [-1, 1]) k.box(x + 0.83 * i, 0.36, 2.33, 0.12, 0.72, 0.62, iron)
       if (food) pot(k, x, 0.782, 2.34, 0.47)
-      else k.box(x, 0.806, 2.31, 0.7, 0.056, 0.47, cream, 0.13)
+      else if (studio) {
+        k.cyl(x, 0.808, 2.33, 0.39, 0.05, '#19202e', 28)
+        k.cyl(x, 0.84, 2.33, 0.13, 0.02, '#fea964', 18)
+      } else k.box(x, 0.806, 2.31, 0.7, 0.056, 0.47, cream, 0.13)
     }
   })
   for (let x of [-3.64, 3.64])
     for (const side of [-1, 1]) {
       const dir = side > 0 ? Math.PI : 0
       const z = -87.67 + side * 1.32
-      if (food) booth(k, g, x, z, dir, pub)
+      if (food || studio) booth(k, g, x, z, dir, pub)
       else chair(k, g, x, z, dir, trim)
     }
   k.finish()
   const light = new T.PointLight(pub ? 0xff8a62 : 0xffd4ab, 22, 13, 1.8)
   light.position.set(0, 3.4, -90)
   group.add(light)
-  return { group, ground: g, floor, kit: k }
+  return { group, ground: g, floor, kit: k, screen }
 }
 
 // Two cushions, piping, a recessed wooden plinth and a high upholstered back.

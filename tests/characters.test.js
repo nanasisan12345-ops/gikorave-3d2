@@ -45,7 +45,7 @@ test('the residents have distinct looks and keep their appearance as visitors', 
     assert.notEqual(indoorAvatar(name), indoorAvatar(guest))
     chosen.add(indoorAvatar(name))
   }
-  assert.equal(chosen.size, 23)
+  assert.equal(chosen.size, 24)
   for (const key of ['apple', 'snow', 'noel', 'holly']) assert.ok(chosen.has(avatarIndex(key)))
   assert.equal(npcs.find((p) => p.name === 'あかり').avatar, 1)
 })

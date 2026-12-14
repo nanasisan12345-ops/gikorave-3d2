@@ -1,3 +1,5 @@
+import { mast } from './studio.js'
+import { square } from './landmarks.js'
 import { T, rand, TAU, half, tiled, label, flat, worldPlane, canvas } from './art.js'
 import { bench, tree, board, lamp, rail, pot, wood, iron, stone, brass, cream, strand } from './props.js'
 import { office, house } from './houses.js'
@@ -34,24 +36,14 @@ function fountain(k, g, scene) {
     k.glow(0, 3.11, 0, 2.2)
     k.glow(0, 0.98, 0, 5, 0x54ecff, 0.64)
     k.light(0, 0.05, 0, 9, 9, 0x5cdfff, 0.72)
-    for (const [n, from, r, dy, y0, rise] of [
-      [12, 0.155, 1.78, -1.17, 1.79, 0.64],
-      [8, 0.07, 0.878, -0.94, 2.707, 0.43],
-    ]) {
-      for (let j = 0; j < n; j++) {
-        k.group(0, 0, 0, (j * TAU) / n, () => {
-          const point = (t) => [0, y0 + dy * t + rise * 4 * t * (1 - t), from + (r - from) * t]
-          for (let i = 0; i < 14; i++)
-            k.beam(point(i / 14), point((i + 1) / 14), 0.029, i % 3 ? '!#82edff' : '!#cbfbff')
-        })
-      }
-    }
   })
+  const jets = fountainJets(spin)
   const drops = new Float32Array(3 * 170)
   const mesh = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: '#e3fcff', size: 0.052 }))
   mesh.geometry.setAttribute('position', new T.BufferAttribute(drops, 3))
   spin.add(mesh)
-  return (t) => {
+  return (t, season) => {
+    jets(t, season)
     for (let i = 0; i < drops.length; i += 3) {
       const a = i * 2.41,
         f = (t * 1.13 + i * 0.843) % 1,
@@ -166,12 +158,89 @@ export function town(k, g, scene) {
     k.box(9.5, -0.56, 3.25 + s * 2.44, 9, 1, 1, stone)
   }
   const water = fountain(k, g, scene),
-    wind = evening(scene)
+    wind = evening(scene),
+    townClock = square(k),
+    beacon = mast(k)
   return {
     floors,
-    tick: (t) => {
-      water(t)
-      wind(t)
+    tick: (t, minutes, climate) => {
+      water(t, climate.season)
+      beacon(t)
+      townClock(minutes, climate.season)
+      wind(t, climate)
     },
+  }
+}
+
+// Both tiers share one draw call. The endpoints remain pinned to the nozzle
+// and basin. Vary the head of water around the ring, keeping a ballistic arc.
+function fountainJets(group) {
+  const points = [],
+    flow = [],
+    indices = []
+  for (const [count, from, to, y0, y1, rise] of [
+    [12, 0.15, 1.78, 1.79, 0.616, 0.8],
+    [8, 0.1, 0.878, 2.707, 1.778, 0.51],
+  ]) {
+    for (let j = 0; j < count; j++) {
+      const angle = (j * TAU) / count,
+        s = Math.sin(angle),
+        c = Math.cos(angle)
+      for (let i = 0; i <= 24; i++) {
+        const f = i / 24,
+          r = from + (to - from) * f,
+          y = y0 + (y1 - y0) * f
+        const slope = (y1 - y0 + 4 * rise * (1 - 2 * f)) / (to - from)
+        const normal = 1 / Math.hypot(1, slope)
+        for (let a = 0; a < 5; a++) {
+          const v = (TAU * a) / 5,
+            width = 0.021 + 0.01 * normal
+          const along = Math.sin(v) * width * normal,
+            across = Math.cos(v) * width
+          const n = points.length / 3
+          points.push(s * (r - along * slope) + c * across, y + along, c * (r - along * slope) - s * across)
+          flow.push(f, 4 * rise * f * (1 - f), angle * 2)
+          if (i > 0) {
+            const next = n + (a === 4 ? -4 : 1)
+            indices.push(n - 5, next - 5, n, n, next - 5, next)
+          }
+        }
+      }
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  geometry.setAttribute('flow', new T.Float32BufferAttribute(flow, 3))
+  geometry.setIndex(indices)
+  geometry.boundingSphere = new T.Sphere(new T.Vector3(0, 1.8, 0), 2.6)
+  const clock = { value: 0 }
+  const material = flat(0xffffff, { side: T.DoubleSide })
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.jetTime = clock
+    shader.vertexShader =
+      'uniform float jetTime;attribute vec3 flow;varying float shine;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+ #include <begin_vertex>
+ float phase=jetTime*1.1+flow.z;
+ transformed.y+=flow.y*(1.+.31*sin(phase)+.1*cos(jetTime*2.2));
+ shine=pow(.5+.5*sin(42.*flow.x-jetTime*29.+flow.z),4.);
+ `,
+      )
+    shader.fragmentShader =
+      'varying float shine;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+ outgoingLight=mix(outgoingLight,vec3(.94,1.,1.),shine*.95);
+ #include <opaque_fragment>`,
+      )
+  }
+  const color = { 春: 0x63e1ff, 夏: 0x35ffe2, 秋: 0xffbb66, 冬: 0xb3cdff }
+  group.add(new T.Mesh(geometry, material))
+  return (time, season) => {
+    clock.value = time
+    material.color.set(color[season])
   }
 }

@@ -51,7 +51,7 @@ const akariStops = {
     dir: 2.92,
     via: { x: 0, z: 5.5 },
     duration: 6,
-    goal: '噴水のそばで水の音を聴く',
+    goal: '噴水のそばでチャットを眺める',
     moods: ['ほっとしてる', 'ぼんやり'],
   },
   dance: {

@@ -9,7 +9,7 @@ const residents = [
   ['むぎ', 'pup', 1.23, 3.85, 3.79, 4.51, '石段を登ると、海が見えるよ。'],
   ['しずく', 'doze', -3.96, -11.5, 1.63, -9.53, '噴水の近く、涼しいね。'],
   ['こはく', 'tanuki', 2.86, -16.6, 4.49, -13.65, '西の商店街まで歩いてみようかな。'],
-  ['すず', 'sprout', -0.2, -18.4, -3.1, -18, '水の音って、落ち着くね。'],
+  ['すず', 'sprout', -0.2, -18.4, -3.1, -18, 'この角度、時計も入るかな。'],
   ['つき', 'snow', 18.81, 5.74, 17.43, 4.97, 'あの灯台まで、光が届くかな。'],
   ['なぎ', 'breeze', 20.76, -17.2, 23.1, -15.14, '砂浜に貝が落ちてるよ。'],
   ['ハル', 'stripe', -17.89, -16.72],
@@ -42,7 +42,7 @@ export const npcs = residents.map(([name, type, x, z, tx, tz, line], i) =>
 )
 // A familiar face follows the resident when they visit a different shop.
 export const indoorAvatar = (name) =>
-  avatarIndex({ ほたる: 'bunny', 文: 'holly', 巡: 'round', マスター: 'bear' }[name])
+  avatarIndex({ ひびき: 'rice', ほたる: 'bunny', 文: 'holly', 巡: 'round', マスター: 'bear' }[name])
 export const clerk = actor('ほたる', indoorAvatar('ほたる'), 0.69, -93.29, {
   npc: true,
   clerk: true,

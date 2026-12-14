@@ -25,7 +25,14 @@ export function streetscape(k, g) {
     }
   }
   row(-31.53, -34.22, 6, 0, '写真館 洋食ハトヤ めがね 喫茶☆銀河 宵待 交番', 7.5)
-  row(-38.27, 36.93, 10, half, '花屋 夕月堂 金魚屋 茶房 日和湯 天文堂 ミズイロ 音楽室 夜ふかし うどん', 7.12)
+  row(
+    -38.27,
+    36.93,
+    10,
+    half,
+    '花屋 夕月堂 金魚屋 茶房 日和湯 天文堂 ミズイロ ラヂヲ局 夜ふかし うどん',
+    7.12,
+  )
   row(-17.65, 4.64, 2, -half, '理髪店 白波', 10.4)
   row(-8.63, 35.81, 2, half, 'カステラ 古書店', 6.08)
   row(9.16, 29.56, 2, -half, '海の家 和菓子', 6.17)
@@ -201,7 +208,12 @@ export function evening(scene) {
     [9, -21],
     [-32, 7],
   ]
-  return (t) => {
+  return (t, { season, settings }) => {
+    petals.visible =
+      !!settings.density && (season === '春' || season === '秋') && !['雨', '雪'].includes(settings.weather)
+    if (!petals.visible) return
+    petals.material.color.set(season === '春' ? 0xffbbb0 : 0xff962b)
+    petals.geometry.setDrawRange(0, settings.density * 72)
     for (let i = 0; i < data.length; i += 3) {
       const [x, z] = centers[(i / 3) % centers.length],
         f = (t * (0.07 + (i % 5) * 0.012) + i * 0.613) % 1

@@ -3,6 +3,8 @@ import { characters } from '../characters.js'
 
 // Interests and typing habits, never finished lines for the model to recite.
 export const players = {
+  ひびき:
+    '作業用に音楽をかけてチャットに来る。イントロに弱く、いい曲はすぐリストに入れる。短めのタメ口。放送局のスタッフとしては話さない。',
   あかり: '私。距離感は近め。思いついたらすぐ送る。気取らないタメ口で、たまに自分でツッコむ。',
   むぎ: '移動でよく寄り道する。数え間違いは自分で笑う。返事は少し遅く短い。',
   つき: '音を聞きながら高台で放置しがち。言い切らず、ぽつりと話す。',
@@ -28,6 +30,7 @@ export const players = {
   ほたる: '店内の小物をじっくり見る。親しげで何にでも興味を持つ。',
 }
 export const interests = {
+  ひびき: 'プレイリスト作りとイントロ当て',
   あかり: 'アバターの着せ替え',
   むぎ: '寄り道とマップ探索',
   しずく: '静かな場所での雑談',

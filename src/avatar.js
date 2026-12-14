@@ -327,7 +327,10 @@ export function makeVisual(person, scene) {
       const seat = person.seat || person.life?.seat
       const motion = motionAt(time, seat)
       const { x, z } = seat || person
-      const y = (seat?.y || 0) + (person.dj ? 0.6 : footHeight(x, z)) + (person.clerk ? 0.49 : 0)
+      const y =
+        (seat?.y || 0) +
+        (person.dj ? 0.6 : footHeight(x, z)) +
+        (person.clerk ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
       const shown = !person.npc || (!person.hidden && distance < 25 && distance > 2.2)
       mesh.visible = shown

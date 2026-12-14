@@ -1248,3 +1248,25 @@ h2 {
   border: 1px solid #ffffff32;
   color: var(--gold);
 }
+#game #door.exit:has(~ #radio:not([hidden])) {
+  left: 24px;
+  right: auto;
+}
+@media (max-width: 700px), (max-height: 560px) {
+  #game #door.exit:has(~ #radio:not([hidden])) {
+    left: 10px;
+    padding: 10px 9px;
+  }
+  #door.exit ~ #radio {
+    width: min(262px, calc(100vw - 130px));
+    grid-template-columns: 34px minmax(0, 1fr) 28px;
+    gap: 5px;
+  }
+  #door.exit ~ #radio b {
+    font-size: 12px;
+  }
+  #door.exit ~ #radio #radioPower {
+    width: 32px;
+    height: 32px;
+  }
+}

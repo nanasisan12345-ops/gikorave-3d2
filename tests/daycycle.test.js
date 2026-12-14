@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DayCycle, localPeriod, periods } from '../src/daycycle.js'
+import { strikes, DayCycle, localPeriod, periods } from '../src/daycycle.js'
 
 test('the time button keeps the original order and adds early morning after day', () => {
   const clock = new DayCycle('manual', 0)
@@ -30,4 +30,24 @@ test('local time follows the device hour and a manual tap takes control', () => 
   clock.manualStep(now)
   assert.equal(clock.mode, 'manual')
   assert.equal(periods[clock.period(now + 36000000)], '昼')
+})
+test('clock hands follow local minutes or the game clock across midnight', () => {
+  const now = new Date(2026, 0, 2, 17, 41).getTime()
+  for (const mode of ['local', 'manual']) assert.equal(new DayCycle(mode, now).minutes(now), 1061)
+  const auto = new DayCycle('auto', now)
+  for (let step = 0; step < 1200; step++) {
+    const t = now + step * 1000
+    assert.equal(localPeriod(Math.floor(auto.minutes(t) / 60)), auto.period(t))
+  }
+  assert.equal(auto.minutes(now + 150000), 0)
+  assert.equal(auto.minutes(now + 1200000), 19 * 60)
+})
+test('clock strikes only at consecutive quarter hours or accelerated whole hours', () => {
+  assert.equal(strikes(undefined, 0, 'auto'), false)
+  assert.equal(strikes(1439, 0, 'auto'), true)
+  assert.equal(strikes(14, 15, 'manual'), true)
+  assert.equal(strikes(14, 15, 'auto'), false)
+  assert.equal(strikes(59, 60, 'auto'), true)
+  assert.equal(strikes(38, 60, 'local'), false)
+  assert.equal(strikes(60, 60, 'manual'), false)
 })

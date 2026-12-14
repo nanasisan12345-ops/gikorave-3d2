@@ -24,6 +24,17 @@ export class HillRadio {
   get track() {
     return playlist[this.index]
   }
+  levels() {
+    if (!this.source || !this.playing) return null
+    if (!this.analyser) {
+      this.analyser = this.music.ctx.createAnalyser()
+      this.analyser.fftSize = 512
+      this.bins = new Uint8Array(this.analyser.frequencyBinCount)
+      this.source.connect(this.analyser)
+    }
+    this.analyser.getByteFrequencyData(this.bins)
+    return this.bins
+  }
   setVolume(value) {
     this.volume = value
     const level = this.music.volume * 0.72 * value * this.proximity
@@ -80,6 +91,7 @@ export class HillRadio {
     audio.pause()
     audio.removeAttribute('src')
     audio.load()
+    this.analyser = null
     this.source?.disconnect()
     this.gain?.disconnect()
     this.gain = this.source = null

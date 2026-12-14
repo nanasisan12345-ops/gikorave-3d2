@@ -1,3 +1,4 @@
+import { lighthouse } from './landmarks.js'
 import { windowLights } from './houses.js'
 import { T, rand, half, TAU, flat, worldPlane } from './art.js'
 const noise = `
@@ -341,6 +342,7 @@ export function atmosphere(scene, k) {
       }
     })
   }
+  const sweep = lighthouse(k.root)
   const flight = gulls(scene)
   const overcast = new T.Color(0xb2c2cf),
     dark = new T.Color(0x28324a),
@@ -370,6 +372,7 @@ export function atmosphere(scene, k) {
       uniforms.hazeTint.value.copy(scene.fog.color).convertLinearToSRGB()
       sun.intensity = state.key * (1 - 0.74 * cloud) * (season === '夏' ? 1.12 : season === '冬' ? 0.87 : 1)
       hemi.intensity = state.fill * (1 - 0.11 * cloud)
+      sweep(t, camera, state.lamps, profile.haze)
       flight(t, profile.haze >= 0.02 ? 1 : state.night)
       return changed
     },
