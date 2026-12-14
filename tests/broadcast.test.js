@@ -62,7 +62,7 @@ test('shelf selections only accept shipped tracks and use the same late join clo
     assert.equal(song.id, src)
     assert.equal(position(song, 3000), 2)
   }
-  for (const id of ['https://example.org/a.mp3', 'music/../foo.mp3', 'radio/demo.mp3', 'music/dub-9.mp3'])
+  for (const id of ['https://example.org/a.mp3', 'music/../foo.mp3', 'radio/demo.mp3', 'music/dub-1.mp3', 'music/forest-1.mp3'])
     assert.equal(program({ id, duration: 135, offset: 0 }, 0), null)
 })
 test('shelf adds pages automatically and never repeats a track in empty slots', () => {

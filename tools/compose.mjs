@@ -1,5 +1,5 @@
 // "TIDAL BREAK" — original half-time dubstep score. No samples or MIDI dependencies.
-// The render runs at build time, keeping the in-game audio thread free of synth work.
+// Standalone demo only. The game build does not run this script.
 import { Mp3Encoder } from '@breezystack/lamejs'
 import { writeFile, mkdir } from 'node:fs/promises'
 const rate = 44100,

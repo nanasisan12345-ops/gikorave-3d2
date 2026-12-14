@@ -24,7 +24,7 @@ test('only game terms survive returning, with separate browser, nickname and NPC
   const env = environment()
   const data = createMemory(env)
   await data.identify('テスト太郎')
-  data.save('あかり', '私はパラパラが好き', { place: 'Neon Club', dance: 'パラパラ', track: 'TECHNO 01' })
+  data.save('あかり', '私はパラパラが好き', { place: 'Neon Club', dance: 'パラパラ', track: 'TRANCE 01' })
   data.save('あかり', '個人情報のテストを集めている')
   data.save('あかり', '犬が好き？')
   assert.doesNotMatch(JSON.stringify([...env.map]), /個人情報|犬|集めている|テスト太郎|私は/)
@@ -39,7 +39,7 @@ test('only game terms survive returning, with separate browser, nickname and NPC
   assert.deepEqual((await guest('テスト太郎', environment())).read('あかり'), {})
   const reopened = await guest('テスト太郎')
   assert.equal(reunion(reopened.returning('あかり')).anchor, 'パラパラ')
-  assert.equal(reopened.read('あかり').track, 'TECHNO 01')
+  assert.equal(reopened.read('あかり').track, 'TRANCE 01')
   assert.equal(reopened.read('あかり').place, 'Neon Club')
   const future = Date.now() + 31 * 86400000
   t.mock.method(Date, 'now', () => future)

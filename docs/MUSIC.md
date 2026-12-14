@@ -1,0 +1,17 @@
+# 音源の受け渡しと公開
+
+採用するMP3を1曲につき1つ、曲名が分かるファイル名のまま受け渡しフォルダに入れる。これらのフォルダに入れた音源はGitの管理対象から外してあり、ビルドでも配信しない。
+
+| 種類 | 受け渡し | 公開用の配置先 | 登録先 |
+| --- | --- | --- | --- |
+| Disco House | `music-inbox/Disco House/` | `assets/music/disco-house/laser-番号.mp3` | [会場の曲目](../assets/music/playlist.json) |
+| Trance | `music-inbox/Trance/` | `assets/music/trance/forest-番号.mp3` | [会場の曲目](../assets/music/playlist.json) |
+| 高台 | `music-inbox/高台/` | `assets/radio/曲名.mp3` | [高台の曲目](../assets/radio/playlist.json) |
+
+## 取り込み
+
+1. 所有者の受け渡し完了後、タイトルとバージョンを確認する。番号は指定された対応表に合わせる。欠番は詰めず、届いた曲だけを登録する。
+2. 再エンコードせずコピーし、コピー前後のファイルのハッシュが一致することを確認する。元ファイルは再生確認後も所有者の許可を得るまで残す。
+3. 会場ではジャンル別の配列に `file`、表示名の `label`、数値の `bpm` を登録する。高台では `file` と `label` を登録する。会場のダンス、照明、床の光は再生時間とBPMをもとに動く。
+4. `pnpm test` と `pnpm build` で登録と実ファイルを照合する。`pnpm dev` で会場と高台の再生、曲送り、レコード棚を確認する。
+5. [ラヂヲ局](STATION.md)の選曲リストはアプリと専用Workerで共有する。両方を更新し、公開版の再生も確認する。

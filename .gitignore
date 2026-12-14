@@ -40,3 +40,8 @@ docs/audit/legacy/
 .wrangler/
 .dev.vars
 .dev.vars.*
+
+# 未採用の音源や受け渡し用のコピーは公開しない
+/music-inbox/**/*
+!/music-inbox/*/
+!/music-inbox/*/.gitkeep

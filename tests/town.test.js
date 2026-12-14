@@ -344,8 +344,8 @@ test('record picking uses the visible side, row and column in the studio', async
   const pick = (x, y) =>
     pickSleeve(new T.Ray(origin, new T.Vector3(x, y, -94.79).sub(origin).normalize()))
   assert.equal(pick(-5.2, 2.9), records[0])
-  assert.equal(pick(2.7, 2.9), records[15])
-  assert.equal(pick(5.2, 1.4), records[29])
+  assert.equal(pick(2.7, 2.9), records[Math.ceil(Math.min(30, records.length) / 2)])
+  assert.equal(pick(-5.2, 1.4), records[records.length <= 12 ? 3 : records.length <= 20 ? 5 : 10])
   assert.equal(pick(0, 2.9), undefined)
   assert.equal(pick(-5.2, 0.5), undefined)
 })

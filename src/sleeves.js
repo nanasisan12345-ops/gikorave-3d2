@@ -29,10 +29,7 @@ function print(c, track) {
   gradient.addColorStop(0, ink)
   gradient.addColorStop(1, tone)
   rect(gradient, 0, 0, 256, 256)
-  const genre = track.src.split('/')[1].split('-')[0]
-  const design = {
-    dub: 3, classic: 4, neon: 7, forest: 5, laser: 8, future: 9, bass: 6, chill: i % 3,
-  }[genre] ?? (i % 10)
+  const design = track.genre === 'trance' ? 5 : track.genre === 'disco-house' ? 8 : i % 10
   if (design < 2) {
     // Sunset on the water or a moonlit skyline.
     const x = 154 + Math.sin(i) * 43
@@ -156,29 +153,35 @@ export function sleeve(track) {
 
 const strips = []
 export const shelf = recordShelf(records)
-const pitch = 0.632, step = 0.76, top = 3.28, front = -4.79
+// A smaller collection gets larger covers. Keep the same layout across pages.
+const across = records.length <= 12 ? 3 : columns
+const down = records.length <= 20 ? 2 : rows
+const pitch = 3.16 / across, step = 2.28 / down, top = 3.28, front = -4.79
+const firstRight = () => Math.ceil(shelf.tracks().length / 2)
+function slot(right, row, col) {
+  const index = row * across + col
+  if (index < firstRight()) return shelf.tracks()[index + (right ? firstRight() : 0)]
+}
 export function rack(k, x) {
-  const start = x < 0 ? 0 : columns * rows
-  for (let row = 0; row < rows; row++) {
+  for (let row = 0; row < down; row++) {
     const y = top - step * (row + 1)
     k.box(x, y, -4.92, 3.48, 0.065, 0.48, '#965834')
     k.box(x, y + 0.02, -4.68, 3.26, 0.023, 0.018, '!#ffc074')
     // One texture per row keeps the thirty covers to six draw calls.
-    const strip = canvas(columns * 272, 256, () => {})
+    const strip = canvas(across * 272, 256, () => {})
     const paint = () => {
       const c = strip.image.getContext('2d')
-      const tracks = shelf.tracks()
       c.fillStyle = '#2c1823'
-      c.fillRect(0, 0, columns * 272, 256)
-      for (let col = 0; col < columns; col++) {
-        const record = tracks[start + row * columns + col]
+      c.fillRect(0, 0, across * 272, 256)
+      for (let col = 0; col < across; col++) {
+        const record = slot(x > 0, row, col)
         if (record) c.drawImage(sleeve(record), col * 272 + 8, 0)
       }
       strip.needsUpdate = true
     }
     strips.push(paint)
     paint()
-    k.plane(x, y + step / 2, front, columns * pitch, pitch * 256 / 272, flat(0xffffff, { map: strip }))
+    k.plane(x, y + step / 2, front, across * pitch, pitch * 256 / 272, flat(0xffffff, { map: strip }))
   }
   for (let i = 0; i < 36; i++)
     k.box(x + (i - 17.5) * 0.086, 0.62, -4.89, 0.077, 0.61, 0.21, palettes[i % 8][i % 3 ? 0 : 1])
@@ -196,8 +199,8 @@ export function pickSleeve(ray) {
   const hit = ray.intersectPlane(face, new T.Vector3())
   if (!hit) return
   const side = hit.x < 0 ? -1 : 1
-  const col = Math.floor((hit.x - side * 3.93) / pitch + columns / 2)
+  const col = Math.floor((hit.x - side * 3.93) / pitch + across / 2)
   const row = Math.floor((top - hit.y) / step)
-  if (col < 0 || col >= columns || row < 0 || row >= rows) return
-  return shelf.tracks()[(side < 0 ? 0 : columns * rows) + row * columns + col]
+  if (col < 0 || col >= across || row < 0 || row >= down) return
+  return slot(side > 0, row, col)
 }

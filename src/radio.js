@@ -1,10 +1,5 @@
 import { Shuffle } from './shuffle.js'
-import { tracks } from './music.js'
-
-const playlist =
-  typeof embeddedRadio !== 'undefined' && embeddedRadio.length
-    ? embeddedRadio
-    : tracks.filter((track) => track.src?.startsWith('music/chill-'))
+import { radioTracks as playlist } from './catalog.js'
 
 // A separate transport so tuning the radio never changes the club's song,
 // mute flag or beat clock. No audio element is created before entry.

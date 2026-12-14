@@ -1,6 +1,7 @@
 import { Shuffle } from '../src/shuffle.js'
 import { hillLevel, clubLevel, approach } from '../src/audibility.js'
-import { radioFiles } from '../tools/radio.mjs'
+import { radioTracks as radioFiles } from '../src/catalog.js'
+import { validateMusic } from '../tools/music.mjs'
 import { HillRadio } from '../src/radio.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -10,21 +11,34 @@ import { Ambience, soundscape } from '../src/ambience.js'
 import { places, roomAt } from '../src/town.js'
 import { moves } from '../src/steps.js'
 
-test('club catalog matches the pinned dance tracks only', async () => {
-  const { source } = JSON.parse(await readFile('tools/dance-library.json', 'utf8'))
-  assert.equal(tracks.length, 28)
-  assert.equal(tracks[0].label, 'TIDAL BREAK')
-  assert.deepEqual(
-    tracks
-      .slice(1)
-      .map((x) => x.src)
-      .sort(),
-    Object.keys(source)
-      .map((id) => 'music/' + id + '.mp3')
-      .sort(),
-  )
-  assert.ok(tracks.every((t) => t.bpm > 0 && !t.src?.includes('ambient')))
-  assert.equal(new Set(tracks.map((t) => t.label)).size, 28)
+test('only local disco house and trance MP3s drive the common beat clock', async () => {
+  const published = await validateMusic()
+  const music = new Music()
+  const expected = {
+    'disco-house': [123, 121, 126, 126, 126, 125, 126, 124, 125, 126],
+    trance: [138, 138, 133, 138, 140, 136, 138, 137],
+  }
+  for (const [genre, tempos] of Object.entries(expected)) {
+    const prefix = 'music/' + genre + '/' + (genre === 'trance' ? 'forest-' : 'laser-')
+    for (let i = 1; i <= (genre === 'trance' ? 3 : 5); i++)
+      assert.ok(published.has(prefix + i + '.mp3'))
+    for (const track of tracks.filter((t) => t.genre === genre)) {
+      assert.ok(track.src.startsWith(prefix))
+      const number = Number(track.src.slice(prefix.length, -4))
+      assert.equal(track.bpm, tempos[number - 1])
+    }
+  }
+  music.audio = { currentTime: 0 }
+  music.playing = true
+  const seen = new Set()
+  for (let i = 0; i < tracks.length; i++) {
+    seen.add(music.track.src)
+    assert.ok(Object.hasOwn(expected, music.track.genre))
+    music.audio.currentTime = 60 / music.track.bpm
+    assert.ok(Math.abs(music.beat - 1) < 1e-8)
+    music.order.next()
+  }
+  assert.equal(seen.size, tracks.length)
   assert.ok(moves.includes('パラパラ') && moves.includes('ブレイクダンス'))
 })
 
@@ -55,7 +69,7 @@ test('a slow track cannot restart after selecting the next song or leaving', asy
   m.unlock = () => {}
   m.inside = true
   m.select(-1)
-  assert.equal(m.index, 27)
+  assert.equal(m.index, tracks.length - 1)
   const a = m.play()
   m.select(2)
   const b = m.play()
@@ -71,7 +85,7 @@ test('a slow track cannot restart after selecting the next song or leaving', asy
   m.stop()
   assert.ok(started[1].paused)
   assert.equal(m.playing, false)
-  m.select(28)
+  m.select(tracks.length)
   assert.equal(m.index, 0)
   m.select(3)
   const c = m.play()
@@ -230,7 +244,7 @@ test('hill radio requests music only after starting and ignores stale playback a
   })
   const music = new Music()
   music.unlock = () => {}
-  music.select(8)
+  music.select(1)
   music.mutedByUser = true
   const states = []
   const radio = new HillRadio(music, (failed) =>
@@ -266,7 +280,7 @@ test('hill radio requests music only after starting and ignores stale playback a
   await next
   assert.equal(states.at(-1), 'error')
   assert.equal(radio.audio, null)
-  assert.equal(music.index, 8)
+  assert.equal(music.index, 1)
   assert.equal(music.mutedByUser, true)
 })
 test('the deck and stage fade continuously on the stairs and through the plaza', () => {
@@ -334,7 +348,7 @@ test('stage reads bass and treble independently and skips analysis away from the
   assert.equal(samples, 1)
 })
 test('both playlists shuffle the first song and avoid repeats even across rounds', () => {
-  for (const n of [1, 3, tracks.length]) {
+  for (const n of [1, radioFiles.length, tracks.length]) {
     const order = new Shuffle(n, () => 0.999)
     const alt = new Shuffle(n, () => 0)
     if (n > 1) assert.notEqual(order.current, alt.current)

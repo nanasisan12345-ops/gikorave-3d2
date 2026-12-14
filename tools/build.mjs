@@ -1,9 +1,5 @@
-import { radioFiles } from './radio.mjs'
+import { publishMusic } from './music.mjs'
 import { loadModel } from './model.mjs'
-import { stat } from 'node:fs/promises'
-const stamp = async (name) => (await stat(name).catch(() => ({ mtimeMs: 0 }))).mtimeMs
-if ((await stamp('tools/compose.mjs')) > (await stamp('dist/Tidal-Break.mp3'))) await import('./compose.mjs')
-const master = (await readFile('dist/Tidal-Break.mp3')).toString('base64')
 import { build } from 'esbuild'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 const {
@@ -11,8 +7,6 @@ const {
 } = await build({
   entryPoints: ['src/main.js'],
   define: {
-    embeddedRadio: JSON.stringify(radioFiles),
-    embeddedTrack: JSON.stringify(master),
     embeddedViewer: JSON.stringify(await loadModel('lookout')),
     embeddedSpeaker: JSON.stringify(await loadModel('speaker')),
   },
@@ -45,8 +39,4 @@ await build({
   banner: { js: '/*! Includes @mlc-ai/web-llm under Apache-2.0. See webllm-LICENSE.txt */' },
 })
 await writeFile('dist/webllm-LICENSE.txt', await readFile('node_modules/@mlc-ai/web-llm/LICENSE'))
-if (radioFiles.length) {
-  await mkdir('dist/radio', { recursive: true })
-  for (const { src } of radioFiles) await copyFile('assets/' + src, 'dist/' + src)
-}
-await import('./fetch-music.mjs')
+await publishMusic()

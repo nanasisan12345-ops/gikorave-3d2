@@ -115,10 +115,7 @@ export function cleanReply(raw, profile = akari, history = []) {
       text,
     ) ||
     /[a-z]{5,}/i.test(
-      text.replace(
-        /Neon Club|TIDAL BREAK|DUBSTEP|TECHNO|EUROBEAT|TRANCE|DISCO HOUSE|FUTURE BASS|DRUM & BASS/gi,
-        '',
-      ),
+      text.replace(/Neon Club|TRANCE|DISCO HOUSE/gi, ''),
     ) ||
     /(.{6,})\1{2,}/u.test(text) ||
     !/[ぁ-んァ-ヶ]/.test(text) ||

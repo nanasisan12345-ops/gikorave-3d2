@@ -56,10 +56,10 @@ test('dance partners can discuss the actual track and their current steps', () =
   const chat = createSocial({ random: () => 0.4 })
   const one = { name: 'ハル', action: 'dance', move: 5 },
     two = { name: 'ユズ', action: 'dance', move: 4 }
-  const turn = chat.start(one, two, { place: 'Neon Club', track: 'TECHNO 02' })
+  const turn = chat.start(one, two, { place: 'Neon Club', track: 'TRANCE 02' })
   const input = turn.messages[0].content
   assert.match(input, /ブレイクダンス/)
   assert.match(input, /パラパラ/)
-  assert.match(input, /TECHNO 02/)
+  assert.match(input, /TRANCE 02/)
   assert.equal(chat.start(one, two, context).speaker, two)
 })

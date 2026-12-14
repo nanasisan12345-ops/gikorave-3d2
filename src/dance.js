@@ -2,7 +2,7 @@ import { neonStage, sodaCart } from './neon.js'
 import { T, TAU, half, label, flat, rand } from './art.js'
 import { iron } from './props.js'
 
-export { moves, bpm } from './steps.js'
+export { moves } from './steps.js'
 const para = [14, 15, 3, 16, 17, 16, 11, 3, 17, 16, 3, 15, 14, 15, 11, 7]
 const shuffle = [18, 13, 19, 11, 18, 2, 19, 1]
 const robot = [20, 20, 21, 13, 22, 22, 23, 11]

@@ -8,4 +8,3 @@ export const moves = [
   'シャッフル',
   'ロボット',
 ]
-export const bpm = 140

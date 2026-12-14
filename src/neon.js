@@ -212,7 +212,7 @@ export function neonStage(k, root) {
       0.11,
       1.51,
       2.92,
-      poster(accent.slice(1), s < 0 ? 'TECHNO' : 'TRANCE'),
+      poster(accent.slice(1), s < 0 ? 'DISCO HOUSE' : 'TRANCE'),
       -s * half,
     )
     k.box(5.39 * s, 2.9, 1.01, 0.059, 4.93, 0.09, accent)
