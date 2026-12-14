@@ -1,8 +1,8 @@
 import { pickSleeve } from './sleeves.js'
 import { station } from './station.js'
 import { localClimate } from './weather.js'
-import { weatherTypes, seasons } from './climate.js'
-import { strikes, DayCycle, periods } from './daycycle.js'
+import { weatherTypes, seasons, japanCalendar } from './climate.js'
+import { japanTime, strikes, DayCycle, periods } from './daycycle.js'
 import { nearbySeat, sitDown, stepSeat } from './seating.js'
 import { aiPanel } from './ai/panel.js'
 import { createLife, resumePatrol, visitPoint } from './ai/life.js'
@@ -94,7 +94,8 @@ try {
 } catch {}
 const clock = new DayCycle(savedMode, Date.now())
 const period = () => periods[mode]
-let clockCheck = 0
+let lastSecond
+let towerTime = japanTime(Date.now())
 const {
   ai,
   mount: mountAI,
@@ -265,14 +266,22 @@ function saveClock() {
   } catch {}
   refreshClock(1.55)
 }
-function refreshClock(seconds) {
-  const next = clock.period(Date.now())
+function refreshClock(seconds, now = Date.now()) {
+  const next = clock.period(now)
   if (next !== mode) {
     mode = next
     sky.set(mode, seconds)
     $('time').innerHTML = icon(mode ? 'sun' : 'moon') + period()
   }
-  $('time').title = { manual: '手動', auto: '自動', local: '端末の時刻' }[clock.mode] + '・押すと次の時間帯へ'
+  const label = { japan: '日本時間', manual: '手動', auto: '自動', local: '端末の時刻' }[clock.mode]
+  $('time').title = label + '・押すと次の時間帯へ'
+  showTowerTime()
+}
+function showTowerTime() {
+  const display = $('towerTime')
+  if (!display) return
+  const { hour, minute, second } = towerTime
+  display.textContent = [hour, minute % 60, second % 60].map((v) => String(v).padStart(2, '0')).join(':')
 }
 refreshClock(0)
 $('full').onclick = async () => {
@@ -296,16 +305,17 @@ $('options').onclick = () => {
       (fountainEnabled ? 'checked' : '') +
       '></label><label>広場で時計塔の鐘を鳴らす<input type="checkbox" id="bells" ' +
       (bells ? 'checked' : '') +
-      '></label><label>街の時間<select id="clockMode"><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。</small><label>天気<select id="weather"></select></label><label>季節<select id="season"></select></label><label>雨・雪・花びらの量<select id="density"></select></label><section id="aiBox"></section><label>高精細表示<input type="checkbox" id="detail" ' +
+      '></label><label>街の時間<select id="clockMode"><option value="japan">日本時間に合わせる</option><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。<br>時計塔は常に日本時間です。<time id="towerTime"></time></small><label>天気<select id="weather"></select></label><label>季節<select id="season"></select></label><label>雨・雪・花びらの量<select id="density"></select></label><section id="aiBox"></section><label>高精細表示<input type="checkbox" id="detail" ' +
       (quality > 1 ? 'checked' : '') +
       '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
       ($('tips').hidden ? '' : 'checked') +
       '></label><p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>一人用の試作です。AIを無効にしても通常の会話で遊べます。</small>',
   )
+  showTowerTime()
   mountAI()
   for (const [id, choices] of Object.entries({
     weather: Object.keys(weatherTypes),
-    season: [...seasons, '暦'],
+    season: [japanCalendar, ...seasons, '暦'],
     density: ['オフ', '標準', '多め'],
   })) {
     const field = $(id)
@@ -867,9 +877,13 @@ function loop(now) {
     seatHint()
     locateDoor()
   }
-  if (clock.mode !== 'manual' && now >= clockCheck) {
-    clockCheck = now + 1000
-    refreshClock(clock.mode === 'local' ? 90 : 15)
+  const realNow = Date.now()
+  const second = Math.floor(realNow / 1000)
+  if (second !== lastSecond) {
+    lastSecond = second
+    towerTime = japanTime(realNow)
+    climate.syncCalendar(realNow)
+    refreshClock(clock.mode === 'auto' ? 15 : 90, realNow)
   }
   advanceResidents(elapsed, updateResidents)
   follow()
@@ -880,11 +894,11 @@ function loop(now) {
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, occupied, ground, playing, player))
   if (sky.tick(time, camera, elapsed, !!inside)) renderer.shadowMap.needsUpdate = true
   climate.tick(time, player, renderer.getPixelRatio())
-  const minute = clock.minutes(Date.now())
-  if (playing && bells && strikes(lastMinute, minute, clock.mode))
+  const minute = towerTime.minute
+  if (playing && bells && strikes(lastMinute, minute))
     music.ambience?.chime(player, mode === 0, climate.season)
   lastMinute = minute
-  core.tick(time, minute, climate)
+  core.tick(time, towerTime.second, climate)
   inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'

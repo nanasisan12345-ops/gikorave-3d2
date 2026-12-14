@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { strikes, DayCycle, localPeriod, periods } from '../src/daycycle.js'
+import { japanTime, strikes, DayCycle, localPeriod, periods } from '../src/daycycle.js'
 
 test('the time button keeps the original order and adds early morning after day', () => {
   const clock = new DayCycle('manual', 0)
@@ -31,23 +31,27 @@ test('local time follows the device hour and a manual tap takes control', () => 
   assert.equal(clock.mode, 'manual')
   assert.equal(periods[clock.period(now + 36000000)], '昼')
 })
-test('clock hands follow local minutes or the game clock across midnight', () => {
-  const now = new Date(2026, 0, 2, 17, 41).getTime()
-  for (const mode of ['local', 'manual']) assert.equal(new DayCycle(mode, now).minutes(now), 1061)
-  const auto = new DayCycle('auto', now)
-  for (let step = 0; step < 1200; step++) {
-    const t = now + step * 1000
-    assert.equal(localPeriod(Math.floor(auto.minutes(t) / 60)), auto.period(t))
+test('Japan time is the default and changes periods at the JST boundaries', () => {
+  for (const mode of [null, undefined, 'invalid', 'japan']) {
+    const clock = new DayCycle(mode, 0)
+    assert.equal(clock.mode, 'japan')
+    for (const [h, name] of [[4,'夜'],[5,'早朝'],[8,'昼'],[16,'夕方'],[19,'夜']])
+      assert.equal(periods[clock.period(Date.UTC(2026, 2, 1, h - 9))], name)
   }
-  assert.equal(auto.minutes(now + 150000), 0)
-  assert.equal(auto.minutes(now + 1200000), 19 * 60)
 })
-test('clock strikes only at consecutive quarter hours or accelerated whole hours', () => {
-  assert.equal(strikes(undefined, 0, 'auto'), false)
-  assert.equal(strikes(1439, 0, 'auto'), true)
-  assert.equal(strikes(14, 15, 'manual'), true)
-  assert.equal(strikes(14, 15, 'auto'), false)
-  assert.equal(strikes(59, 60, 'auto'), true)
-  assert.equal(strikes(38, 60, 'local'), false)
-  assert.equal(strikes(60, 60, 'manual'), false)
+test('tower time follows JST seconds through midnight independently of the sky', () => {
+  const midnight = Date.UTC(2026, 11, 31, 15)
+  assert.deepEqual(japanTime(midnight - 1), { month: 12, hour: 23, minute: 1439, second: 86399 })
+  assert.deepEqual(japanTime(midnight), { month: 1, hour: 0, minute: 0, second: 0 })
+  const now = Date.parse('2026-06-01T17:41:09+09:00')
+  assert.deepEqual(japanTime(now), { month: 6, hour: 17, minute: 1061, second: 63669 })
+})
+test('tower chimes only on consecutive real quarter hours', () => {
+  assert.equal(strikes(undefined, 0), false)
+  assert.equal(strikes(1439, 0), true)
+  assert.equal(strikes(14, 15), true)
+  assert.equal(strikes(59, 60), true)
+  assert.equal(strikes(38, 60), false)
+  assert.equal(strikes(60, 60), false)
+  assert.equal(strikes(13, 14), false)
 })

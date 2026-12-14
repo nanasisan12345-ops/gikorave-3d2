@@ -6,7 +6,7 @@ const enamel = '#135466',
   gold = '!#ffd485',
   ivory = '#f3e2be'
 
-function clockFace(c, minutes) {
+function clockFace(c, seconds) {
   c.save()
   c.translate(192, 192)
   const glow = c.createRadialGradient(0, 0, 12, 0, 0, 190)
@@ -23,12 +23,14 @@ function clockFace(c, minutes) {
     c.fillRect(major ? -5 : -2, -175, major ? 10 : 4, major ? 26 : 12)
     c.rotate(TAU / 60)
   }
-  for (const [period, length, w] of [
-    [720, 98, 20],
-    [60, 139, 13],
+  for (const [period, length, w, color] of [
+    [43200, 98, 20, '#122c43'],
+    [3600, 139, 13, '#122c43'],
+    [60, 150, 5, '#c63e27'],
   ]) {
     c.save()
-    c.rotate((TAU * (minutes % period)) / period)
+    c.fillStyle = color
+    c.rotate((TAU * (seconds % period)) / period)
     c.fillRect(-w / 2, -length, w, length + 24)
     c.restore()
   }
@@ -147,11 +149,11 @@ export function square(k) {
       k.box(0, 0.43, 2.328, 0.19, 0.19, 0.052, trim, 0, 0, Math.PI / 4)
     })
   let last, previous
-  return (minutes, season) => {
-    if (last !== minutes) {
-      clockFace(dial.image.getContext('2d'), minutes)
+  return (seconds, season) => {
+    if (last !== seconds) {
+      clockFace(dial.image.getContext('2d'), seconds)
       dial.needsUpdate = true
-      last = minutes
+      last = seconds
     }
     if (previous !== season) {
       printBanner(fabric.image.getContext('2d'), season)

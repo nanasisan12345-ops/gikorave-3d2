@@ -163,10 +163,10 @@ export function town(k, g, scene) {
     beacon = mast(k)
   return {
     floors,
-    tick: (t, minutes, climate) => {
+    tick: (t, seconds, climate) => {
       water(t, climate.season)
       beacon(t)
-      townClock(minutes, climate.season)
+      townClock(seconds, climate.season)
       wind(t, climate)
     },
   }

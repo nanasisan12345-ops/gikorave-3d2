@@ -1,3 +1,5 @@
+import { japanTime } from './daycycle.js'
+
 // The weather is set locally, independent of real-world weather searches.
 export const weatherTypes = {
   晴れ: { cloud: 0, haze: 0, wind: 0.12 },
@@ -11,11 +13,17 @@ export const seasons = ['春', '夏', '秋', '冬']
 export function seasonAt(month) {
   return seasons[Math.floor(((month + 9) % 12) / 3)]
 }
+export const japanCalendar = '日本の暦'
+export function currentSeason(choice, now) {
+  if (choice === japanCalendar) return seasonAt(japanTime(now).month)
+  if (choice === '暦') return seasonAt(new Date(now).getMonth() + 1)
+  return choice
+}
 export function preferences(raw) {
   const { weather, season, density } = raw ?? {}
   return {
     weather: typeof weather === 'string' && Object.hasOwn(weatherTypes, weather) ? weather : '晴れ',
-    season: seasons.includes(season) || season === '暦' ? season : '春',
+    season: seasons.includes(season) || season === '暦' ? season : japanCalendar,
     density: [0, 1, 2].includes(density) ? density : 1,
   }
 }

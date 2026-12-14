@@ -1,6 +1,15 @@
 export const periods = ['夜', '夕方', '昼', '早朝']
-export const clockModes = ['manual', 'auto', 'local']
+export const clockModes = ['japan', 'manual', 'auto', 'local']
 const phaseLength = 5 * 60 * 1000
+
+// JST is UTC+9 year-round. Read the shifted instant in UTC so the viewer's
+// timezone and daylight-saving transitions cannot affect the town.
+export function japanTime(now) {
+  const d = new Date(now + 9 * 3600000)
+  const hour = d.getUTCHours()
+  const minute = hour * 60 + d.getUTCMinutes()
+  return { month: d.getUTCMonth() + 1, hour, minute, second: minute * 60 + d.getUTCSeconds() }
+}
 
 export function localPeriod(hour) {
   if (hour < 5 || hour >= 19) return 0
@@ -14,25 +23,14 @@ export class DayCycle {
   constructor(mode, now) {
     this.anchor = 0
     this.started = now
-    this.mode = clockModes.includes(mode) ? mode : 'manual'
+    this.mode = clockModes.includes(mode) ? mode : 'japan'
   }
   period(now) {
+    if (this.mode === 'japan') return localPeriod(japanTime(now).hour)
     if (this.mode === 'local') return localPeriod(new Date(now).getHours())
     if (this.mode === 'manual') return this.anchor
     const steps = Math.floor(Math.max(0, now - this.started) / phaseLength)
     return (this.anchor + 4 - (steps % 4)) % 4
-  }
-  // In manual mode only the lighting is staged; the clock still tells local time.
-  minutes(now) {
-    if (this.mode !== 'auto') {
-      const d = new Date(now)
-      return d.getHours() * 60 + d.getMinutes()
-    }
-    const phase = this.period(now)
-    const start = [19, 16, 8, 5][phase]
-    const length = [10, 3, 8, 3][phase]
-    const progress = (Math.max(0, now - this.started) % phaseLength) / phaseLength
-    return Math.floor((start + progress * length) * 60) % 1440
   }
   select(mode, now) {
     this.anchor = this.period(now)
@@ -44,7 +42,7 @@ export class DayCycle {
     this.anchor = (this.anchor + 1) % 4
   }
 }
-export function strikes(previous, minute, mode) {
+export function strikes(previous, minute) {
   if (previous == null || minute !== (previous + 1) % 1440) return false
-  return minute % (mode === 'auto' ? 60 : 15) === 0
+  return minute % 15 === 0
 }

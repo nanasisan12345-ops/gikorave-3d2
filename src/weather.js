@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { seasonAt, weatherTypes, preferences, particles } from './climate.js'
+import { currentSeason, weatherTypes, preferences, particles } from './climate.js'
 
 // Circular, camera-local field, with world-space motion. One draw call for
 // precipitation; the camera never drags nearby flakes along with it.
@@ -181,10 +181,9 @@ export function localClimate(root, kit, sky) {
   root.traverse((o) => {
     if (o.material?.userData?.pavement) pavement(o.material, surface)
   })
-  let season, month
-  function apply() {
-    month = new Date().getMonth() + 1
-    season = settings.season === '暦' ? seasonAt(month) : settings.season
+  let season
+  function apply(next = currentSeason(settings.season, Date.now())) {
+    season = next
     const { weather, density } = settings
     const profile = weatherTypes[weather]
     const { effect, count } = particles(weather, season, density)
@@ -213,7 +212,6 @@ export function localClimate(root, kit, sky) {
     surface.value.set(weather === '雨' ? 1 : 0, weather === '雪' ? 1 : 0, 1)
   }
   apply()
-  let check = 0
   return {
     settings,
     get season() {
@@ -226,11 +224,11 @@ export function localClimate(root, kit, sky) {
       } catch {}
       apply()
     },
+    syncCalendar(now) {
+      const next = currentSeason(settings.season, now)
+      if (season !== next) apply(next)
+    },
     tick(time, player, scale) {
-      if (time >= check) {
-        check = time + 60
-        if (settings.season === '暦' && month !== new Date().getMonth() + 1) apply()
-      }
       kit.windTime.value = time
       surface.value.z = 1 - 0.68 * sky.night
       if (!field.visible) return
