@@ -1,17 +1,30 @@
+import { characters } from '../src/characters.js'
+import { moves } from '../src/steps.js'
 import { DurableObject } from 'cloudflare:workers'
+
+import { RoomLive } from './live.js'
 
 function clean(value, limit) {
   if (typeof value !== 'string') return ''
-  const text = value.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').trim()
-  if (Array.from(text).length > limit || /死ね|殺す|しねよ|ころすぞ/.test(text.normalize('NFKC').replace(/\s/g, ''))) return ''
+  const text = value
+    .normalize('NFC')
+    .replace(/[\p{Cc}\p{Cf}]/gu, '')
+    .trim()
+  if (
+    Array.from(text).length > limit ||
+    /死ね|殺す|しねよ|ころすぞ/.test(text.normalize('NFKC').replace(/\s/g, ''))
+  )
+    return ''
   return text
 }
 const person = ({ id, name }) => ({ id, name })
 
 export class Town extends DurableObject {
+  live = new RoomLive(this)
+
   async fetch() {
     const [client, ws] = Object.values(new WebSocketPair())
-    if (this.clients().length >= 20) {
+    if (this.clients().length >= 32) {
       ws.accept()
       ws.close(4001, 'full')
     } else {
@@ -23,10 +36,10 @@ export class Town extends DurableObject {
     return new Response(null, { status: 101, webSocket: client })
   }
   clients() {
-    return this.ctx.getWebSockets().filter(ws => ws.readyState === 1 && ws.deserializeAttachment()?.expires)
+    return this.ctx.getWebSockets().filter((ws) => ws.readyState === 1 && ws.deserializeAttachment()?.expires)
   }
   members() {
-    return this.clients().filter(ws => ws.deserializeAttachment().id)
+    return this.clients().filter((ws) => ws.deserializeAttachment().id)
   }
   broadcast(event, except) {
     const data = JSON.stringify(event)
@@ -42,20 +55,30 @@ export class Town extends DurableObject {
   remove(ws, code) {
     const member = ws.deserializeAttachment()
     if (!member?.expires) return
+    this.live.close(ws, member, true)
     ws.serializeAttachment(null)
     if (member.id) this.broadcast({ type: 'left', id: member.id })
     if (code) ws.close(code, 'ended')
   }
-  webSocketClose(ws) { this.remove(ws) }
-  webSocketError(ws) { this.remove(ws, 1011) }
+  webSocketClose(ws) {
+    this.remove(ws)
+  }
+  webSocketError(ws) {
+    this.remove(ws, 1011)
+  }
 
   async alarm() {
     const now = Date.now()
     for (const ws of this.ctx.getWebSockets()) {
-      if (ws.deserializeAttachment()?.expires <= now) this.remove(ws, 4002)
+      const member = ws.deserializeAttachment()
+      if (member?.expires <= now) this.remove(ws, 4002)
+      else if (member?.watching && !member.watching.ready && member.watching.until <= now) {
+        this.live.close(ws, member)
+        ws.send(JSON.stringify({ type: 'live', op: 'error', reason: 'network' }))
+      }
     }
     const reports = await this.ctx.storage.get('reports')
-    const retained = reports?.filter(r => r.at + 86400000 > now) ?? []
+    const retained = reports?.filter((r) => r.at + 86400000 > now) ?? []
     if (reports && reports.length !== retained.length) {
       if (retained.length) await this.ctx.storage.put('reports', retained)
       else await this.ctx.storage.delete('reports')
@@ -67,26 +90,69 @@ export class Town extends DurableObject {
     const state = ws.deserializeAttachment()
     if (!state?.expires) return
     const now = Date.now()
-    if (typeof raw !== 'string' || raw.length > 512) return this.remove(ws, 1008)
+    if (typeof raw !== 'string' || raw.length > 16384 || new TextEncoder().encode(raw).length > 16384)
+      return this.remove(ws, 1008)
     if (!state.window || now - state.window >= 10000) {
-      Object.assign(state, { window: now, packets: 0, posts: 0 })
+      Object.assign(state, { window: now, packets: 0, posts: 0, signals: 0, poses: 0 })
     }
-    if (++state.packets > 12) return this.remove(ws, 1008)
+    if (++state.packets > 110) return this.remove(ws, 1008)
     ws.serializeAttachment(state)
     let msg
-    try { msg = JSON.parse(raw) } catch { return this.remove(ws, 1008) }
-    const notice = text => ws.send(JSON.stringify({ type: 'notice', text }))
+    try {
+      msg = JSON.parse(raw)
+    } catch {
+      return this.remove(ws, 1008)
+    }
+    const notice = (text) => ws.send(JSON.stringify({ type: 'notice', text }))
+    if (state.id && msg?.type === 'pose') {
+      if (++state.poses > 46 || raw.length > 256) return this.remove(ws, 1008)
+      ws.serializeAttachment(state)
+      const { x, z, dir, action, avatar, move, seat } = msg
+      if (
+        !state.room ||
+        ![x, z, dir].every(Number.isFinite) ||
+        Math.abs(x) > 80 ||
+        z < -110 ||
+        z > 80 ||
+        Math.abs(dir) > 100 ||
+        state.room.startsWith('door') !== z < -80 ||
+        !Number.isInteger(avatar) ||
+        !characters[avatar] ||
+        !Number.isInteger(move) ||
+        !moves[move] ||
+        !Number.isInteger(seat) ||
+        seat < -1 ||
+        seat > 1000 ||
+        !['idle', 'walk', 'dance', 'sit'].includes(action)
+      )
+        return
+      const pose = { type: 'pose', id: state.id, room: state.room, x, z, dir, action, avatar, move, seat }
+      state.pose = pose
+      ws.serializeAttachment(state)
+      this.broadcast(pose, ws)
+      return
+    }
+    if (state.id && msg?.type === 'live') {
+      if (++state.signals > (state.casting ? 48 : 12)) return this.remove(ws, 1008)
+      ws.serializeAttachment(state)
+      return this.live.handle(ws, state, msg, now)
+    }
+    if (raw.length > 512 || state.packets - state.signals - state.poses > 12) return this.remove(ws, 1008)
     if (!state.id) {
       const name = clean(msg?.name, 12)
       if (msg?.type !== 'join' || !name) return this.remove(ws, 4003)
-      const peers = this.members().map(peer => person(peer.deserializeAttachment()))
-      const taken = new Set(peers.map(p => p.name.normalize('NFKC').toLowerCase()))
+      const peers = this.members().map((peer) => person(peer.deserializeAttachment()))
+      const taken = new Set(peers.map((p) => p.name.normalize('NFKC').toLowerCase()))
       let unique = name
       for (let i = 2; taken.has(unique.normalize('NFKC').toLowerCase()); i++) unique = name + '・' + i
       Object.assign(state, { id: crypto.randomUUID(), name: unique, expires: now + 90000 })
       ws.serializeAttachment(state)
       const self = person(state)
       ws.send(JSON.stringify({ type: 'welcome', self, peers }))
+      for (const peer of this.members()) {
+        const pose = peer.deserializeAttachment().pose
+        if (pose) ws.send(JSON.stringify(pose))
+      }
       this.broadcast({ type: 'joined', peer: self }, ws)
       return
     }
@@ -98,8 +164,10 @@ export class Town extends DurableObject {
     if (msg?.type === 'leave') return this.remove(ws, 1000)
     if (msg?.type === 'report') {
       if (state.reportAt && now - state.reportAt < 30000) return notice('通報は30秒空けてください')
-      const author = this.members().map(w => w.deserializeAttachment()).find(m => m.id === msg.id)
-      const post = author?.recent?.find(p => p.key === msg.key)
+      const author = this.members()
+        .map((w) => w.deserializeAttachment())
+        .find((m) => m.id === msg.id)
+      const post = author?.recent?.find((p) => p.key === msg.key)
       if (!post || author.id === state.id) return notice('この発言の通報期限が過ぎました')
       state.reportAt = now
       ws.serializeAttachment(state)
@@ -113,7 +181,7 @@ export class Town extends DurableObject {
     if (!text) return notice('内容を確認して80文字以内で送ってください')
     if (++state.posts > 5) return notice('少し間を空けてください')
     const key = crypto.randomUUID()
-    state.recent = [...(state.recent ?? []), { key, text }].slice(-3)
+    state.recent = [...(state.recent ?? []), { key, text }].slice(-2)
     ws.serializeAttachment(state)
     this.broadcast({ type: 'post', id: state.id, key, text })
   }

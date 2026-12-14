@@ -1,0 +1,102 @@
+import { actor } from './actors.js'
+import { makeVisual } from './avatar.js'
+import { seated } from './seating.js'
+
+const round = (n) => Math.round(n * 100) / 100
+export function visitors(scene, player, peers, muted, send) {
+  const others = new Map()
+  let self,
+    room = 'street',
+    last = '',
+    next = 0,
+    clock = 0,
+    spawn = false
+  function remove(id) {
+    others.get(id)?.visual.dispose()
+    others.delete(id)
+  }
+  function receive(m) {
+    if (m.type === 'gone' || m.type === 'left') return remove(m.id)
+    if (!peers.has(m.id) || m.id === self) return
+    let other = others.get(m.id)
+    if (!other) {
+      const person = actor(peers.get(m.id), m.avatar, m.x, m.z, { remote: true })
+      other = { person, visual: makeVisual(person, scene) }
+      others.set(m.id, other)
+    }
+    other.target = m
+  }
+  function sync(now, ground) {
+    if (!self || now < next) return
+    if (spawn && player.action === 'idle' && room === 'street' && player.x === 0 && player.z === 13) {
+      const occupied = (x) =>
+        [...others.values()].some(
+          ({ target: t }) => t.room === room && Math.hypot(t.x - x, t.z - player.z) < 1.1,
+        )
+      if (occupied(0)) {
+        const free = [1.45, -1.45, 2.9, -2.9].find((x) => !occupied(x) && ground.can(x, player.z))
+        if (free) player.x = free
+      }
+    }
+    spawn = false
+    const { x, z, dir, action, avatar, move, seat } = player
+    const pose = {
+      type: 'pose',
+      x: round(x),
+      z: round(z),
+      dir: round(dir),
+      action,
+      avatar,
+      move,
+      seat: seat ? ground.seats.indexOf(seat.slot) : -1,
+    }
+    const key = JSON.stringify(pose)
+    if (key === last) return
+    last = key
+    send(pose)
+    // Budget about 12 incoming updates/sec across the town during continuous movement.
+    next = now + Math.max(270, peers.size * 83)
+  }
+  return {
+    receive,
+    connect(id) {
+      self = id
+      last = ''
+      spawn = peers.size > 1
+      next = spawn ? performance.now() + 220 : 0
+    },
+    move(id) {
+      room = id
+      last = ''
+    },
+    disconnect() {
+      self = null
+      for (const id of others.keys()) remove(id)
+    },
+    say(id, text) {
+      const other = others.get(id)
+      if (other && !muted.has(id)) Object.assign(other.person, { message: text, until: clock + 5 })
+    },
+    nearby: () => [...others.values()].filter((o) => o.target.room === room).map((o) => o.person),
+    frame(now, dt, camera, time, beat, occupied, ground) {
+      clock = time
+      sync(now, ground)
+      for (const { target: t, person: p, visual } of others.values()) {
+        p.hidden =
+          muted.has(t.id) || (room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
+        const dist = Math.hypot(t.x - p.x, t.z - p.z)
+        const mix = dist > 4 || p.hidden ? 1 : Math.min(1, dt * Math.min(14, 6 / Math.max(dist, 0.01)))
+        p.x += (t.x - p.x) * mix
+        p.z += (t.z - p.z) * mix
+        p.dir = t.dir
+        p.room = t.room.startsWith('door') ? 'inside' : t.room
+        p.action = t.action
+        p.move = t.move
+        p.avatar = t.avatar
+        const slot = !p.hidden && t.room === room && ground.seats[t.seat]
+        p.seat = slot ? seated(slot, 1) : null
+        visual.update(camera, time, beat, occupied, ground, true, player)
+      }
+    },
+  }
+}

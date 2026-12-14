@@ -8,7 +8,7 @@
 
 ## 現在の状態
 
-開発中です。一人で遊べます。公開版では「街チャット」から[他の人と話す](docs/MULTIPLAYER.md)こともできます。
+「街に入る」で同じ街に接続します。[街チャット、アバターの同期、音声・カメラ配信の使い方](docs/MULTIPLAYER.md)
 
 ## 技術
 
@@ -48,7 +48,7 @@ pnpm dev
 
 近くですれ違ったNPCが、[こちらを向いて片手を振る](docs/preview/passing-wave.jpg)ことがある。会話AIがオフでも動く。
 
-街とクラブの19人、建物内の4人にそれぞれの趣味、友達、過ごし方がある。PCで街に入ったら、発言ログ横の「NPC AI」を開き、会話重視の Qwen3 4B または省メモリの Qwen3 1.7B を選んで初回容量を確認し、「NPC AIを有効にする」を押す。住人を選んで「様子を見に行く」で近くの雑談を聞いたり、名前を押して直接話したりできる。AIの初期状態は無効で、通常会話はそのまま遊べる。再会の記憶は初期状態でオン。同じブラウザとニックネームで入り直すと、話したNPCが好きなものや前回の選曲などを最長30日間覚えている。NPC AIの設定で保存の停止と消去ができる。[試し方とデータの扱い](docs/NPC-AI.md)を参照。
+街とクラブの19人、建物内の4人にそれぞれの趣味、友達、過ごし方がある。PCで街に入ったら、「NPC」タブの「NPC AI」を開き、会話重視の Qwen3 4B または省メモリの Qwen3 1.7B を選んで初回容量を確認し、「NPC AIを有効にする」を押す。住人を選んで「様子を見に行く」で近くの雑談を聞いたり、名前を押して直接話したりできる。AIの初期状態は無効で、通常会話はそのまま遊べる。再会の記憶は初期状態でオン。同じブラウザとニックネームで入り直すと、話したNPCが好きなものや前回の選曲などを最長30日間覚えている。NPC AIの設定で保存の停止と消去ができる。[試し方とデータの扱い](docs/NPC-AI.md)を参照。
 
 ## 散歩と操作
 
@@ -59,9 +59,9 @@ pnpm dev
 - ベンチの前やテーブル席の横に近づき、金色のボタンかCで着席。座ったまま視点を回したり、隣の住人の名前を押して話しかけたりできます。「立つ」、C、移動操作で立ち上がります。
 - [開発局通り](docs/preview/street.jpg)から北へ進むと[噴水広場](docs/preview/plaza.jpg)。西の商店街と南の交差点を通る周回路がある。右手の[石段](docs/preview/steps.jpg)を上ると[高台](docs/preview/hill.jpg)。[展望台の変更前後と昼・夕方・夜の比較](docs/LOOKOUT.md)も参照。広場と交差点から坂道で[海岸](docs/preview/sea.jpg)へ行ける。
 - [Neon Club のステージと変更前後の比較](docs/NEON-CLUB.md)。広場からネオン塔を目印に近づくと音楽が聞こえてくる。フロアでは2ジャンルの選曲と8種類のダンスが楽しめる。ブラウザが自動再生を制限した場合は右上の再生ボタンを押す。
-- 現段階は屋外7地点、建物入口35か所、内装6パターン、アバター24種。室内は用途ごとに共用。[歩行・着席の変更と町の点検記録](docs/WALK-SEATS.md)に比較画像を掲載。高台ラヂヲは端末ごとの音楽再生に対応。全54地点の完成、アバターの位置同期、管理者機能は今後の段階。
+- 現段階は屋外7地点、建物入口35か所、内装6パターン、アバター24種。室内は用途ごとに共用。[歩行・着席の変更と町の点検記録](docs/WALK-SEATS.md)に比較画像を掲載。高台ラヂヲは端末ごとの音楽再生に対応。全54地点の完成、管理者機能は今後の段階。
 - [旧Unityの調査と判断](docs/audit/README.md) ・ [参照ステージの調査表](docs/audit/STAGES.md) ・ [画面集](docs/preview/)
 
 ## ビルドと公開
 
-初回は pnpm install --frozen-lockfile、pnpm test、pnpm build、pnpm dev の順で実行する。Node.js 22以降を想定。ビルドは [会場](assets/music/playlist.json) と [高台](assets/radio/playlist.json) に登録したローカルMP3のみを dist にコピーする。音源の取得にネット接続は不要。新曲の受け渡しは [音源の追加手順](docs/MUSIC.md) を参照。通常の一人用は dist/index.html の直接起動も可能。AIを試すときは開発サーバーまたは公開URLを使う。main への push で [GitHub Actions](.github/workflows/pages.yml) が dist を GitHub Pages へ公開する。旧版の配布先は使用しない。
+初回は pnpm install --frozen-lockfile、pnpm test、pnpm build、pnpm dev の順で実行する。Node.js 22以降を想定。ビルドは [会場](assets/music/playlist.json) と [高台](assets/radio/playlist.json) に登録したローカルMP3のみを dist にコピーする。音源の取得にネット接続は不要。新曲の受け渡しは [音源の追加手順](docs/MUSIC.md) を参照。通信できない場合も街の散策とNPC会話を続けられる。AIを試すときは開発サーバーまたは公開URLを使う。main への push で [GitHub Actions](.github/workflows/pages.yml) が dist を GitHub Pages へ公開する。旧版の配布先は使用しない。

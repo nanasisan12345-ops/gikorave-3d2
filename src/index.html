@@ -24,7 +24,7 @@
  </div>
 </header>
 <main id="arrival" class="glass">
- <div class="eyebrow"><i></i> 海辺の町　/　街チャットは参加自由</div>
+ <div class="eyebrow"><i></i> 海辺の町　/　みんなと遊ぶ</div>
  <h1>gikorave<span>-3d2</span></h1>
  <div class="groups" role="group" aria-label="アバターの種類">
   <button data-group="aa">AAキャラ <span></span></button>
@@ -44,7 +44,7 @@
  <button class="primary" id="enter">街に入る <span>→</span></button>
  </div>
  <small>16歳未満の方は入室できません</small>
- <small>NPCはこのブラウザと名前で再会を覚えます。設定で変更できます。</small>
+ <small>名前・姿・位置・街チャットの発言を共有します。NPCとの会話は自分だけに表示されます。</small>
 </main>
 <div id="arrivalTip" class="pill">ドラッグで見回す　・　ホイールでズーム</div>
 <div id="game" hidden>
@@ -103,6 +103,22 @@
    <small id="stationNotice">再生にはYouTubeの公式プレーヤーを使います。</small>
  </section>
  <div id="sleeveTip" hidden></div>
+ <section id="livePanel" class="glass" hidden>
+  <button id="liveToggle" aria-expanded="false">配信</button>
+  <div id="liveBody" hidden>
+   <div id="liveStatus" role="status"></div>
+   <small id="livePrivacy">P2Pで直接つなぐため、配信者と視聴者には互いのIPアドレスが伝わる場合があります。移動すると配信・受信は終了します。</small>
+   <div id="liveMedia"></div>
+   <div class="liveActions">
+    <button id="cast">音声配信開始</button>
+    <button id="cameraCast">カメラ＋音声配信開始</button>
+    <button id="mic">ミュート</button><button id="endCast">配信終了</button>
+    <button id="watch">受信</button><button id="unwatch">受信停止</button>
+    <button id="resumeLive" hidden>再生する</button>
+    <input id="liveGain" type="range" min="0" max="100" value="60" aria-label="配信音量">
+   </div>
+  </div>
+ </section>
  <section id="chat" class="glass">
   <div id="logtop"><button id="localTab" aria-pressed="true">NPC</button><button id="townTab" aria-pressed="false">街チャット</button><button id="aiButton" aria-label="NPC AIの設定">NPC AI　無効</button><button id="fold" data-icon="down" aria-label="発言ログを開閉"></button></div>
   <div id="townPanel" hidden>

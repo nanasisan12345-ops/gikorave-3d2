@@ -256,7 +256,7 @@ function animatedPortrait(person) {
   let tex,
     last = -Infinity,
     view
-  return (time, frame, side, talk, back, motion) => {
+  const draw = (time, frame, side, talk, back, motion) => {
     const resting = motion.dancing
       ? null
       : motion.recline === 1
@@ -280,6 +280,8 @@ function animatedPortrait(person) {
     }
     return tex
   }
+  draw.dispose = () => tex?.dispose()
+  return draw
 }
 export function makeVisual(person, scene) {
   const motionAt = createMotion(person),
@@ -312,7 +314,7 @@ export function makeVisual(person, scene) {
   shade.rotation.x = -Math.PI / 2
   scene.add(shade, mesh)
   const tag = document.createElement('div')
-  tag.className = 'tag' + (person.npc ? ' npc' : ' me')
+  tag.className = 'tag' + (person.npc ? ' npc' : person.remote ? ' remote' : ' me')
   const nam = document.createElement('span'),
     bubble = document.createElement('p')
   tag.append(bubble, nam)
@@ -322,6 +324,15 @@ export function makeVisual(person, scene) {
     tag,
     mesh,
     nam,
+    dispose() {
+      tag.remove()
+      scene.remove(mesh, shade)
+      upright.dispose()
+      reclined?.(0, 0, 0, false).dispose()
+      shade.geometry.dispose()
+      mat.dispose()
+      animated.dispose()
+    },
     update(camera, time, beat, occupied, ground, playing, player) {
       const { action, dir } = person
       const seat = person.seat || person.life?.seat
@@ -332,12 +343,12 @@ export function makeVisual(person, scene) {
         (person.dj ? 0.6 : footHeight(x, z)) +
         (person.clerk ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
-      const shown = !person.npc || (!person.hidden && distance < 25 && distance > 2.2)
+      const shown = !(person.npc || person.remote) || (!person.hidden && distance < 25 && distance > 2.2)
       mesh.visible = shown
       shade.visible = shown && !seat
       tag.hidden = true
       if (!shown) return
-      if (person.npc) {
+      if (person.npc || person.remote) {
         const near =
           distance <
           Math.hypot(
@@ -429,7 +440,7 @@ export function makeVisual(person, scene) {
         y + 1.6 * characters[person.avatar].size + lift * 0.68 - 0.49 * rest - (seat?.weight || 0) * 0.065,
         z,
       )
-      if (person.npc && !person.clerk && ground.obstruct(v, camera.position, 0.03) < 0.986) return
+      if ((person.npc || person.remote) && !person.clerk && ground.obstruct(v, camera.position, 0.03) < 0.986) return
       v.project(camera)
       if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 0.99 || Math.abs(v.y) > 0.99) return
       const u = (0.5 + 0.5 * v.x) * innerWidth,

@@ -145,7 +145,7 @@ const {
   },
 )
 const chat = localChat(player, npcs, () => time, ai)
-const onlineChat = townChat(player)
+const onlineChat = townChat(player, scene)
 function chooseNPC(p) {
   if (!playing || p.hidden) return
   if (p.room !== player.room || Math.hypot(p.x - player.x, p.z - player.z) > 12) {
@@ -194,9 +194,9 @@ const enter = () => {
   player.name = Array.from($('nickname').value.trim()).slice(0, 12).join('') || 'ゲスト'
   ai.interests.identify(player.name)
   playing = true
+  onlineChat.enter()
   $('arrival').hidden = $('arrivalTip').hidden = true
   $('game').hidden = false
-  if (innerWidth <= 700) $('fold').click()
   if (Math.abs(yaw - 0.04) < 0.002) yaw = 0
   updateZone()
   chat.clear()
@@ -312,7 +312,7 @@ $('options').onclick = () => {
       (quality > 1 ? 'checked' : '') +
       '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
       ($('tips').hidden ? '' : 'checked') +
-      '></label><p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>街チャットは参加自由です。AIを無効にしても通常の会話で遊べます。</small>',
+      '></label><p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>NPCとの会話はほかの人には見えません。AIを無効にしても通常の会話で遊べます。</small>',
   )
   showTowerTime()
   mountAI()
@@ -396,7 +396,7 @@ let restAngle = 0
 const sitButton = $('sit')
 function seatHint() {
   const sitting = player.action === 'sit'
-  const { slot, full } = sitting ? {} : nearbySeat(ground, player, npcs)
+  const { slot, full } = sitting ? {} : nearbySeat(ground, player, npcs.concat(onlineChat.nearby()))
   const label = sitting
     ? player.seat?.slot.recline
       ? '起きる'
@@ -420,7 +420,7 @@ sitButton.onclick = () => {
   keyboard.clear()
   if (player.action === 'sit') player.action = 'idle'
   else {
-    const { slot, full } = nearbySeat(ground, player, npcs)
+    const { slot, full } = nearbySeat(ground, player, npcs.concat(onlineChat.nearby()))
     if (full) {
       toast('この席は使われています')
       return
@@ -513,6 +513,7 @@ function updateZone() {
   const r = player.room
   if (playing && zone && zone !== r) chat.clear()
   zone = r
+  onlineChat.move(entrance ? 'door' + world.doors.indexOf(entrance) : r)
   $('where').textContent = entrance?.name ?? places.find((p) => p.id === r).name
   broadcast.visit(playing && !!inside?.screen)
   $('radio').hidden = !playing || (r !== 'hill' && !inside?.screen)
@@ -897,6 +898,7 @@ function loop(now) {
   const beat = music.beat,
     occupied = []
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, occupied, ground, playing, player))
+  if (playing) onlineChat.frame(now, elapsed, camera, time, beat, occupied, ground)
   if (sky.tick(time, camera, elapsed, !!inside)) renderer.shadowMap.needsUpdate = true
   climate.tick(time, player, renderer.getPixelRatio())
   const minute = towerTime.minute

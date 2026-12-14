@@ -1,11 +1,27 @@
-const $ = id => document.getElementById(id)
+import { visitors } from './visitors.js'
+import { roomBroadcast } from './room-broadcast.js'
+const $ = (id) => document.getElementById(id)
 const endpoint = 'wss://gikorave-multiplayer.dropvault.workers.dev/town'
 
-export function townChat(player) {
-  const panel = $('townPanel'), count = $('townCount'), join = $('townJoin'), info = $('townInfo')
-  const list = $('townList'), log = $('townLog'), form = $('townForm'), input = $('townText')
-  const peers = new Map(), muted = new Set()
-  let socket, self, timer, pulse, retries = 0, active = false
+export function townChat(player, scene) {
+  const panel = $('townPanel'),
+    count = $('townCount'),
+    join = $('townJoin'),
+    info = $('townInfo')
+  const list = $('townList'),
+    log = $('townLog'),
+    form = $('townForm'),
+    input = $('townText')
+  const peers = new Map(),
+    muted = new Set()
+  let socket,
+    self,
+    timer,
+    pulse,
+    retries = 0,
+    active = false
+  const guests = visitors(scene, player, peers, muted, send)
+  const live = roomBroadcast(send, peers)
   function select(town) {
     if (town && $('log').hidden) $('fold').click()
     panel.hidden = !town
@@ -14,11 +30,10 @@ export function townChat(player) {
     if (town) {
       $('townTab').classList.remove('unread')
       log.scrollTop = log.scrollHeight
-      if (!active) invitation()
     }
   }
   function invitation(error = '') {
-    info.textContent = error + '「' + player.name + '」で参加すると、名前と街での発言が参加者全員に見えます。NPCとの会話は自分だけに表示されます。'
+    info.textContent = error || '接続を再開できます。'
   }
   $('townTab').onclick = () => select(true)
   $('localTab').onclick = () => select(false)
@@ -29,13 +44,17 @@ export function townChat(player) {
     return el
   }
   function roster(open = !list.hidden) {
-    count.textContent = self ? '参加者 ' + peers.size + '人 ' + (open ? '▴' : '▾') : active ? '接続中…' : '未参加'
+    count.textContent = self
+      ? '参加者 ' + peers.size + '人 ' + (open ? '▴' : '▾')
+      : active
+        ? '接続中…'
+        : '未参加'
     count.disabled = !self
     count.setAttribute('aria-expanded', open)
     list.hidden = !open
     log.hidden = !self || open
     form.hidden = !self
-    join.textContent = self ? '退出' : active ? '中止' : '参加する'
+    join.textContent = active ? '街を出る' : '再接続'
     $('townTab').textContent = '街チャット' + (self ? ' ' + peers.size : '')
     list.replaceChildren()
     if (!open) return
@@ -43,12 +62,15 @@ export function townChat(player) {
       const row = document.createElement('div')
       row.className = 'townRow'
       row.textContent = name
-      if (id !== self.id) row.append(button(muted.has(id) ? '表示する' : '非表示', () => {
-        if (muted.has(id)) muted.delete(id)
-        else muted.add(id)
-        for (const item of log.children) if (item.dataset.id === id) item.hidden = muted.has(id)
-        roster()
-      }))
+      if (id !== self.id)
+        row.append(
+          button(muted.has(id) ? '表示する' : '非表示', () => {
+            if (muted.has(id)) muted.delete(id)
+            else muted.add(id)
+            for (const item of log.children) if (item.dataset.id === id) item.hidden = muted.has(id)
+            roster()
+          }),
+        )
       list.append(row)
     }
   }
@@ -84,6 +106,8 @@ export function townChat(player) {
   function reset() {
     clearTimeout(timer)
     clearInterval(pulse)
+    guests.disconnect()
+    live.disconnect()
     const old = socket
     socket = self = null
     old?.close()
@@ -113,8 +137,10 @@ export function townChat(player) {
     let ws
     try {
       ws = socket = new WebSocket(endpoint)
-    } catch { return lost() }
-    const timeout = ms => {
+    } catch {
+      return lost()
+    }
+    const timeout = (ms) => {
       clearTimeout(timer)
       timer = setTimeout(() => lost(), ms)
     }
@@ -122,21 +148,27 @@ export function townChat(player) {
     ws.onopen = () => {
       if (socket === ws) send({ type: 'join', name: player.name })
     }
-    ws.onclose = e => {
+    ws.onclose = (e) => {
       if (socket === ws) lost(e.code)
     }
-    ws.onmessage = e => {
+    ws.onmessage = (e) => {
       if (socket !== ws) return
       const m = JSON.parse(e.data)
       if (m.type === 'welcome') {
         self = m.self
         for (const p of [self, ...m.peers]) peers.set(p.id, p.name)
+        guests.connect(self.id)
+        live.connect(self.id)
         info.textContent = self.name + ' で参加中'
         log.replaceChildren()
         roster(false)
         line('街全体に届きます。発言者名から通報できます。')
         pulse = setInterval(() => send({ type: 'ping' }), 25000)
         timeout(65000)
+      } else if (m.type === 'pose' || m.type === 'gone') {
+        guests.receive(m)
+      } else if (m.type === 'live') {
+        live.receive(m)
       } else if (m.type === 'pong') {
         retries = 0
         timeout(65000)
@@ -146,22 +178,29 @@ export function townChat(player) {
         roster()
       } else if (m.type === 'left') {
         if (peers.has(m.id)) line(peers.get(m.id) + ' が退出しました')
+        guests.receive(m)
         peers.delete(m.id)
         muted.delete(m.id)
         roster()
-      } else if (m.type === 'post') line(m.text, m)
-      else if (m.type === 'notice') line(m.text)
+      } else if (m.type === 'post') {
+        guests.say(m.id, m.text)
+        line(m.text, m)
+      } else if (m.type === 'notice') line(m.text)
     }
   }
   join.onclick = () => {
-    if (active) return leave()
+    if (active) {
+      leave()
+      location.reload()
+      return
+    }
     active = true
     retries = 0
     info.textContent = ''
     roster(false)
     connect()
   }
-  form.onsubmit = e => {
+  form.onsubmit = (e) => {
     e.preventDefault()
     if (!self || panel.hidden || !input.value.trim()) return
     send({ type: 'say', text: input.value.trim() })
@@ -169,8 +208,23 @@ export function townChat(player) {
     roster(false)
   }
   window.addEventListener('pagehide', () => leave())
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted && !active && !$('game').hidden) join.click()
+  })
   window.addEventListener('offline', () => {
     if (active) leave('オフラインのため一人用に戻りました。')
   })
-  return { local: () => select(false) }
+  return {
+    enter() {
+      join.click()
+      select(true)
+    },
+    local: () => select(false),
+    move(id) {
+      guests.move(id)
+      live.move(id)
+    },
+    frame: guests.frame,
+    nearby: guests.nearby,
+  }
 }

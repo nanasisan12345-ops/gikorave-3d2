@@ -1537,3 +1537,28 @@ h2 {
   #game:has(#townPanel:not([hidden])) #controls { bottom: 251px; }
   #townLog, #townList { max-height: 81px; }
 }
+
+#livePanel {
+  position: fixed; top: 85px; left: 24px; max-width: min(304px, 90vw);
+  z-index: 3; font-size: 12px; overflow: auto; max-height: calc(100dvh - 102px);
+}
+#livePanel button { padding: 7px 10px; }
+#liveToggle { color: #92efd2; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+#liveToggle.on, #livePanel #endCast, #unwatch { color: #ffb49e; }
+#liveBody { padding: 0 10px 10px; }
+#liveStatus { margin: 4px 0; color: var(--gold); }
+#livePrivacy { display: block; color: #d1d9e8; font-size: 11px; }
+.liveActions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 6px; }
+.liveActions button { background: #ffffff14; }
+#liveGain { width: 94px; margin: 0; }
+#townLog p { display: block; }
+#townPanel #townLog button { display: inline; }
+@media (max-width: 700px) {
+  #livePanel { top: 64px; left: 10px; max-width: min(304px, 95vw); }
+  #game:has(#radio:not([hidden]),#music:not([hidden])) #livePanel { top: 131px; max-height: calc(100dvh - 144px); }
+}
+
+#liveMedia video { width: 100%; max-height: 32dvh; display: block; border-radius: 8px; background: #111722; }
+
+.tag.remote span { background: #113b46eb; color: #e1fff8; border: 1px solid #7cedd4; }
+.tag.remote span::before { content: '●'; margin-right: 5px; color: #77edcb; font-size: 10px; }
