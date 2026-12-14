@@ -1,4 +1,5 @@
-export const limit = 7200
+import { recordFor } from './catalog.js'
+
 export const videoId = (value) => typeof value === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(value)
 
 // Do not send an arbitrary URL, list, tracking parameters or text to other guests.
@@ -22,16 +23,18 @@ export function youtubeId(input) {
   }
 }
 
-export function program({ id, offset, duration }, now) {
-  if (
-    !videoId(id) ||
-    !Number.isFinite(offset) ||
-    offset < 0 ||
-    !Number.isFinite(duration) ||
-    duration > limit ||
-    duration - offset < 1
+export function playable(duration, offset) {
+  return (
+    Number.isFinite(duration) &&
+    Number.isFinite(offset) &&
+    offset >= 0 &&
+    Number.isSafeInteger(Math.round(offset * 1000)) &&
+    duration - offset >= 1
   )
-    return null
+}
+
+export function program({ id, offset, duration }, now) {
+  if ((!videoId(id) && !recordFor(id)) || !playable(duration, offset)) return null
   return { id, start: now - Math.round(offset * 1000), duration }
 }
 

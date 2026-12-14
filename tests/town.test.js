@@ -7,8 +7,10 @@ import { nearbySeat, sitDown, stepSeat } from '../src/seating.js'
 import { createLife, visitPoint, resumePatrol } from '../src/ai/life.js'
 import { profiles, visits } from '../src/ai/neighbors.js'
 import { reply, introduction } from '../src/dialogue.js'
+globalThis.Path2D = class {}
 globalThis.document = {
   createElement: () => ({
+    setAttribute() {},
     getContext: () =>
       new Proxy(
         {
@@ -334,4 +336,16 @@ test('the studio listener follows the current track, even with AI disabled', () 
   assert.match(reply(npc, '今の曲の名前は？', guest, 0, '十七時の水平線'), /十七時の水平線/)
   assert.match(reply(npc, 'この曲名は？', guest, 2, 'ソーダ色の休日'), /ソーダ色の休日/)
   assert.match(reply(npc, '今の曲なに？', guest, 4, null), /止まって/)
+})
+test('record picking uses the visible side, row and column in the studio', async () => {
+  const { pickSleeve } = await import('../src/sleeves.js')
+  const { records } = await import('../src/catalog.js')
+  const origin = new T.Vector3(0, 3, -80)
+  const pick = (x, y) =>
+    pickSleeve(new T.Ray(origin, new T.Vector3(x, y, -94.79).sub(origin).normalize()))
+  assert.equal(pick(-5.2, 2.9), records[0])
+  assert.equal(pick(2.7, 2.9), records[15])
+  assert.equal(pick(5.2, 1.4), records[29])
+  assert.equal(pick(0, 2.9), undefined)
+  assert.equal(pick(-5.2, 0.5), undefined)
 })

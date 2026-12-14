@@ -1,4 +1,6 @@
-import { youtubeId, position, live, limit } from './broadcast.js'
+import { recordFor, records } from './catalog.js'
+import { sleeve, shelf, turnShelf } from './sleeves.js'
+import { youtubeId, position, live, playable } from './broadcast.js'
 
 const endpoint = 'wss://gikorave-multiplayer.dropvault.workers.dev/studio'
 const $ = (id) => document.getElementById(id)
@@ -33,7 +35,8 @@ export function station(music, toast) {
     open = $('stationOpen'),
     screen = $('stationVideo'),
     status = $('stationStatus')
-  let visiting = false,
+  let selection = null,
+    visiting = false,
     socket,
     ready = false,
     song = null,
@@ -52,18 +55,40 @@ export function station(music, toast) {
     status.classList.toggle('warn', warn)
   }
   function draw() {
+    $('tuning').hidden = !visiting
+    $('shelfOpen').hidden = !!song
+    const record = song ? recordFor(song.id) : selection
+    $('recordPanel').hidden = $('recordHeading').hidden = !record
+    $('ytHeading').hidden = $('stationLink').hidden = $('ytInvite').hidden = !!record
+    $('station').setAttribute('aria-label', record ? 'レコード棚' : 'YouTube 共同視聴')
+    if (record) {
+      if ($('artwork').dataset.src !== record.src) {
+        $('artwork').replaceChildren(sleeve(record))
+        $('artwork').dataset.src = record.src
+      }
+      $('recordTitle').textContent = record.label
+      $('recordNumber').textContent = 'FM ' + String(records.indexOf(record) + 1).padStart(2, '0') +
+        '　/　' + (record.bpm ? record.bpm + ' BPM' : '高台ラヂヲ')
+      $('recordGrid').hidden = $('recordPlay').hidden = $('recordNotice').hidden = !!song || !!session
+      $('recordPlay').disabled = !ready
+      $('recordVolume').hidden = !session
+      for (const button of $('recordGrid').children)
+        button.setAttribute('aria-pressed', String(button.value === record.src))
+    }
+    $('shelfPages').hidden = !visiting || !!song || shelf.pages <= 1
+    $('gridPages').hidden = shelf.pages <= 1 || !!song || !!session
     open.hidden = !visiting
     open.classList.toggle('live', !!song)
-    open.textContent = song ? '● YouTube 放送中　参加する' : '▶ YouTubeで選曲'
+    open.textContent = song ? (record ? '● レコード放送中　参加する' : '● YouTube 放送中　参加する') : '▶ YouTubeで選曲'
     open.setAttribute('aria-expanded', String(!panel.hidden))
     $('stationMode').textContent = !ready ? '接続待ち' : host ? '放送中' : song ? '共同視聴' : '選曲'
     $('stationClose').textContent = host ? '放送を終了' : session ? '抜ける' : '閉じる'
-    $('stationForm').hidden = !ready || !!song || !!session
+    $('stationForm').hidden = !!record || !ready || !!song || !!session
     $('stationInvite').hidden = !song || !!session
-    $('stationNotice').hidden = !!session || !ready
-    if (song) $('stationLink').href = 'https://www.youtube.com/watch?v=' + song.id
+    $('stationNotice').hidden = !!record || !!session || !ready
+    if (song && !record) $('stationLink').href = 'https://www.youtube.com/watch?v=' + song.id
     $('stationSync').hidden = !song || !session?.loaded
-    screen.hidden = !session
+    screen.hidden = !session || !!record
   }
   function send(msg) {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg))
@@ -74,6 +99,14 @@ export function station(music, toast) {
     clearTimeout(watchdog)
     clearTimeout(settle)
     last?.player?.destroy?.()
+    if (last?.audio) {
+      last.audio.onended = last.audio.onerror = last.audio.onplaying = null
+      last.audio.pause()
+      last.audio.removeAttribute('src')
+      last.audio.load()
+      last.source?.disconnect()
+      last.gain?.disconnect()
+    }
     screen.replaceChildren()
   }
   function finish(message, warn = false) {
@@ -84,6 +117,7 @@ export function station(music, toast) {
   }
   function close() {
     finish()
+    selection = null
     panel.hidden = true
     draw()
   }
@@ -107,12 +141,9 @@ export function station(music, toast) {
     host = !!data.host
     clearTimeout(expiry)
     if (song) {
-      expiry = setTimeout(
-        () => {
-          send({ type: 'sync' })
-        },
-        Math.max(0, song.duration - position(song, now())) * 1000 + 350,
-      )
+      // Bound only the browser timer. A sync reschedules it if the song is still playing.
+      const remaining = Math.max(0, song.duration - position(song, now())) * 1000 + 350
+      expiry = setTimeout(() => send({ type: 'sync' }), Math.min(remaining, 2_147_483_647))
     }
     if (data.error) {
       clearPlayer()
@@ -129,11 +160,11 @@ export function station(music, toast) {
       note(song ? '新しい曲が届きました。' : '放送が終わりました。')
     } else if (song && host) {
       if (!session) send({ type: 'stop' })
-      else note('局内に共有中。放送の時計は一時停止中も進みます。')
+      else note(session.audio ? '局内で放送中です。' : '局内に共有中。放送の時計は一時停止中も進みます。')
     } else if (song && !previous) {
       if (session) clearPlayer()
       note('参加すると放送中の位置から再生します。')
-      if (panel.hidden) toast('ラヂヲ局でYouTubeの放送中です')
+      if (panel.hidden) toast('ラヂヲ局で「' + (recordFor(song.id)?.label ?? 'YouTube') + '」を放送中です')
     } else if (!song && !session) note()
     draw()
   }
@@ -168,6 +199,7 @@ export function station(music, toast) {
     visiting = inside
     if (inside) {
       retries = 0
+      if (shelf.pages > 1) list()
       connect()
       draw()
     } else {
@@ -185,12 +217,76 @@ export function station(music, toast) {
   function sync() {
     if (!session?.loaded || !song) return
     if (!live(song, now())) return send({ type: 'sync' })
-    session.player.seekTo(position(song, now()), true)
-    session.player.playVideo()
+    if (session.audio) {
+      const current = session
+      current.audio.currentTime = position(song, now())
+      current.audio.play().catch(() => {
+        if (session === current) note('再開できませんでした。もう一度お試しください。', true)
+      })
+    } else {
+      session.player.seekTo(position(song, now()), true)
+      session.player.playVideo()
+    }
     note('放送位置に合わせました。')
+  }
+  function volume() {
+    if (session?.audio) {
+      const v = music.volume * 0.72 * Number($('recordVolume').value) / 100
+      if (session.gain) session.gain.gain.value = v
+      else session.audio.volume = v
+    } else if (session?.loaded) session.player.setVolume(Math.round(music.volume * 100))
+  }
+  $('recordVolume').oninput = volume
+  function spin(record, joining) {
+    const audio = new Audio()
+    const current = (session = { audio, record })
+    const fail = () => {
+      if (session === current) finish('この曲を再生できませんでした。', true)
+    }
+    note('レコードを読み込んでいます…')
+    draw()
+    music.unlock()
+    const ctx = music.ctx
+    if (ctx?.createMediaElementSource && location.protocol !== 'file:') {
+      current.source = ctx.createMediaElementSource(audio)
+      current.gain = ctx.createGain()
+      current.source.connect(current.gain).connect(ctx.destination)
+      current.analyser = ctx.createAnalyser()
+      current.analyser.fftSize = 512
+      current.bins = new Uint8Array(current.analyser.frequencyBinCount)
+      current.source.connect(current.analyser)
+    }
+    volume()
+    watchdog = setTimeout(fail, 20000)
+    audio.onerror = fail
+    audio.onended = () => {
+      if (current === session) finish('再生が終わりました。')
+    }
+    audio.onplaying = () => {
+      if (current !== session || current.loaded) return
+      clearTimeout(watchdog)
+      current.loaded = true
+      if (document.hidden || $('modal').open) return finish('もう一度再生してください。')
+      if (joining) {
+        if (!live(song, now())) return send({ type: 'sync' })
+        audio.currentTime = position(song, now())
+        note('同じ曲を聴いています。')
+      } else {
+        if (!playable(audio.duration, audio.currentTime)) return fail()
+        current.submitted = true
+        send({ type: 'play', id: record.src, duration: audio.duration, offset: audio.currentTime })
+        note('放送を開始しています…')
+      }
+      draw()
+    }
+    audio.src = record.src
+    if (joining) audio.currentTime = position(song, now())
+    audio.play().catch(fail)
   }
   async function start(id, joining) {
     if (!ready || session || document.hidden) return
+    const record = recordFor(id)
+    if (record) return spin(record, joining)
     if (innerWidth < 244 || innerHeight < 286) return note('画面を広げてから再生してください。', true)
     const current = (session = { loaded: false, submitted: false })
     note('YouTubeを読み込んでいます…')
@@ -262,14 +358,8 @@ export function station(music, toast) {
             } else if (!current.submitted) {
               const duration = target.getDuration(),
                 offset = target.getCurrentTime()
-              if (
-                !Number.isFinite(duration) ||
-                duration <= 0 ||
-                duration > limit ||
-                duration - offset < 1 ||
-                target.getVideoData?.()?.isLive
-              )
-                return fail('2時間以内の通常動画を選んでください。')
+              if (target.getVideoData?.()?.isLive) return fail('ライブ配信には対応していません。')
+              if (!playable(duration, offset)) return fail('再生できる通常動画を選んでください。')
               current.submitted = true
               send({ type: 'play', id, duration, offset })
               note('放送を開始しています…')
@@ -281,14 +371,56 @@ export function station(music, toast) {
       fail('YouTubeに接続できませんでした。')
     }
   }
-  open.onclick = () => {
+  function show() {
     panel.hidden = false
     if (!socket) {
       retries = 0
       connect()
     }
     draw()
-    if (ready && !song) $('songURL').focus()
+    if (ready && !song && !selection) $('songURL').focus()
+  }
+  open.onclick = () => {
+    selection = null
+    show()
+  }
+  const grid = $('recordGrid')
+  function list() {
+    grid.replaceChildren()
+    for (const record of shelf.tracks()) {
+      const button = document.createElement('button')
+      button.value = record.src
+      button.title = record.label
+      button.setAttribute('aria-label', record.label)
+      button.append(sleeve(record))
+      button.onclick = () => {
+        selection = record
+        draw()
+      }
+      grid.append(button)
+    }
+    grid.scrollTop = 0
+    for (const el of document.querySelectorAll('.pageNumber'))
+      el.textContent = '棚 ' + (shelf.page + 1) + ' / ' + shelf.pages
+  }
+  function browse(record) {
+    if (session) return toast('放送が終わると選曲できます。')
+    if (!song) {
+      selection = record
+      list()
+    }
+    show()
+  }
+  for (const button of document.querySelectorAll('[data-rack]'))
+    button.onclick = () => {
+      turnShelf(Number(button.dataset.rack))
+      if (selection) selection = shelf.tracks()[0]
+      list()
+      draw()
+    }
+  $('shelfOpen').onclick = () => browse(shelf.tracks()[0])
+  $('recordPlay').onclick = () => {
+    if (selection && !song) start(selection.src, false)
   }
   $('stationClose').onclick = close
   $('stationForm').onsubmit = (e) => {
@@ -305,7 +437,8 @@ export function station(music, toast) {
   $('stationSync').onclick = sync
   function pause() {
     if (!session?.loaded) return
-    session.player.pauseVideo()
+    if (session.audio) session.audio.pause()
+    else session.player.pauseVideo()
     note('再開するときは「放送に合わせる」を押してください。')
   }
   document.addEventListener('visibilitychange', () => {
@@ -325,8 +458,15 @@ export function station(music, toast) {
   })
   return {
     visit,
-    setVolume() {
-      if (session?.loaded) session.player.setVolume(Math.round(music.volume * 100))
+    setVolume: volume,
+    browse,
+    levels() {
+      if (!session?.analyser) return null
+      session.analyser.getByteFrequencyData(session.bins)
+      return session.bins
+    },
+    get title() {
+      return session ? session.record?.label ?? 'YouTube' : ''
     },
     get active() {
       return !!session

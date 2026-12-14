@@ -86,9 +86,10 @@ export function broadcast(k) {
   k.ball(-0.24, 1.82, -2.47, 0.135, 0.178, 0.135, '#202032', 1)
   const c = panel.image.getContext('2d')
   let lastUpdate = -1
-  return (time, radio, watching) => {
+  return (time, radio, station) => {
     if (time - lastUpdate < 0.083) return
     lastUpdate = time
+    const watching = station?.title
     const on = watching || radio.playing
     c.fillStyle = '#10192d'
     c.fillRect(0, 0, 768, 256)
@@ -102,8 +103,8 @@ export function broadcast(k) {
     c.fillText('FM   高台ラヂヲ', 488, 65)
     c.fillStyle = '#fff1d0'
     c.font = 'bold 60px sans-serif'
-    c.fillText(watching ? 'YouTube' : on ? radio.track.label : '音楽室', 384, 161, 705)
-    const levels = !watching && on && radio.levels()
+    c.fillText(watching || (on ? radio.track.label : '音楽室'), 384, 161, 705)
+    const levels = watching ? station.levels() : on && radio.levels()
     for (let i = 0; i < 44; i++) {
       const h = levels ? Math.max(4, levels[i] * 0.248) : 4
       c.fillStyle = i > 36 ? '#ffc67d' : '#6bdcce'

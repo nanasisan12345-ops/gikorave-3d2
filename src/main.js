@@ -1,3 +1,4 @@
+import { pickSleeve } from './sleeves.js'
 import { station } from './station.js'
 import { localClimate } from './weather.js'
 import { weatherTypes, seasons } from './climate.js'
@@ -106,7 +107,7 @@ const {
       music.inside && music.playing
         ? music.track.label
         : broadcast.active
-          ? 'YouTube'
+          ? broadcast.title
           : radio.playing && (inside?.screen || hillLevel(player) > 0)
             ? radio.track.label
             : null,
@@ -501,6 +502,7 @@ function updateZone() {
   $('where').textContent = entrance?.name ?? places.find((p) => p.id === r).name
   broadcast.visit(playing && !!inside?.screen)
   $('radio').hidden = !playing || (r !== 'hill' && !inside?.screen)
+  $('sleeveTip').hidden = true
   if ($('radio').hidden) canvas.classList.remove('radioTarget')
   $('music').hidden = !playing || r !== 'club'
   updateSound(0)
@@ -685,6 +687,12 @@ function clickWalk(x, y) {
     radio.toggle()
     return
   }
+  const record = inside?.screen && pickSleeve(ray.ray)
+  if (record) {
+    path = []
+    broadcast.browse(record)
+    return
+  }
   const hit = ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
   if (!hit) return
   path = ground.route(player, hit.point)
@@ -697,13 +705,23 @@ let drag
 canvas.oncontextmenu = (e) => e.preventDefault()
 canvas.onpointerdown = (e) => {
   if (!e.isPrimary) return
+  $('sleeveTip').hidden = true
   document.activeElement.blur()
   canvas.setPointerCapture(e.pointerId)
   drag = { x: e.clientX, y: e.clientY, yaw, pitch, move: false }
 }
 canvas.onpointermove = (e) => {
-  if (!drag && playing && player.room === 'hill' && e.pointerType === 'mouse') {
-    canvas.classList.toggle('radioTarget', Number.isFinite(aim(e.clientX, e.clientY)))
+  if (!drag && playing && (player.room === 'hill' || inside?.screen) && e.pointerType === 'mouse') {
+    const radioHit = Number.isFinite(aim(e.clientX, e.clientY))
+    const record = inside?.screen && pickSleeve(ray.ray)
+    canvas.classList.toggle('radioTarget', radioHit || !!record)
+    const tip = $('sleeveTip')
+    tip.hidden = !record
+    if (record) {
+      tip.textContent = record.label
+      tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px'
+      tip.style.top = Math.max(4, e.clientY - 38) + 'px'
+    }
   }
   if (!drag || !e.isPrimary) return
   const dx = e.clientX - drag.x,
@@ -714,6 +732,7 @@ canvas.onpointermove = (e) => {
     pitch = T.MathUtils.clamp(drag.pitch + dy * 0.004, 0.06, 0.975)
   }
 }
+canvas.onpointerleave = () => { $('sleeveTip').hidden = true }
 canvas.onpointerup = (e) => {
   if (!e.isPrimary) return
   if (drag && !drag.move && e.button === 0 && playing) clickWalk(e.clientX, e.clientY)
@@ -866,7 +885,7 @@ function loop(now) {
     music.ambience?.chime(player, mode === 0, climate.season)
   lastMinute = minute
   core.tick(time, minute, climate)
-  inside?.screen?.(time, radio, broadcast.active)
+  inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'
   if ($('dance').classList.contains('on') !== dancing) {

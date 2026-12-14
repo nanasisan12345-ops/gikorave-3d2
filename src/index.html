@@ -60,22 +60,41 @@
   <div><b>高台ラヂヲ</b><small id="radioStatus" aria-live="polite">本体をタップで再生</small></div>
   <button id="radioNext" aria-label="次の曲を再生" title="次の曲を再生"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 5v14l10-7zM16 5h2v14h-2z"/></svg></button>
   <input id="radioVolume" type="range" min="0" max="100" value="55" aria-label="ラジオの音量">
-  <button id="stationOpen" hidden aria-expanded="false" aria-controls="station">YouTubeで選曲</button>
+  <div class="rackPages" id="shelfPages" hidden>
+    <button data-rack="-1" aria-label="前の棚">◀</button><small class="pageNumber" aria-live="polite"></small><button data-rack="1" aria-label="次の棚">▶</button>
+   </div>
+  <div id="tuning" hidden><button id="shelfOpen" aria-controls="station">◉ レコード棚</button>
+  <button id="stationOpen" hidden aria-expanded="false" aria-controls="station">YouTubeで選曲</button></div>
  </section>
- <section id="station" class="glass" aria-label="YouTube 共同視聴" hidden>
+ <section id="station" class="glass" aria-label="ラヂヲ局の選曲と共同視聴" hidden>
    <div class="stationHead">
-    <b><span aria-hidden="true">▶</span> YouTube</b>
+    <b id="ytHeading"><span aria-hidden="true">▶</span> YouTube</b>
+    <b id="recordHeading" hidden>レコード棚</b>
     <small id="stationMode"></small>
     <button id="stationClose">閉じる</button>
+   </div>
+   <div id="recordPanel" hidden>
+    <div class="sleeveInfo">
+     <div id="artwork"></div>
+     <div><small id="recordNumber"></small><strong id="recordTitle"></strong>
+      <button id="recordPlay">▶ 放送する</button>
+      <input id="recordVolume" type="range" min="0" max="100" value="55" aria-label="レコードの音量" hidden>
+     </div>
+    </div>
+    <div class="rackPages" id="gridPages" hidden>
+    <button data-rack="-1" aria-label="前の棚">◀</button><small class="pageNumber" aria-live="polite"></small><button data-rack="1" aria-label="次の棚">▶</button>
+   </div>
+    <div id="recordGrid" aria-label="ジャケットから選曲"></div>
+    <small id="recordNotice">局内のみんなに曲を共有します。退出すると放送は終了します。</small>
    </div>
    <form id="stationForm">
     <label for="songURL">ラヂヲ局でみんなと聴く</label>
     <div><input id="songURL" type="url" placeholder="YouTubeの動画URLを貼り付け" maxlength="2048" autocomplete="off" required>
     <button id="stationPlay" type="submit">放送する</button></div>
-    <small>再生が始まると局内に選曲を共有します。1曲2時間まで。退出すると放送終了。</small>
+    <small>再生が始まると局内に選曲を共有します。放送者が退出すると放送は終了します。</small>
    </form>
    <div id="stationInvite" hidden>
-    <p>ゲストが選んだ動画を再生します。</p>
+    <p id="ytInvite">ゲストが選んだ動画を再生します。</p>
     <a id="stationLink" target="_blank" rel="noopener noreferrer">YouTubeで確認 ↗</a>
     <button id="stationJoin">一緒に聴く</button>
    </div>
@@ -83,6 +102,7 @@
    <div class="stationFoot"><small id="stationStatus" role="status"></small><button id="stationSync" hidden>放送に合わせる</button></div>
    <small id="stationNotice">再生にはYouTubeの公式プレーヤーを使います。</small>
  </section>
+ <div id="sleeveTip" hidden></div>
  <section id="chat" class="glass">
   <div id="logtop"><b>発言ログ</b><button id="aiButton" aria-label="NPC AIの設定">NPC AI　無効</button><button id="fold" data-icon="down" aria-label="発言ログを開閉"></button></div>
   <div id="log" aria-live="polite"></div>

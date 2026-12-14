@@ -1270,10 +1270,15 @@ h2 {
     height: 32px;
   }
 }
-#stationOpen {
+#tuning {
   grid-column: 1/-1;
-  color: var(--gold);
+  display: flex;
+  justify-content: space-evenly;
   border-top: 1px solid var(--line);
+}
+#stationOpen, #shelfOpen {
+  flex: 1;
+  color: var(--gold);
   border-radius: 0;
   padding: 8px 0 1px;
   font-size: 13px;
@@ -1402,7 +1407,7 @@ h2 {
     max-height: calc(100dvh - 120px);
     padding: 10px;
   }
-  #stationOpen {
+  #stationOpen, #shelfOpen {
     font-size: 12px;
   }
 }
@@ -1414,4 +1419,90 @@ h2 {
   #stationVideo {
     aspect-ratio: 2/1;
   }
+}
+#sleeveTip {
+  position: fixed;
+  pointer-events: none;
+  padding: 5px 12px;
+  border-radius: 9px;
+  font-weight: bold;
+  color: var(--gold);
+  background: #12192bf5;
+}
+#recordHeading, #recordNumber {
+  color: var(--gold);
+}
+.sleeveInfo {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 6%;
+  align-items: center;
+  padding: 14px 5px;
+}
+#recordPanel canvas {
+  display: block;
+  width: 100%;
+  box-shadow: 0 4px 10px #0006;
+  border-radius: 3px;
+}
+#artwork {
+  position: relative;
+  isolation: isolate;
+}
+#artwork::before {
+  content: '';
+  position: absolute;
+  inset: 2% -13% 2% 17%;
+  border-radius: 50%;
+  background: repeating-radial-gradient(#12131a 0 2px, #29293a 2px 3px);
+  z-index: -1;
+}
+#recordTitle {
+  display: block;
+  margin: 4px 0 12px;
+  font-size: clamp(16px, 4.6vw, 21px);
+  line-height: 1.35;
+}
+#recordPlay {
+  background: #83efd1;
+  color: #122031;
+}
+#recordVolume {
+  width: 90%;
+}
+#recordGrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 7px;
+  padding: 6px 4px;
+  max-height: 51dvh;
+  overflow-y: auto;
+}
+#station #recordGrid button {
+  padding: 0;
+  border-radius: 3px;
+}
+#recordGrid button:hover, #recordGrid button[aria-pressed=true] {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+#recordNotice {
+  display: block;
+  margin-top: 8px;
+  color: #b9c6dc;
+}
+@media (max-width: 400px) {
+  #recordGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.rackPages {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  grid-column: 1/-1;
+  color: var(--gold);
+}
+.rackPages button {
+  padding: 4px 14px;
 }

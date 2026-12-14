@@ -1,3 +1,4 @@
+import { rack } from './sleeves.js'
 import { broadcast } from './studio.js'
 import { T, Kit, half, label, worldPlane, tiled, flat, canvas } from './art.js'
 import { Ground } from './town.js'
@@ -77,6 +78,10 @@ export function room(scene, style) {
       if (studio && j === 0) continue
       k.box(x, 1.66, -5.46, 3.5, 3.34, 0.84, wood)
       k.box(x, 1.83, -5.013, 3.25, 2.91, 0.08, '#301f2a')
+      if (studio) {
+        rack(k, x)
+        continue
+      }
       for (let l = 0; l < 4; l++) {
         const y = 0.48 + l * 0.69
         k.box(x, y, -4.92, 3.48, 0.081, 0.48, '#965834')
