@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { checkCover } from '../tools/covers.mjs'
 
 test('cover paths must belong to the selected song', async () => {
-  for (const cover of ['radio/別の曲.jpg', 'radio/../曲.jpg', 'radio/曲.svg', 'https://example.org/曲.png'])
+  for (const cover of ['radio/jackets/別の曲.jpg', 'radio/jackets/../曲.png', 'radio/別の曲.jpg', 'radio/../曲.jpg', 'radio/曲.svg', 'https://example.org/曲.png'])
     await assert.rejects(checkCover('radio/曲.mp3', cover), /Expected a cover/)
 })
 
@@ -47,12 +47,17 @@ test('cover import previews, matches all three folders, preserves originals and 
   await assert.rejects(get('assets/music/disco-house/laser-6.png'), { code: 'ENOENT' })
   assert.match(run('--apply'), /登録完了 3 枚/)
   assert.match(run('--apply'), /登録完了 0 枚/)
+  execFileSync(process.execPath, ['--input-type=module', '-e',
+    "import { publishMusic } from './tools/music.mjs'; await publishMusic()",
+  ], { cwd: root })
   for (const [inbox, label, folder, stem] of pairs) {
+    const cover = (folder === 'radio' ? 'jackets/' : '') + stem + '.png'
     assert.deepEqual(await get('music-inbox/' + inbox + '/' + label + ' Cover.PNG'), png)
-    assert.deepEqual(await get('assets/' + folder + '/' + stem + '.png'), png)
+    assert.deepEqual(await get('assets/' + folder + '/' + cover), png)
+    assert.deepEqual(await get('dist/' + folder + '/' + cover), png)
     const [group, genre] = folder.split('/')
     const list = JSON.parse(await get('assets/' + group + '/playlist.json'))
-    assert.equal((genre ? list[genre] : list)[0].cover, stem + '.png')
+    assert.equal((genre ? list[genre] : list)[0].cover, cover)
   }
   await put('music-inbox/Trance/Neon Horizon.png', png)
   assert.throws(() => run('--apply'), /ジャケット候補が複数/)

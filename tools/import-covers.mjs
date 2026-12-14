@@ -1,8 +1,8 @@
 // Run after registering the adopted MP3s. Without --apply this only reports matches.
 import { constants } from 'node:fs'
-import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises'
-import { join, parse } from 'node:path'
-import { imageExtension, imageType } from './covers.mjs'
+import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { dirname, join, parse } from 'node:path'
+import { coverPath, imageExtension, imageType } from './covers.mjs'
 import { validateMusic } from './music.mjs'
 
 const apply = process.argv.includes('--apply')
@@ -13,7 +13,7 @@ await validateMusic()
 
 for (const [inbox, genre] of [['Disco House', 'disco-house'], ['Trance', 'trance'], ['高台', null]]) {
   const directory = join('music-inbox', inbox)
-  const folder = genre ? join('assets/music', genre) : 'assets/radio'
+  const prefix = genre ? 'music/' + genre + '/' : 'radio/'
   const path = genre ? 'assets/music/playlist.json' : 'assets/radio/playlist.json'
   if (!lists.has(path)) lists.set(path, JSON.parse(await readFile(path, 'utf8')))
   const list = lists.get(path)
@@ -32,8 +32,10 @@ for (const [inbox, genre] of [['Disco House', 'disco-house'], ['Trance', 'trance
     if (seen.has(song)) throw Error('ジャケット候補が複数あります ' + song.label)
     seen.add(song)
     const source = join(directory, file.name)
-    const cover = parse(song.file).name + await imageExtension(source)
-    const target = join(folder, cover)
+    const suffix = await imageExtension(source)
+    const legacy = parse(song.file).name + suffix
+    const cover = song.cover === legacy ? legacy : coverPath(prefix + song.file, suffix).slice(prefix.length)
+    const target = join('assets', prefix, cover)
     if (song.cover && song.cover !== cover) throw Error('登録済みの画像を確認してください ' + song.label)
     const existing = await readFile(target).catch((error) => {
       if (error.code !== 'ENOENT') throw error
@@ -49,7 +51,10 @@ for (const [inbox, genre] of [['Disco House', 'disco-house'], ['Trance', 'trance
 
 if (apply) {
   for (const { source, target, existing } of queue) {
-    if (!existing) await copyFile(source, target, constants.COPYFILE_EXCL)
+    if (!existing) {
+      await mkdir(dirname(target), { recursive: true })
+      await copyFile(source, target, constants.COPYFILE_EXCL)
+    }
     if (!(await readFile(target)).equals(await readFile(source))) throw Error('コピー照合失敗 ' + source)
   }
   for (const path of new Set(queue.map((job) => job.path))) {

@@ -27,10 +27,16 @@ export async function imageExtension(path) {
   throw Error('Unrecognized cover image: ' + path)
 }
 
+// Always use URL separators, including in playlists prepared on Windows.
+export function coverPath(src, suffix) {
+  return src.slice(0, -4).replace(/^radio\//, 'radio/jackets/') + suffix
+}
+
 export async function checkCover(src, cover) {
   const suffix = extname(cover)
-  if (!imageType(cover) || cover !== src.slice(0, -4) + suffix)
-    throw Error('Expected a cover beside its MP3 with the same stem: ' + cover)
+  const legacy = src.slice(0, -4) + suffix
+  if (!imageType(cover) || (cover !== coverPath(src, suffix) && cover !== legacy))
+    throw Error('Expected a cover matching its MP3: ' + cover)
   const type = await imageExtension('assets/' + cover)
   if (formats.get(type) !== imageType(cover)) throw Error('Incorrect image extension: ' + cover)
 }

@@ -33,7 +33,8 @@ export async function publishMusic() {
     await copyFile('assets/' + src, 'dist/' + src)
   }
   // Remove stale music and cover outputs from earlier builds, including the old flat layout.
-  for (const dir of ['music', 'music/disco-house', 'music/trance', 'radio']) {
+  await mkdir('dist/radio/jackets', { recursive: true })
+  for (const dir of ['music', 'music/disco-house', 'music/trance', 'radio', 'radio/jackets']) {
     for (const file of await readdir('dist/' + dir)) {
       const src = dir + '/' + file
       if ((file.endsWith('.mp3') || imageType(file)) && !names.has(src)) await unlink('dist/' + src)
