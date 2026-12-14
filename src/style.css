@@ -1506,3 +1506,12 @@ h2 {
 .rackPages button {
   padding: 4px 14px;
 }
+#recordPanel:has(#gridPages:not([hidden])) .sleeveInfo {
+  padding-block: 6px;
+}
+#recordPanel:has(#gridPages:not([hidden])) #recordGrid {
+  row-gap: 5px;
+}
+#station #gridPages button {
+  padding-block: 4px;
+}

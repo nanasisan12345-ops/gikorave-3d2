@@ -1,3 +1,4 @@
+import { imageType } from './covers.mjs'
 import { records } from '../src/catalog.js'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -8,7 +9,10 @@ const files = new Map([
   ['/npc-worker.js', 'npc-worker.js'],
   ['/webllm-LICENSE.txt', 'webllm-LICENSE.txt'],
 ])
-for (const { src } of records) files.set('/' + encodeURI(src), src)
+for (const { src, cover } of records) {
+  files.set('/' + encodeURI(src), src)
+  if (cover) files.set('/' + encodeURI(cover), cover)
+}
 createServer(async (req, res) => {
   const name = files.get(req.url.split('?')[0])
   if (!name) return res.writeHead(404).end()
@@ -17,7 +21,7 @@ createServer(async (req, res) => {
     const bytes = await readFile('dist/' + name)
     const audio = name.endsWith('.mp3')
     const headers = {
-      'Content-Type': audio ? 'audio/mpeg' : mime + '; charset=utf-8',
+      'Content-Type': audio ? 'audio/mpeg' : imageType(name) ?? mime + '; charset=utf-8',
       'Cache-Control': 'no-store',
     }
     // Browsers seek when joining a live track or skipping to its end.

@@ -3,7 +3,11 @@ import sets from '../assets/music/playlist.json' with { type: 'json' }
 import { Ambience } from './ambience.js'
 
 export const tracks = ['disco-house', 'trance'].flatMap((genre) =>
-  sets[genre].map(({ file, label, bpm }) => ({ genre, label, bpm, src: 'music/' + genre + '/' + file })),
+  sets[genre].map(({ file, label, bpm, cover }) => ({
+    genre, label, bpm,
+    src: 'music/' + genre + '/' + file,
+    cover: cover && 'music/' + genre + '/' + cover,
+  })),
 )
 
 // Use the MP3 clock for every dancer, light and floor tile in the world.

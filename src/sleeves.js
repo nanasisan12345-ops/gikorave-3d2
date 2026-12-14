@@ -143,10 +143,47 @@ function print(c, track) {
   c.fillText('TAKADAI   /   FM', 12, 21)
   c.fillText(String(i + 1).padStart(2, '0'), 221, 21)
 }
-export function sleeve(track) {
+// Load only visible pages. Keep a compact copy per cover instead of retaining
+// full-size originals for every shelf, button and preview.
+const artwork = new Map()
+function coverArt(path) {
+  if (!artwork.has(path)) {
+    const image = new Image()
+    image.decoding = 'async'
+    image.src = path
+    const ready = image.decode().then(() => {
+      const tile = document.createElement('canvas')
+      const size = 480
+      tile.width = tile.height = size
+      const c = tile.getContext('2d')
+      const scale = size / Math.max(image.naturalWidth, image.naturalHeight)
+      const w = image.naturalWidth * scale, h = image.naturalHeight * scale
+      c.fillStyle = '#10172a'
+      c.fillRect(0, 0, size, size)
+      c.imageSmoothingQuality = 'high'
+      c.drawImage(image, (size - w) / 2, (size - h) / 2, w, h)
+      return tile
+    }).catch(() => {
+      artwork.delete(path)
+      return null
+    })
+    artwork.set(path, ready)
+  }
+  return artwork.get(path)
+}
+
+export function sleeve(track, size = 160, onReady) {
   const el = document.createElement('canvas')
   el.width = el.height = 256
   print(el.getContext('2d'), track)
+  if (track.cover && typeof Image !== 'undefined') {
+    coverArt(track.cover).then((tile) => {
+      if (!tile) return
+      el.width = el.height = size
+      el.getContext('2d').drawImage(tile, 0, 0, el.width, el.height)
+      onReady?.(el)
+    })
+  }
   el.setAttribute('aria-hidden', 'true')
   return el
 }
@@ -175,7 +212,15 @@ export function rack(k, x) {
       c.fillRect(0, 0, across * 272, 256)
       for (let col = 0; col < across; col++) {
         const record = slot(x > 0, row, col)
-        if (record) c.drawImage(sleeve(record), col * 272 + 8, 0)
+        if (!record) continue
+        const left = col * 272 + 8
+        const tile = sleeve(record, 256, (loaded) => {
+          // A slow download must not repaint the next page's slot.
+          if (slot(x > 0, row, col) !== record) return
+          c.drawImage(loaded, left, 0)
+          strip.needsUpdate = true
+        })
+        c.drawImage(tile, left, 0)
       }
       strip.needsUpdate = true
     }

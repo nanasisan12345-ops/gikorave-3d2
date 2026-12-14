@@ -63,7 +63,7 @@ export function station(music, toast) {
     $('station').setAttribute('aria-label', record ? 'レコード棚' : 'YouTube 共同視聴')
     if (record) {
       if ($('artwork').dataset.src !== record.src) {
-        $('artwork').replaceChildren(sleeve(record))
+        $('artwork').replaceChildren(sleeve(record, 480))
         $('artwork').dataset.src = record.src
       }
       $('recordTitle').textContent = record.label
