@@ -1,5 +1,14 @@
 [
   { "label": "十七時の水平線", "file": "十七時の水平線.mp3" },
   { "label": "午前零時のログイン", "file": "午前零時のログイン.mp3" },
-  { "label": "ソーダ色の休日", "file": "ソーダ色の休日.mp3" }
+  { "label": "ソーダ色の休日", "file": "ソーダ色の休日.mp3" },
+  { "label": "桜色のログイン", "file": "桜色のログイン.mp3", "cover": "jackets/桜色のログイン.jpg" },
+  { "label": "四月の噴水広場", "file": "四月の噴水広場.mp3", "cover": "jackets/四月の噴水広場.jpg" },
+  { "label": "入道雲の約束", "file": "入道雲の約束.mp3", "cover": "jackets/入道雲の約束.jpg" },
+  { "label": "七月の砂浜ラヂヲ", "file": "七月の砂浜ラヂヲ.mp3", "cover": "jackets/七月の砂浜ラヂヲ.jpg" },
+  { "label": "紅葉色の帰り道", "file": "紅葉色の帰り道.mp3", "cover": "jackets/紅葉色の帰り道.jpg" },
+  { "label": "十月のベンチ", "file": "十月のベンチ.mp3", "cover": "jackets/十月のベンチ.jpg" },
+  { "label": "雪明かりのログイン", "file": "雪明かりのログイン.mp3", "cover": "jackets/雪明かりのログイン.jpg" },
+  { "label": "十二月の高台", "file": "十二月の高台.mp3", "cover": "jackets/十二月の高台.jpg" },
+  { "label": "年越しのベンチ", "file": "年越しのベンチ.mp3", "cover": "jackets/年越しのベンチ.jpg" }
 ]

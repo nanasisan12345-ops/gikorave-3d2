@@ -4,11 +4,21 @@
     { "file": "laser-2.mp3", "label": "DISCO HOUSE 02", "bpm": 121 },
     { "file": "laser-3.mp3", "label": "DISCO HOUSE 03", "bpm": 126 },
     { "file": "laser-4.mp3", "label": "DISCO HOUSE 04", "bpm": 126 },
-    { "file": "laser-5.mp3", "label": "DISCO HOUSE 05", "bpm": 126 }
+    { "file": "laser-5.mp3", "label": "DISCO HOUSE 05", "bpm": 126 },
+    { "file": "laser-6.mp3", "label": "Mirror Ball Soda", "bpm": 125, "cover": "laser-6.jpg" },
+    { "file": "laser-7.mp3", "label": "Fountain Funk", "bpm": 126, "cover": "laser-7.jpg" },
+    { "file": "laser-8.mp3", "label": "Neon Club Groove", "bpm": 124, "cover": "laser-8.jpg" },
+    { "file": "laser-9.mp3", "label": "Seaside Boogie", "bpm": 125, "cover": "laser-9.jpg" },
+    { "file": "laser-10.mp3", "label": "Midnight Mirror Ball", "bpm": 126, "cover": "laser-10.jpg" }
   ],
   "trance": [
     { "file": "forest-1.mp3", "label": "TRANCE 01", "bpm": 138 },
     { "file": "forest-2.mp3", "label": "TRANCE 02", "bpm": 138 },
-    { "file": "forest-3.mp3", "label": "TRANCE 03", "bpm": 133 }
+    { "file": "forest-3.mp3", "label": "TRANCE 03", "bpm": 133 },
+    { "file": "forest-4.mp3", "label": "Neon Horizon", "bpm": 138, "cover": "forest-4.jpg" },
+    { "file": "forest-5.mp3", "label": "Fountain Lights", "bpm": 140, "cover": "forest-5.jpg" },
+    { "file": "forest-6.mp3", "label": "Midnight Login", "bpm": 136, "cover": "forest-6.jpg" },
+    { "file": "forest-7.mp3", "label": "Sakura Skyline", "bpm": 138, "cover": "forest-7.jpg" },
+    { "file": "forest-8.mp3", "label": "Winter Starlight", "bpm": 137, "cover": "forest-8.jpg" }
   ]
 }
