@@ -10,6 +10,10 @@ const vertexShader = `varying vec3 v;void main(){vec4 w=modelMatrix*vec4(positio
 export function atmosphere(scene, k) {
   const uniforms = {
     time: { value: 0 },
+    cloudiness: { value: 0 },
+    wind: { value: 0.12 },
+    haze: { value: 0 },
+    hazeTint: { value: new T.Color() },
     top: { value: null },
     low: { value: null },
     mid: { value: null },
@@ -26,7 +30,7 @@ export function atmosphere(scene, k) {
       uniforms,
       vertexShader,
       fragmentShader: `
- varying vec3 v;uniform vec3 top,low,mid,disc;uniform float night,time,dusk;
+ uniform float cloudiness,wind,haze;uniform vec3 hazeTint;varying vec3 v;uniform vec3 top,low,mid,disc;uniform float night,time,dusk;
  ${noise}
  void main(){
   vec3 dir=normalize(v-cameraPosition);float h=max(dir.y,0.);
@@ -37,7 +41,7 @@ export function atmosphere(scene, k) {
   vec3 light=mix(vec3(1.,.55,.2),vec3(.45,.67,1.),night);
   col+=light*(.16*exp(-r*5.)+.37*exp(-r*17.));
   vec2 q=dir.xz/(h+.045);
-  float cloud=noise(q*vec2(.49,1.84)+time*.007)*.71+noise(q*vec2(.97,3.68))*.29;
+  float cloud=noise(q*vec2(.49,1.84)+time*(.0022+wind*.04))*.71+noise(q*vec2(.97,3.68))*.29;
   float streak=smoothstep(.53,.73,cloud)*smoothstep(.02,.08,h)*(1.-smoothstep(.22,.55,h));
   col=mix(col,mix(low,vec3(1.,.84,.79),.24),streak*(.38-.26*night));
   col=mix(col,vec3(1.,.968,.79),1.-smoothstep(radius-.0015,radius,r));
@@ -53,6 +57,8 @@ export function atmosphere(scene, k) {
   vec2 p=dir.xz/(h+.36)*99.;
   float star=hash(floor(p));
   col+=smoothstep(.977,1.,star)*(1.-smoothstep(0.,.17,length(fract(p)-.5)))*smoothstep(.04,.23,h)*night;
+  col=mix(col,hazeTint*(.74+.47*cloud),cloudiness*.92);
+ col=mix(col,hazeTint,haze*(1.-smoothstep(.0,.29,h)));
   gl_FragColor=vec4(col,1.);
  }`,
     }),
@@ -67,17 +73,17 @@ export function atmosphere(scene, k) {
       uniforms,
       vertexShader,
       fragmentShader: `
-  varying vec3 v;uniform vec3 water,low,disc;uniform float time,night,dusk;
+  uniform float cloudiness,wind,haze;uniform vec3 hazeTint;varying vec3 v;uniform vec3 water,low,disc;uniform float time,night,dusk;
   ${noise}
   void main(){
-   vec2 p=v.xz; float t=time;
+   vec2 p=v.xz; float t=time*(.88+wind);
    if(p.x>23.97&&((p.x<44.04&&abs(p.y-23.)<2.39)||(p.x>37.98&&p.x<44.04&&abs(p.y-23.)<5.34)))discard;
    float edge=p.x-25.45+.23*sin(p.y*.84+t*.6)+.26*sin(p.y*1.42+t*.44)+.33*sin(t*1.27);
    float n=noise(p*vec2(3.1,.48)+vec2(t*.81,t*.1));
    float swell=sin(edge*5.+n*3.+t*1.7);
    float d=distance(cameraPosition,v);vec3 dir=normalize(v-cameraPosition);
    vec3 col=mix(water,mix(water,low,.54),smoothstep(14.,95.,d));
-   col+=vec3(.05,.11,.14)*(n+.27*swell);
+   col+=vec3(.05,.11,.14)*(n+(.2+.58*wind)*swell);
    col+=vec3(.02,.22,.19)*(1.-smoothstep(-1.,5.,edge));
    float ref=abs(dir.z-disc.z+(n-.5)*.14);
    float path=exp(-16.*ref)*smoothstep(.3,.95,dir.x);
@@ -86,6 +92,7 @@ export function atmosphere(scene, k) {
    col+=vec3(.39,.61,.65)*smoothstep(.93,1.,swell)*smoothstep(.56,.83,n)*(.76-.52*night);
    if(edge<-.65)discard;
    col=mix(col,vec3(.81,.96,1.),.79*(1.-smoothstep(-.50,-.18,edge+n*.38)));
+   col=mix(col,hazeTint,clamp(.23*cloudiness+smoothstep(5.,32.,d)*haze,0.,1.));
    gl_FragColor=vec4(col,1.);
   }`,
     }),
@@ -322,7 +329,7 @@ export function atmosphere(scene, k) {
       k.cyl(0, -0.43, 0, 0.77, 0.54, '#ab5041', 6, 1.15)
       k.box(0, 1, 0, 0.055, 3, 0.055, '#554442')
       k.box(0, 2.4, 0, 0.024, 1.9, 0.024, '#493c40')
-      k.box(0.24, 3.24, 0, 0.46, 0.21, 0.025, '#ef5742')
+      k.box(0.24, 3.24, 0, 0.46, 0.21, 0.025, k.flag)
       for (const side of [-1, 1]) {
         const shape = new T.Shape()
         shape.moveTo(0.065 * side, -0.06)
@@ -335,13 +342,35 @@ export function atmosphere(scene, k) {
     })
   }
   const flight = gulls(scene)
+  const overcast = new T.Color(0xb2c2cf),
+    dark = new T.Color(0x28324a),
+    tint = new T.Color()
+  let profile = { cloud: 0, wind: 0.12, haze: 0 },
+    season = '春'
   return {
     set,
-    tick: (t, camera, elapsed) => {
+    get night() {
+      return state.night
+    },
+    weather(value, currentSeason) {
+      profile = value
+      season = currentSeason
+      uniforms.cloudiness.value = value.cloud
+      uniforms.wind.value = value.wind
+      uniforms.haze.value = Math.min(1, value.haze * 15)
+    },
+    tick: (t, camera, elapsed, indoors) => {
       uniforms.time.value = t
       sky.position.copy(camera.position)
       const changed = daylight(elapsed)
-      flight(t, uniforms.night.value)
+      const cloud = indoors ? 0 : profile.cloud
+      tint.copy(overcast).lerp(dark, state.night)
+      scene.fog.color.copy(state.fog).lerp(tint, cloud)
+      scene.fog.density = state.density + (indoors ? 0 : profile.haze)
+      uniforms.hazeTint.value.copy(scene.fog.color).convertLinearToSRGB()
+      sun.intensity = state.key * (1 - 0.74 * cloud) * (season === '夏' ? 1.12 : season === '冬' ? 0.87 : 1)
+      hemi.intensity = state.fill * (1 - 0.11 * cloud)
+      flight(t, profile.haze >= 0.02 ? 1 : state.night)
       return changed
     },
   }

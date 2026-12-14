@@ -124,7 +124,8 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
   let patrolWait = npc.wait,
     lastGreet = -Infinity
 
-  function plan(time, ground, player, peers, period) {
+  function plan(time, ground, player, peers, period, weather) {
+    if (next === 'bench' && wet(weather)) next = 'fountain'
     let activity = next
     let target = stops[next]
     visitor = null
@@ -184,7 +185,7 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
     rest = stuck = 0
   }
 
-  function tick(dt, time, ground, player, peers, period) {
+  function tick(dt, time, ground, player, peers, period, weather) {
     if (npc.hidden || npc.life !== life) return
     world = ground
     if (patrolWait != null) {
@@ -199,7 +200,7 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
         npc.dir = direction(npc, visitor || player)
       return
     }
-    if (!path.length && rest <= 0) plan(time, ground, player, peers, period)
+    if (!path.length && rest <= 0) plan(time, ground, player, peers, period, weather)
     if (life.activity === 'bench') {
       if (!current.slot || (!life.seat && seatOccupied(current.slot, npc, [player, ...peers]))) {
         path = []
@@ -292,15 +293,19 @@ function createNeighbor(npc, p, random) {
     rest = 0,
     meetAfter = 0
   const occupied = (point, others) => others.some((o) => o !== npc && !o.hidden && distance(point, o) < 0.87)
-  function plan(time, player, peers, period) {
+  function plan(time, player, peers, period, weather) {
     life.partner = null
     life.seat = null
     friend = null
     const others = [player, ...peers]
-    const options = stops.filter(
+    let options = stops.filter(
       (s) =>
         s !== lastStop && (s.station || (s.bench ? seatAt(ground, s, npc, others) : !occupied(s, others))),
     )
+    if (!npc.visitor && wet(weather)) {
+      const dry = options.filter((s) => !s.bench)
+      if (dry.length) options = dry
+    }
     const favorite = stops[{ 早朝: 0, 昼: 0, 夕方: 1, 夜: 2 }[period]]
     let stop =
       options.includes(favorite) && random() < 0.65
@@ -366,7 +371,7 @@ function createNeighbor(npc, p, random) {
     npc.action = 'idle'
     delay = 0.35 + random() * 0.7
   }
-  function tick(dt, time, world, player, peers, period) {
+  function tick(dt, time, world, player, peers, period, weather) {
     if (npc.hidden || npc.life !== life) return
     ground = world
     if (npc.wait > time || life.inConversation) {
@@ -379,7 +384,7 @@ function createNeighbor(npc, p, random) {
     if (!next) {
       delay -= dt
       if (delay > 0) return
-      plan(time, player, peers, period)
+      plan(time, player, peers, period, weather)
       if (!next) return
     }
     if (friend && (friend.hidden || friend.room !== npc.room)) return finish()
@@ -417,4 +422,7 @@ function createNeighbor(npc, p, random) {
     if (ground && Number.isFinite(npc.tx)) returning.set(npc, ground.route(npc, { x: npc.tx, z: npc.tz }))
   }
   return { tick, stop }
+}
+function wet(weather) {
+  return weather === '雨' || weather === '雪'
 }

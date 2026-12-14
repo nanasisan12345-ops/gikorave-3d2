@@ -40,9 +40,7 @@ export function bench(k, g, x, y, z, yaw = 0) {
   })
 }
 export function tree(k, g, x, y, z, s = 1, pink = false) {
-  const palette = pink
-    ? ['#df7290', '#f191ab', '#faafbd', '#c15680', '#ffb6ae']
-    : ['#17615b', '#488363', '#649558', '#205958', '#86a752']
+  const palette = k.trees.slice(pink ? 5 : 0, pink ? 10 : 5)
   if (g) g.block(x, z, 0.55 * s, 0.55 * s, 4.1 * s, y)
   k.group(x, y, z, rand() * TAU, () => {
     k.shade(0, 0, 0, 5 * s)
@@ -93,15 +91,7 @@ export function pot(k, x, y, z, s = 1) {
       X = x + Math.cos(a) * s * 0.235,
       Z = z + Math.sin(a) * s * 0.235
     k.ball(X, y + 0.596 * s, Z, 0.22 * s, 0.28 * s, 0.22 * s, j % 2 ? '#4e894a' : '#7eab48')
-    k.ball(
-      X,
-      y + (0.77 + rand() * 0.14) * s,
-      Z,
-      0.105 * s,
-      0.095 * s,
-      0.107 * s,
-      ['#ffd769', '#ff8792', '#ffb053'][j % 3],
-    )
+    k.ball(X, y + (0.77 + rand() * 0.14) * s, Z, 0.105 * s, 0.095 * s, 0.107 * s, k.flowers[j % 3])
   }
 }
 export function board(k, g, x, y, z, yaw, lines) {

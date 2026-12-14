@@ -1,3 +1,5 @@
+import { localClimate } from './weather.js'
+import { weatherTypes, seasons } from './climate.js'
 import { DayCycle, periods } from './daycycle.js'
 import { nearbySeat, sitDown, stepSeat } from './seating.js'
 import { aiPanel } from './ai/panel.js'
@@ -58,6 +60,7 @@ const core = town(kit, ground, outside),
   floors = [...core.floors, ...shore.floors],
   danceFloor = club(kit, ground, outside, embeddedSpeaker)
 kit.finish()
+const climate = localClimate(outside, kit, sky)
 const player = actor('ゲスト', 0, 0, 13)
 const music = new Music()
 music.proximity = 0
@@ -94,7 +97,7 @@ const {
 } = aiPanel(
   () => ({
     place: $('where').textContent,
-    period: period(),
+    period: period() + '・ゲーム内は' + climate.season + 'の' + climate.settings.weather,
     track:
       music.inside && music.playing
         ? music.track.label
@@ -270,7 +273,7 @@ $('full').onclick = async () => {
 $('options').onclick = () => {
   panel(
     '設定',
-    '<label>街の時間<select id="clockMode"><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。</small><section id="aiBox"></section><label>音楽の音量<input type="range" id="master" value="' +
+    '<label>音楽の音量<input type="range" id="master" value="' +
       Math.round(music.volume * 100) +
       '"></label><label>環境音の音量<input type="range" id="ambient" value="' +
       Math.round(music.ambientVolume * 100) +
@@ -278,13 +281,27 @@ $('options').onclick = () => {
       (wavesEnabled ? 'checked' : '') +
       '></label><label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound" ' +
       (fountainEnabled ? 'checked' : '') +
-      '></label><label>高精細表示<input type="checkbox" id="detail" ' +
+      '></label><label>街の時間<select id="clockMode"><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。</small><label>天気<select id="weather"></select></label><label>季節<select id="season"></select></label><label>雨・雪・花びらの量<select id="density"></select></label><section id="aiBox"></section><label>高精細表示<input type="checkbox" id="detail" ' +
       (quality > 1 ? 'checked' : '') +
       '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
       ($('tips').hidden ? '' : 'checked') +
       '></label><p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>一人用の試作です。AIを無効にしても通常の会話で遊べます。</small>',
   )
   mountAI()
+  for (const [id, choices] of Object.entries({
+    weather: Object.keys(weatherTypes),
+    season: [...seasons, '暦'],
+    density: ['オフ', '標準', '多め'],
+  })) {
+    const field = $(id)
+    choices.forEach((name, i) =>
+      field.add(
+        new Option(name === '暦' ? '端末の日付に合わせる' : name, id === 'density' ? String(i) : name),
+      ),
+    )
+    field.value = String(climate.settings[id])
+    field.onchange = () => climate.change({ [id]: id === 'density' ? Number(field.value) : field.value })
+  }
   $('clockMode').value = clock.mode
   $('clockMode').onchange = (e) => {
     clock.select(e.target.value, Date.now())
@@ -774,7 +791,15 @@ function updateResidents(dt) {
         p.wait = 0
       }
       if (playing && !modal.open)
-        life.tick(dt, time, p.room === 'inside' ? ground : world, player, npcs, period())
+        life.tick(
+          dt,
+          time,
+          p.room === 'inside' ? ground : world,
+          player,
+          npcs,
+          period(),
+          climate.settings.weather,
+        )
     } else {
       if (life) {
         life.stop()
@@ -810,7 +835,8 @@ function loop(now) {
   const beat = music.beat,
     occupied = []
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, occupied, ground, playing, player))
-  if (sky.tick(time, camera, elapsed)) renderer.shadowMap.needsUpdate = true
+  if (sky.tick(time, camera, elapsed, !!inside)) renderer.shadowMap.needsUpdate = true
+  climate.tick(time, player, renderer.getPixelRatio())
   core.tick(time)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'

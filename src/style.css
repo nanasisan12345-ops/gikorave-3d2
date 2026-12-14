@@ -1235,6 +1235,9 @@ h2 {
     padding: 5px;
   }
 }
+#weather,
+#season,
+#density,
 #clockMode {
   font: inherit;
   font-size: 13px;

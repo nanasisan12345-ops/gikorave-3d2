@@ -61,7 +61,9 @@ export function tiled(mode, rx, rz) {
   })
   texture.wrapS = texture.wrapT = T.RepeatWrapping
   texture.repeat.set(rx, rz)
-  return new T.MeshLambertMaterial({ map: texture })
+  const surface = new T.MeshLambertMaterial({ map: texture })
+  surface.userData.pavement = !sand
+  return surface
 }
 const signs = new Map()
 export function label(txt, fg = '#fff4cf', bg = '#292935', size = 70) {
@@ -102,6 +104,13 @@ export class Kit {
     this.batches = new Map()
     this.focus = new T.Vector3()
     this.lounging = { value: 0 }
+    this.trees = Array.from({ length: 10 }, () => new T.MeshLambertMaterial({ flatShading: true }))
+    this.flowers = ['#ffd769', '#ff8792', '#ffb053'].map(
+      (color) => new T.MeshLambertMaterial({ color, flatShading: true }),
+    )
+    this.flag = flat('#ef5742')
+    this.wind = { value: 0.12 }
+    this.windTime = { value: 0 }
     this.solid = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })
     this.unlit = flat(0xffffff, { vertexColors: true })
     this.hot = new Map()
@@ -114,6 +123,16 @@ export class Kit {
   }
   add(geometry, mat, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
     let g = geometry.index ? geometry.toNonIndexed() : geometry.clone()
+    if (mat === this.flag) {
+      const pos = g.attributes.position
+      g.setAttribute(
+        'flutter',
+        new T.Float32BufferAttribute(
+          Array.from({ length: pos.count }, (_, i) => pos.getX(i) + 0.5),
+          1,
+        ),
+      )
+    }
     const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ'))
     m.scale(new T.Vector3(w, h, d)).setPosition(x, y, z)
     g.applyMatrix4(m.premultiply(this.frame))
@@ -264,7 +283,23 @@ export class Kit {
     for (const [mat, list] of this.batches) {
       // Keep small props from covering the avatar. Soften the cutout edge.
       if (mat !== shadowMat) {
+        const sways = this.trees.includes(mat) || mat === this.flag
+        const flag = mat === this.flag
+        if (sways) mat.customProgramCacheKey = () => (flag ? 'flag' : 'canopy')
         mat.onBeforeCompile = (shader) => {
+          if (sways) {
+            shader.uniforms.breeze = this.wind
+            shader.uniforms.windClock = this.windTime
+            shader.vertexShader =
+              (flag ? 'attribute float flutter;' : '') +
+              'uniform float breeze,windClock;\n' +
+              shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                flag
+                  ? '#include <begin_vertex>\ntransformed.x+=flutter*breeze*.16*sin(position.z*6.+windClock*6.);'
+                  : '#include <begin_vertex>\ntransformed.x+=breeze*(.18*sin(position.z*.46+windClock*2.1)+.07*sin(position.y*1.4+windClock*3.8));',
+              )
+          }
           shader.uniforms.hero = { value: this.focus }
           shader.uniforms.lounging = this.lounging
           shader.vertexShader =
@@ -292,7 +327,7 @@ export class Kit {
       }
       const obj = new T.Mesh(mergeGeometries(list), mat)
       obj.receiveShadow = !!mat.isMeshLambertMaterial
-      obj.castShadow = mat === this.solid
+      obj.castShadow = mat === this.solid || this.trees.includes(mat)
       this.root.add(obj)
       for (const g of list) g.dispose()
     }

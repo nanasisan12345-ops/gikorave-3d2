@@ -59,7 +59,9 @@ export function promenade(scene) {
     ring(23, '#194857')
     ring(16, '#ffc361')
   })
-  return worldPlane(scene, 8, 8, new T.MeshLambertMaterial({ map }), 18, 4.5, 3.5)
+  const deck = new T.MeshLambertMaterial({ map })
+  deck.userData.pavement = true
+  return worldPlane(scene, 8, 8, deck, 18, 4.5, 3.5)
 }
 
 const enamel = '#266064'
