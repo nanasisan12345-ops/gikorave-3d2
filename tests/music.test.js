@@ -152,9 +152,8 @@ test('leaving immediately cancels the arrival fade even between audio updates', 
   }
   const sound = Object.assign(Object.create(Ambience.prototype), {
     c: { currentTime: 0 },
-    buses: [{ gain }, { gain }, { gain }],
-    out: { gain: { value: 0.15 } },
-    event: 5,
+    surfGain: gain,
+    waterGain: gain,
     next: 0,
   })
   for (const [time, room] of [
@@ -191,38 +190,33 @@ test('quiet ambience starts at 15% without changing dance music', () => {
   assert.equal(m.volume, 0.32)
 })
 
-test('outdoor sounds leave quiet gaps, spare the club and keep birds to daylight', (t) => {
-  const calls = []
-  const gain = { value: 0.15, setTargetAtTime() {} }
+test('walking and waiting never schedule engine or bird sounds, but the clock still chimes on request', () => {
+  const notes = []
+  const gain = { value: 0.15, setTargetAtTime() {}, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }
   const sound = Object.assign(Object.create(Ambience.prototype), {
-    c: { currentTime: 0 },
-    out: { gain },
-    buses: [{ gain }, { gain }, { gain }],
-    event: 3,
-    next: 0,
-    call(...args) {
-      calls.push(args)
-    },
+    c: { currentTime: 0, createGain: () => ({ gain, connect() {} }) },
+    out: { gain }, surfGain: gain, waterGain: gain, next: 0,
+    bellNote(...args) { notes.push(args) },
   })
-  t.mock.method(Math, 'random', () => 0.2)
-  function update(time, room, night) {
-    sound.c.currentTime = time
-    sound.update({ room, x: 0, z: 13 }, night)
+  const plaza = { room: 'plaza', x: -0.63, z: -6.4 }
+  for (const night of [true, false]) {
+    for (const room of ['street', 'arcade', 'plaza', 'stairs', 'hill', 'sea', 'club', 'inside']) {
+      const player = { ...plaza, room }
+      assert.deepEqual(soundscape(player, night), [0, 0, 0])
+      for (const step of [1, 5, 15, 40, 120]) {
+        sound.c.currentTime += step
+        sound.update(player, night, room === 'sea', room === 'plaza')
+      }
+    }
+    assert.deepEqual(notes, [])
+    sound.chime({ ...plaza, room: 'street' }, night, '冬')
+    assert.deepEqual(notes, [])
+    sound.chime(plaza, night, '冬')
+    assert.equal(notes.length, night ? 6 : 9)
+    assert.equal(notes[0][1], 493.88)
+    assert.ok(notes.every(([, hz, duration, level]) => hz > 300 && duration > 0 && level > 0))
+    notes.length = 0
   }
-  update(1, 'street', true)
-  update(3, 'hill', true)
-  update(4, 'inside', false)
-  update(5, 'club', false)
-  assert.equal(calls.length, 0)
-  update(6, 'street', true)
-  assert.equal(calls.length, 3)
-  assert.ok(calls.every(([bus, , pitch, to, duration]) => bus === 0 && pitch > to && duration < 5))
-  calls.length = 0
-  update(17, 'street', true)
-  assert.equal(calls.length, 0)
-  update(50, 'hill', false)
-  assert.equal(calls.length, 2)
-  assert.ok(calls.every(([bus, , pitch, , duration]) => bus === 0 && pitch > 2000 && duration < 0.2))
 })
 
 test('the hill playlist resolves to dedicated MP3 files, separate from the club', async () => {
