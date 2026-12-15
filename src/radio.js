@@ -1,5 +1,6 @@
 import { Shuffle } from './shuffle.js'
 import { radioTracks as playlist } from './catalog.js'
+import { playbackHint } from './playback-hint.js'
 
 // A separate transport so tuning the radio never changes the club's song,
 // mute flag or beat clock. No audio element is created before entry.
@@ -46,11 +47,13 @@ export class HillRadio {
   }
   async play() {
     this.release()
+    this.failure = ''
     const audio = (this.audio = new Audio())
-    const fail = () => {
+    const fail = (error) => {
       if (this.audio !== audio) return
+      this.failure = playbackHint(audio.error || error)
       this.release()
-      this.render(true)
+      this.render(this.failure)
     }
     try {
       this.music.unlock()
@@ -73,8 +76,8 @@ export class HillRadio {
       if (this.audio !== audio) return
       this.playing = true
       this.render()
-    } catch {
-      fail()
+    } catch (error) {
+      fail(error)
     }
   }
   release() {

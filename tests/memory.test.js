@@ -61,6 +61,22 @@ test('signed-in identity may change nicknames, and disabling memory clears this 
   fresh.set(true)
   assert.deepEqual(fresh.read('ユズ'), {})
 })
+test('leaving drops the current identity, including a pending login, without erasing saved visits', async () => {
+  const data = createMemory(environment())
+  await data.identify('一人目')
+  data.save('ユズ', 'ゲームが好き')
+  assert.equal(data.read('ユズ').like, 'ゲーム')
+  data.release()
+  assert.deepEqual(data.read('ユズ'), {})
+  const pending = data.identify('一人目')
+  data.release()
+  await pending
+  assert.deepEqual(data.read('ユズ'), {})
+  await data.identify('二人目')
+  assert.deepEqual(data.read('ユズ'), {})
+  await data.identify('一人目')
+  assert.equal(data.read('ユズ').like, 'ゲーム')
+})
 test('legacy cleanup is opt-in and limited to the retired model', async () => {
   const deleted = []
   const storage = {

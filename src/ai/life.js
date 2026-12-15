@@ -8,7 +8,7 @@ const direction = (a, b) => Math.atan2(b.x - a.x, b.z - a.z)
 // inside scenery, on a different floor, or across a room boundary.
 export function visitPoint(person, terrain, peers) {
   const start = person.room === 'club' ? Math.PI / 2 : person.room === 'sea' ? -Math.PI / 2 : 0
-  const target = { x: person.x, z: person.z, y: height(person.x, person.z) + 1.6 }
+  const target = { x: person.x, z: person.z, y: height(person.x, person.z) + (person.dj ? 2.2 : 1.6) }
   for (const radius of [3.55, 2.6, 1.7]) {
     for (let i = 0; i < 16; i++) {
       const a = start + (Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI) / 8
@@ -179,7 +179,8 @@ export function createLife(npc, profile = {}, { random = Math.random, stops = ak
     life.goal = target.goal
     life.mood = target.moods[Math.floor(random() * target.moods.length)]
     // Leave space for friends on their own walks past the staircase.
-    if (target.via && npc.room === 'street') {
+    if (!ground.can(target.x, target.z)) path = []
+    else if (target.via && npc.room === 'street' && ground.can(target.via.x, target.via.z)) {
       path = [...ground.route(npc, target.via), ...ground.route(target.via, target)]
     } else path = ground.route(npc, target)
     rest = stuck = 0
@@ -300,7 +301,8 @@ function createNeighbor(npc, p, random) {
     const others = [player, ...peers]
     let options = stops.filter(
       (s) =>
-        s !== lastStop && (s.station || (s.bench ? seatAt(ground, s, npc, others) : !occupied(s, others))),
+        s !== lastStop &&
+        (s.station || (s.bench ? seatAt(ground, s, npc, others) : ground.can(s.x, s.z) && !occupied(s, others))),
     )
     if (!npc.visitor && wet(weather)) {
       const dry = options.filter((s) => !s.bench)
@@ -313,7 +315,9 @@ function createNeighbor(npc, p, random) {
         : options[Math.floor(random() * options.length)]
     if (npc.visitor && !lastStop) stop = options[0]
     if (npc.visitor && lastStop && !lastStop.bench && random() < 0.4) {
-      const seats = ground.seats.filter((s) => s.kind !== '丸椅子' && !seatOccupied(s, npc, others))
+      const seats = ground.seats.filter(
+        (s) => s.kind !== '丸椅子' && ground.can(s.x, s.z) && !seatOccupied(s, npc, others),
+      )
       const at = seats[Math.floor(random() * seats.length)]
       if (at) stop = { ...at.anchor, bench: true, goal: at.kind + 'でひと休みする', mood: 'ほっとしてる' }
     }

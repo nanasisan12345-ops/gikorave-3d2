@@ -35,6 +35,7 @@ body {
 #labels {
   pointer-events: none;
   overflow: hidden;
+  isolation: isolate;
 }
 [hidden] {
   display: none !important;
@@ -137,6 +138,15 @@ header > div,
 .actions button {
   min-height: 39px;
 }
+#leaveTop,
+#leaveTown {
+  color: #ffbda8;
+  background: #ff92741c;
+}
+#leaveTop:hover,
+#leaveTown:hover {
+  background: #ff927437;
+}
 #arrival {
   position: fixed;
   left: 4.4%;
@@ -231,10 +241,35 @@ main small {
   right: 25px;
   transform: none;
 }
-#controls {
+/* The chat height changes with messages, errors and the participant list.
+   Keep the door and actions in separate grid rows without estimating it. */
+#dock {
   position: fixed;
-  bottom: 23px;
-  right: 24px;
+  inset: auto 24px max(23px, env(safe-area-inset-bottom)) 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  justify-items: end;
+  gap: 8px;
+  pointer-events: none;
+}
+#dock > * {
+  pointer-events: auto;
+}
+#door {
+  grid-area: 1 / 2;
+  color: var(--gold);
+  background: #161f34;
+  border-color: #ffd18c85;
+  padding: 11px 17px;
+  max-width: 100%;
+  white-space: normal;
+}
+#door:hover {
+  background: #303d59;
+}
+#controls {
+  grid-area: 2 / 2;
 }
 #controls #style {
   color: var(--gold);
@@ -242,10 +277,12 @@ main small {
   padding-left: 6px;
 }
 #chat {
-  position: fixed;
-  left: 24px;
-  bottom: 23px;
-  width: min(330px, 40vw);
+  grid-area: 1 / 1 / 3 / 2;
+  justify-self: start;
+  width: min(330px, 100%);
+  max-height: min(360px, calc(100dvh - 120px));
+  overflow: auto;
+  scrollbar-width: thin;
   padding: 10px 12px;
   background: #111a2bd9;
 }
@@ -261,6 +298,29 @@ main small {
 }
 #logtop button {
   padding: 2px 6px;
+}
+#logtop #fold {
+  min-width: 34px;
+  min-height: 30px;
+}
+#game.folded #chat {
+  width: auto;
+  padding: 3px;
+}
+.folded #chat > :not(#logtop),
+.folded #logtop > :not(#fold) {
+  display: none;
+}
+.folded #logtop #fold {
+  color: #92efd2;
+  min-height: 36px;
+  min-width: 36px;
+}
+.folded #fold::after {
+  content: 'チャット';
+}
+.folded #chat:has(.unread, #aiFailure:not([hidden])) #fold {
+  box-shadow: inset 0 0 0 2px var(--gold);
 }
 #log {
   max-height: 110px;
@@ -305,6 +365,9 @@ main small {
   right: 24px;
   transform: none;
   font-size: 12px;
+}
+#dock:has(#door:not([hidden])) ~ #tips {
+  display: none;
 }
 #music,
 #radio {
@@ -370,6 +433,8 @@ input[type='range'] {
 }
 .tag {
   position: absolute;
+  transform-origin: center bottom;
+  line-height: 1.5;
   top: 0;
   left: 0;
   text-align: center;
@@ -402,7 +467,11 @@ input[type='range'] {
   font-weight: 700;
 }
 .tag p {
-  position: relative;
+  position: absolute;
+  bottom: 100%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(221px, 65vw);
   border-radius: 14px;
   margin: 0 auto 9px;
   color: #182038;
@@ -427,11 +496,16 @@ input[type='range'] {
 dialog {
   color: inherit;
   width: min(418px, 90vw);
-  max-height: 84vh;
+  max-height: 84dvh;
   padding: 23px;
 }
+#modal {
+  background: #171f33;
+  scrollbar-width: thin;
+  scrollbar-color: #53627f transparent;
+}
 dialog::backdrop {
-  background: #040a1c66;
+  background: #040a1c96;
 }
 h2 {
   font-size: 21px;
@@ -445,6 +519,30 @@ h2 {
 }
 #contents small {
   font-size: 12px;
+  color: #c9d3e7;
+}
+#session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+#session button {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+#myName {
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+#rename {
+  color: #a1efda;
+  background: #88e6ce1c;
+}
+#rename:hover {
+  background: #88e6ce37;
 }
 #contents label {
   padding: 12px 0;
@@ -452,6 +550,8 @@ h2 {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  font-size: 14px;
+  color: #f0f3fb;
 }
 #contents input {
   accent-color: var(--gold);
@@ -504,6 +604,7 @@ h2 {
     top: 10px;
     left: 10px;
     right: 10px;
+    gap: 5px;
   }
   header button,
   #controls button {
@@ -511,18 +612,31 @@ h2 {
     font-size: 12px;
   }
   .brand {
-    gap: 4px;
-    padding-left: 6px;
+    min-width: 0;
   }
   .brand b {
     font-size: 13px;
     padding-right: 6px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
   }
   .brand svg {
     width: 23px;
   }
   .actions button {
     min-height: 32px;
+  }
+  header > div,
+  #controls {
+    padding: 3px;
+    gap: 1px;
+  }
+  #modal {
+    padding: 16px;
+  }
+  #myName {
+    flex-basis: 100%;
   }
   #arrival {
     left: 50%;
@@ -541,21 +655,19 @@ h2 {
   .caption {
     margin-top: 10px;
   }
+  #dock {
+    inset: auto 10px max(9px, env(safe-area-inset-bottom)) 10px;
+    gap: 5px;
+  }
   #chat {
-    left: 10px;
-    bottom: 9px;
-    width: calc(100vw - 20px);
-    padding: 6px 10px;
+    padding: 4px 8px;
   }
   #log {
     max-height: 61px;
   }
-  #controls {
-    bottom: 171px;
-    right: 10px;
-  }
-  #game.folded #controls {
-    bottom: 91px;
+  #door {
+    font-size: 13px;
+    padding: 8px 14px;
   }
   #music,
   #radio {
@@ -576,29 +688,11 @@ h2 {
     transform: none;
     max-height: calc(100vh - 74px);
   }
-  #chat {
-    width: 43vw;
-  }
-  #controls,
-  #game.folded #controls {
-    bottom: 12px;
-  }
 }
 #address {
   padding: 5px 7px;
   font-size: 12px;
   color: #88e6ce;
-}
-#door {
-  position: fixed;
-  left: 50%;
-  bottom: 23%;
-  transform: translateX(-50%);
-  color: var(--gold);
-  padding: 11px 17px;
-}
-#door:active {
-  transform: translateX(-50%) scale(0.98);
 }
 .tag.npc span {
   pointer-events: auto;
@@ -607,34 +701,47 @@ h2 {
 .tag.npc span:hover {
   background: #255d66;
 }
-@media (max-width: 700px) {
+@media (max-width: 700px) and (min-height: 561px), (max-width: 610px) {
+  #dock {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: center;
+  }
   #door {
-    bottom: 30%;
+    grid-area: 1 / 1 / 2 / 3;
   }
-  #arrivalTip {
+  #controls {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+  #chat {
+    grid-area: 3 / 1 / 4 / 3;
+    width: 100%;
+    max-height: min(37dvh, 265px);
+  }
+  .folded #chat {
+    grid-area: 2 / 1;
+  }
+  .folded #controls {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+  /* On short screens the row above an open chat reaches the avatar's face. */
+  @media (max-height: 750px) {
+    #game:not(.folded) #door {
+      justify-self: end;
+      max-width: 36%;
+      padding-inline: 8px;
+    }
+  }
+  #toast {
+    top: 23%;
+    bottom: auto;
+  }
+}
+@media (max-width: 460px) {
+  .folded #fold::after,
+  .brand > svg,
+  #time svg {
     display: none;
-  }
-}
-@media (max-width: 700px) {
-  .brand b {
-    max-width: 23vw;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  #game:has(#address:not([hidden])) #controls {
-    bottom: 204px;
-  }
-  #game.folded:has(#address:not([hidden])) #controls {
-    bottom: 123px;
-  }
-  #game:has(#address:not([hidden])) #door {
-    bottom: 266px;
-  }
-}
-@media (max-height: 560px) {
-  #game:has(#address:not([hidden])) #controls {
-    bottom: 12px;
   }
 }
 #aiButton {
@@ -642,6 +749,9 @@ h2 {
   background: #ffffff0e;
   border: 1px solid #ffffff22;
   font-size: 11px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 #aiButton.enabled,
 #aiCancel {
@@ -671,6 +781,34 @@ h2 {
 }
 #aiState[data-state='ready'] {
   color: #87edc3;
+}
+#aiFailure {
+  color: #ffe2a8;
+  background: #482f22;
+  font-size: 12px;
+  line-height: 1.45;
+  padding: 4px 8px;
+  width: 100%;
+  white-space: normal;
+  margin-top: 4px;
+}
+#aiBox #aiRecommend,
+#aiLight {
+  color: #9de5d9;
+}
+#aiDetails {
+  font-size: 13px;
+  margin: 10px 0;
+}
+#aiDetails summary {
+  cursor: pointer;
+}
+#aiDiagnostic {
+  width: 100%;
+  color: #edf4fc;
+  background: #0c1221;
+  font-size: 12px;
+  resize: vertical;
 }
 #aiBox small {
   margin: 8px 0 3px;
@@ -729,19 +867,17 @@ h2 {
   display: block;
 }
 @media (max-width: 700px) {
-  #game:has(#aiCancel:not([hidden])) #controls {
-    bottom: 227px;
-  }
-  #game.folded:has(#aiCancel:not([hidden])) #controls {
-    bottom: 147px;
-  }
   #aiBox {
     padding: 11px;
   }
 }
 #contents label input[type='checkbox'] {
-  width: 17px;
-  height: 17px;
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  padding: 0;
+  accent-color: #8cebd0;
+  cursor: pointer;
   flex: none;
 }
 #contents label input[type='range'] {
@@ -788,7 +924,9 @@ h2 {
 }
 @media (max-width: 400px) {
   #controls {
-    max-width: calc(100vw - 20px);
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
   }
   #controls button {
     gap: 4px;
@@ -801,20 +939,11 @@ h2 {
     display: none;
   }
 }
-#game #door.exit {
-  top: 82px;
-  right: 24px;
-  bottom: auto;
-  left: auto;
-  transform: none;
-  padding: 9px 14px;
-  font-size: 13px;
-}
-@media (max-width: 700px), (max-height: 560px) {
-  #game #door.exit {
-    top: 66px;
-    right: 10px;
-    font-size: 12px;
+@media (max-width: 350px) {
+  .folded #dance svg,
+  .folded #sit svg,
+  #rooms svg {
+    display: none;
   }
 }
 /* Entry screen. The same drawings are used in the street and in the picker. */
@@ -1219,6 +1348,12 @@ h2 {
   font: 11px/1.5 system-ui;
   letter-spacing: 1px;
 }
+#tempo.warn,
+#radioStatus.warn {
+  color: #ffc0a8;
+  white-space: normal;
+  letter-spacing: normal;
+}
 @media (max-width: 460px) {
   #music {
     width: calc(100vw - 20px);
@@ -1251,24 +1386,15 @@ h2 {
   border: 1px solid #ffffff32;
   color: var(--gold);
 }
-#game #door.exit:has(~ #radio:not([hidden])) {
-  left: 24px;
-  right: auto;
-}
 @media (max-width: 700px), (max-height: 560px) {
-  #game #door.exit:has(~ #radio:not([hidden])) {
-    left: 10px;
-    padding: 10px 9px;
-  }
-  #door.exit ~ #radio {
-    width: min(262px, calc(100vw - 130px));
+  #radio {
     grid-template-columns: 34px minmax(0, 1fr) 28px;
     gap: 5px;
   }
-  #door.exit ~ #radio b {
+  #radio b {
     font-size: 12px;
   }
-  #door.exit ~ #radio #radioPower {
+  #radio #radioPower {
     width: 32px;
     height: 32px;
   }
@@ -1534,8 +1660,7 @@ h2 {
 #townPanel #townLog button { padding: 0 5px 0 0; color: #92efd2; font-weight: bold; }
 #townList button { color: var(--gold); }
 @media (max-width: 700px) and (min-height: 561px) {
-  #game:has(#townPanel:not([hidden])) #controls { bottom: 251px; }
-  #townLog, #townList { max-height: 81px; }
+  #townLog, #townList { max-height: min(10dvh, 75px); }
 }
 
 #livePanel {
@@ -1554,8 +1679,27 @@ h2 {
 #townLog p { display: block; }
 #townPanel #townLog button { display: inline; }
 @media (max-width: 700px) {
-  #livePanel { top: 64px; left: 10px; max-width: min(304px, 95vw); }
-  #game:has(#radio:not([hidden]),#music:not([hidden])) #livePanel { top: 131px; max-height: calc(100dvh - 144px); }
+  #audioDock {
+    position: fixed;
+    inset: 57px 10px auto;
+    max-height: calc(100dvh - 66px);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    pointer-events: none;
+    z-index: 3;
+  }
+  #audioDock > :not(#sleeveTip) {
+    pointer-events: auto;
+  }
+  #music, #radio, #livePanel {
+    position: static;
+    align-self: end;
+  }
+  #livePanel {
+    align-self: start;
+    max-width: min(304px, 100%);
+  }
 }
 
 #liveMedia video { width: 100%; max-height: 32dvh; display: block; border-radius: 8px; background: #111722; }

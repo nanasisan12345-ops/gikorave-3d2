@@ -1,5 +1,6 @@
 import { T, TAU, half, canvas, flat, lampTex } from './art.js'
 import { brass, iron } from './props.js'
+import { plazaLampX } from './town.js'
 
 const enamel = '#135466',
   copper = '#3f948b',
@@ -130,7 +131,7 @@ function printBanner(c, season) {
   c.restore()
 }
 
-export function square(k) {
+export function square(k, g) {
   const dial = canvas(384, 384, (c) => clockFace(c, 0))
   tower(k, flat(0xffffff, { map: dial, alphaTest: 0.45 }))
   const fabric = canvas(200, 400, (c) => printBanner(c, '春'))
@@ -138,11 +139,12 @@ export function square(k) {
   const trim = flat(0xffffff)
   for (const s of [-1, 1])
     for (const z of [-7.34, -20.66]) {
-      const x = s * 5.52
+      const x = s * (z < -14 ? plazaLampX.north : plazaLampX.south)
       k.box(x - s * 0.47, 2.91, z, 0.99, 0.059, 0.062, brass)
       k.ball(x - s * 0.99, 2.91, z, 0.088, 0.088, 0.088, gold)
-      for (const dir of [0, Math.PI]) k.plane(x - s * 0.54, 2.12, z, 0.71, 1.44, banner, dir)
-      k.box(x - s * 0.54, 1.38, z, 0.78, 0.05, 0.055, brass)
+      for (const dir of [0, Math.PI]) k.plane(x - s * 0.54, 2.35, z, 0.53, 1.06, banner, dir)
+      k.box(x - s * 0.54, 1.8, z, 0.62, 0.05, 0.055, brass)
+      g.overhead(x - s * 0.54, z, 0.62, 0.06, 1.13, 1.78)
     }
   for (let i = 0; i < 16; i++)
     k.group(0, 0, -14, (i * TAU) / 16, () => {

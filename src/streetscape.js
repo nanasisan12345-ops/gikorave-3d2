@@ -71,43 +71,45 @@ export function streetscape(k, g) {
     ]) {
       k.box(x, 0.036, z, 0.18, 0.07, d, cream)
     }
-  for (const x of [-32, -22.85]) {
+  const west = -31.05
+  for (const x of [west, -22.85]) {
     for (let j = 0; j < 9; j++) {
       const z = -28 + j * 8.22
-      lamp(k, g, x, 0, z)
-      if (j % 2 === 0) strand(k, x, 3.12, z, x === -32 ? -22.85 : -32, 3.12, z, 0.47, 11)
+      // Align the west-side furniture to the gaps between shop entrances.
+      const gap = -23.59 + j * 7.12
+      const eastLamp = j === 4 ? 6.16 : j === 7 ? 31.11 : z
+      lamp(k, g, x, 0, x === west ? gap + 1.84 : eastLamp)
+      if (j % 2 === 0 && x === west) strand(k, x, 3.12, gap + 1.84, -22.85, 3.12, eastLamp, 0.47, 11)
       if (j === 6) continue
-      const tx = x + (x === -32 ? -0.56 : 0.48)
-      if (j % 2 === 0) tree(k, g, tx, 0, z + 3.22, 0.83, j === 4 || j === 8)
-      else {
-        // Clear the utility pole on the west curb and leave space for both seats.
-        const along = x === -32 && j === 1 ? 2.12 : 3.21
-        bench(k, g, tx, 0, z + along, x === -32 ? half : -half)
-      }
+      if (j % 2 === 0)
+        tree(k, g, x === west ? -32.1 : -22.37, 0, x === west ? gap : z + 3.22, 0.83, j === 4 || j === 8, 0.6)
+      else if (x === west) bench(k, g, -33.43, 0, gap, half)
+      else bench(k, g, -22.37, 0, j === 5 ? 17.72 : z + 3.21, -half)
     }
   }
-  for (let x of [-24, -13, 3.56]) for (const z of [-27.87, 26.44]) lamp(k, g, x, 0, z)
-  for (let x of [-4.75, 4.9]) {
+  for (const x of [-24, -14.25, 1.94]) lamp(k, g, x, 0, -27.87)
+  for (const x of [-24, -13, 3.56]) lamp(k, g, x, 0, 26.44)
+  for (let x of [-4.02, 4.38]) {
     lamp(k, g, x, 0, 31.71)
-    tree(k, g, x, 0, 34.5, 0.97, x > 0)
+    tree(k, g, x, 0, 34.02, 0.97, x > 0, 0.56)
     lamp(k, g, x, 0, 39)
   }
   board(k, g, 4.3, 0, 19.79, Math.PI, ['← 海岸・桟橋', '商店街 →'])
   board(k, g, -24.4, 0, 19.81, -0.42, ['↑ Neon Club', '海岸・桟橋 →'])
   board(k, g, -21.3, 0, -22.41, 2.68, ['← 噴水広場', '商店街 ↑'])
-  board(k, g, -7.54, 0, -28.5, 0, ['海岸 →', '← 商店街'])
+  board(k, g, -12.03, 0, -27.72, 0, ['海岸 →', '← 商店街'])
   for (const [x, z, a] of [
-    [-4.64, 11.8, half],
-    [-33.9, 12.6, half],
-    [5.3, 28.27, -half],
-    [-3.87, -29.6, 0],
+    [-4.64, 11.44, half],
+    [-33.46, 19.13, half],
+    [5.16, 25.78, -half],
+    [-5.28, -30.54, 0],
     [-22, -3.5, -half],
   ]) {
     vending(k, g, x, z, a)
   }
   // Cables run down one side of the street. Curves sampled from a hanging chain.
-  for (const x of [-4.92, -31.67]) {
-    const start = x === -4.92 ? -0.64 : -29
+  for (const x of [-4.92, -30.95]) {
+    const start = x === -4.92 ? -0.64 : -28.37
     for (let z = start; z < 40; z += 13.15) {
       g.block(x, z, 0.23, 0.23, 7.36)
       k.cyl(x, 3.66, z, 0.126, 7.32, '#565566', 9, 0.093)
@@ -203,10 +205,10 @@ export function evening(scene) {
   const centers = [
     [-5, 0],
     [-11, -4],
-    [-5, -22],
-    [5, 19],
-    [9, -21],
-    [-32, 7],
+    [-4.21, -23.68],
+    [7.51, 21.44],
+    [8.74, -26.36],
+    [-32.1, 4.89],
   ]
   return (t, { season, settings }) => {
     petals.visible =

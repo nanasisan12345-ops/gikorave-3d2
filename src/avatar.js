@@ -1,3 +1,4 @@
+import { headRow } from './nameplates.js'
 import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
 import { height, footHeight } from './town.js'
@@ -434,56 +435,29 @@ export function makeVisual(person, scene) {
       shade.position.set(onSteps ? 5 + (Math.floor((x - 5) / 0.375) + 0.5) * 0.375 : x, y + 0.038, z)
       if (x > 10 && x < 14 && !onSteps) shade.rotation.set(-Math.PI / 2, 0, -0.149, 'ZXY')
       else shade.rotation.set(-Math.PI / 2, 0, 0)
-      if (!playing || (distance > 15 && !talking)) return
-      v.set(
-        x,
-        y + 1.6 * characters[person.avatar].size + lift * 0.68 - 0.49 * rest - (seat?.weight || 0) * 0.065,
-        z,
-      )
-      if ((person.npc || person.remote) && !person.clerk && ground.obstruct(v, camera.position, 0.03) < 0.986) return
-      v.project(camera)
-      if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 0.99 || Math.abs(v.y) > 0.99) return
-      const u = (0.5 + 0.5 * v.x) * innerWidth,
-        py = (0.5 - 0.5 * v.y) * innerHeight
-      if (
-        person.npc &&
-        !talking &&
-        !seat &&
-        (mat.opacity < 0.85 ||
-          py < 78 ||
-          occupied.some(([px, p]) => Math.abs(px - u) < 115 && Math.abs(p - py) < 35))
-      )
-        return
-      const padding = talking ? 112 : 50
-      let left = Math.max(padding, Math.min(innerWidth - padding, u)),
-        top = Math.max(talking ? 130 : 55, py)
-      // Adjacent seats often project closer than the standard nameplate spacing.
-      // Stagger seated names instead of hiding the button used to start a chat.
-      if (seat && person.npc && !talking) {
-        for (const [px, py, hasMessage] of occupied)
-          if (Math.abs(px - left) < (hasMessage ? 150 : 98) && Math.abs(py - top) < (hasMessage ? 95 : 38))
-            top = Math.max(92, py - (hasMessage ? 98 : 39))
+      const me = person === player
+      if (!playing || (!me && (mat.opacity < 0.55 || (distance > 15 && !talking)))) return
+      const type = person.avatar
+      const row = headRow(type, portrait(type, false, false).image) +
+        characters[type].size * (17 * motion.sitting + (frame === 8 ? 7 : frame === 11 ? 3 : 0))
+      if (rest) {
+        // The reclined drawing follows a curved, rotated surface.
+        const { widthSegments, heightSegments } = mesh.geometry.parameters
+        const index = Math.round(row / 224 * heightSegments) * (widthSegments + 1) + widthSegments / 2
+        v.fromBufferAttribute(mesh.geometry.attributes.position, index)
+      } else {
+        const offset = side ? 4 / 192 * 1.364 : 0
+        v.set(offset, 1.59 * (0.5 - row / 224) + Math.abs(Math.sin(lean)) * 0.31, 0)
       }
-      if (talking && person.npc && Math.abs(left - innerWidth / 2) < 120 && innerWidth >= 650)
-        left += left >= innerWidth / 2 ? 131 : -131
-      if (talking && !person.npc && person.room === 'inside' && innerWidth >= 650) left -= 115
-      if (talking)
-        for (
-          let j = 0;
-          j < 2 &&
-          occupied.some(([x, y, t]) => Math.abs(x - left) < 205 && Math.abs(y - top) < (t ? 100 : 60));
-          j++
-        )
-          top -= 92
-      if (top < 105 && talking && person.npc) return
-      occupied.push([left, top, talking])
-      tag.hidden = false
+      mesh.localToWorld(v)
+      if (!me && ground.obstruct(camera.position, v, 0.02) < 0.985) return
+      v.project(camera)
+      if (Math.abs(v.z) > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return
       if (nam.textContent !== person.name) nam.textContent = person.name
-      bubble.hidden = !talking
       if (talking && bubble.textContent !== person.message) bubble.textContent = person.message
-      tag.style.transform =
-        'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px) translate(-50%,-100%)'
-      tag.style.zIndex = talking ? '5' : person.npc ? '1' : '2'
+      const px = Math.round((0.5 + 0.5 * v.x) * innerWidth)
+      const py = Math.round((0.5 - 0.5 * v.y) * innerHeight) - 6
+      occupied.push({ tag, bubble, nam, x: px, y: py, me, talking, distance })
     },
   }
 }

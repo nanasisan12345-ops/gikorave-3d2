@@ -1,9 +1,11 @@
+import { createOrbit } from './camera.js'
 import { pickSleeve } from './sleeves.js'
 import { station } from './station.js'
 import { localClimate } from './weather.js'
 import { weatherTypes, seasons, japanCalendar } from './climate.js'
 import { japanTime, strikes, DayCycle, periods } from './daycycle.js'
-import { nearbySeat, sitDown, stepSeat } from './seating.js'
+import { nearbySeat, occupied, sitDown, stepSeat } from './seating.js'
+import { pickSeat, seatRoute } from './seat-click.js'
 import { aiPanel } from './ai/panel.js'
 import { createLife, resumePatrol, visitPoint } from './ai/life.js'
 import { profiles, visits } from './ai/neighbors.js'
@@ -17,8 +19,10 @@ import { club, moves, toggleDance } from './dance.js'
 import { hillLevel, clubLevel, approach } from './audibility.js'
 import { HillRadio } from './radio.js'
 import { Music, tracks } from './music.js'
+import { playbackHint } from './playback-hint.js'
 import { createGreetings } from './nearby.js'
 import { makeVisual } from './avatar.js'
+import { showNames } from './nameplates.js'
 import { avatarPicker } from './picker.js'
 import { actor, advanceResidents, npcs, tickNPC, stride, clerk, visitor, indoorAvatar } from './actors.js'
 import { townChat } from './town-chat.js'
@@ -104,6 +108,8 @@ const {
 } = aiPanel(
   () => ({
     place: $('where').textContent,
+    weather: climate.settings.weather,
+    timeOfDay: period(),
     period: period() + '・ゲーム内は' + climate.season + 'の' + climate.settings.weather,
     track:
       music.inside && music.playing
@@ -145,7 +151,7 @@ const {
   },
 )
 const chat = localChat(player, npcs, () => time, ai)
-const onlineChat = townChat(player, scene)
+const onlineChat = townChat(player, scene, returnToArrival)
 function chooseNPC(p) {
   if (!playing || p.hidden) return
   if (p.room !== player.room || Math.hypot(p.x - player.x, p.z - player.z) > 12) {
@@ -171,6 +177,7 @@ function toast(text) {
 const modal = $('modal')
 function panel(name, html) {
   $('contents').innerHTML = html
+  modal.scrollTop = 0
   modal.querySelector('h2').textContent = name
   keyboard.clear()
   path = []
@@ -196,12 +203,40 @@ const enter = () => {
   playing = true
   onlineChat.enter()
   $('arrival').hidden = $('arrivalTip').hidden = true
-  $('game').hidden = false
+  $('game').hidden = $('leaveTop').hidden = false
   if (Math.abs(yaw - 0.04) < 0.002) yaw = 0
   updateZone()
   chat.clear()
 }
 $('enter').onclick = enter
+function returnToArrival(rename) {
+  // Keep the entry screen usable even if the network went away during play.
+  playing = false
+  modal.close()
+  if (inside) leaveShop()
+  moveDoor(0, 13, 0, 'street')
+  yaw = 0.04
+  pitch = 0.164
+  zoom = 9.3
+  ring.visible = false
+  drag = null
+  radio.stop()
+  music.stop()
+  music.inside = false
+  music.proximity = radio.proximity = 0
+  music.ctx?.suspend().catch(() => {})
+  chat.endSession()
+  ai.disable()
+  $('game').hidden = $('leaveTop').hidden = $('toast').hidden = true
+  $('arrival').hidden = $('arrivalTip').hidden = false
+  $('nickname').value = rename ? player.name : ''
+  player.name = 'ゲスト'
+  if (rename) {
+    $('nickname').focus()
+    $('nickname').select()
+  }
+}
+$('leaveTop').onclick = () => onlineChat.requestExit()
 function go(dest) {
   player.seat = null
   if (inside) leaveShop()
@@ -298,7 +333,10 @@ $('full').onclick = async () => {
 $('options').onclick = () => {
   panel(
     '設定',
-    '<label>音楽の音量<input type="range" id="master" value="' +
+    (playing
+      ? '<div id="session"><strong id="myName"></strong><button id="rename">ニックネーム変更</button><button id="leaveTown">街を出る</button></div>'
+      : '') +
+      '<label>音楽の音量<input type="range" id="master" value="' +
       Math.round(music.volume * 100) +
       '"></label><label>環境音の音量<input type="range" id="ambient" value="' +
       Math.round(music.ambientVolume * 100) +
@@ -314,6 +352,11 @@ $('options').onclick = () => {
       ($('tips').hidden ? '' : 'checked') +
       '></label><p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>NPCとの会話はほかの人には見えません。AIを無効にしても通常の会話で遊べます。</small>',
   )
+  if (playing) {
+    $('myName').textContent = player.name
+    $('rename').onclick = () => onlineChat.requestExit(true)
+    $('leaveTown').onclick = () => onlineChat.requestExit()
+  }
   showTowerTime()
   mountAI()
   for (const [id, choices] of Object.entries({
@@ -384,13 +427,22 @@ $('help').onclick = () =>
     ]
       .map(([a, b]) => '<div class="line"><span>' + a + '</span><b>' + b + '</b></div>')
       .join('') +
-      '<p>座席の前やテーブル席の横で「座る」を押せます。海岸のパラソルの下では「寝そべる」でひと休み。移動すると自動で立ちます。タッチ操作は地面をタップして移動、スワイプで回転。噴水の西で音楽を再生できます。</p>',
+      '<p>ベンチや椅子を押すと近づいて座ります。席の近くで「座る」も使えます。海岸のパラソルの下では「寝そべる」でひと休み。移動すると自動で立ちます。タッチ操作は地面をタップして移動、スワイプで回転。噴水の西で音楽を再生できます。</p>',
   )
 $('fold').onclick = () => {
-  if (!$('townPanel').hidden) onlineChat.local()
   const f = ($('log').hidden = !$('log').hidden)
-  $('fold').innerHTML = icon(f ? 'up' : 'down')
+  const fold = $('fold')
+  fold.innerHTML = icon(f ? 'chat' : 'down')
+  fold.title = f ? 'チャットを開く' : 'チャットを折りたたむ'
+  fold.setAttribute('aria-label', fold.title)
+  fold.setAttribute('aria-expanded', String(!f))
   $('game').classList.toggle('folded', f)
+  if (!f) {
+    const town = !$('townPanel').hidden
+    const log = $(town ? 'townLog' : 'log')
+    log.scrollTop = log.scrollHeight
+    if (town) $('townTab').classList.remove('unread')
+  }
 }
 let restAngle = 0
 const sitButton = $('sit')
@@ -415,6 +467,18 @@ function seatHint() {
   sitButton.classList.toggle('available', !!slot)
   sitButton.title = label + '（C）'
 }
+function sit(slot) {
+  if (slot && occupied(slot, player, npcs.concat(onlineChat.nearby()))) {
+    toast('この席は使用中です')
+    return
+  }
+  if (slot?.recline) {
+    // Frame the face from the outside of the chosen chair, away from the pole.
+    const delta = slot.dir + slot.viewSide * 0.84 - yaw
+    restAngle = Math.atan2(Math.sin(delta), Math.cos(delta))
+  }
+  sitDown(player, slot)
+}
 sitButton.onclick = () => {
   path = []
   keyboard.clear()
@@ -425,12 +489,7 @@ sitButton.onclick = () => {
       toast('この席は使われています')
       return
     }
-    if (slot?.recline) {
-      // Frame the face from the outside of the chosen chair, away from the pole.
-      const delta = slot.dir + slot.viewSide * 0.84 - yaw
-      restAngle = Math.atan2(Math.sin(delta), Math.cos(delta))
-    }
-    sitDown(player, slot)
+    sit(slot)
   }
   seatHint()
 }
@@ -470,14 +529,23 @@ $('track').onchange = (e) => {
   selectTrack(Number(e.target.value))
   e.target.blur()
 }
+music.onError = (error) => {
+  const hint = playbackHint(error)
+  $('tempo').textContent = hint
+  $('tempo').classList.add('warn')
+  $('play').innerHTML = icon('play')
+  $('play').setAttribute('aria-label', '再生')
+  if (music.inside) toast(hint)
+}
 async function syncPlayer(continuing = false) {
   $('track').value = String(music.index)
+  $('tempo').classList.remove('warn')
   $('tempo').textContent = music.index + 1 + ' / ' + tracks.length + '　·　' + music.track.bpm + ' BPM'
   try {
     if ((music.inside || continuing) && !music.mutedByUser) await music.play(continuing)
     else music.stop()
-  } catch {
-    toast('曲を再生できませんでした。再生ボタンで再試行できます')
+  } catch (error) {
+    music.onError(error)
   }
   $('play').innerHTML = icon(music.playing ? 'pause' : 'play')
   $('play').setAttribute('aria-label', music.playing ? '停止' : '再生')
@@ -486,15 +554,16 @@ $('play').onclick = () => {
   music.mutedByUser = music.playing || music.loading
   syncPlayer()
 }
-function renderRadio(failed = false) {
+function renderRadio() {
   const active = !!radio.audio
   shore.radio.light(radio.playing)
   $('radio').toggleAttribute('data-on', radio.playing)
   $('radioPower').innerHTML = icon(active ? 'stop' : 'play')
   $('radioPower').setAttribute('aria-label', active ? 'ラジオを停止' : 'ラジオを再生')
-  $('radioStatus').title = radio.playing ? radio.track.label : ''
-  $('radioStatus').textContent = failed
-    ? '再生できませんでした'
+  $('radioStatus').title = radio.playing ? radio.track.label : radio.failure || ''
+  $('radioStatus').classList.toggle('warn', !!radio.failure)
+  $('radioStatus').textContent = radio.failure
+    ? radio.failure
     : !active
       ? '再生ボタンで放送を聴く'
       : !radio.playing
@@ -641,6 +710,7 @@ window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'SELECT' || (e.target === $('radioVolume') && e.code.startsWith('Arrow'))) return
   if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
     e.preventDefault()
+    if ($('log').hidden) $('fold').click()
     if ($('townPanel').hidden) $('msg').focus()
     else if (!$('townForm').hidden) $('townText').focus()
     keyboard.clear()
@@ -682,6 +752,7 @@ function aim(x, y) {
 }
 function clickWalk(x, y) {
   const radioDistance = aim(x, y)
+  const seat = pickSeat(ground, ray.ray)
   const clicked = ray
     .intersectObjects(
       visuals
@@ -691,12 +762,20 @@ function clickWalk(x, y) {
       false,
     )
     .find((a) => a.uv.x > 0.12 && a.uv.x < 0.88)
-  if (clicked && clicked.distance < radioDistance) {
+  if (clicked && clicked.distance < Math.min(radioDistance, seat?.distance ?? Infinity)) {
     const p = actors[visuals.findIndex((v) => v.mesh === clicked.object)]
-    if (p.room === player.room && ground.obstruct(camera.position, clicked.point, 0.01) > 0.94) {
+    if (ground.obstruct(camera.position, clicked.point, 0.01) > 0.94) {
       chooseNPC(p)
       return
     }
+  }
+  if (seat && seat.distance < radioDistance) {
+    path = []
+    keyboard.clear()
+    const result = seatRoute(ground, seat.slot, player, npcs.concat(onlineChat.nearby()))
+    if (result.error) return toast(result.error)
+    setPath(result.route)
+    return
   }
   if (Number.isFinite(radioDistance)) {
     path = []
@@ -711,7 +790,10 @@ function clickWalk(x, y) {
   }
   const hit = ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
   if (!hit) return
-  path = ground.route(player, hit.point)
+  setPath(ground.route(player, hit.point))
+}
+function setPath(route) {
+  path = route
   if (path.length) {
     const end = path.at(-1)
     ring.position.set(end.x, height(end.x, end.z) + (roomAt(end.x, end.z) === 'club' ? 0.14 : 0.07), end.z)
@@ -774,17 +856,24 @@ function walk(dt) {
     x = path[0].x - player.x
     z = path[0].z - player.z
     if (Math.hypot(x, z) > 0.126) break
-    path.shift()
+    const arrival = path.shift()
+    if (arrival.sit) sit(arrival.sit)
     x = z = 0
   }
-  stride(player, dt, ground, x, z, fast)
-  if (path.length && player.action !== 'walk') path = []
+  // Limit a click step to the waypoint even at low FPS with Shift held.
+  const step = path.length ? Math.min(dt, Math.hypot(x, z) / (fast ? 6.4 : 3.68)) : dt
+  stride(player, step, ground, x, z, fast)
+  if (path.length && player.action !== 'walk') {
+    if (path.at(-1).sit) toast('席まで進めません。少し近づいてから押してください')
+    path = []
+  }
   if (zone !== player.room) updateZone()
   ring.visible = path.length > 0
 }
 const eye = new T.Vector3(),
   look = new T.Vector3()
-function follow() {
+const resolveCamera = createOrbit()
+function follow(dt) {
   const { x, z } = player.seat || player
   const y = height(x, z) + (player.seat?.y || 0)
   const rest = player.seat?.slot.recline ? player.seat.weight : 0
@@ -803,36 +892,11 @@ function follow() {
     const clearance = y + 0.78 * (eye.x - x) + 0.65
     eye.y += Math.max(0, clearance - eye.y) * weight
   }
-  // Keep the sight line above the solid embankment and the stair treads.
-  let f = ground.obstruct(look, eye, 0.21, true)
-  if (f < 1 && f * viewZoom < 3.6) {
-    // Slide the eye along a facade instead of climbing vertically over the player.
-    const side = new T.Vector3(cos, 0, -sin)
-    const end = eye.clone().lerp(look, 1 - f * 0.93)
-    const delta = side.multiplyScalar(Math.sqrt(Math.max(0, 3.6 ** 2 - (d * f) ** 2)))
-    const candidate = end.clone().add(delta)
-    if (ground.obstruct(look, candidate, 0.16, true) < 0.998) candidate.copy(end).sub(delta)
-    if (ground.obstruct(look, candidate, 0.15, true) > 0.997) {
-      eye.copy(candidate)
-      eye.y = Math.max(eye.y, look.y + 1.44)
-      f = 1
-    }
-  }
-  for (let i = 1; i <= 24; i++) {
-    const t = i / 24,
-      X = x + (eye.x - x) * t,
-      Z = z + (eye.z - z) * t
-    if (look.y + (eye.y - look.y) * t < height(X, Z) + 0.35) {
-      f = Math.min(f, t - 0.045)
-      break
-    }
-  }
-  if (f * viewZoom < 3.5) {
-    eye.lerpVectors(look, eye, Math.min(1, Math.max(0, f - 0.025)))
-    eye.y = Math.max(eye.y, look.y + Math.sqrt(Math.max(0, 3.52 ** 2 - (d * f) ** 2)))
-  } else eye.lerpVectors(look, eye, Math.min(1, f - 0.01))
-  kit.lounging.value = rest
-  ;(inside?.kit ?? kit).focus.set(x, y + 0.98 - rest * 0.65, z)
+  const aimHeight = look.y
+  // Cast from below the eaves, and keep the entire figure in a short view.
+  look.y = Math.min(aimHeight, y + 1.1)
+  resolveCamera(ground, look, eye, dt)
+  look.y = T.MathUtils.lerp(look.y, aimHeight, T.MathUtils.smoothstep(eye.distanceTo(look), 3.45, 5.7))
   camera.position.copy(eye)
   camera.lookAt(look)
   camera.updateMatrixWorld()
@@ -892,13 +956,14 @@ function loop(now) {
     refreshClock(clock.mode === 'auto' ? 15 : 90, realNow)
   }
   advanceResidents(elapsed, updateResidents)
-  follow()
+  follow(elapsed)
   updateSound(elapsed)
   if (playing) music.ambience?.update(player, mode === 0, wavesEnabled, fountainEnabled)
   const beat = music.beat,
-    occupied = []
-  actors.forEach((p, i) => visuals[i].update(camera, time, beat, occupied, ground, playing, player))
-  if (playing) onlineChat.frame(now, elapsed, camera, time, beat, occupied, ground)
+    labels = []
+  actors.forEach((p, i) => visuals[i].update(camera, time, beat, labels, ground, playing, player))
+  if (playing) onlineChat.frame(now, elapsed, camera, time, beat, labels, ground)
+  showNames(labels, innerWidth)
   if (sky.tick(time, camera, elapsed, !!inside)) renderer.shadowMap.needsUpdate = true
   climate.tick(time, player, renderer.getPixelRatio())
   const minute = towerTime.minute

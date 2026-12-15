@@ -93,7 +93,7 @@ export class Music {
   }
   async play(continuing = false) {
     this.unlock()
-    if (!this.ctx || this.playing || this.loading || (!this.inside && !continuing) || this.mutedByUser) return
+    if (this.playing || this.loading || (!this.inside && !continuing) || this.mutedByUser) return
     const revision = ++this.revision
     this.loading = true
     try {
@@ -101,7 +101,13 @@ export class Music {
       audio.onended = () => {
         if (revision === this.revision) this.onEnd?.()
       }
-      if (this.ctx.createMediaElementSource && location.protocol !== 'file:') {
+      audio.onerror = () => {
+        if (revision !== this.revision) return
+        const error = audio.error
+        this.stop()
+        this.onError?.(error)
+      }
+      if (this.ctx?.createMediaElementSource && location.protocol !== 'file:') {
         this.media = this.ctx.createMediaElementSource(audio)
         this.connectTrack(this.media)
       }
@@ -111,8 +117,9 @@ export class Music {
       if (revision === this.revision) this.playing = true
     } catch (e) {
       if (revision !== this.revision) return
+      const error = this.audio?.error || e
       this.stop()
-      throw e
+      throw error
     } finally {
       if (revision === this.revision) this.loading = false
     }
@@ -125,7 +132,7 @@ export class Music {
     if (this.audio) {
       this.media?.disconnect()
       this.media = null
-      this.audio.onended = null
+      this.audio.onended = this.audio.onerror = null
       this.audio.pause()
       this.audio.removeAttribute('src')
       this.audio.load()

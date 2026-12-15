@@ -218,18 +218,24 @@ const scripts = {
     'アバター変えると同じ場所でも別の写真になるね',
   ],
 }
-export function introduction(npc) {
-  return scripts[npc.name][0]
+export function introduction(npc, timeOfDay) {
+  const greeting = scripts[npc.name][0]
+  if (!timeOfDay) return greeting
+  const hello = timeOfDay === '早朝' ? 'おはよう' : timeOfDay === '夜' ? 'こんばんは' : 'こんにちは'
+  return greeting.replace(/こんにちは|こんばんは/, hello)
 }
-export function reply(npc, text, player, now, track) {
-  const [hi, bio, thought, q, yes, no, second] = scripts[npc.name]
+export function reply(npc, text, player, now, track, recent = () => false, timeOfDay) {
+  const [, bio, thought, q, yes, no, second] = scripts[npc.name]
+  const hi = introduction(npc, timeOfDay)
   const memory = (npc.memory ??= { count: 0, last: '', topic: '', until: 0 })
   const s = text
     .replace(npc.name, '')
     .replace(/[、。！？!？?〜　\s]/g, '')
     .toLowerCase()
   const another = (a) => {
-    const pool = a.filter((v) => v !== memory.last)
+    const available = a.filter((v) => v !== memory.last)
+    const fresh = available.filter((v) => !recent(v))
+    const pool = fresh.length ? fresh : available
     return pool[memory.count % pool.length] || q
   }
   let res
@@ -297,7 +303,57 @@ export function reply(npc, text, player, now, track) {
   memory.count++
   return res
 }
-export function smallTalk(npc) {
-  const p = scripts[npc.name]
-  return p[(npc.turn = (npc.turn ?? 1) + 1) % 2 ? 6 : 2]
+const streets = {
+  street: '石段の向かい、赤いポストが目印だよ。',
+  plaza: '時計塔の前、噴水のしぶきが届きそう。',
+  stairs: 'あと何段かな。海がちょっと見えてきたよ。',
+  hill: 'ここからだと海も町も見渡せるね。',
+  arcade: 'レコードのジャケット、眺めてるだけで楽しいね。',
+  sea: '砂浜を歩くと、波の跡がよく見えるよ。',
+  club: 'ステップ、次の拍から合わせてみようか。',
+  inside: 'カウンターとテーブル、どっちが落ち着く？',
+}
+const hours = {
+  早朝: '朝の町、まだ静かだね。',
+  昼: 'お昼の散歩、どこまで行こうかな。',
+  夕方: 'もう夕方かあ。帰る前にもう少し寄り道しよう。',
+  夜: '夜は提灯の明かりがきれいだね。',
+}
+const skies = {
+  雨: '雨がぽつぽつ。少し雨宿りしようかな。',
+  雪: '雪が舞ってるよ。手が冷たくなってきた。',
+  強風: '今日は風が強いね。帽子が飛んでいきそう。',
+  霧: '霧の向こうに明かりがぼんやり見えるね。',
+  曇り: '雲の切れ間を探してるんだ。',
+  晴れ: '空がすっきり晴れてると、遠くまで歩きたくなるね。',
+}
+export function smallTalk(npc, { weather, timeOfDay } = {}, recent = () => false) {
+  const script = scripts[npc.name]
+  const outside = npc.room !== 'inside' && npc.room !== 'club'
+  const lines = [
+    script[2], streets[npc.room], script[6], outside && hours[timeOfDay],
+    npc.line, outside && skies[weather], script[3],
+  ].filter(Boolean)
+  // Offset the cycle by resident so a group does not all comment on the weather.
+  npc.turn ??= Math.floor(npc.phase || 0)
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[npc.turn++ % lines.length]
+    if (!recent(line)) return line
+  }
+  return null
+}
+
+export function recentLines(clock) {
+  const speakers = new Map()
+  return {
+    has(name, line) {
+      return speakers.get(name)?.some((entry) => entry.line === line && entry.until > clock()) ?? false
+    },
+    add(name, line) {
+      const entries = speakers.get(name) || []
+      entries.push({ line, until: clock() + 90 })
+      speakers.set(name, entries.slice(-8))
+    },
+    clear: () => speakers.clear(),
+  }
 }

@@ -44,6 +44,7 @@ function valid(row) {
 export function createMemory(env) {
   let store,
     key,
+    session = 0,
     enabled = false
   let previous = {},
     seen = new Set()
@@ -96,11 +97,16 @@ export function createMemory(env) {
     get available() {
       return !!store && !!env.crypto?.subtle
     },
-    async identify(nick, accountId) {
+    release() {
+      session++
       key = null
       previous = {}
       seen.clear()
       enabled = false
+    },
+    async identify(nick, accountId) {
+      this.release()
+      const current = session
       if (!this.available) return
       try {
         let salt = store.getItem(prefix + 'salt')
@@ -110,11 +116,13 @@ export function createMemory(env) {
         }
         const id = accountId ? 'account/' + accountId : 'local/' + nick.normalize('NFKC').trim()
         const hash = await env.crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + '/' + id))
+        if (current !== session) return
         key = prefix + Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
         seen.clear()
         enabled = store.getItem(prefix + 'disabled') !== 'yes'
         previous = enabled ? load(key) : {}
       } catch {
+        if (current !== session) return
         store = null
         enabled = false
       }

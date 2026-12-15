@@ -68,10 +68,14 @@ export function tickNPC(p, dt, t, ground, player) {
   const dx = p.tx - p.x,
     dz = p.tz - p.z,
     d = Math.hypot(dx, dz)
-  if (d < 0.06 || ground.advance(p, (dx / d) * dt * 0.68, (dz / d) * dt * 0.68) < dt * 0.3) {
+  const arrived = d < 0.06
+  const blocked = !arrived && (!ground.can(p.tx, p.tz) ||
+    ground.advance(p, (dx / d) * dt * 0.68, (dz / d) * dt * 0.68) < dt * 0.3)
+  if (arrived || blocked) {
     ;[p.tx, p.homeX] = [p.homeX, p.tx]
     ;[p.tz, p.homeZ] = [p.homeZ, p.tz]
-    p.wait = t + 2.3 + Math.random() * 6
+    // Pause to enjoy the view only at a real stop. Turn back promptly at obstacles.
+    p.wait = t + (blocked ? 0.65 : 2.3 + Math.random() * 6)
     p.action = 'idle'
   } else {
     p.dir = Math.atan2(dx, dz)

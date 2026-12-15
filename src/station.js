@@ -1,6 +1,7 @@
 import { recordFor, records } from './catalog.js'
 import { sleeve, shelf, turnShelf } from './sleeves.js'
 import { youtubeId, position, live, playable } from './broadcast.js'
+import { playbackHint } from './playback-hint.js'
 
 const endpoint = 'wss://gikorave-multiplayer.dropvault.workers.dev/studio'
 const $ = (id) => document.getElementById(id)
@@ -220,8 +221,8 @@ export function station(music, toast) {
     if (session.audio) {
       const current = session
       current.audio.currentTime = position(song, now())
-      current.audio.play().catch(() => {
-        if (session === current) note('再開できませんでした。もう一度お試しください。', true)
+      current.audio.play().catch((error) => {
+        if (session === current) note(playbackHint(current.audio.error || error), true)
       })
     } else {
       session.player.seekTo(position(song, now()), true)
@@ -240,8 +241,8 @@ export function station(music, toast) {
   function spin(record, joining) {
     const audio = new Audio()
     const current = (session = { audio, record })
-    const fail = () => {
-      if (session === current) finish('この曲を再生できませんでした。', true)
+    const fail = (error) => {
+      if (session === current) finish(playbackHint(audio.error || error), true)
     }
     note('レコードを読み込んでいます…')
     draw()
@@ -257,7 +258,7 @@ export function station(music, toast) {
       current.source.connect(current.analyser)
     }
     volume()
-    watchdog = setTimeout(fail, 20000)
+    watchdog = setTimeout(() => fail({ name: 'TimeoutError' }), 20000)
     audio.onerror = fail
     audio.onended = () => {
       if (current === session) finish('再生が終わりました。')

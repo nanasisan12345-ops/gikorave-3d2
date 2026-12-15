@@ -74,6 +74,7 @@ export function roomBroadcast(send, peers) {
     generation++
     clearTimeout(timeout)
     for (const token of links.keys()) drop(token)
+    if (role === 'watch') stopTracks(media.firstChild?.srcObject)
     stopTracks(source)
     source = role = null
     if (host === self) host = null

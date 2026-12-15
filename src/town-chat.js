@@ -3,7 +3,7 @@ import { roomBroadcast } from './room-broadcast.js'
 const $ = (id) => document.getElementById(id)
 const endpoint = 'wss://gikorave-multiplayer.dropvault.workers.dev/town'
 
-export function townChat(player, scene) {
+export function townChat(player, scene, onExit) {
   const panel = $('townPanel'),
     count = $('townCount'),
     join = $('townJoin'),
@@ -23,7 +23,7 @@ export function townChat(player, scene) {
   const guests = visitors(scene, player, peers, muted, send)
   const live = roomBroadcast(send, peers)
   function select(town) {
-    if (town && $('log').hidden) $('fold').click()
+    if ($('log').hidden) $('fold').click()
     panel.hidden = !town
     $('townTab').setAttribute('aria-pressed', town)
     $('localTab').setAttribute('aria-pressed', !town)
@@ -62,7 +62,8 @@ export function townChat(player, scene) {
       const row = document.createElement('div')
       row.className = 'townRow'
       row.textContent = name
-      if (id !== self.id)
+      if (id === self.id) row.append(button('ニックネーム変更', () => requestExit(true)))
+      else
         row.append(
           button(muted.has(id) ? '表示する' : '非表示', () => {
             if (muted.has(id)) muted.delete(id)
@@ -92,7 +93,7 @@ export function townChat(player, scene) {
         })
         author.title = 'この発言を通報'
         row.append(author)
-        if (panel.hidden) $('townTab').classList.add('unread')
+        if (panel.hidden || $('log').hidden) $('townTab').classList.add('unread')
       }
     }
     row.append(text)
@@ -123,6 +124,12 @@ export function townChat(player, scene) {
     input.value = ''
     $('townTab').classList.remove('unread')
     invitation(error)
+  }
+  function requestExit(rename = false) {
+    const prompt = rename ? 'いったん退室して、入室画面でニックネームを変更しますか？' : '街を出て入室画面に戻りますか？'
+    if (!confirm(prompt + '\n配信・受信とチャット接続は終了します。')) return
+    leave()
+    onExit(rename)
   }
   function lost(code) {
     reset()
@@ -189,11 +196,7 @@ export function townChat(player, scene) {
     }
   }
   join.onclick = () => {
-    if (active) {
-      leave()
-      location.reload()
-      return
-    }
+    if (active) return requestExit()
     active = true
     retries = 0
     info.textContent = ''
@@ -215,6 +218,7 @@ export function townChat(player, scene) {
     if (active) leave('オフラインのため一人用に戻りました。')
   })
   return {
+    requestExit,
     enter() {
       join.click()
       select(true)

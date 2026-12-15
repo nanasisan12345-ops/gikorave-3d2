@@ -1,5 +1,6 @@
 import { akari } from './profile.js'
-import { models, supported, cleanReply, messages, inappropriate } from './model.js'
+import { models, supported, cleanReply, messages, inappropriate, appendTurn } from './model.js'
+import { failure, failureInfo } from './health.js'
 import { lookup } from './lookup.js'
 import { createMemory } from './memory.js'
 import { removeEcho, conflict } from './response.js'
@@ -11,7 +12,7 @@ const names = {
   init: '準備中',
   loading: 'ダウンロード中',
   ready: '有効',
-  error: 'エラー',
+  error: '通常セリフ',
   unsupported: '未対応',
   deleting: '削除中',
 }
@@ -36,6 +37,18 @@ export function createAssistant({
   let worker,
     task,
     watchdog,
+    heartbeat,
+    pongTimer,
+    retryTimer,
+    retried = false,
+    recovering = false,
+    diagnostics = [],
+    reason = '',
+    generations = 0,
+    deviceLost = null,
+    hiddenAt = null,
+    hiddenMs = 0,
+    probe = 0,
     serial = 0,
     elapsed = 0
   const snapshot = () => ({
@@ -43,6 +56,9 @@ export function createAssistant({
     label: names[state],
     progress,
     detail,
+    reason,
+    recovering,
+    diagnostics,
     index,
     elapsed,
     speaker: task?.profile.name,
@@ -59,6 +75,7 @@ export function createAssistant({
     const prev = task
     task = null
     clearTimeout(prev.timer)
+    clearTimeout(prev.check)
     clearTimeout(prev.pause)
     prev.controller.abort()
     prev.resolve(result)
@@ -70,11 +87,7 @@ export function createAssistant({
       if (current !== task) return
       if (result?.ai && !task.background) {
         interests.save(task.profile.name, task.line, task.scene)
-        task.thread.history = [
-          ...task.thread.history.slice(-14),
-          { role: 'user', content: task.line },
-          { role: 'assistant', content: result.text },
-        ]
+        appendTurn(task.thread, models[index], task.line, result.text)
       }
       finish(result)
     }
@@ -85,33 +98,128 @@ export function createAssistant({
   }
   function close(next = 'off', text = '') {
     clearTimeout(watchdog)
+    clearInterval(heartbeat)
+    clearTimeout(pongTimer)
+    clearTimeout(retryTimer)
+    env.document?.removeEventListener('visibilitychange', visibility)
+    env.document?.removeEventListener('resume', ping)
+    env.removeEventListener?.('pageshow', ping)
     worker?.terminate()
     worker = null
+    recovering = false
+    if (next !== 'error') reason = ''
     threads.clear()
     elapsed = progress = 0
     finish(null)
     status(next, text)
   }
-  function error(text) {
-    close('error', text)
+  function error(problem) {
+    const currentHidden = hiddenAt == null ? 0 : Math.max(0, Date.now() - hiddenAt)
+    const info = failureInfo(
+      { deviceLost, ...problem },
+      {
+        model: models[index].id,
+        history:
+          task?.history?.length ??
+          task?.thread.history.length ??
+          [...threads.values()].reduce((n, t) => n + t.history.length, 0),
+        generations,
+        hiddenMs: hiddenMs + currentHidden,
+        userAgent: env.navigator.userAgent,
+      },
+    )
+    diagnostics = [...diagnostics.slice(-1), info.diagnostic]
+    reason = info.reason
+    const retry =
+      !retried &&
+      state !== 'deleting' &&
+      !['network', 'storage', 'delete'].includes(problem.kind) &&
+      (state === 'ready' || ['worker', 'loading', 'device', 'gpuMemory', 'memory'].includes(problem.kind))
+    const action =
+      problem.kind === 'network'
+        ? '通信を確認してください。'
+        : problem.kind === 'storage'
+          ? '通常のウィンドウで開くか、ブラウザの空き容量をご確認ください。'
+          : index === 0
+            ? '1.7Bへの切り替えをお試しください。'
+            : '他のタブを閉じてから再起動できます。'
+    close('error', reason + '。通常セリフに戻しました。' + (retry ? '一度だけAIを再起動します。' : action))
+    if (retry) {
+      retried = recovering = true
+      // Give the terminated worker time to release GPU resources.
+      retryTimer = setTimeout(() => {
+        if (env.document?.hidden) env.document.addEventListener('visibilitychange', visibility)
+        else start('init', true)
+      }, 1500)
+      notify()
+    }
   }
   function watch() {
     clearTimeout(watchdog)
-    watchdog = setTimeout(() => error('読み込みが長時間止まりました。再試行してください。'), 180000)
+    watchdog = setTimeout(() => error({ kind: 'loading', name: 'LoadTimeout' }), 180000)
   }
-  function start(type = 'init') {
-    if (worker || unavailable || !models[index]) return
+  function post(message) {
+    try {
+      worker.postMessage(message)
+      if (message.type === 'talk') generations++
+      return true
+    } catch (err) {
+      error(failure(err, 'worker'))
+      return false
+    }
+  }
+  function ping(afterSleep = false) {
+    if (!worker || env.document?.hidden || state !== 'ready') return
+    clearTimeout(pongTimer)
+    if (post({ type: 'ping', id: ++probe })) {
+      const sent = Date.now()
+      pongTimer = setTimeout(() => {
+        // A timeout may run before the resume event after a long system sleep.
+        if (afterSleep !== true && Date.now() - sent > 20000) return ping(true)
+        error({ kind: 'worker', name: 'WorkerTimeout' })
+      }, 12000)
+    }
+  }
+  function visibility() {
+    clearTimeout(pongTimer)
+    if (env.document.hidden) {
+      hiddenAt ??= Date.now()
+      return
+    }
+    if (hiddenAt !== null) hiddenMs += Math.max(0, Date.now() - hiddenAt)
+    hiddenAt = null
+    if (!worker && recovering) start('init', true)
+    else ping()
+  }
+  function start(type = 'init', automatic = false) {
+    if (worker || unavailable || !models[index] || (recovering && !automatic)) return
+    if (!automatic) {
+      reason = ''
+      retried = false
+      generations = hiddenMs = 0
+    }
+    hiddenAt = env.document?.hidden ? Date.now() : null
+    deviceLost = null
     status(type === 'delete' ? 'deleting' : 'init')
     try {
       const instance = (worker = workerFactory())
       watch()
-      instance.onerror = () => {
-        if (worker === instance) error('AIの読み込みに失敗しました。通信環境をご確認ください。')
+      env.document?.addEventListener('visibilitychange', visibility)
+      env.document?.addEventListener('resume', ping)
+      env.addEventListener?.('pageshow', ping)
+      instance.onerror = instance.onmessageerror = (event) => {
+        if (worker === instance) error(failure(event?.error || event, 'worker'))
       }
       instance.onmessage = ({ data: d }) => {
         if (worker !== instance) return
+        if (d.deviceLost != null) deviceLost = d.deviceLost
+        if (d.type === 'pong') {
+          if (d.id === probe) clearTimeout(pongTimer)
+          return
+        }
         if (d.type === 'unsupported') return close('unsupported', d.text)
-        if (d.type === 'error') return error(d.text)
+        if (d.type === 'error')
+          return error(d.kind ? d : failure(d.text, state === 'ready' ? 'generation' : type))
         if (d.type === 'deleted') return close('off', '選択中のモデルのキャッシュを削除しました。')
         if (d.type === 'loading') {
           watch()
@@ -121,6 +229,9 @@ export function createAssistant({
         }
         if (d.type === 'ready') {
           clearTimeout(watchdog)
+          recovering = false
+          reason = ''
+          if (env.document) heartbeat = setInterval(ping, 30000)
           progress = 1
           status('ready', '近くのNPCに話しかけたり、NPC同士の雑談を聞いたりできます。')
           return
@@ -141,7 +252,7 @@ export function createAssistant({
                 { role: 'system', content: task.input[0].content + '\n' + note },
                 ...task.input.slice(1),
               ]
-              worker.postMessage({ type: 'talk', id: task.id, messages: retry, social: task.social })
+              post({ type: 'talk', id: task.id, messages: retry, social: task.social })
               return
             }
             if (task.fallback) return deliver({ text: task.fallback, elapsed, ai: true, planned: true })
@@ -150,14 +261,14 @@ export function createAssistant({
           deliver({ text, elapsed, ai: true, planned: !!task.render })
         }
       }
-      instance.postMessage({ type, index })
-    } catch {
-      error('AIを起動できませんでした。通常会話を使えます。')
+      post({ type, index })
+    } catch (err) {
+      error(failure(err, 'worker'))
     }
   }
   function cancel() {
     if (!task) return
-    if (task.sent) worker?.postMessage({ type: 'cancel', id: task.id })
+    if (task.sent) post({ type: 'cancel', id: task.id })
     finish({ cancelled: true })
   }
   function ask(line, player, extra = {}) {
@@ -192,7 +303,7 @@ export function createAssistant({
         started: Date.now(),
         profile,
         thread,
-        timer: setTimeout(() => error('応答に時間がかかっています。通常会話に戻しました。'), 35000),
+        timer: setTimeout(() => error({ kind: 'timeout', name: 'GenerationTimeout' }), 35000),
       }
       notify()
       const { place, period, track } = context()
@@ -221,7 +332,12 @@ export function createAssistant({
           const input =
             choice?.messages ??
             extra.dialogue ??
-            messages(line, player, place, period, memory, { ...extra, memory: cue.guide, track })
+            messages(line, player, place, period, memory, {
+              ...extra,
+              memory: cue.guide,
+              topics: thread.topics,
+              track,
+            })
           task.prompt = social
             ? social.last || ''
             : extra.dialogue
@@ -235,6 +351,9 @@ export function createAssistant({
           Object.assign(task, {
             input,
             sent: true,
+            // A stuck worker cannot answer a probe. A responsive worker with a
+            // stalled GPU can, and will instead reach the generation deadline.
+            check: setTimeout(ping, 10000),
             scene,
             fallback: cue.fallback,
             place,
@@ -242,7 +361,7 @@ export function createAssistant({
             history: social?.history ?? memory,
             social: !!social,
           })
-          worker.postMessage({ type: 'talk', id, messages: input, planning: !!choice, social: !!social })
+          post({ type: 'talk', id, messages: input, planning: !!choice, social: !!social })
         })
         .catch(() => {
           if (task?.id === id) finish(null)
@@ -260,9 +379,10 @@ export function createAssistant({
     start,
     cancel,
     ask,
-    disable: () => close(),
+    disable: () => (state === 'unsupported' ? close(state, detail) : close()),
     select(i) {
-      if (!worker && models[i]) {
+      if (!worker && !recovering && models[i]) {
+        if (i !== index && state === 'error') close()
         index = i
         notify()
       }

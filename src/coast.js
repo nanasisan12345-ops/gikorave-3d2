@@ -11,6 +11,7 @@ export function coast(k, g, scene, viewer) {
     return ramp
   })
   k.box(18, 1.86, 3.5, 8, 5.22, 8, stone)
+  g.overhead(18, 3.5, 8, 8, 5.22, -0.75)
   const platform = promenade(scene)
   const stairs = worldPlane(
     scene,
@@ -41,14 +42,14 @@ export function coast(k, g, scene, viewer) {
     k.beam([5, 0.99, z], [14, 5.49, z], 0.11, wood)
     k.beam([5, 0.49, z], [14, 4.99, z], 0.074, iron)
     for (let j = 0; j < 10; j++) {
-      const x = 5.4 + j * 0.88
+      const x = 5.96 + j * 0.83
       k.ball(
         x,
         0.29 + j * 0.441,
-        z + (z < 3 ? -1 : 1) * 0.67,
-        0.82,
-        0.71,
-        0.687,
+        z + (z < 3 ? -1 : 1) * 0.79,
+        0.69,
+        0.6,
+        0.51,
         j % 2 ? '#41795a' : '#397160',
       )
     }
@@ -82,7 +83,7 @@ export function coast(k, g, scene, viewer) {
   tree(k, g, 14.94, 4.5, -0.08, 0.49, true)
   tree(k, g, 16.02, 4.5, 7.12, 0.49)
   for (const [x, z] of [
-    [17, -22.4],
+    [18.5, -22.4],
     [18.76, -6.3],
     [19.04, 11.68],
     [17.4, 31.1],
@@ -106,14 +107,16 @@ export function coast(k, g, scene, viewer) {
       k.ball(0, 2.56, 0, 0.108, 0.11, 0.108, brass)
       for (let s of [-1, 1]) {
         const center = point(0, s * 0.83)
+        const base = point(-0.1, s * 0.83)
+        g.block(base.x, base.z, 2.32, 1.4, 0.87)
         g.seat({
           ...center,
           dir: angle + half,
           kind: 'ビーチチェア',
           height: 0.377,
-          forward: 1.79,
+          forward: 1.91,
           recline: true,
-          flank: point(0.3, s * 1.95),
+          flank: point(0.3, s * 2.11),
           viewSide: -s,
         })
         k.box(0.08, 0.31, s * 0.83, 1.69, 0.133, 0.79, cream)
@@ -122,7 +125,10 @@ export function coast(k, g, scene, viewer) {
         k.shade(0.08, 0, s * 0.83, 2.98, 1.33)
       }
     })
-    g.block(x - 0.12, z, 2.46, 2.72, 2.5)
+    // A view beneath the sunshade should hit its pole, not a solid wall.
+    g.round(x, z, 0.05, 2.54)
+    g.overhead(x, z, 3.36, 3.36, 0.32, 1.26)
+    g.overhead(x, z, 1.95, 1.95, 0.4, 1.58)
   }
   for (let z of [-31.3, -0.99, 8.1, 41.7]) {
     for (let j = 0; j < 9; j++) {
@@ -144,26 +150,28 @@ export function coast(k, g, scene, viewer) {
     k.ball(x, -0.586, z, 0.04 + rand() * 0.1, 0.045, 0.061, i % 2 ? '#fff3d6' : '#bc8a6c')
   }
   board(k, g, 14.61, -0.6, -10.26, -half, ['噴水広場 →', '高台は通り側'])
-  bench(k, g, 15.89, -0.6, -18.6, half)
+  for (const z of [-29.19, -25.66, -18.6, -3, 16, 38]) bench(k, g, 16.7, -0.6, z, half)
   for (const [x, z] of [
-    [14.3, -18.56],
-    [14.3, -5.52],
-    [15.1, 11.55],
+    [15.7, -16.7],
+    [15.7, -8.63],
+    [15.7, 9.53],
     [23, -26.8],
-    [15, 18],
-    [15, 28],
-    [15, 37],
+    [15.7, 19.25],
+    [15.7, 28.6],
+    [15.7, 34.81],
   ]) {
     k.group(x, -0.6, z, 0, () => {
       k.cyl(0, 1.87, 0, 0.16, 3.77, '#936342', 9, 0.094)
       for (let i = 0; i < 10; i++)
         k.group(0, 3.7, 0, (TAU * i) / 10, () => {
+          k.frame.scale(new T.Vector3(0.72, 0.8, 0.72))
           k.beam([0, 0, 0], [0.96, 0.52, 0], 0.151, '#3d7459')
           k.box(1.22, 0.453, 0, 1.04, 0.096, 0.56, i % 2 ? '#519448' : '#448851', 0, 0, -0.25)
           k.box(1.903, 0.137, 0, 0.646, 0.069, 0.29, '#609c4d', 0, 0, -0.688)
         })
     })
-    g.block(x, z, 0.34, 0.34, 4)
+    g.round(x, z, 0.17, 4)
+    g.overhead(x, z, 3.16, 3.16, 0.68, 2.96)
   }
   for (const center of ramps)
     for (let z of [center - 3.3, center + 3.3])
@@ -176,7 +184,6 @@ export function coast(k, g, scene, viewer) {
         }
       }
   board(k, g, 15.2, -0.6, 26.62, -half, ['開発局通り →', '← 桟橋'])
-  for (const z of [-28.55, -25.47, -3, 16, 38]) bench(k, g, 16, -0.6, z, half)
   const planks = worldPlane(scene, 20, 4.7, flat(wood), 34, -0.596, 23)
   const dock = worldPlane(scene, 6, 10.6, flat(wood), 41, -0.595, 23)
   for (let j = 0; j < 80; j++)

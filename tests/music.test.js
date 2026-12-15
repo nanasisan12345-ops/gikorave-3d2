@@ -7,9 +7,19 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { tracks, Music } from '../src/music.js'
+import { playbackHint } from '../src/playback-hint.js'
 import { Ambience, soundscape } from '../src/ambience.js'
 import { places, roomAt } from '../src/town.js'
 import { moves } from '../src/steps.js'
+
+test('autoplay denial, file errors and playback interruptions have separate guidance', () => {
+  assert.match(playbackHint({ name: 'NotAllowedError' }), /自動再生.*ボタン/)
+  assert.match(playbackHint({ name: 'NotSupportedError' }), /曲ファイル/)
+  assert.match(playbackHint({ code: 4 }), /曲ファイル/)
+  assert.match(playbackHint({ code: 3 }), /デコード/)
+  assert.match(playbackHint({ code: 2 }), /通信/)
+  assert.match(playbackHint({ name: 'TimeoutError' }), /タイムアウト/)
+})
 
 test('only local disco house and trance MP3s drive the common beat clock', async () => {
   const published = await validateMusic()
@@ -82,7 +92,11 @@ test('a slow track cannot restart after selecting the next song or leaving', asy
   assert.equal(m.beat, m.track.bpm / 5)
   m.setVolume(0)
   assert.equal(m.audio.volume, 0)
-  m.stop()
+  let failure
+  m.onError = (error) => (failure = playbackHint(error))
+  m.audio.error = { code: 2 }
+  m.audio.onerror()
+  assert.match(failure, /通信/)
   assert.ok(started[1].paused)
   assert.equal(m.playing, false)
   m.select(tracks.length)
@@ -276,9 +290,10 @@ test('hill radio requests music only after starting and ignores stale playback a
   assert.ok(requests[1].paused)
   const next = radio.next()
   requests[2].reject(new Error('cancelled'))
-  requests[3].reject(new Error('unavailable'))
+  requests[3].reject(new DOMException('blocked', 'NotAllowedError'))
   await next
   assert.equal(states.at(-1), 'error')
+  assert.match(radio.failure, /自動再生/)
   assert.equal(radio.audio, null)
   assert.equal(music.index, 1)
   assert.equal(music.mutedByUser, true)

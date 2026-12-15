@@ -1,6 +1,6 @@
 import { reunion, returningGreeting, aboutVisit } from './ai/memory.js'
 import { moves } from './steps.js'
-import { reply, smallTalk, introduction } from './dialogue.js'
+import { reply, smallTalk, introduction, recentLines } from './dialogue.js'
 import { createEncounters } from './ai/encounters.js'
 export function localChat(player, npcs, clock, ai, now = () => performance.now()) {
   let turn = 0
@@ -20,16 +20,19 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
   const address = document.querySelector('#address')
   const encounters = createEncounters({ player, peers: npcs, ai, clock, say: speak })
   const welcomed = new Set()
+  const recent = recentLines(clock)
+  const heard = (who) => (line) => recent.has(who.name, line)
+  const comment = (who) => smallTalk(who, ai.context?.(), heard(who))
   function offline(p, line) {
     const memory = ai.interests
-    const { place, track } = ai.context?.() ?? {}
+    const { place, track, timeOfDay } = ai.context?.() ?? {}
     const last =
       memory &&
       reunion(aboutVisit(line) ? memory.read(p.name) : !welcomed.has(p.name) ? memory.returning(p.name) : {})
     const text =
       last && (returningGreeting(line) || aboutVisit(line))
         ? 'おかえり、' + last.phrase
-        : reply(p, line, player, clock(), track)
+        : reply(p, line, player, clock(), track, heard(p), timeOfDay)
     if (memory) {
       memory.save(p.name, line, {
         place: player.room === 'inside' ? 'お店の中' : place,
@@ -57,7 +60,7 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
     if (!p.met && !ai.enabled) {
       const past = ai.interests && reunion(ai.interests.returning(p.name))
       if (past) welcomed.add(p.name)
-      speak(p, past ? 'おかえり、' + past.phrase : introduction(p))
+      speak(p, past ? 'おかえり、' + past.phrase : introduction(p, ai.context?.().timeOfDay))
       p.met = true
     }
     ambience = clock() + 32
@@ -65,6 +68,20 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
   }
   address.onclick = () => select(null)
   function speak(who, line, info) {
+    if (!line) return
+    if (who.npc) {
+      // Preserve factual search results and their attribution. A repeated
+      // overheard line can be skipped, but a direct question deserves a reply.
+      if ((!info || info.ai || info.to) && recent.has(who.name, line)) {
+        if (info?.to) return
+        const other = comment(who)
+        if (other) {
+          line = other
+          info = undefined
+        }
+      }
+      recent.add(who.name, line)
+    }
     const row = document.createElement('div'),
       name = document.createElement('b')
     name.textContent = (who.npc ? 'NPC・' : '') + who.name
@@ -144,7 +161,7 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
       ai.ask(line, player, encounters.details(npc)).then((result) => {
         if (turn === stamp) npc.wait = clock() + (result?.cancelled ? 1 : 10)
         if (turn !== stamp || result?.cancelled || npc.hidden || npc.room !== player.room) return
-        speak(npc, result?.text || (ai.enabled ? 'んー、うまく言えないや' : offline(npc, line)), result)
+        speak(npc, result?.text || offline(npc, line), result)
         ambience = clock() + 15
       })
     } else replyAt = last + 1.25
@@ -152,6 +169,17 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
   }
   return {
     select,
+    endSession() {
+      this.clear()
+      ai.interests.release()
+      welcomed.clear()
+      recent.clear()
+      log.replaceChildren()
+      input.value = ''
+      nextSend = 0
+      last = -10
+      for (const p of [player, ...npcs]) Object.assign(p, { message: '', memory: null, met: false })
+    },
     clear() {
       turn++
       if (ai.leave) ai.leave()
@@ -191,7 +219,7 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
         const a = nearby()
         if (a.length && !target && !ai.busy) {
           const p = a[idx++ % a.length]
-          speak(p, smallTalk(p))
+          speak(p, comment(p))
         }
         ambience = t + 16
       }

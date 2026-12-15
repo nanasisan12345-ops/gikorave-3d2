@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { plazaLampX } from './town.js'
 import { currentSeason, weatherTypes, preferences, particles } from './climate.js'
 
 // Circular, camera-local field, with world-space motion. One draw call for
@@ -104,7 +105,7 @@ float groundNoise(vec2 p) {
         float glint=pow(max(0.,1.-abs(ray.y)),3.);
         vec2 reflected=p+ray.xz*(3.4/max(.1,abs(ray.y)));
         reflected+=.7*(groundNoise(p*vec2(3.,24.))-.5);
-        vec2 lamp=abs(reflected+vec2(0.,14.))-vec2(5.52,6.66);
+        vec2 lamp=abs(reflected+vec2(0.,14.))-vec2(reflected.y < -14. ? ${plazaLampX.north} : ${plazaLampX.south},6.66);
         float glow=1./(1.+dot(lamp,lamp)*1.5);
         float fountain=1.-smoothstep(.25,2.,length(reflected+vec2(0.,14.)));
         vec3 light=glow*vec3(.94,.52,.21)+fountain*vec3(.12,.46,.75);

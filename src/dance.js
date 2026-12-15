@@ -129,7 +129,12 @@ export function club(k, g, scene, speaker) {
     }
     k.plane(0, 1.024, -0.404, 1.49, 0.433, label('DJ  MOCO', '#ffe1ad', '#191328'))
   })
-  g.block(-19.69, -14, 2.56, 10.9, 2.58)
+  // The DJ stands on the low platform. The desk and speakers obstruct different
+  // lines of sight, with a clear view of the DJ over the mixing console.
+  g.block(-19.69, -14, 2.56, 10.9, 0.58)
+  g.overhead(-18.92, -14, 1.04, 3.47, 1.08, 0.58)
+  for (const s of [-1, 1]) g.overhead(-19, -14 + s * 4.34, 1.43, 1.59, 3.1, 0.59)
+  g.overhead(-18.76, -14, 5.08, 11.88, 0.24, 5.405)
   g.block(-21, -14, 0.4, 11.77, 5.69)
   for (const s of [-1, 1]) g.block(-18.8, -14 + s * 5.56, 5, 0.23, 5.53)
   const geo = new T.BoxGeometry(1, 1, 1)

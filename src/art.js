@@ -102,8 +102,6 @@ export class Kit {
     this.root = root
     this.frame = new T.Matrix4()
     this.batches = new Map()
-    this.focus = new T.Vector3()
-    this.lounging = { value: 0 }
     this.trees = Array.from({ length: 10 }, () => new T.MeshLambertMaterial({ flatShading: true }))
     this.flowers = ['#ffd769', '#ff8792', '#ffb053'].map(
       (color) => new T.MeshLambertMaterial({ color, flatShading: true }),
@@ -281,47 +279,20 @@ export class Kit {
   }
   finish() {
     for (const [mat, list] of this.batches) {
-      // Keep small props from covering the avatar. Soften the cutout edge.
-      if (mat !== shadowMat) {
-        const sways = this.trees.includes(mat) || mat === this.flag
-        const flag = mat === this.flag
-        if (sways) mat.customProgramCacheKey = () => (flag ? 'flag' : 'canopy')
+      const flag = mat === this.flag
+      if (this.trees.includes(mat) || flag) {
+        mat.customProgramCacheKey = () => (flag ? 'flag' : 'canopy')
         mat.onBeforeCompile = (shader) => {
-          if (sways) {
-            shader.uniforms.breeze = this.wind
-            shader.uniforms.windClock = this.windTime
-            shader.vertexShader =
-              (flag ? 'attribute float flutter;' : '') +
-              'uniform float breeze,windClock;\n' +
-              shader.vertexShader.replace(
-                '#include <begin_vertex>',
-                flag
-                  ? '#include <begin_vertex>\ntransformed.x+=flutter*breeze*.16*sin(position.z*6.+windClock*6.);'
-                  : '#include <begin_vertex>\ntransformed.x+=breeze*(.18*sin(position.z*.46+windClock*2.1)+.07*sin(position.y*1.4+windClock*3.8));',
-              )
-          }
-          shader.uniforms.hero = { value: this.focus }
-          shader.uniforms.lounging = this.lounging
+          shader.uniforms.breeze = this.wind
+          shader.uniforms.windClock = this.windTime
           shader.vertexShader =
-            'varying vec3 vObject;\n' +
+            (flag ? 'attribute float flutter;' : '') +
+            'uniform float breeze,windClock;\n' +
             shader.vertexShader.replace(
-              '#include <project_vertex>',
-              '#include <project_vertex>\nvObject=(modelMatrix*vec4(transformed,1.)).xyz;',
-            )
-          shader.fragmentShader =
-            'varying vec3 vObject; uniform vec3 hero; uniform float lounging;\n' +
-            shader.fragmentShader.replace(
-              '#include <clipping_planes_fragment>',
-              `
-      #include <clipping_planes_fragment>
-      vec3 ray=hero-cameraPosition, pos=vObject-cameraPosition;
-      float f=dot(pos,ray)/max(dot(ray,ray),.001);
-      if(f<.95&&f>0. && vObject.y>hero.y-.82 && (lounging<.1 || vObject.y>hero.y+.25)){
-        vec3 delta=pos-f*ray;
-        float gap=length(delta*vec3(1.,.64,1.));
-        float cut=mix(1.92,.82,smoothstep(.0,.57,f))*(1.-.46*lounging);
-        if(gap<cut*(.85+.15*fract(dot(gl_FragCoord.xy,vec2(.73,.49)))))discard;
-      }`,
+              '#include <begin_vertex>',
+              flag
+                ? '#include <begin_vertex>\ntransformed.x+=flutter*breeze*.16*sin(position.z*6.+windClock*6.);'
+                : '#include <begin_vertex>\ntransformed.x+=breeze*(.18*sin(position.z*.46+windClock*2.1)+.07*sin(position.y*1.4+windClock*3.8));',
             )
         }
       }

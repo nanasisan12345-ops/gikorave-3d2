@@ -1,8 +1,10 @@
 import { loadModel } from '../tools/model.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Ground, places, roomAt, footHeight } from '../src/town.js'
-import { npcs, actor, stride } from '../src/actors.js'
+import { Ground, places, roomAt, footHeight, height } from '../src/town.js'
+import { npcs, actor, stride, tickNPC } from '../src/actors.js'
+import { pickSeat, seatRoute } from '../src/seat-click.js'
+import { createOrbit } from '../src/camera.js'
 import { nearbySeat, sitDown, stepSeat } from '../src/seating.js'
 import { createLife, visitPoint, resumePatrol } from '../src/ai/life.js'
 import { profiles, visits } from '../src/ai/neighbors.js'
@@ -295,6 +297,65 @@ test('normal patrol endpoints and the walks between them stay clear of scenery',
       assert.ok(g.can(x, z), p.name + ' ' + x + ' ' + z)
     }
   }
+})
+
+test('a blocked patrol turns back promptly and the fountain excludes the entire stone rim', () => {
+  const player = actor('guest', 0, 0, 13)
+  const p = actor('test', 0, 0, -10, { homeX: 0, homeZ: -9, tx: 0, tz: -14, wait: 0 })
+  tickNPC(p, 0.04, 1, g, player)
+  assert.equal(p.tz, -9)
+  tickNPC(p, 0.04, 3, g, player)
+  assert.ok(p.z > -10)
+  for (let i = 0; i < 64; i++) {
+    const angle = i * Math.PI / 32
+    assert.equal(g.can(2.95 * Math.sin(angle), -14 + 2.95 * Math.cos(angle)), false)
+  }
+  const pots = g.solids.filter((b) => Math.abs(b.radius - 0.38 * 0.86) < 0.001)
+  assert.ok(pots.length >= 20)
+  for (const pot of pots) assert.equal(g.can(pot.x, pot.z), false)
+})
+
+test('the camera stays clear on both sides of every doorway and under nearby trees', () => {
+  const doors = g.doors.map((d) => ({ x: d.x, z: d.z }))
+  const points = [...doors, ...places, { x: -4.21, z: -22.4 }, { x: 7.4, z: -6.7 }]
+  for (const { x, z } of points) {
+    const orbit = createOrbit()
+    const center = new T.Vector3(x, height(x, z) + 1.1, z)
+    for (let i = 0; i < 24; i++) {
+      const a = i * Math.PI / 12
+      const eye = center.clone().add(new T.Vector3(8 * Math.sin(a), i % 2 ? 2 : 5, 8 * Math.cos(a)))
+      orbit(g, center, eye, 1 / 30)
+      const label = JSON.stringify({ x, z, i, eye })
+      assert.ok(eye.distanceTo(center) > 2.3, label)
+      assert.equal(g.obstruct(center, eye, 0.1, true), 1, label)
+    }
+  }
+})
+
+test('a tap on a stool, couch, bench or beach chair picks its own approach and checks occupancy', () => {
+  const bar = room(scene, 'bar').ground
+  const start = actor('guest', 0, 0, -86.45)
+  const bench = g.seats.find((s) => s.kind === 'ベンチ' && s.center.x === 4.66)
+  const lounge = g.seats.find((s) => s.recline)
+  for (const [ground, player, slot] of [
+    ...bar.seats.map((s) => [bar, start, s]),
+    [g, places[0], bench],
+    [g, { x: lounge.x, z: lounge.z }, lounge],
+  ]) {
+    const { center: { x, z }, dir } = slot
+    const goal = new T.Vector3(x, height(x, z) + slot.height, z)
+    const eye = goal.clone().add(new T.Vector3(Math.sin(dir) * 0.3, 0.85, Math.cos(dir) * 0.3))
+    const ray = new T.Ray(eye, goal.clone().sub(eye).normalize())
+    assert.equal(pickSeat(ground, ray)?.slot, slot)
+    const { route } = seatRoute(ground, slot, player, [])
+    assert.equal(route.at(-1).sit, slot)
+    assert.ok(route.every((p) => ground.can(p.x, p.z)))
+    if (slot.kind === '丸椅子') assert.ok(route.every((p) => p.z > slot.center.z))
+    const full = ground.seats.filter((s) => s.anchor === slot.anchor).map((s) => ({ seat: { slot: s } }))
+    assert.match(seatRoute(ground, slot, player, full).error, /使用中/)
+  }
+  assert.match(seatRoute(g, bench, places[6], []).error, /遠い/)
+  assert.equal(bar.can(4.6, -93.5), false)
 })
 
 test('all ten loungers can be used from the foot or the outer edge and return to the approach', () => {

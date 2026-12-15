@@ -1,11 +1,14 @@
 import { mast } from './studio.js'
+import { plazaLampX } from './town.js'
 import { square } from './landmarks.js'
 import { T, rand, TAU, half, tiled, label, flat, worldPlane, canvas } from './art.js'
 import { bench, tree, board, lamp, rail, pot, wood, iron, stone, brass, cream, strand } from './props.js'
 import { office, house } from './houses.js'
 function fountain(k, g, scene) {
-  g.block(0, -14, 4.42, 4.42, 1.14)
+  // The outermost stone reaches 2.60 m. Allow for the width of a walking sprite.
+  g.round(0, -14, 2.78, 0.79)
   g.block(0, -14, 0.94, 0.94, 3.32)
+  g.overhead(0, -14, 2.1, 2.1, 0.49, 1.31)
   const spin = new T.Group()
   scene.add(spin)
   spin.position.set(0, 0, -14)
@@ -79,34 +82,35 @@ export function town(k, g, scene) {
   house(k, g, 9.16, 10.01, 7.6, -half, 'ラムネ', '#12707c', 1, 2)
   house(k, g, 9.16, 16.96, 5.93, -half, '海風荘', '#aa483f', 0, 2)
   streetscape(k, g)
-  for (const [x, z, s, pink] of [
-    [-5.07, 0.23, 1.02, 1],
-    [5.03, -1.73, 0.93, 0],
-    [-4.48, 18.95, 1.07, 0],
-    [4.6, 18.8, 0.92, 1],
-    [-9.82, -23.56, 1.19, 0],
-    [-5.59, -22.38, 1.07, 1],
-    [5.88, -22, 1.13, 0],
-    [8.98, -21.03, 1.11, 1],
-    [7.24, -6.85, 1.18, 0],
-    [-10, -4, 1.29, 1],
-    [-13, -23, 1.21, 0],
+  for (const [x, z, s, pink, crown] of [
+    [-6.42, -0.14, 0.92, 1],
+    [6.7, -2.3, 0.92, 0],
+    [-7.48, 21.42, 0.96, 0, 0.59],
+    [7.51, 21.44, 0.92, 1, 0.59],
+    [-11.7, -22.04, 0.98, 0],
+    [-4.21, -23.68, 0.91, 1, 0.55],
+    [6.86, -23.26, 0.97, 0],
+    [8.74, -26.36, 0.93, 1],
+    [8.21, -6.1, 1.03, 0],
+    [-9.6, -3.66, 1, 1],
+    [-19.04, -23.26, 0.96, 0],
   ]) {
     k.cyl(x, 0.184, z, 0.84, 0.38, '#aa8d78', 12)
     k.cyl(x, 0.398, z, 0.9, 0.123, cream, 12)
     k.cyl(x, 0.465, z, 0.774, 0.03, '#415e40', 12)
-    g.block(x, z, 1.48, 1.48, 0.5)
-    tree(k, g, x, 0.48, z, s, pink)
+    g.round(x, z, 0.9, 0.5)
+    tree(k, g, x, 0.48, z, s, pink, crown)
   }
+  const { north, south } = plazaLampX
   for (const [x, z] of [
-    [-3.4, 1.39],
+    [-4.44, 1.08],
     [4.75, 12.64],
     [-3.56, 16.55],
-    [3.23, 6.3],
-    [-5.52, -7.34],
-    [5.52, -7.34],
-    [5.52, -20.66],
-    [-5.52, -20.66],
+    [5.12, 6.28],
+    [-south, -7.34],
+    [south, -7.34],
+    [north, -20.66],
+    [-north, -20.66],
     [9.44, -11.6],
     [9.44, -16.4],
     [-11.4, -9.9],
@@ -114,8 +118,8 @@ export function town(k, g, scene) {
   ])
     lamp(k, g, x, 0, z)
   for (const [x, z, a] of [
-    [-1.99, -22, 0],
-    [1.99, -22, 0],
+    [-3.62, -21.82, 0],
+    [3.62, -21.82, 0],
     [7.6, -15.72, -half],
     [7.6, -12.1, -half],
     [-8.45, -6.39, Math.PI],
@@ -124,13 +128,13 @@ export function town(k, g, scene) {
     [-9.22, -18.05, half],
   ])
     bench(k, g, x, 0, z, a)
-  board(k, g, 3.88, 0, 0.25, -0.22, ['↑ 噴水広場', '高台の階段 →'])
-  board(k, g, 8.32, 0, -10.72, -0.73, ['海 岸  →', '←  噴水広場'])
+  board(k, g, 4.73, 0, 0.58, -0.39, ['↑ 噴水広場', '高台の階段 →'])
+  board(k, g, 5.44, 0, -10.68, -0.53, ['海 岸  →', '←  噴水広場'])
   board(k, g, -4.15, 0, -3.28, 0.39, ['← Neon Club', '開発局通り ↓'])
   for (let z of [5.5, 12.94, 18.2, 32, 38]) strand(k, -5.95, 5.36, z, 6.46, 5.62, z - 1.79, 1.14, 16)
-  strand(k, 5.52, 3.09, -7.34, 5.52, 3.09, -20.66, 0.68, 13)
+  strand(k, south, 3.09, -7.34, north, 3.09, -20.66, 0.68, 13)
   // Frame the stage with two strings between the plaza lamps, leaving the sightline clear.
-  for (const s of [-1, 1]) strand(k, -5.52, 3.09, -14 + s * 6.66, -11.4, 3.09, -14 + s * 4.1, 0.42, 7)
+  for (const s of [-1, 1]) strand(k, s < 0 ? -north : -south, 3.09, -14 + s * 6.66, -11.4, 3.09, -14 + s * 4.1, 0.42, 7)
   // Raised planting beds divide the town from the lower shore.
   for (const [start, end] of [
     [-32, -17.3],
@@ -159,7 +163,7 @@ export function town(k, g, scene) {
   }
   const water = fountain(k, g, scene),
     wind = evening(scene),
-    townClock = square(k),
+    townClock = square(k, g),
     beacon = mast(k)
   return {
     floors,

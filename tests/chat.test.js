@@ -1,6 +1,31 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { localChat } from '../src/chat.js'
+import { introduction, recentLines, smallTalk } from '../src/dialogue.js'
+
+test('outdoor remarks vary with place, time and weather and expire separately per speaker', () => {
+  let now = 5
+  const memory = recentLines(() => now)
+  const npc = { name: 'しずく', room: 'plaza', phase: 0 }
+  const speak = () =>
+    smallTalk(npc, { timeOfDay: '早朝', weather: '雨' }, (line) => memory.has(npc.name, line))
+  const lines = []
+  for (let i = 0; i < 6; i++) {
+    const line = speak()
+    assert.ok(line && !lines.includes(line))
+    memory.add(npc.name, line)
+    lines.push(line)
+  }
+  assert.match(lines.join(''), /時計塔/)
+  assert.match(lines.join(''), /朝の町/)
+  assert.match(lines.join(''), /雨/)
+  assert.equal(speak(), null)
+  assert.equal(memory.has('すず', lines[0]), false)
+  now += 90
+  assert.ok(speak())
+  assert.match(introduction({ name: 'すず' }, '昼'), /こんにちは/)
+  assert.match(introduction({ name: 'すず' }, '夜'), /こんばんは/)
+})
 
 test('chat cooldown uses elapsed time even when rendering stalls and preserves a blocked draft', (t) => {
   const rows = []

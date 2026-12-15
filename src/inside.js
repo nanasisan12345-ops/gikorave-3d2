@@ -37,7 +37,9 @@ export function room(scene, style) {
   const wall = studio ? '#14243b' : pub || music ? '#322b46' : office ? '#bdc7b6' : '#d2aa79'
   k.ground(0, -0.025, -90, 80, 80, flat('#221c2c'))
   const floor = worldPlane(group, 13, 12, tiled('wood', 3, 3), 0, 0, -90)
-  // Single-sided walls let the orbit camera see into the building from outside.
+  // Leave the single-sided entry wall open to the initial view from behind.
+  g.overhead(0, -96, 13, 0.08, 7.8, 0)
+  for (const s of [-1, 1]) g.overhead(s * 6.5, -90, 0.08, 12, 7.8, 0)
   let screen
   k.group(0, 0, -90, 0, () => {
     for (let i = 0; i < 4; i++)
@@ -61,11 +63,11 @@ export function room(scene, style) {
     k.plane(0, 1.8, 5.85, 1.17, 0.42, label('出 口', cream, trim), Math.PI)
     k.ground(0, 0.017, 4.95, 2.85, 1.41, label(studio ? 'FM  •  TAKADAI' : 'WELCOME', cream, trim))
     for (const s of [-1, 1]) {
-      pot(k, s * 5.3, 0, 4.93, 1.67)
-      g.block(s * 5.3, -85.07, 0.75, 0.75, 1.4)
+      pot(k, s * 5.3, 0, 4.93, 1.67, g)
       for (const z of [-2.3, 2.7]) {
         k.cyl(s * 2.79, 5.61, z, 0.025, 4.54, iron)
         k.cyl(s * 2.79, 3.49, z, 0.57, 0.41, trim, 20, 0.22)
+        g.overhead(s * 2.79, z - 90, 1.14, 1.14, 0.48, 3.24)
         k.cyl(s * 2.79, 3.28, z, 0.525, 0.045, '!#ffe69f', 20)
         k.glow(s * 2.79, 3.22, z, 4.72, 0xffbd74, 0.57)
         k.light(s * 2.79, 0, z, 7, 7, 0xffa467, 0.48)
@@ -74,7 +76,7 @@ export function room(scene, style) {
     const shades = ['#ae4036', '#276358', '#435577', '#976437', '#daaa5f', '#673946']
     for (let j of [-1, 0, 1]) {
       const x = j * 3.93
-      g.block(x, -95.42, 3.61, 1.18, 3.46)
+      g.block(x, -95.34, 3.61, 1.34, 3.46)
       if (studio && j === 0) continue
       k.box(x, 1.66, -5.46, 3.5, 3.34, 0.84, wood)
       k.box(x, 1.83, -5.013, 3.25, 2.91, 0.08, '#301f2a')
@@ -112,7 +114,7 @@ export function room(scene, style) {
     k.box(0, g.platformHeight / 2, -3.56, 3.31, g.platformHeight, 1.64, wood)
     g.block(0, -93.56, 3.31, 1.64, g.platformHeight)
     const tx = food ? 6.83 : 4.75
-    g.block(0, -92, tx, 1.21, 1.2)
+    g.block(0, -92, tx + 0.23, 1.27, 1.2)
     k.box(0, 0.526, -2, tx, 1.05, 1.16, trim)
     k.box(0, 1.052, -2, tx + 0.23, 0.159, 1.27, wood)
     k.shade(0, 0, -2, tx * 1.55, 2.8)
@@ -150,15 +152,25 @@ export function room(scene, style) {
         g.block(4.63, -92.68, 2.48, 0.19, 2.6)
       }
     } else {
-      for (const x of [-2.44, -1.58, 0.64, 1.51, 2.41]) {
+      // Keep the staff aisle private, even for a click on the floor beyond a stool.
+      g.block(0, -94.25, 13, 3.5, 0.12)
+      const gate = (13 - tx) / 2
+      for (const s of [-1, 1]) {
+        const x = s * (tx + gate) / 2
+        k.box(x, 0.51, -2.45, gate, 0.82, 0.12, trim)
+        k.box(x, 0.94, -2.45, gate, 0.09, 0.18, wood)
+        g.block(x, -92.45, gate, 0.18, 0.99)
+      }
+      for (const x of [-2.8, -1.67, 0.09, 1.37, 2.66]) {
         k.cyl(x, 1.156, -1.78, 0.245, 0.04, cream, 18)
         k.cyl(x, 1.292, -1.78, 0.136, 0.241, cream, 14, 0.147)
         k.cyl(x, 1.419, -1.78, 0.126, 0.009, wood, 14)
-        g.block(x, -90.82, 0.61, 0.61, 0.76)
-        k.cyl(x, 0.39, -0.82, 0.086, 0.71, brass)
-        k.cyl(x, 0.073, -0.82, 0.304, 0.11, iron)
-        k.cyl(x, 0.76, -0.82, 0.323, 0.141, trim)
-        g.seat({ x, z: -90.82, dir: Math.PI, kind: '丸椅子', height: 0.83, forward: -0.74 })
+        const z = -0.7
+        g.round(x, z - 90, 0.33, 0.83)
+        k.cyl(x, 0.39, z, 0.086, 0.71, brass)
+        k.cyl(x, 0.073, z, 0.304, 0.11, iron)
+        k.cyl(x, 0.76, z, 0.323, 0.141, trim)
+        g.seat({ x, z: z - 90, dir: Math.PI, kind: '丸椅子', height: 0.83, forward: -0.79 })
       }
     }
     for (const s of [-1, 1]) {

@@ -81,6 +81,13 @@ export function house(k, g, x, z, w, yaw, name, color, style = 0, floors = 2) {
   g.block(x, z, swap ? d : w, swap ? w : d, h + 0.6, 0)
   k.group(x, 0, z, yaw, () => {
     const f = d * 0.5
+    function overhead(u, y, v, width, height, depth) {
+      const at = new T.Vector3(u, y, v).applyMatrix4(k.frame)
+      g.overhead(at.x, at.z, swap ? depth : width, swap ? width : depth, height, y)
+    }
+    overhead(0, h - 0.28, 0, w + 0.8, 1.38, d + 1.18)
+    overhead(0, style === 0 ? 2.88 : 2.49, f + 0.62, w + 0.28, 0.85, 1.32)
+    if (style === 0) overhead(0, 2, f + 0.55, 1.85, 0.7, 0.1)
     k.box(0, h / 2, 0, w, h, d, style === 1 ? '#e9c891' : style === 2 ? '#9b5a49' : '#ded2b8')
     k.box(0, 0.29, 0, w + 0.1, 0.58, d + 0.09, stone)
     k.shade(0, 0.01, f + 0.16, w * 1.45, 2.65)
@@ -156,25 +163,33 @@ export function house(k, g, x, z, w, yaw, name, color, style = 0, floors = 2) {
         k.box(xx, 2.63, f + 1.208, w / count + 0.007, 0.26, 0.074, fill)
       }
     }
-    const width = Math.min(w - 0.59, Math.max(2.65, Array.from(name).length * 0.68))
-    const front = style === 0 && floors === 1 ? f + 0.85 : f + 0.217
-    k.box(0, 3.66, front, width + 0.21, 0.91, 0.25, wood)
+    // Put the lettering above the leading edge so the awning cannot mask it.
+    const width = Math.min(w - 1.7, Math.max(3.02, Array.from(name).length * 0.81))
+    const front = f + 1.08
+    for (const s of [-1, 1]) k.box(s * width * 0.38, 3.66, f + 0.53, 0.1, 0.16, 1.05, iron)
+    k.box(0, 3.66, front, width + 0.21, 1.02, 0.25, wood)
+    overhead(0, 3.15, f + 0.61, width + 0.21, 1.02, 1.23)
     k.plane(
       0,
       3.66,
       front + 0.133,
       width,
-      0.747,
-      label(name, style === 0 ? '#28202a' : '#fff3cb', style === 0 ? '#ffd98b' : color),
+      0.88,
+      label(name, style === 0 ? '#28202a' : '#fff9da', style === 0 ? '#ffd98b' : color, 94),
     )
     for (let sign of [-1, 1]) {
-      lantern(k, sign * (w / 2 - 0.63), 2.06, f + 0.88, 1.04, style !== 1)
-      pot(k, sign * (w / 2 - 0.68), 0.012, f + 0.875, 0.96)
+      // Two adjacent windows share a recessed vending machine between them.
+      const besideMachine = (name === '喫茶☆銀河' && sign === 1) || (name === '宵待' && sign === -1)
+      const edge = sign * (w / 2 - (besideMachine ? 1.22 : 0.68))
+      lantern(k, edge, 2.1, f + 0.66, 1, style !== 1)
+      overhead(edge, 1.75, f + 0.66, 0.51, 0.75, 0.51)
+      pot(k, edge, 0.012, f + 0.64, 0.86, g)
     }
     k.light(0, 0, f + 0.4, w * 1.73, 6.4, 0xff9135, 0.62)
     k.glow(0, 1.55, f + 0.41, 4.12, 0xffb456, 0.31)
     if (style !== 0) {
       const p = w / 2 - 0.51
+      overhead(p, 3.56, f + 0.97, 0.32, 2.77, 0.94)
       k.box(p, 4.94, f + 0.97, 0.29, 2.75, 0.91, iron)
       k.box(p, 4.94, f + 0.97, 0.311, 2.54, 0.819, color)
       const short = name.replaceAll(' ', '').slice(0, 3)

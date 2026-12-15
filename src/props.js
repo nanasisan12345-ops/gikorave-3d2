@@ -1,4 +1,4 @@
-import { half, TAU, rand, label } from './art.js'
+import { T, half, TAU, rand, label } from './art.js'
 export const wood = '#783e30',
   brass = '#cf934d',
   iron = '#26324a',
@@ -6,7 +6,8 @@ export const wood = '#783e30',
   tile = '#354660',
   stone = '#9c9395'
 export function lamp(k, g, x, y, z, shorten = 0) {
-  g.block(x, z, 0.24, 0.24, 3.8 - shorten, y)
+  g.round(x, z, 0.22, 3.8 - shorten, y)
+  g.overhead(x, z, 0.81, 0.81, 1.08, y + 3 - shorten)
   k.group(x, y, z, 0, () => {
     k.shade(0, 0, 0, 1.6)
     k.cyl(0, 0.18, 0, 0.23, 0.36, iron, 8, 0.17)
@@ -39,30 +40,33 @@ export function bench(k, g, x, y, z, yaw = 0) {
     }
   })
 }
-export function tree(k, g, x, y, z, s = 1, pink = false) {
+export function tree(k, g, x, y, z, s = 1, pink = false, crown = 0.69) {
   const palette = k.trees.slice(pink ? 5 : 0, pink ? 10 : 5)
-  if (g) g.block(x, z, 0.55 * s, 0.55 * s, 4.1 * s, y)
+  // Keep the branch height while thinning the crown beside signs and awnings.
+  const spread = s * crown
+  g.round(x, z, 0.27 * s, 4.1 * s, y)
+  g.overhead(x, z, 5.55 * spread, 5.55 * spread, 1.34 * s + 2.4 * spread, y + 3.16 * s - 1.2 * spread)
   k.group(x, y, z, rand() * TAU, () => {
-    k.shade(0, 0, 0, 5 * s)
+    k.shade(0, 0, 0, 5 * spread)
     k.cyl(0, 1.6 * s, 0, 0.23 * s, 3.2 * s, '#6b4135', 8, 0.111 * s)
     for (let i = 0; i < 6; i++) {
       const a = (i * TAU) / 6,
-        r = (i === 0 ? 0 : 1.18) * s,
+        r = (i === 0 ? 0 : 1.18) * spread,
         h = (i === 0 ? 4.5 : 3.16 + rand() * 0.91) * s
       const x = Math.cos(a) * r,
         z = Math.sin(a) * r
       k.beam([0, s * 1.57, 0], [x, h, z], s * 0.157, '#603b38')
-      k.ball(x, h, z, 1.52 * s, 1.2 * s, 1.45 * s, palette[i % 5], 1)
+      k.ball(x, h, z, 1.52 * spread, 1.2 * spread, 1.45 * spread, palette[i % 5], 1)
       if (pink)
         for (let b = 0; b < 26; b++) {
           const a = b * 2.4,
             dy = b / 13 - 1,
             r = Math.sqrt(1 - dy * dy),
-            size = (0.088 + (b % 5) * 0.025) * s
+            size = (0.088 + (b % 5) * 0.025) * spread
           k.ball(
-            x + Math.sin(a) * r * 1.48 * s,
-            h + dy * 1.16 * s,
-            z + Math.cos(a) * r * 1.44 * s,
+            x + Math.sin(a) * r * 1.48 * spread,
+            h + dy * 1.16 * spread,
+            z + Math.cos(a) * r * 1.44 * spread,
             size,
             size * 0.71,
             size,
@@ -71,18 +75,22 @@ export function tree(k, g, x, y, z, s = 1, pink = false) {
         }
       for (let j = 0; j < 3; j++)
         k.ball(
-          x + (rand() - 0.5) * s * 2,
-          h + rand() * 0.86 * s,
-          z + (rand() - 0.5) * s * 2,
-          0.76 * s,
-          0.72 * s,
-          0.74 * s,
+          x + (rand() - 0.5) * spread * 2,
+          h + rand() * 0.86 * spread,
+          z + (rand() - 0.5) * spread * 2,
+          0.76 * spread,
+          0.72 * spread,
+          0.74 * spread,
           palette[(i + j) % 5],
         )
     }
   })
 }
-export function pot(k, x, y, z, s = 1) {
+export function pot(k, x, y, z, s = 1, ground) {
+  if (ground) {
+    const pos = new T.Vector3(x, y, z).applyMatrix4(k.frame)
+    ground.round(pos.x, pos.z, 0.38 * s, s, pos.y)
+  }
   k.shade(x, y, z, 1.5 * s)
   k.cyl(x, y + 0.23 * s, z, 0.245 * s, 0.46 * s, '#a85439', 9, 0.34 * s)
   k.cyl(x, y + 0.435 * s, z, 0.37 * s, 0.115 * s, '#db8042', 9)
@@ -95,27 +103,30 @@ export function pot(k, x, y, z, s = 1) {
   }
 }
 export function board(k, g, x, y, z, yaw, lines) {
-  g.block(x, z, 0.45, 0.45, 2.3, y)
+  g.round(x, z, 0.22, 2.98, y)
+  const w = 2.46, d = 0.16, cos = Math.abs(Math.cos(yaw)), sin = Math.abs(Math.sin(yaw))
+  g.overhead(x, z, w * cos + d * sin, w * sin + d * cos, 1.13, y + 1.97)
   k.group(x, y, z, yaw, () => {
-    k.cyl(0, 1.15, 0, 0.054, 2.3, wood, 8)
+    k.cyl(0, 1.5, 0, 0.054, 3, wood, 8)
     k.cyl(0, 0.2, 0, 0.18, 0.4, stone)
     for (let i = 0; i < lines.length; i++) {
-      k.box(0, 2.04 - 0.469 * i, 0, 2.04, 0.43, 0.13, wood)
+      const level = 2.82 - 0.58 * i
+      k.box(0, level, 0, w, 0.55, 0.13, wood)
       for (const s of [1, -1]) {
         const text = s === 1 ? lines[i] : lines[i].replace(/[←→]/g, (a) => (a === '←' ? '→' : '←'))
         k.plane(
           0,
-          2.04 - 0.469 * i,
+          level,
           0.084 * s,
-          1.95,
-          0.39,
-          label(text, '#fff1cc', '#204856'),
+          2.38,
+          0.51,
+          label(text, '#fff7e2', '#163f50', 88),
           s === 1 ? 0 : Math.PI,
         )
       }
     }
-    k.cyl(0, 2.36, 0, 0.09, 0.15, '!#ffeca0')
-    k.glow(0, 2.43, 0, 1.45)
+    k.cyl(0, 3.17, 0, 0.09, 0.15, '!#ffeca0')
+    k.glow(0, 3.24, 0, 1.45)
   })
 }
 export function lantern(k, x, y, z, s = 1, red = true) {

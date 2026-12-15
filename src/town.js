@@ -9,6 +9,7 @@ export const places = [
   ['arcade', '西の商店街', -32.96, -12.91, Math.PI / 2, 'ラヂヲ局の入口・レコードと音楽の通り'],
 ].map(([id, name, x, z, yaw, hint]) => ({ id, name, x, z, yaw, hint }))
 export const ramps = [-14, 23]
+export const plazaLampX = { north: 8.92, south: 6.12 }
 export function roomAt(x, z) {
   if (z < -80) return 'inside'
   if (x < -22.5) return 'arcade'
@@ -36,9 +37,23 @@ export function footHeight(x, z) {
 export class Ground {
   doors = []
   solids = []
+  sight = []
+  camera = []
   seats = []
+  // Keep walkable space under eaves and foliage. Camera rays ignore low furniture.
+  overhead(x, z, w, d, h, y) {
+    const box = { x, z, w: w / 2, d: d / 2, h: h + y, base: y }
+    this.sight.push(box)
+    if (h >= 1.4 || box.h - height(x, z) >= 1.4) this.camera.push(box)
+    return box
+  }
   block(x, z, w, d, h = 1, y = height(x, z)) {
-    this.solids.push({ x, z, w: w / 2, d: d / 2, h: h + y, base: y })
+    const box = this.overhead(x, z, w, d, h, y)
+    this.solids.push(box)
+    return box
+  }
+  round(x, z, radius, h, y) {
+    this.block(x, z, radius * 2, radius * 2, h, y).radius = radius
   }
   // A slot has a walkable approach (x,z) and a separate position on the cushion.
   // Local Z faces forward. Dining booths have to be entered from the sides.
@@ -78,12 +93,12 @@ export class Ground {
     }
   }
   can(x, z, r = 0.32) {
+    const blocked = (b) =>
+      Math.abs(x - b.x) < b.w + r &&
+      Math.abs(z - b.z) < b.d + r &&
+      (!b.radius || (x - b.x) ** 2 + (z - b.z) ** 2 < (b.radius + r) ** 2)
     if (z < -80)
-      return (
-        Math.abs(x) < 6.4 - r &&
-        Math.abs(z + 90) < 5.97 - r &&
-        !this.solids.some((b) => Math.abs(x - b.x) < b.w + r && Math.abs(z - b.z) < b.d + r)
-      )
+      return Math.abs(x) < 6.4 - r && Math.abs(z + 90) < 5.97 - r && !this.solids.some(blocked)
     const town = x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 41 - r
     const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
     const lookout = x >= 14 && x < 21.85 - r && z > -0.38 + r && z < 7.35 - r
@@ -98,7 +113,7 @@ export class Ground {
       (x > 38 + r && x <= 44 - r && Math.abs(z - 23) < 5.3 - r)
     if (x > 4.98 && x < 14 && z > -0.68 && z < 6.25 && !path) return false
     if (!(town || path || lookout || beach)) return false
-    return !this.solids.some((b) => Math.abs(x - b.x) < b.w + r && Math.abs(z - b.z) < b.d + r)
+    return !this.solids.some(blocked)
   }
   advance(p, dx, dz, r = 0.32) {
     let ox = p.x,
@@ -107,11 +122,14 @@ export class Ground {
     if (this.can(p.x, p.z + dz, r) && Math.abs(height(p.x, p.z + dz) - height(p.x, p.z)) < 0.23) p.z += dz
     return Math.hypot(p.x - ox, p.z - oz)
   }
-  // First obstruction on the segment to the camera. Low furniture is ignored.
-  obstruct(a, b, pad = 0.16, structural = false) {
+  // First obstruction along a sight line, including objects above the path.
+  obstruct(a, b, pad = 0.16, camera = false) {
     let nearest = 1
-    for (const box of this.solids) {
-      if (structural && (box.h - box.base < 3.4 || box.w < 0.55 || box.d < 0.55)) continue
+    for (const box of camera ? this.camera : this.sight) {
+      if ((a.x < box.x - box.w - pad && b.x < box.x - box.w - pad) ||
+          (a.x > box.x + box.w + pad && b.x > box.x + box.w + pad) ||
+          (a.z < box.z - box.d - pad && b.z < box.z - box.d - pad) ||
+          (a.z > box.z + box.d + pad && b.z > box.z + box.d + pad)) continue
       let near = 0,
         far = nearest
       for (const k of ['x', 'z', 'y']) {
