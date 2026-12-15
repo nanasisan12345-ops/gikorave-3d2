@@ -3,6 +3,7 @@ import { moves } from '../src/steps.js'
 import { DurableObject } from 'cloudflare:workers'
 
 import { RoomLive } from './live.js'
+import { roomAt } from '../src/town.js'
 
 function clean(value, limit) {
   if (typeof value !== 'string') return ''
@@ -72,11 +73,8 @@ export class Town extends DurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       const member = ws.deserializeAttachment()
       if (member?.expires <= now) this.remove(ws, 4002)
-      else if (member?.watching && !member.watching.ready && member.watching.until <= now) {
-        this.live.close(ws, member)
-        ws.send(JSON.stringify({ type: 'live', op: 'error', reason: 'network' }))
-      }
     }
+    await this.live.alarm(now)
     const reports = await this.ctx.storage.get('reports')
     const retained = reports?.filter((r) => r.at + 86400000 > now) ?? []
     if (reports && reports.length !== retained.length) {
@@ -95,7 +93,9 @@ export class Town extends DurableObject {
     if (!state.window || now - state.window >= 10000) {
       Object.assign(state, { window: now, packets: 0, posts: 0, signals: 0, poses: 0 })
     }
-    if (++state.packets > 110) return this.remove(ws, 1008)
+    // A host can negotiate with twenty peers at once. Limit trickle batches
+    // independently of chat so a failed media connection cannot evict a user.
+    if (++state.packets > 480) return this.remove(ws, 1008)
     ws.serializeAttachment(state)
     let msg
     try {
@@ -115,7 +115,9 @@ export class Town extends DurableObject {
         z < -110 ||
         z > 80 ||
         Math.abs(dir) > 100 ||
-        state.room.startsWith('door') !== z < -80 ||
+        (state.room.startsWith('door')
+          ? Math.abs(x) > 6.5 || Math.abs(z + 90) > 6
+          : roomAt(x, z) !== state.room) ||
         !Number.isInteger(avatar) ||
         !characters[avatar] ||
         !Number.isInteger(move) ||
@@ -133,7 +135,10 @@ export class Town extends DurableObject {
       return
     }
     if (state.id && msg?.type === 'live') {
-      if (++state.signals > (state.casting ? 48 : 12)) return this.remove(ws, 1008)
+      if (++state.signals > (state.casting ? 360 : 64)) {
+        ws.serializeAttachment(state)
+        return
+      }
       ws.serializeAttachment(state)
       return this.live.handle(ws, state, msg, now)
     }

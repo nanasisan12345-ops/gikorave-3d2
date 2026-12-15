@@ -2,6 +2,7 @@ import { loadModel } from '../tools/model.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Ground, places, roomAt, footHeight, height } from '../src/town.js'
+import { venues } from '../src/live-rooms.js'
 import { npcs, actor, stride, tickNPC } from '../src/actors.js'
 import { pickSeat, seatRoute } from '../src/seat-click.js'
 import { createOrbit } from '../src/camera.js'
@@ -32,6 +33,12 @@ const g = new Ground(),
   scene = new T.Scene(),
   kit = new Kit(scene)
 town(kit, g, scene)
+test('every indoor broadcast id points to the named entrance and no other shop', () => {
+  for (const v of venues) {
+    if (v.door) assert.equal(g.doors[Number(v.id.slice(4))].name, v.door)
+    else assert.equal(places.find((p) => p.id === v.id).name, v.name)
+  }
+})
 const viewer = await loadModel('lookout')
 const { radio } = coast(kit, g, scene, viewer)
 test('radio picking follows the rotated dial and sign and leaves deck clicks alone', () => {

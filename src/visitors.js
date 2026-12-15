@@ -68,6 +68,7 @@ export function visitors(scene, player, peers, muted, send) {
     move(id) {
       room = id
       last = ''
+      next = 0
     },
     disconnect() {
       self = null
@@ -76,6 +77,11 @@ export function visitors(scene, player, peers, muted, send) {
     say(id, text) {
       const other = others.get(id)
       if (other && !muted.has(id)) Object.assign(other.person, { message: text, until: clock + 5 })
+    },
+    find: (id) => others.get(id)?.target.room === room ? others.get(id).person : null,
+    position(id) {
+      const pose = others.get(id)?.target
+      if (pose?.room === room) return { ...pose, room: room.startsWith('door') ? 'inside' : room }
     },
     nearby: () => [...others.values()].filter((o) => o.target.room === room).map((o) => o.person),
     frame(now, dt, camera, time, beat, occupied, ground) {

@@ -6,10 +6,13 @@ test('cancel keeps the session, confirmed leave and rename release both sides of
   const elements = {}
   const element = () => ({
     hidden: false,
+    dataset: {},
+    value: 1,
     classList: { add() {}, remove() {}, toggle() {} },
     setAttribute() {},
     click() { return this.onclick() },
-    append() {},
+    append(child) { this.firstChild = child },
+    remove() {},
     replaceChildren(child) { this.firstChild = child },
     play: async () => {},
     pause() { this.paused = true },
@@ -26,9 +29,11 @@ test('cancel keeps the session, confirmed leave and rename release both sides of
       else delete globalThis[key]
     })
   }
+  let media
+  replace('Option', class {})
   replace('document', {
     getElementById: (id) => (elements[id] ??= element()),
-    createElement: element,
+    createElement: (name) => name === 'audio' ? (media = element()) : element(),
   })
   replace('WebSocket', class {
     readyState = 1
@@ -53,11 +58,16 @@ test('cancel keeps the session, confirmed leave and rename release both sides of
   replace('confirm', () => confirmed)
   const { townChat } = await import('../src/town-chat.js')
   const exits = []
-  const town = townChat({ name: 'テスト' }, {}, (rename) => exits.push(rename))
+  const town = townChat({ name: 'テスト', x: 0, z: -5 }, {}, (rename) => exits.push(rename), {
+    context: () => null,
+    distanceTo: () => 1,
+    find: () => ({ x: 1, z: -5 }),
+  })
   const enter = () => {
     town.enter()
     ws.onopen()
     ws.receive({ type: 'welcome', self: { id: 'me', name: 'テスト' }, peers: [] })
+    town.move('plaza')
   }
   enter()
   await elements.cast.click()
@@ -73,11 +83,13 @@ test('cancel keeps the session, confirmed leave and rename release both sides of
   assert.deepEqual(exits, [false])
 
   enter()
-  ws.receive({ type: 'live', op: 'status', host: 'host', room: 'street', viewers: 0 })
-  elements.watch.click()
-  ws.receive({ type: 'live', op: 'watching', token: 'example' })
-  ws.receive({ type: 'live', op: 'offer', token: 'example', sdp: 'offer' })
-  const media = elements.liveMedia.firstChild
+  ws.receive({ type: 'live', op: 'status', channels: [
+    { host: 'host', room: 'plaza', channel: 1, video: false, viewers: 0 },
+  ] })
+  town.frame(1000, 0.016, {}, 1, 0, [], {})
+  assert.equal(ws.sent.at(-1).op, 'watch')
+  ws.receive({ type: 'live', op: 'watching', host: 'host', token: 'example' })
+  ws.receive({ type: 'live', op: 'offer', token: 'example', sdp: 'offer', round: 0 })
   town.requestExit(true)
   assert.ok(pc.closed && speaker.stopped && media.paused)
   assert.equal(media.srcObject, null)

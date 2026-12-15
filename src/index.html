@@ -40,6 +40,8 @@
   </div>
   <div id="avatars" role="group" aria-label="アバターを選ぶ"></div>
  </div>
+ <label class="autoOpt"><input id="entryAuto" type="checkbox" checked> 近くの配信を自動受信する</label>
+ <small>直接接続では互いにIPアドレスが伝わる場合があります。中継は相手にIPを伝えにくくしますが、最初に直接接続を試します。</small>
  <div class="admit">
  <label>ニックネーム<input id="nickname" maxlength="12" placeholder="ゲスト" autocomplete="off"></label>
  <button class="primary" id="enter">街に入る <span>→</span></button>
@@ -109,16 +111,23 @@
   <button id="liveToggle" aria-expanded="false">配信</button>
   <div id="liveBody" hidden>
    <div id="liveStatus" role="status"></div>
-   <small id="livePrivacy">P2Pで直接つなぐため、配信者と視聴者には互いのIPアドレスが伝わる場合があります。移動すると配信・受信は終了します。</small>
+   <div id="liveVenues" class="liveActions"></div>
    <div id="liveMedia"></div>
    <div class="liveActions">
+    <select id="liveChannel" aria-label="配信チャンネル"></select>
     <button id="cast">音声配信開始</button>
     <button id="cameraCast">カメラ＋音声配信開始</button>
     <button id="mic">ミュート</button><button id="endCast">配信終了</button>
-    <button id="watch">受信</button><button id="unwatch">受信停止</button>
+   </div>
+   <label class="autoOpt"><input id="autoWatch" type="checkbox"> 配信を自動受信する</label>
+   <div class="liveActions">
+    <button id="muteLive">全体ミュート</button>
     <button id="resumeLive" hidden>再生する</button>
     <input id="liveGain" type="range" min="0" max="100" value="60" aria-label="配信音量">
    </div>
+   <div id="liveRows"></div>
+   <small id="livePrivacy">直接接続では相手にIPアドレスが伝わる場合があります。場所を移ると配信・受信は終了します。</small>
+   <details><summary>接続診断</summary><small id="liveDiagnostics"></small></details>
   </div>
  </section>
  </div>

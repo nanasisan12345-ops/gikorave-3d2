@@ -1669,7 +1669,7 @@ h2 {
 }
 #livePanel button { padding: 7px 10px; }
 #liveToggle { color: #92efd2; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-#liveToggle.on, #livePanel #endCast, #unwatch { color: #ffb49e; }
+#liveToggle.on, #livePanel #endCast { color: #ffb49e; }
 #liveBody { padding: 0 10px 10px; }
 #liveStatus { margin: 4px 0; color: var(--gold); }
 #livePrivacy { display: block; color: #d1d9e8; font-size: 11px; }
@@ -1702,7 +1702,32 @@ h2 {
   }
 }
 
-#liveMedia video { width: 100%; max-height: 32dvh; display: block; border-radius: 8px; background: #111722; }
+#livePanel:has(#liveBody:not([hidden])) {
+  width: 316px;
+  max-height: min(64dvh, calc(100dvh - 112px));
+  z-index: 10;
+  background: #111a2bf7;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+#livePanel video { width: 100%; max-height: 132px; display: block; border-radius: 8px; background: #111722; }
+#livePanel select { padding: 6px; width: auto; font-size: 12px; color: #fff9ef; background: #243249; border: 1px solid #ffffff35; border-radius: 7px; }
+#livePanel .liveActions button { padding-inline: 7px; }
+#livePanel button:disabled { opacity: .52; cursor: not-allowed; }
+#livePanel summary { cursor: pointer; color: #ced7ec; padding-top: 6px; }
+#livePrivacy { margin-top: 9px; line-height: 1.5; }
+#liveDiagnostics { white-space: pre-line; overflow-wrap: anywhere; }
+.liveChannel { margin-top: 9px; padding-top: 8px; border-top: 1px solid #ffffff25; overflow-wrap: anywhere; }
+.liveChannel strong, #liveDirectory strong { color: #92efd2; }
+.liveChannel small, #liveDirectory small { display: block; color: #d1d9e8; font-size: 12px; margin: 4px 0; }
+.liveChannel button { display: inline-flex; background: #ffffff14; margin: 4px 5px 0 0; }
+#liveDirectory button { display: block; text-align: left; width: 100%; white-space: normal; padding: 9px; }
+.autoOpt, #arrival .autoOpt { display: flex; align-items: center; gap: 6px; margin: 9px 0 4px; font-size: 12px; color: #92efd2; }
+.autoOpt input, #arrival .autoOpt input { margin: 0; width: 17px; height: 17px; accent-color: #92efd2; }
+@media (max-width: 700px) {
+  #audioDock:has(#liveBody:not([hidden])) { z-index: 10; }
+  #livePanel:has(#liveBody:not([hidden])) { max-height: min(58dvh, calc(100dvh - 162px)); }
+}
 
 .tag.remote span { background: #113b46eb; color: #e1fff8; border: 1px solid #7cedd4; }
 .tag.remote span::before { content: '●'; margin-right: 5px; color: #77edcb; font-size: 10px; }

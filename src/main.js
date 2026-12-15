@@ -23,6 +23,7 @@ import { playbackHint } from './playback-hint.js'
 import { createGreetings } from './nearby.js'
 import { makeVisual } from './avatar.js'
 import { showNames } from './nameplates.js'
+import { venue } from './live-rooms.js'
 import { avatarPicker } from './picker.js'
 import { actor, advanceResidents, npcs, tickNPC, stride, clerk, visitor, indoorAvatar } from './actors.js'
 import { townChat } from './town-chat.js'
@@ -151,7 +152,33 @@ const {
   },
 )
 const chat = localChat(player, npcs, () => time, ai)
-const onlineChat = townChat(player, scene, returnToArrival)
+function liveDestination(v) {
+  return v.door ? world.doors.find((door) => door.name === v.door) : places.find((p) => p.id === v.id)
+}
+const onlineChat = townChat(player, scene, returnToArrival, {
+  context: () => music.ctx,
+  distanceTo(v) {
+    const from = entrance || player, to = liveDestination(v)
+    return Math.hypot(from.x - to.x, from.z - to.z)
+  },
+  go(id, host) {
+    const v = venue(id)
+    const dest = liveDestination(v)
+    modal.close()
+    if (v.door) {
+      if (entrance !== dest) {
+        if (inside) leaveShop()
+        nearest = dest
+        $('door').click()
+      }
+    } else go(dest)
+    if (host) {
+      const target = onlineChat.position(host)
+      const point = target && visitPoint(target, ground, npcs)
+      if (point) moveDoor(point.x, point.z, point.yaw, player.room)
+    }
+  },
+})
 function chooseNPC(p) {
   if (!playing || p.hidden) return
   if (p.room !== player.room || Math.hypot(p.x - player.x, p.z - player.z) > 12) {
@@ -266,6 +293,8 @@ function go(dest) {
 $('rooms').onclick = () => {
   panel(
     'ルーラ',
+    (playing ? '<div id="liveDirectory"></div>' :
+      '<small>移動すると入室します。近くの配信を自動受信する設定では、直接接続で相手にIPアドレスが伝わる場合があります。入室前に設定を変更できます。</small>') +
     places
       .map(
         (p) =>
@@ -291,6 +320,7 @@ $('rooms').onclick = () => {
       places.length +
       '地点。歩いて移動することもできます。</small></p>',
   )
+  onlineChat.directory()
   document.querySelectorAll('.dest').forEach((b, i) => (b.onclick = () => go(places[i])))
 }
 $('time').onclick = () => {
@@ -336,6 +366,8 @@ $('options').onclick = () => {
     (playing
       ? '<div id="session"><strong id="myName"></strong><button id="rename">ニックネーム変更</button><button id="leaveTown">街を出る</button></div>'
       : '') +
+      '<label>配信を自動受信する<input type="checkbox" id="settingAuto"></label>' +
+      '<small>近くの配信に接続します。直接接続では相手にIPアドレスが伝わる場合があります。</small>' +
       '<label>音楽の音量<input type="range" id="master" value="' +
       Math.round(music.volume * 100) +
       '"></label><label>環境音の音量<input type="range" id="ambient" value="' +
@@ -357,6 +389,7 @@ $('options').onclick = () => {
     $('rename').onclick = () => onlineChat.requestExit(true)
     $('leaveTown').onclick = () => onlineChat.requestExit()
   }
+  onlineChat.bindLive($('settingAuto'))
   showTowerTime()
   mountAI()
   for (const [id, choices] of Object.entries({

@@ -1,132 +1,230 @@
-// Only exchange two bounded SDP descriptions per viewer. ICE candidates
-// are gathered in the browser before sending, with no trickle or TURN.
-const send = (ws, op, data = {}) => ws.send(JSON.stringify({ type: 'live', op, ...data }))
+import { venue, viewerLimit, leaveRadius } from '../src/live-rooms.js'
+import { TurnPool } from './turn.js'
+
+const send = (ws, op, data = {}) => ws?.send(JSON.stringify({ type: 'live', op, ...data }))
 const state = (ws) => ws.deserializeAttachment()
 const save = (ws, data) => ws.serializeAttachment(data)
+const fail = (ws, reason, host) => send(ws, 'error', { reason, host })
+const links = (m) => m.links || []
+const nearby = (a, b) => a.pose && b.pose && Math.hypot(a.pose.x - b.pose.x, a.pose.z - b.pose.z) <= leaveRadius + 1
+function allowedSDP(sdp, video, relay, offer) {
+  if (typeof sdp !== 'string' || sdp.length > 14500 || !sdp.startsWith('v=0\r\n')) return false
+  const sections = sdp.split(/^m=/m).slice(1)
+  return sections.length === (video ? 2 : 1) &&
+    sections.every((s, i) => s.startsWith(i ? 'video ' : 'audio ') &&
+      (offer ? /^a=sendonly\r?$/m : /^a=recvonly\r?$/m).test(s)) &&
+    !/^a=(?:sendrecv|inactive)\b/m.test(sdp) &&
+    sdp.split(/\r?\n/).every((line) => !line.startsWith('a=candidate:') || candidateType(line, relay))
+}
+const candidateType = (s, relay) => relay ? / typ relay\b/.test(s) : / typ (host|srflx|prflx)\b/.test(s)
 
 export class RoomLive {
-  constructor(town) {
+  constructor(town, turn = new TurnPool(town.env?.METERED_TURN_SECRET, fetch, Date.now, town.ctx.storage)) {
     this.town = town
+    this.turn = turn
   }
-  room(id) {
-    return this.town.members().filter((w) => state(w).room === id)
+  members() {
+    return this.town.members().map((socket) => [socket, state(socket)])
   }
-  status(id, exclude) {
-    const room = this.room(id).filter((w) => w !== exclude)
-    const host = room.find((w) => state(w).casting)
-    const viewers = room.filter((w) => state(w).watching?.ready).length
-    for (const w of room)
-      send(w, 'status', {
-        room: id,
-        host: host ? state(host).id : null,
-        viewers,
-        video: host ? state(host).casting === 2 : false,
-      })
+  status(to) {
+    const all = this.members().map(([, m]) => m)
+    const channels = all.filter((m) => m.casting && m.channel).map((m) => ({
+      host: m.id, room: m.room, channel: m.channel, video: m.casting === 2,
+      viewers: all.filter((v) => links(v).some((l) => l.host === m.id && l.ready)).length,
+    }))
+    if (to) send(to, 'status', { channels })
+    else this.town.broadcast({ type: 'live', op: 'status', channels })
   }
-  close(ws, member, leaving = false) {
-    const { room, casting, watching } = member
-    if (!room) return
-    if (casting) {
-      for (const w of this.room(room)) {
-        const peer = state(w)
-        if (peer.watching?.host !== member.id) continue
-        delete peer.watching
-        save(w, peer)
-        send(w, 'ended')
+  drop(ws, m, link, reason, silent = false) {
+    m.links = links(m).filter((l) => l.token !== link.token)
+    save(ws, m)
+    const host = this.members().find(([, h]) => h.id === link.host)?.[0]
+    send(host, 'drop', { token: link.token, reason })
+    if (!silent) send(ws, 'ended', { host: link.host, token: link.token, reason })
+  }
+  endCast(ws, m) {
+    if (!m.casting) return
+    delete m.casting
+    delete m.channel
+    save(ws, m)
+    for (const [peer, viewer] of this.members()) {
+      for (const link of links(viewer)) if (link.host === m.id) this.drop(peer, viewer, link, 'gone')
+    }
+  }
+  close(ws, m) {
+    if (!m.room) return
+    const changed = m.casting || links(m).length
+    this.endCast(ws, m)
+    for (const link of links(m)) this.drop(ws, m, link, null, true)
+    if (changed) this.status()
+  }
+  async alarm(now) {
+    const active = this.members().some(([, m]) => links(m).some((l) => l.round === 2))
+    const blocked = active ? await this.turn.check() : null
+    let changed = false
+    for (const [ws, m] of this.members()) {
+      for (const l of links(m)) {
+        const problem = l.round === 2 && blocked || (l.expires <= now && 'expired') ||
+          (!l.ready && l.until <= now && 'network')
+        if (problem) {
+          this.drop(ws, m, l, problem)
+          changed = true
+        }
       }
     }
-    if (watching) {
-      const host = this.room(room).find((w) => state(w).id === watching.host)
-      if (host) send(host, 'drop', { token: watching.token })
-    }
-    delete member.casting
-    delete member.watching
-    save(ws, member)
-    if (casting || watching) this.status(room, leaving ? ws : null)
+    if (changed) this.status()
   }
-  handle(ws, member, msg, now) {
+  // Both participants can notice a failure. The generation number makes
+  // simultaneous requests idempotent and discards late trickle candidates.
+  async retry(peer, viewer, link, now) {
+    if (link.round === 1 && !link.answered) {
+      this.drop(peer, viewer, link, 'negotiation')
+      return this.status()
+    }
+    const round = ++link.round
+    if (round > 2) {
+      this.drop(peer, viewer, link, 'network')
+      return this.status()
+    }
+    Object.assign(link, { ready: false, offered: false, answered: false, sent: 0, received: 0, until: now + 30000 })
+    save(peer, viewer)
+    this.status()
+    let lease
+    if (round === 2) {
+      const all = this.members()
+      if (all.flatMap(([, m]) => links(m)).filter((l) => l.round === 2).length > 3)
+        return this.drop(peer, viewer, link, 'relayFull')
+      if (!viewer.ticketAt || now - viewer.ticketAt >= 60000) {
+        viewer.ticketAt = now
+        viewer.tickets = 0
+      }
+      if (++viewer.tickets > 3) return this.drop(peer, viewer, link, 'rate')
+      save(peer, viewer)
+      lease = await this.turn.prepare()
+      // Never use an attachment captured before an asynchronous request.
+      viewer = state(peer)
+      const token = link.token
+      link = viewer && links(viewer).find((l) => l.token === token)
+      if (!link || link.round !== round) return
+      if (lease.reason) return this.drop(peer, viewer, link, lease.reason)
+      link.expires = lease.expires
+      link.until = Math.max(Date.now(), lease.available) + 30000
+      save(peer, viewer)
+    }
+    const host = this.members().find(([, m]) => m.id === link.host && m.casting && m.room === viewer.room)
+    if (!host || !nearby(host[1], viewer)) return this.drop(peer, viewer, link, 'gone')
+    const next = { token: link.token, round, iceServers: lease?.iceServers,
+      lifetime: lease ? lease.expires - Date.now() : undefined,
+      delay: lease ? Math.max(0, lease.available - Date.now()) : 0 }
+    send(peer, 'retry', next)
+    send(host[0], 'retry', next)
+  }
+  handle(ws, m, msg, now) {
     const { op, token } = msg
-    const fail = (reason) => send(ws, 'error', { reason })
     if (op === 'room') {
-      if (
-        typeof msg.room !== 'string' ||
-        !/^(street|plaza|stairs|hill|sea|club|arcade|door[0-9]{1,2})$/.test(msg.room)
-      )
-        return fail('room')
-      this.close(ws, member, true)
-      if (member.pose) {
-        delete member.pose
-        this.town.broadcast({ type: 'gone', id: member.id }, ws)
+      if (typeof msg.room !== 'string' || !/^(street|plaza|stairs|hill|sea|club|arcade|door[0-9]{1,2})$/.test(msg.room))
+        return fail(ws, 'room')
+      if (m.room !== msg.room) {
+        this.close(ws, m)
+        if (m.pose) this.town.broadcast({ type: 'gone', id: m.id }, ws)
+        delete m.pose
+        m.room = msg.room
+        save(ws, m)
       }
-      member.room = msg.room
-      save(ws, member)
-      this.status(member.room)
+      return this.status(ws)
+    }
+    if (op === 'stop') {
+      if (!m.casting) return
+      this.endCast(ws, m)
+      return this.status()
+    }
+    if (op === 'unwatch') {
+      const link = links(m).find((l) => l.host === msg.host)
+      if (link) {
+        this.drop(ws, m, link, null, true)
+        this.status()
+      }
       return
     }
-    if (!member.room) return fail('room')
-    const room = this.room(member.room)
-    const host = room.find((w) => state(w).casting)
-    const viewers = room.filter((w) => state(w).watching)
-    if (op === 'stop') return this.close(ws, member)
+    const place = venue(m.room)
+    if (!place) return fail(ws, 'room', msg.host)
+    const members = this.members().filter(([, h]) => h.room === m.room)
     if (op === 'start' || op === 'watch') {
-      if (member.casting || member.watching) return fail('busy')
-      if (!member.attemptAt || now - member.attemptAt >= 60000) {
-        member.attemptAt = now
-        member.attempts = 0
+      if (!m.pose) return fail(ws, 'position', msg.host)
+      if (!m.attemptAt || now - m.attemptAt >= 60000) {
+        m.attemptAt = now
+        m.attempts = 0
       }
-      member.attempts++
-      save(ws, member)
-      if (member.attempts > 5) return fail('rate')
+      m.attempts++
+      save(ws, m)
+      if (m.attempts > 15) return fail(ws, 'rate', msg.host)
       if (op === 'start') {
-        if (host) return fail('busy')
-        member.casting = msg.video === true ? 2 : 1
-        save(ws, member)
-        this.status(member.room)
+        const n = msg.channel
+        if (m.casting || !Number.isInteger(n) || n < 1 || n > place.channels ||
+            members.some(([, p]) => p.channel === n)) return fail(ws, 'busy')
+        m.casting = msg.video === true ? 2 : 1
+        m.channel = n
+        save(ws, m)
+        this.status()
         return
       }
-      if (!host || state(host).id !== msg.host) return fail('gone')
-      if ((state(host).casting === 2) !== (msg.video === true)) return fail('gone')
-      if (viewers.length >= 20) return fail('full')
-      const link = { token: crypto.randomUUID(), host: msg.host, until: now + 30000 }
-      member.watching = link
-      save(ws, member)
-      send(ws, 'watching', { token: link.token })
-      send(host, 'add', { token: link.token })
+      const host = members.find(([, p]) => p.casting && p.id === msg.host)
+      if (!host || host[0] === ws || (host[1].casting === 2) !== msg.video) return fail(ws, 'gone', msg.host)
+      if (!nearby(host[1], m)) return fail(ws, 'distance', msg.host)
+      const reservations = members.filter(([, v]) => links(v).some((l) => l.host === msg.host))
+      if (reservations.some(([socket]) => socket === ws)) return
+      if (reservations.length >= viewerLimit(msg.video)) return fail(ws, 'full', msg.host)
+      const link = { token: crypto.randomUUID(), host: msg.host, round: 0, until: now + 30000, sent: 0, received: 0 }
+      m.links = [...links(m), link]
+      save(ws, m)
+      send(ws, 'watching', { host: msg.host, token: link.token })
+      send(host[0], 'add', { token: link.token })
       return
     }
-    const peer = viewers.find((w) => state(w).watching.token === token)
-    if (!peer || !host || (ws !== host && ws !== peer)) return
-    const viewer = state(peer)
-    const link = viewer.watching
-    if (op === 'reject' && ws === host) {
-      this.close(peer, viewer)
-      return send(peer, 'error', { reason: 'network' })
+    const pair = members.find(([, p]) => links(p).some((l) => l.token === token))
+    if (!pair) return
+    const [peer, viewer] = pair
+    const link = viewer.links.find((l) => l.token === token)
+    const host = members.find(([, p]) => p.id === link.host && p.casting)
+    if (!host || (ws !== peer && ws !== host[0]) || msg.round !== link.round) return
+    const casting = ws === host[0], dest = casting ? peer : host[0]
+    const header = { token, round: link.round }
+    if (op === 'retry') return this.retry(peer, viewer, link, now)
+    if (op === 'reject') {
+      this.drop(peer, viewer, link, 'network')
+      return this.status()
     }
-    if (op === 'ready' && ws === peer && link.answered && !link.ready) {
+    if (op === 'ready' && !casting && link.answered && !link.ready) {
       link.ready = true
       save(peer, viewer)
-      this.status(member.room)
-      return
+      return this.status()
     }
-    const offer = op === 'offer' && ws === host && !link.offered
-    const answer = op === 'answer' && ws === peer && link.offered && !link.answered
+    if (op === 'ice') {
+      const { candidates } = msg
+      if (!(casting ? link.offered : link.answered) || !Array.isArray(candidates) ||
+          candidates.length > 12 || !candidates.length) return
+      const count = casting ? 'sent' : 'received'
+      if (link[count] + candidates.length > 32) return
+      const clean = []
+      for (const c of candidates) {
+        if (!c || typeof c.candidate !== 'string' || !/^candidate:[^\r\n]{1,600}$/.test(c.candidate) ||
+            !candidateType(c.candidate, link.round === 2) || ![0, 1].includes(c.sdpMLineIndex)) return
+        clean.push({ candidate: c.candidate, sdpMLineIndex: c.sdpMLineIndex })
+      }
+      link[count] += clean.length
+      save(peer, viewer)
+      return send(dest, op, { ...header, candidates: clean })
+    }
+    const offer = op === 'offer' && casting && !link.offered
+    const answer = op === 'answer' && !casting && link.offered && !link.answered
     if (!offer && !answer) return
-    const sdp = msg.sdp
-    if (
-      typeof sdp !== 'string' ||
-      !sdp.startsWith('v=0\r\n') ||
-      !/^m=audio /m.test(sdp) ||
-      /^m=(?!(audio|video) )| typ relay\b|^a=sendrecv/m.test(sdp) ||
-      (sdp.match(/^m=audio /gm) ?? []).length !== 1 ||
-      (sdp.match(/^m=video /gm) ?? []).length !== (state(host).casting === 2 ? 1 : 0) ||
-      sdp.length > 15000
-    ) {
-      this.close(peer, viewer)
-      return send(peer, 'error', { reason: 'network' })
+    if (!allowedSDP(msg.sdp, host[1].casting === 2, link.round === 2, offer)) {
+      this.drop(peer, viewer, link, 'format')
+      return this.status()
     }
     if (offer) link.offered = true
     else link.answered = true
     save(peer, viewer)
-    send(offer ? peer : host, op, { token, sdp })
+    send(dest, op, { ...header, sdp: msg.sdp })
   }
 }

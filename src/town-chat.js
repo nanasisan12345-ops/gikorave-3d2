@@ -3,7 +3,7 @@ import { roomBroadcast } from './room-broadcast.js'
 const $ = (id) => document.getElementById(id)
 const endpoint = 'wss://gikorave-multiplayer.dropvault.workers.dev/town'
 
-export function townChat(player, scene, onExit) {
+export function townChat(player, scene, onExit, options) {
   const panel = $('townPanel'),
     count = $('townCount'),
     join = $('townJoin'),
@@ -21,7 +21,7 @@ export function townChat(player, scene, onExit) {
     retries = 0,
     active = false
   const guests = visitors(scene, player, peers, muted, send)
-  const live = roomBroadcast(send, peers)
+  const live = roomBroadcast(send, peers, { player, find: guests.find, ...options })
   function select(town) {
     if ($('log').hidden) $('fold').click()
     panel.hidden = !town
@@ -219,6 +219,9 @@ export function townChat(player, scene, onExit) {
   })
   return {
     requestExit,
+    directory: live.directory,
+    position: guests.position,
+    bindLive: live.bind,
     enter() {
       join.click()
       select(true)
@@ -228,7 +231,10 @@ export function townChat(player, scene, onExit) {
       guests.move(id)
       live.move(id)
     },
-    frame: guests.frame,
+    frame(now, dt, camera, time, beat, labels, ground) {
+      guests.frame(now, dt, camera, time, beat, labels, ground)
+      live.frame(now, camera, ground)
+    },
     nearby: guests.nearby,
   }
 }
