@@ -1,3 +1,5 @@
+import { captureHint } from './capture-hint.js'
+
 const $ = (id) => document.getElementById(id)
 const failure = 'この回線では受信できませんでした'
 const stopTracks = (stream) => stream?.getTracks().forEach((t) => t.stop())
@@ -155,6 +157,7 @@ export function roomBroadcast(send, peers) {
           const { sender } = pc.addTransceiver(track, { direction: 'sendonly', streams: [source] })
           const parameters = sender.getParameters()
           parameters.encodings[0].maxBitrate = track.kind === 'audio' ? 64000 : 450000
+          if (track.kind === 'video') parameters.encodings[0].maxFramerate = 15
           await sender.setParameters(parameters)
         }
       } else {
@@ -177,16 +180,26 @@ export function roomBroadcast(send, peers) {
   $('cameraCast').onclick = () => start(true)
   async function start(camera) {
     if (role || host || !self) return
+    if (!window.isSecureContext) return reset('配信には HTTPS が必要です。公開版をブラウザで開いてください。')
+    if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection)
+      return reset('このブラウザでは配信できません。Chrome や Edge で公開版を直接開いてください。')
     const attempt = ++generation
     role = 'cast'
     video = camera
     message = camera ? 'カメラとマイクの許可を確認中…' : 'マイクの許可を確認中…'
     render()
+    let stream
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
+      stream = await navigator.mediaDevices.getUserMedia({
         audio: true,
-        video: camera && { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { max: 15 } },
+        video: camera && { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 15 } },
       })
+    } catch (error) {
+      const hint = await captureHint(error, camera)
+      if (attempt === generation) reset(hint)
+      return
+    }
+    try {
       if (attempt !== generation || host) {
         stopTracks(stream)
         if (attempt === generation) reset('ほかの人が配信を始めました')
@@ -200,10 +213,10 @@ export function roomBroadcast(send, peers) {
       message = '配信準備中…'
       if (camera) play(stream, true)
       signal('start', { video: camera })
-      timeout = setTimeout(() => reset('開始できませんでした', true), 10000)
+      timeout = setTimeout(() => reset('配信サーバーから応答がありません。街の接続を確認してください。', true), 10000)
       render()
     } catch {
-      if (attempt === generation) reset('配信を開始できません。端末と権限を確認してください')
+      if (attempt === generation) reset('配信の準備中にエラーが発生しました。もう一度お試しください。', true)
     }
   }
   $('mic').onclick = () => {
