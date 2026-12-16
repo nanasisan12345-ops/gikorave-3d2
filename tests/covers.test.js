@@ -19,7 +19,8 @@ test('cover import previews, matches all three folders, preserves originals and 
   const run = (...args) => execFileSync(process.execPath, ['tools/import-covers.mjs', ...args], {
     cwd: root, encoding: 'utf8', stdio: 'pipe',
   })
-  for (const file of ['package.json', 'src/catalog.js', 'src/music.js', 'src/shuffle.js', 'src/ambience.js',
+  for (const file of ['package.json', 'src/catalog.js', 'src/music.js', 'src/audio-recovery.js',
+    'src/shuffle.js', 'src/ambience.js',
     'tools/import-covers.mjs', 'tools/covers.mjs', 'tools/music.mjs'])
     await cp(file, join(root, file))
   const png = Buffer.from(
