@@ -1,3 +1,5 @@
+import { clubStage } from './town.js'
+
 const key = 'gikorave.visibility.v1'
 export const ranges = { npc: 25, player: 25, name: 15, bubble: 25 }
 export const labels = {
@@ -18,6 +20,13 @@ export function viewDistance(settings, person, player, scale) {
   const normal = (person.remote ? settings.player : settings.npc) * scale
   if (settings.hill && player.room === 'hill' && person.room === 'club') return Math.max(normal, 54)
   return normal
+}
+
+// On the dance floor the console is the nearest part of the DJ station.
+// Only the label uses this distance. Its projection still follows Moco's head.
+export function nameDistance(camera, person, player, distance) {
+  if (!person.dj || player.room !== 'club') return distance
+  return Math.min(distance, Math.hypot(camera.x-clubStage.x, camera.y-clubStage.djHeight, camera.z-clubStage.z))
 }
 
 export function fadeRange(state, distance, limit, elapsed) {

@@ -10,6 +10,7 @@ import { nearbySeat, sitDown, stepSeat } from '../src/seating.js'
 import { createLife, visitPoint, resumePatrol } from '../src/ai/life.js'
 import { profiles, visits } from '../src/ai/neighbors.js'
 import { streetCats, outings } from '../src/outings.js'
+import { nameDistance, ranges } from '../src/visibility.js'
 import { reply, introduction } from '../src/dialogue.js'
 globalThis.Path2D = class {}
 globalThis.document = {
@@ -165,6 +166,17 @@ test('DJ stays on the console centre line, faces the floor and remains reachable
     assert.deepEqual([dj.x,dj.z,dj.dir],[-19.71, desk.z, Math.PI / 2])
   }
   life.stop()
+})
+
+test('the wider portrait club camera keeps the DJ label within the default range only in the club', () => {
+  const dj = npcs.find(p => p.dj)
+  const spawn = places.find(p => p.id === 'club')
+  const camera = { x:spawn.x + Math.cos(.139)*11.2, y:1.59 + Math.sin(.139)*11.2, z:spawn.z }
+  const distance = Math.hypot(camera.x-dj.x,camera.y-1.1)
+  assert.ok(distance > ranges.name)
+  assert.ok(nameDistance(camera,dj,{room:'club'},distance) < ranges.name)
+  assert.equal(nameDistance(camera,dj,{room:'plaza'},distance),distance)
+  assert.equal(nameDistance(camera,{},{room:'club'},distance),distance)
 })
 
 test('club lights handle track and time changes without blocking the dance floor', () => {

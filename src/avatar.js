@@ -1,7 +1,7 @@
 import { headRow } from './nameplates.js'
 import { reaction, gestureArms } from './gestures.js'
 import { drawCan, isDrink } from './drinks.js'
-import { fadeRange, viewDistance } from './visibility.js'
+import { fadeRange, nameDistance, viewDistance } from './visibility.js'
 import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
 import { clubStage, height, footHeight } from './town.js'
@@ -517,7 +517,8 @@ export function makeVisual(person, scene, visibility) {
       shade.position.set(onSteps ? 5 + (Math.floor((x - 5) / 0.375) + 0.5) * 0.375 : x, y + 0.038, z)
       if (x > 10 && x < 14 && !onSteps) shade.rotation.set(-Math.PI / 2, 0, -0.149, 'ZXY')
       else shade.rotation.set(-Math.PI / 2, 0, 0)
-      const nameAlpha = me ? 1 : fadeRange(nameRange, distance, range.name * visibility.scale, dt) * alpha
+      const labelDistance = nameDistance(camera.position, person, player, distance)
+      const nameAlpha = me ? 1 : fadeRange(nameRange, labelDistance, range.name * visibility.scale, dt) * alpha
       const bubbleAlpha = me ? 1 : fadeRange(bubbleRange, distance, range.bubble * visibility.scale, dt) * alpha
       if (!playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.1) return
       const type = person.avatar
