@@ -36,6 +36,7 @@ export function footHeight(x, z) {
 }
 export class Ground {
   doors = []
+  vendors = []
   solids = []
   sight = []
   camera = []

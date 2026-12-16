@@ -3,6 +3,12 @@ import { walk } from './ai/life.js'
 const distance = (p, q) => Math.hypot(p.x - q.x, p.z - q.z)
 const rainPlan = { あかり: 'eaves', むぎ: 'umbrella', しずく: 'umbrella', こはく: 'eaves',
   すず: 'indoors', 紺: 'eaves', まめ: 'indoors', こなつ: 'umbrella', ミオ: 'umbrella' }
+const homes = { まめ:'古書店', こなつ:'花屋' }
+const evenings = {
+  紺: { x:-.24, z:-28.7, yaw:-2.52 },
+  なぎ: { x:19.86, z:2.2, yaw:1.57 },
+  いと: { x:-13.05, z:-17.76, yaw:-.88 },
+}
 
 // Shop doors are already walkable. Stand to one side, 45 cm further under the awning.
 function shelter(world, p, enter, others) {
@@ -20,11 +26,13 @@ function shelter(world, p, enter, others) {
 // Reserve only one new route per check. Patrol/AI state stays intact until the return trip ends.
 export function outings(world, residents, spectators, muted) {
   let check = 0
-  return (dt, time, rain) => {
+  return (dt, time, rain, period) => {
     if (time >= check) {
       check = time + .22
       for (const p of residents) {
-        const plan = rain && rainPlan[p.name]
+        const home = (period === '夜' || period === '夕方') && homes[p.name]
+        const plan = home ? 'home' : rain ? rainPlan[p.name] :
+          period === '夜' && evenings[p.name] ? 'night' : null
         p.umbrella = plan === 'umbrella' && !spectators.has(p)
         const trip = p.outing
         if (trip) {
@@ -33,13 +41,19 @@ export function outings(world, residents, spectators, muted) {
           p.outing = { returning: true, target: trip.home, path: world.route(p, trip.home) }
           break
         }
-        if (!plan || p.umbrella || p.hidden || spectators.has(p) || p.life?.inConversation ||
+        if (!plan || p.umbrella || p.hidden || spectators.has(p) || p.photo?.responding || p.life?.inConversation ||
           p.seat || p.life?.seat || p.action === 'dance') continue
-        const target = shelter(world, p, plan === 'indoors', residents)
-        if (!target) continue
+        const target = home ? world.doors.find(d => d.name === home)
+          : plan === 'night' ? evenings[p.name] : shelter(world, p, plan === 'indoors', residents)
+        if (!target || !world.can(target.x,target.z)) continue
         const path = world.route(p, target)
         if (!path.length) continue
-        p.outing = { plan, home: { x: p.x, z: p.z, yaw: p.dir }, target, path }
+        p.outing = { plan, home: { x: p.x, z: p.z, yaw: p.dir },
+          target: home ? { ...target, enter:true } : target, path }
+        if (home && period === '夕方') {
+          p.message = 'また明日ね！'
+          p.until = time+3
+        }
         break
       }
     }

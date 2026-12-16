@@ -1,6 +1,8 @@
 import { characters } from '../src/characters.js'
 import { validGesture, cooldown } from '../src/gestures.js'
 import { validOutfit } from '../src/outfit.js'
+import { share } from './share.js'
+import { isDrink } from '../src/drinks.js'
 import { moves } from '../src/steps.js'
 import { DurableObject } from 'cloudflare:workers'
 
@@ -133,13 +135,20 @@ export class Town extends DurableObject {
     } catch {
       return this.remove(ws, 1008)
     }
-    const notice = (text) => ws.send(JSON.stringify({ type: 'notice', text, music: msg?.type === 'music' || undefined }))
+    const notice = (text) => ws.send(JSON.stringify({ type: 'notice', text,
+      music: msg?.type === 'music' || undefined, drink: msg?.type === 'drink' || undefined }))
     if (state.id && msg?.type === 'gesture') {
       if (!state.pose || !validGesture(msg.kind) || now < state.nextGesture || raw.length > 96) return
       state.nextGesture = now + cooldown * 1000
       ws.serializeAttachment(state)
       this.broadcast({ type: 'gesture', id: state.id, kind: msg.kind }, ws)
       return
+    }
+    if (state.id && msg?.type === 'drink' && raw.length < 128) {
+      if (now < state.shareCheck) return
+      state.shareCheck = now + 500
+      ws.serializeAttachment(state)
+      return share(ws, state, msg, now, this.members(), notice)
     }
     if (state.id && msg?.type === 'pose') {
       if (++state.poses > 46) return this.remove(ws, 1008)
@@ -167,6 +176,11 @@ export class Town extends DurableObject {
       )
         return
       const pose = { type: 'pose', id: state.id, room: state.room, x, z, dir, action, avatar, move, seat, outfit }
+      if (isDrink(msg.drink)) {
+        pose.drink = msg.drink
+        pose.sips = [1,2,3].includes(msg.sips) ? msg.sips : 0
+      }
+      if (state.offer && (state.offer.kind !== pose.drink || state.pose?.room !== state.room)) delete state.offer
       state.pose = pose
       ws.serializeAttachment(state)
       this.broadcast(pose, ws)

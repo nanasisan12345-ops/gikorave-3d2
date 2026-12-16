@@ -23,6 +23,8 @@ export function atmosphere(scene, k) {
     night: { value: 1 },
     dusk: { value: 0 },
     rainbow: { value: 0 },
+    summer: { value: 0 },
+    meteor: { value: -1 },
     disc: { value: new T.Vector3() },
   }
   const sky = new T.Mesh(
@@ -34,7 +36,7 @@ export function atmosphere(scene, k) {
       vertexShader,
       fragmentShader: `
  uniform float cloudiness,wind,haze,travel;uniform vec3 hazeTint;varying vec3 v;uniform vec3 top,low,mid,disc;uniform float night,time,dusk;
- uniform float rainbow;
+ uniform float rainbow,summer,meteor;
  ${noise}
  void main(){
   vec3 dir=normalize(v-cameraPosition);float h=max(dir.y,0.);
@@ -48,6 +50,14 @@ export function atmosphere(scene, k) {
   float cloud=noise(q*vec2(.49,1.84)+time*.0022+travel*.04)*.71+noise(q*vec2(.97,3.68))*.29;
   float streak=smoothstep(.53,.73,cloud)*smoothstep(.02,.08,h)*(1.-smoothstep(.22,.55,h));
   col=mix(col,mix(low,vec3(1.,.84,.79),.24),streak*(.38-.26*night));
+  // Sunlit anvil above the sea, reusing the existing cloud noise.
+  if(summer>0. && dir.x>.5 && h>.04) {
+    vec2 uv=vec2(dir.z+.18+.045*sin(travel*.1),h-.115);
+    float edge=min(length(uv*vec2(.45,1.))-.082,length(uv-vec2(.03,.083))-.108);
+    edge=min(edge,length(uv-vec2(.13,.045))-.088);
+    float cloudEdge=1.-smoothstep(-.014,.006,edge+.047*(cloud-.5));
+    col=mix(col,mix(vec3(.77,.82,.94),vec3(1.),smoothstep(.02,.16,uv.y+cloud*.055)),cloudEdge*summer);
+  }
   col=mix(col,vec3(1.,.968,.79),1.-smoothstep(radius-.0015,radius,r));
   // A broken, misty headland below the sun. Keep an opening towards the east.
   if(dir.x>0. && dir.y<.12) {
@@ -68,6 +78,13 @@ export function atmosphere(scene, k) {
     vec3 arc=.65+.35*cos(6.283*(vec3(.0,.33,.66)+band*.76+.27));
     float fade=smoothstep(0.,.19,band)*(1.-smoothstep(.8,1.,band));
     col=mix(col,arc,.57*rainbow*fade*smoothstep(.0,.1,h));
+  }
+  if(meteor>=0. && meteor<1. && dir.z<0. && night>.2) {
+    vec2 delta=dir.xy-vec2(-.34+.76*meteor,.308-.185*meteor);
+    float tail=1.-smoothstep(.0002,.0029,abs(delta.y+.2434*delta.x));
+    tail*=smoothstep(-.15,0.,delta.x)*(1.-smoothstep(.0,.004,delta.x));
+    float head=1.-smoothstep(.001,.009,length(delta));
+    col+=vec3(1.,.93,.71)*(head+.9*tail)*night*sin(3.14159*meteor);
   }
   gl_FragColor=vec4(col,1.);
  }`,
@@ -363,7 +380,9 @@ export function atmosphere(scene, k) {
     get night() {
       return state.night
     },
-    weather(value, currentSeason, rainbow = 0) {
+    weather(value, currentSeason, rainbow = 0, meteor = -1) {
+      uniforms.summer.value = currentSeason === '夏' ? (1 - state.night) * (1 - value.cloud) : 0
+      uniforms.meteor.value = meteor
       uniforms.rainbow.value = rainbow
       profile = value
       season = currentSeason

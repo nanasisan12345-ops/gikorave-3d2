@@ -67,9 +67,23 @@ export class Ambience {
     this.out.gain.setTargetAtTime(value, this.c.currentTime, 0.045)
   }
   silenceBell() {
+    this.dusk = false
     if (!this.bell) return
     this.bell.gain.setTargetAtTime(0, this.c.currentTime, 0.012)
     this.bell = null
+  }
+  evening() {
+    if (this.c.state !== 'running' || this.out.gain.value < .001) return
+    this.silenceBell()
+    this.dusk = true
+    this.bell = this.c.createGain()
+    this.bell.connect(this.out)
+    for (const [i, step] of [7, 4, 2, 0, -5, 0].entries()) {
+      const at = this.c.currentTime + .48*i
+      const hz = 392 * 2 ** (step/12)
+      this.bellNote(at, hz, 2.1, .022)
+      this.bellNote(at, hz*2.01, .8, .006)
+    }
   }
   chime(player, night, season) {
     this.silenceBell()
@@ -93,7 +107,7 @@ export class Ambience {
   }
   update(player, night, wavesEnabled = false, fountainEnabled = false) {
     const t = this.c.currentTime
-    if (player.room !== 'plaza') this.silenceBell()
+    if (player.room !== 'plaza' && !this.dusk) this.silenceBell()
     const shore = player.room === 'sea'
     const audible = shore && wavesEnabled
     if (

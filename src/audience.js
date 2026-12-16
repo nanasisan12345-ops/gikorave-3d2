@@ -14,7 +14,7 @@ const free = (q, people, except) => people.every(p => p === except || p.hidden |
 
 export function audience(ground, residents) {
   const group = new Map()
-  let performance = false, song, nextLine = 0, count = 0
+  let performance = false, song, nextLine = 0, count = 0, solo, since
   function back(p, entry) {
     entry.mode = 'return'
     p.applause = null
@@ -26,11 +26,13 @@ export function audience(ground, residents) {
     if (!dancers.length) performance = false
     if (dancers.length && !performance && !paused && !group.size) {
       performance = true
+      solo = null
+      since = time
       song = track
       const lead = dancers[0]
       const available = sidelines.filter(q => ground.can(q.x, q.z) && free(q, people))
       const candidates = residents.filter(p => !p.hidden && !p.clerk && !p.visitor && !p.dj &&
-        !p.life?.inConversation && !p.life?.seat && !p.seat && !p.outing &&
+        !p.life?.inConversation && !p.life?.seat && !p.seat && !p.outing && !p.photo?.responding &&
         !['紺', 'まめ'].includes(p.name) && ['idle', 'walk'].includes(p.action) &&
         distance(p, lead) < 19 && p.room !== 'inside')
       candidates.sort((a, b) => distance(a, lead) - distance(b, lead))
@@ -94,6 +96,13 @@ export function audience(ground, residents) {
       const phase = Math.floor((time + p.phase) / 3) % 3
       p.applause = shy.includes(p.name) ? 'clap' : phase === 1 ? 'cheer' :
         phase === 2 && keen.includes(p.name) ? 'hop' : 'clap'
+      if (time - since >= 20 && time - since < 28 && group.size >= 3 && keen.includes(p.name)) {
+        solo ??= p
+        if (p === solo) {
+          p.action = 'dance'
+          p.applause = null
+        }
+      }
       if (time >= nextLine && !(p.until > time) && !shy.includes(p.name)) {
         p.message = cheer[count++ % cheer.length]
         p.until = time + 1.9

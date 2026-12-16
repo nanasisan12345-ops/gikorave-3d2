@@ -28,6 +28,8 @@ import { createGreetings } from './nearby.js'
 import { gestureMenu, perform } from './gestures.js'
 import { streetCats, outings } from './outings.js'
 import { streetView } from './street-view.js'
+import { streetMenu } from './street-menu.js'
+import { seasonalWalk } from './season-walk.js'
 import { audience } from './audience.js'
 import { makeVisual } from './avatar.js'
 import { showNames } from './nameplates.js'
@@ -111,6 +113,7 @@ const muted = new Set()
 const routines = outings(world, npcs, spectators, muted)
 const cats = streetCats(world)
 const drawStreet = streetView(outside, cats.cats, npcs)
+const trail = seasonalWalk(outside)
 const clockKey = 'gikorave.clock.v1'
 let savedMode
 try {
@@ -174,6 +177,7 @@ function liveDestination(v) {
   return v.door ? world.doors.find((door) => door.name === v.door) : places.find((p) => p.id === v.id)
 }
 const onlineChat = townChat(player, scene, returnToArrival, {
+  drink: (m, name) => street.receive(m, name),
   view,
   music: programs,
   toast,
@@ -200,6 +204,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
     }
   },
 })
+const street = streetMenu(player, npcs, onlineChat, panel, toast, () => time)
 function chooseNPC(p) {
   if (!playing || p.hidden) return
   if (p.room !== player.room || Math.hypot(p.x - player.x, p.z - player.z) > 12) {
@@ -258,6 +263,7 @@ const enter = () => {
   radio.play()
   player.name = Array.from($('nickname').value.trim()).slice(0, 12).join('') || 'ゲスト'
   ai.interests.identify(player.name)
+  street.start()
   playing = true
   onlineChat.enter()
   $('arrival').hidden = $('arrivalTip').hidden = true
@@ -280,6 +286,7 @@ function returnToArrival(rename) {
   ring.visible = false
   drag = null
   programs.stop()
+  music.ambience?.silenceBell()
   radio.stop()
   music.stop()
   music.inside = false
@@ -367,10 +374,16 @@ function saveClock() {
   } catch {}
   refreshClock(1.55)
 }
+let lastDusk = -Infinity
 function refreshClock(seconds, now = Date.now()) {
   const next = clock.period(now)
   if (next !== mode) {
     mode = next
+    if (playing && mode === 1 && bells && music.ambientVolume > 0 && !document.hidden &&
+        music.ctx?.state === 'running' && now - lastDusk > 60000) {
+      lastDusk = now
+      music.ambience?.evening()
+    }
     sky.set(mode, seconds)
     $('time').innerHTML = icon(mode ? 'sun' : 'moon') + period()
   }
@@ -409,11 +422,12 @@ $('options').onclick = () => {
       (wavesEnabled ? 'checked' : '') +
       '></label><label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound" ' +
       (fountainEnabled ? 'checked' : '') +
-      '></label><label>広場で時計塔の鐘を鳴らす<input type="checkbox" id="bells" ' +
+      '></label><label>時計塔の鐘・夕方のチャイム<input type="checkbox" id="bells" ' +
       (bells ? 'checked' : '') +
       '></label><label>街の時間<select id="clockMode"><option value="japan">日本時間に合わせる</option><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。<br>時計塔は常に日本時間です。<time id="towerTime"></time></small>' +
       '<h3>天気と季節</h3><strong id="weatherNow" role="status"></strong><small id="weatherDetail"></small>' +
       '<label>天気<select id="weather"></select></label>' +
+      '<small>雨から晴れに変えると北の空に虹が出ます。晴れた夜は偶数分の始まりに北の空へ流れ星が現れます。</small>' +
       '<small>東京駅付近の気象データを15分ごとに更新。手動は自分の画面だけに反映します。<br>出典 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）を街の表示用に加工</small>' +
       '<label>季節<select id="season"></select></label><label>雨・雪・花びらの量<select id="density"></select></label><section id="viewSettings"></section><section id="aiBox"></section><label>高精細表示<input type="checkbox" id="detail" ' +
       (quality > 1 ? 'checked' : '') +
@@ -503,6 +517,8 @@ $('help').onclick = () =>
       ['踊る・止める', 'Space'],
       ['ダンス切替', 'V'],
       ['ジェスチャー', 'G → 1〜9・0・-・='],
+      ['自販機・猫・お願い', '近づいて E'],
+      ['飲み物・スタンプ帳', 'G のメニュー上部'],
       ['ルーラ / 操作方法', 'M / H'],
     ]
       .map(([a, b]) => '<div class="line"><span>' + a + '</span><b>' + b + '</b></div>')
@@ -722,7 +738,7 @@ function updateSound(elapsed) {
 const petCat = { label: '猫をなでる', use: () => express('pet') }
 function locateDoor() {
   const d = inside ? entrance : world.doors.find((d) => Math.hypot(player.x - d.x, player.z - d.z) < 2.08)
-    || (cats.nearby(player) ? petCat : null)
+    || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context()
   if (d === nearest) return
   nearest = d
   $('door').hidden = !d
@@ -801,7 +817,10 @@ $('door').onclick = () => {
   })
   moveDoor(0, -86.45, 0, 'inside')
 }
-$('gesture').onclick = () => gestureMenu(panel, express)
+$('gesture').onclick = () => {
+  gestureMenu(panel, express)
+  street.menu()
+}
 function express(id) {
   modal.close()
   path = []
@@ -818,10 +837,14 @@ function express(id) {
     }
     return
   }
-  if (!['wave', 'bow', 'clap'].includes(id)) return
-  const p = npcs.find(n => !n.hidden && n.room === player.room && n.action === 'idle' && !spectators.has(n)
-    && !n.life?.inConversation && Math.hypot(player.x - n.x, player.z - n.z) < 4.5)
-  if (p && Math.random() < (p.name === 'しずく' ? .25 : .7) && perform(p, id, time + .42)) {
+  if (!['wave', 'bow', 'clap', 'peace'].includes(id)) return
+  const distance = n => Math.hypot(player.x-n.x,player.z-n.z)
+  const p = npcs.filter(n => !n.hidden && !n.outing && n.room === player.room &&
+    ['idle','walk'].includes(n.action) && !spectators.has(n) && !n.life?.inConversation &&
+    distance(n) < (id === 'peace' ? 6 : 4.5)).sort((a,b) => distance(a)-distance(b))[0]
+  if (p && (id === 'peace' || Math.random() < (p.name === 'しずく' ? .25 : .7)) && !(time < p.nextGesture)) {
+    p.action = 'idle'
+    perform(p, id, time + .42)
     p.dir = Math.atan2(player.x - p.x, player.z - p.z)
     p.wait = Math.max(p.wait || 0, time + 2)
   }
@@ -906,6 +929,18 @@ function clickWalk(x, y) {
     const p = actors[visuals.findIndex((v) => v.mesh === clicked.object)]
     if (ground.obstruct(camera.position, clicked.point, 0.01) > 0.94) {
       chooseNPC(p)
+      return
+    }
+  }
+  if (!inside) {
+    const hit = new T.Vector3()
+    for (const vendor of world.vendors) {
+      if (!ray.ray.intersectBox(vendor.bounds,hit) || camera.position.distanceTo(hit) > (seat?.distance ?? radioDistance)
+        || world.obstruct(camera.position,hit,.01) < .94) continue
+      if (Math.hypot(vendor.x-player.x,vendor.z-player.z) < 2.1) return street.vending()
+      const route = world.route(player, { ...vendor.front, vendor:true })
+      if (route.at(-1)?.vendor) setPath(route)
+      else toast('自販機にもう少し近づいてください')
       return
     }
   }
@@ -998,6 +1033,7 @@ function walk(dt) {
     if (Math.hypot(x, z) > 0.126) break
     const arrival = path.shift()
     if (arrival.sit) sit(arrival.sit)
+    if (arrival.vendor) street.vending()
     x = z = 0
   }
   // Limit a click step to the waypoint even at low FPS with Shift held.
@@ -1050,9 +1086,9 @@ function updateResidents(dt) {
     const players = playing && player.room === 'club' ? [player, ...onlineChat.nearby()] : []
     spectators.step(dt, time, players, music.channel.song.start, modal.open)
   }
-  if (playing && !modal.open) routines(dt, time, climate.weather === '雨')
+  if (playing && !modal.open) routines(dt, time, climate.weather === '雨', period())
   for (const p of npcs) {
-    if (spectators.has(p) || p.outing) continue
+    if (spectators.has(p) || p.outing || p.photo?.responding) continue
     let life = lives.get(p)
     if (ai.enabled && ((!p.clerk && !p.visitor) || inside)) {
       if (!life) {
@@ -1091,6 +1127,7 @@ function loop(now) {
   if (playing && !modal.open) {
     if (!photo.active()) walk(Math.min(0.04, elapsed))
     stepSeat(player, Math.min(0.08, elapsed))
+    if (!photo.active()) street.tick(time)
     seatHint()
     locateDoor()
   }
@@ -1104,7 +1141,7 @@ function loop(now) {
   }
   advanceResidents(elapsed, updateResidents)
   if (studyCamera) studyCamera()
-  else if (photo.active()) photo.update()
+  else if (photo.active()) photo.update(elapsed)
   else follow(elapsed)
   updateSound(elapsed)
   if (playing) music.ambience?.update(player, mode === 0, wavesEnabled, fountainEnabled)
@@ -1119,10 +1156,11 @@ function loop(now) {
     if (!modal.open) cats.step(time, player, actors, onlineChat.nearby)
     drawStreet(time, player)
   }
+  if (playing) trail(time,player,climate)
   if (climate.tick(time, studyOrigin || player, renderer.getPixelRatio(), programs.now())) renderer.shadowMap.needsUpdate = true
   if (sky.tick(time, camera, elapsed, !!inside)) renderer.shadowMap.needsUpdate = true
   const minute = towerTime.minute
-  if (playing && bells && strikes(lastMinute, minute))
+  if (playing && bells && realNow - lastDusk > 5000 && strikes(lastMinute, minute))
     music.ambience?.chime(player, mode === 0, climate.season)
   lastMinute = minute
   core.tick(time, towerTime.second, climate, sky.night)

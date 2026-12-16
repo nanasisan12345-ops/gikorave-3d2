@@ -1,12 +1,14 @@
 import { T } from './art.js'
 import { footHeight } from './town.js'
+import { photoFriends } from './gestures.js'
+import { walk } from './ai/life.js'
 import { outputSize, photoDate, photoFilename } from './photo-layout.js'
 
 const $ = id => document.getElementById(id)
 const clamp = T.MathUtils.clamp
 const subject = person => {
   const seat = person.seat || person.life?.seat
-  const { x, z } = seat || person
+  const { x, z } = person.photo?.visitor || seat || person
   return new T.Vector3(x, footHeight(x, z) + (seat?.y || 0) + (person.dj ? 0.6 : 0) + 0.86, z)
 }
 
@@ -82,7 +84,8 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
       <label>被写体<select id="subject"></select></label>
       <button id="center">この人を中心にする</button>
       <label>ポーズ<select id="pose"><option value="">そのまま</option><option value="idle">立つ</option>
-        <option value="sit">座る</option><option value="dance">踊る</option><option value="wave">手を振る</option></select></label>
+        <option value="sit">座る</option><option value="dance">踊る</option><option value="wave">手を振る</option>
+        <option value="peace">ピース</option></select></label>
       <label>表情<select id="face"><option value="">自然</option><option value="smile">にっこり</option>
         <option value="eyes">目を閉じる</option></select></label>
       <label>吹き出し<select id="speech"><option value="">なし</option><option>はい、チーズ！</option>
@@ -144,6 +147,7 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
       person.photo = {}
       $('subject').add(new Option((!i ? '自分' : person.remote ? 'プレイヤー' : 'NPC') + '・' + person.name, i))
     }
+    photoFriends(people, player, ground(), initial.yaw)
     select()
     reset()
     $('game').inert = document.querySelector('header').inert = true
@@ -170,7 +174,11 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     document.body.classList.remove('shooting', 'withNames', 'withHud')
     renderer.shadowMap.needsUpdate = true
   }
-  function update() {
+  function update(dt = 0) {
+    for (const person of people) {
+      const guest = person.photo.visitor
+      if (guest && guest.path.length && dt > 0) walk(guest,guest.path,ground(),Math.min(.05,dt)*2.65)
+    }
     if (focus) center.copy(subject(focus))
     const offset = Number($('pan').value)
     target.copy(center)

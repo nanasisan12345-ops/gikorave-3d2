@@ -4,7 +4,7 @@ export const gestures = {
   cheer: ['応援', '📣'], hop: ['跳ねる', '✨'], laugh: ['笑う', '😆'],
   surprise: ['驚く', '！'], nod: ['うなずく', '○'], shake: ['首を横に振る', '×'],
   sleepy: ['眠そう', '☾'], heart: ['ハート', '♥'], good: ['親指を立てる', '👍'],
-  pet: ['なでる', '🐾'],
+  pet: ['なでる', '🐾'], peace: ['ピース', '✌'],
 }
 export const cooldown = 1.5
 export const validGesture = id => typeof id === 'string' && Object.hasOwn(gestures, id)
@@ -35,6 +35,7 @@ export function reaction(p, time, beat) {
   if (p.applause) r.lean = .046 * wave
   switch (id) {
     case 'pet': r.dy = arc * 20; r.tilt = arc * .16; r.face = 'smile'; break
+    case 'peace': r.face = 'smile'; r.tilt = -.1 * weight; r.mark = '✌'; break
     case 'bow': r.dy = arc * 23; r.tilt = arc * .13; r.face = 'eyes'; break
     case 'cheer': r.lean = wave * .08 * weight; r.lift = .055 * pulse; break
     case 'hop': r.lift = (.5 - .5 * Math.cos(phase)) * weight * (p.applause ? .17 : .36); break
@@ -58,8 +59,8 @@ export function gestureArms(p, r, side, back) {
     const dest = [elbowX, elbowY, x, y]
     for (let j = 0; j < 4; j++) p[i+j+2] += weight * (dest[j] - p[i+j+2])
   }
-  if (id === 'wave' || id === 'good') {
-    bend(0, 28, 132, 23 + (id === 'wave' ? 8 * wave : 0), id === 'wave' ? 89 : 112)
+  if (id === 'wave' || id === 'good' || id === 'peace') {
+    bend(0, 28, 132, 23 + (id === 'wave' ? 8 * wave : 0), id === 'good' ? 112 : 89)
   } else if (id === 'clap' || id === 'heart' || id === 'laugh') {
     const gap = id === 'clap' ? 9 + 34 * (1 - pulse) : 11
     const mid = side ? 135 : 95
@@ -72,11 +73,33 @@ export function gestureArms(p, r, side, back) {
     bend(0, 27, 132, 19, y)
     bend(6, 164, 132, 172, y)
   } else if (id === 'pet') {
-    bend(6, 138, 156, 154 + 10 * wave, 186 - pulse * 9)
+    bend(side ? 0 : 6, 138, 156, 154 + 10 * wave, 186 - pulse * 9)
   } else if (id === 'bow') {
     bend(0, 48, 156, 84, 160)
     bend(6, 142, 156, 108, 160)
   }
+}
+
+// Stage only a local photo pose. The visitor's simulated position stays on the
+// original patrol, and the walk-in vanishes when the photo session ends.
+export function photoFriends(people, player, ground, yaw, random = Math.random) {
+  const d = (a,b) => Math.hypot(a.x-b.x,a.z-b.z)
+  const friends = people.filter(p => p.npc && !p.hidden && !p.outing && !p.applause &&
+    !p.clerk && !p.life?.seat && !p.life?.inConversation && ['idle','walk'].includes(p.action) &&
+    d(p,player) < 7).sort((a,b) => d(a,player)-d(b,player)).slice(0,2)
+  for (const [i,p] of friends.entries()) {
+    Object.assign(p.photo,{ front:true, pose:i ? 'wave' : 'peace', responding:true })
+  }
+  if (!friends.length || random() >= .22) return
+  const p = friends[0]
+  const c = Math.cos(yaw), s = Math.sin(yaw)
+  const side = (p.x-player.x)*c-(p.z-player.z)*s > 0 ? 1.16 : -1.16
+  const goal = { x:player.x+side*c+.38*s, z:player.z-side*s+.38*c }
+  if (d(p,goal) < .6 || d(p,goal) > 6 || !ground.can(goal.x,goal.z) ||
+      people.some(other => other !== p && d(other,goal)<1)) return
+  const path = ground.route(p,goal)
+  if (path.length && path.length <= 14 && path.every(q => d(q,player) > .88))
+    p.photo.visitor = { x:p.x, z:p.z, path }
 }
 
 export function gestureMenu(panel, choose) {

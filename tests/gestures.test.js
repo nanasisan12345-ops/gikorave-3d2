@@ -70,3 +70,13 @@ test('unavailable audience positions and busy residents are never commandeered',
   watchers.step(.04, 1, players, 2)
   assert.equal(watchers.size,0)
 })
+
+test('only one music lover joins a long performance and returns to cheering', () => {
+  const people = structuredClone(npcs), crowd = audience(new Ground(),people)
+  const dancers = [{room:'club',x:-14.48,z:-14,action:'dance'}]
+  const solo = () => people.filter(p => crowd.has(p) && p.action === 'dance').length
+  for (let i=0;i<560;i++) crowd.step(.04,i*.04,dancers,1)
+  assert.equal(solo(),1)
+  for (let i=560;i<760;i++) crowd.step(.04,i*.04,dancers,1)
+  assert.equal(solo(),0)
+})

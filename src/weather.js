@@ -233,7 +233,8 @@ export function localClimate(root, kit, sky) {
       lastTime = time
       for (const k of ['cloud','wind','haze','rain','snow']) current[k] = ease(current[k], target[k], dt, duration)
       const remaining = settings.weather === tokyo ? clearing - now : preview - Date.now()
-      sky.weather(current, season, Math.min(1, Math.max(0, remaining / 5000)))
+      const meteor = target.weather === '晴れ' ? (now % 120000) / 2400 : -1
+      sky.weather(current, season, Math.min(1, Math.max(0, remaining / 5000)), meteor)
       kit.windTime.value = time
       kit.wind.value = current.wind
       kit.snow.value = Math.sqrt(current.snow) * 0.85

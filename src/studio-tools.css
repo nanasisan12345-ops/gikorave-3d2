@@ -71,6 +71,12 @@
 }
 
 #controls #gesture { color:var(--gold); min-width:36px; padding-inline:8px; }
+.streetActions { display:flex; gap:6px; margin-bottom:8px; }
+.streetChoice { width:100%; min-height:44px; border-radius:12px; margin:4px 0; padding:9px 5px;
+  background:#1f4650; color:#c4ffea; font-size:14px; white-space:normal; overflow-wrap:anywhere; }
+.streetChoice:hover, .streetChoice:focus-visible { background:#2f6268; }
+.streetActions .streetChoice { flex:1; font-size:13px; }
+@media (max-height:720px) { #modal:has(#reactions) #reactions button { min-height:58px; padding:2px; } }
 #reactions { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin:0 0 12px; }
 #reactions button { position:relative; flex-direction:column; min-height:72px; font-size:13px;
   background:#25344b; border-radius:12px; padding:6px 2px; }

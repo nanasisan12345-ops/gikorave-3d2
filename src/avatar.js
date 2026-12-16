@@ -1,5 +1,6 @@
 import { headRow } from './nameplates.js'
 import { reaction, gestureArms } from './gestures.js'
+import { drawCan, isDrink } from './drinks.js'
 import { fadeRange, viewDistance } from './visibility.js'
 import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
@@ -91,6 +92,13 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   const p = projected?.p || key
   const gesture = motion?.gesture
   gestureArms(p, gesture, side, back)
+  if (motion?.drink) {
+    const lift = motion.sip
+    p[2] = side ? 108 : 36
+    p[3] = 157 - lift * 14
+    p[4] = side ? 141 : 44 + lift * (back ? -8 : 43)
+    p[5] = 153 - lift * (back ? 34 : 44)
+  }
   if (gesture?.face) expression = gesture.face
   if (rest) {
     // Elbows out, hands tucked behind the head, ankles crossed.
@@ -197,6 +205,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   c.restore()
   clothes?.head()
   c.restore()
+  if (motion?.drink) drawCan(c,motion.drink,p[4],p[5],motion.sip * (side ? -.6 : .6))
   if (gesture?.mark) {
     c.save()
     c.globalAlpha = gesture.weight
@@ -293,7 +302,7 @@ function animatedPortrait(person, distant = false) {
     last = -Infinity,
     view
   const draw = (time, frame, side, talk, back, motion) => {
-    const resting = motion.dancing || motion.gesture
+    const resting = motion.dancing || motion.gesture || motion.drink
       ? null
       : motion.recline === 1
         ? 'lounge'
@@ -377,7 +386,7 @@ export function makeVisual(person, scene, visibility) {
       const shot = person.photo
       const action = shot?.pose || person.action
       const seat = person.seat || person.life?.seat
-      const { x, z } = seat || person
+      const { x, z } = shot?.visitor || seat || person
       const y =
         (seat?.y || 0) +
         (person.dj ? 0.6 : footHeight(x, z)) +
@@ -399,11 +408,21 @@ export function makeVisual(person, scene, visibility) {
       if (!mesh.visible) return
       const motion = motionAt(time, seat)
       motion.gesture = !shot?.pose && reaction(person, time, beat)
+      motion.drink = !motion.gesture && !motion.dancing && !seat?.slot.recline &&
+        !shot?.pose && isDrink(person.drink) && person.drink
+      motion.sip = motion.drink && person.sips ? Math.sin(Math.PI * Math.min(1, Math.max(0,time-person.sipStart)/1.55)) : 0
       if (shot?.pose) {
         motion.walking = motion.amplitude = motion.stride = motion.lift = 0
         motion.dancing = action === 'dance' ? 1 : 0
         motion.sitting = action === 'sit' ? 1 : 0
-        motion.wave = action === 'wave' ? 0.58 + 0.26 * Math.sin(time * 4) : 0
+        motion.wave = 0
+        if (action === 'wave' || action === 'peace')
+          motion.gesture = reaction({ applause:action },time,time*1.32)
+        if (shot.visitor?.path.length) {
+          motion.walking = 1
+          motion.stride = Math.sin(time*11)
+          motion.lift = Math.abs(motion.stride)*.055
+        }
       }
       if (!me) {
         const near =
@@ -448,6 +467,7 @@ export function makeVisual(person, scene, visibility) {
       const active =
         rest ||
         motion.gesture ||
+        motion.drink ||
         motion.wave ||
         motion.walking > 0.012 ||
         motion.sitting > 0 ||

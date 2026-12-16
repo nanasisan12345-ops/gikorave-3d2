@@ -1,0 +1,140 @@
+import { drinks, hand, finishCan, sip, closeEnough, isDrink } from './drinks.js'
+import { errands, stampBook } from './errands.js'
+import { places } from './town.js'
+
+const $ = id => document.getElementById(id)
+const distance = (p,q) => Math.hypot(p.x-q.x,p.z-q.z)
+function button(label, click, parent = $('contents')) {
+  const b = document.createElement('button')
+  b.className = 'streetChoice'
+  b.textContent = label
+  b.onclick = click
+  parent.append(b)
+  return b
+}
+
+export function streetMenu(player, residents, online, panel, toast, clock) {
+  let book, gift, nextCan = 0
+  const close = message => { $('modal').close(); toast(message) }
+  function vending() {
+    if (player.drink) return can()
+    panel('街角の自販機','<p>好きな飲み物をどうぞ。当たりが出たらもう1本！</p>')
+    for (const [kind,[title,color]] of Object.entries(drinks)) {
+      const b = button(title, () => {
+        if (clock() < nextCan) return toast('少し待ってからどうぞ')
+        if (!hand(player,kind,clock(),Math.random() < .1)) return
+        nextCan = clock()+4
+        close(player.extra ? '★ 当たり！ もう1本ついてきた！' : title+' を手に取った')
+      })
+      b.dataset.can = kind
+      b.style.borderLeft = '8px solid '+color
+    }
+    $('contents').insertAdjacentHTML('beforeend','<small>歩いていても、座っていても時々ひと口。ジェスチャーから人に渡せます。</small>')
+  }
+  function receive(m, name) {
+    if (!isDrink(m.kind)) return
+    if (m.act === 'offer' && !player.drink) {
+      gift = { ...m, name, until:Date.now()+20000 }
+      toast(name+' から飲み物です。ジェスチャーで受け取れます')
+    } else if (m.act === 'given' && m.kind === player.drink) {
+      finishCan(player,clock())
+      toast(name+' に渡しました')
+    } else if (m.act === 'got' && hand(player,m.kind,clock())) {
+      gift = null
+      toast(name+' から '+drinks[m.kind][0]+' を受け取りました')
+    }
+  }
+  const offered = () => gift && gift.until > Date.now() && !player.drink
+  function can() {
+    if (offered()) {
+      const offer = gift
+      panel('飲み物のおすそわけ','')
+      button(offer.name+' から '+drinks[offer.kind][0]+' を受け取る', () => {
+        online.drink('take',offer.id)
+        $('modal').close()
+      })
+      button('遠慮する', () => { gift = null; $('modal').close() })
+      return
+    }
+    if (!player.drink) return panel('飲み物','<p>開発局通りの赤い自販機をタップしてみよう。</p>')
+    panel(drinks[player.drink][0],'<p>あと '+(3-player.sips)+' 口'+(player.extra ? ' ・ 当たりのもう1本あり' : '')+'</p>')
+    button('ひと口飲む', () => {
+      if (player.action === 'dance' || player.seat?.slot.recline) return toast('踊りや寝そべりを終えてから飲めます')
+      if (player.sips >= 3 || clock() < player.sipStart+1.6) return toast('いま飲んでいます')
+      player.sipAt = clock()
+      $('modal').close()
+    })
+    button('飲み終える', () => close(finishCan(player,clock())))
+    $('contents').insertAdjacentHTML('beforeend','<h3>近くの人に渡す</h3><small>同じ場所で手が空いている人に、20秒間だけ受け取りの案内を送ります。</small>')
+    for (const p of online.nearby().filter(p => !p.hidden && !p.drink && closeEnough(p,player))) {
+      button(p.name+' に渡す', () => {
+        online.drink('offer',p.id)
+        close('受け取りを待っています')
+      }).dataset.give = p.id
+    }
+  }
+  function nearby() {
+    return residents.find(p => !p.hidden && p.room === player.room && distance(p,player) < 3.25 && book.next(p.name))
+  }
+  function journal() {
+    const p = nearby(), q = p && book.next(p.name)
+    const locate = name => {
+      const person = residents.find(n => n.name === name)
+      if (!person || person.hidden) return name+'（今はお休み）'
+      const place = places.find(r => r.id === person.room)?.name || '町'
+      return name+' ・ '+place+(player.room === 'inside' ? '' : '　約'+Math.round(distance(person,player))+'m')
+    }
+    panel('小さなお願い','')
+    const line = text => {
+      const paragraph = document.createElement('p')
+      paragraph.textContent = text
+      $('contents').append(paragraph)
+    }
+    if (q) {
+      const giving = !!book.active
+      line(giving ? p.name+'「あっ、'+q.from+'からの届け物？」' :
+        p.name+'「'+q.to+'に、'+q.item+'を届けてくれる？」')
+      button(giving ? '手渡す' : '引き受ける', () => {
+        if (!book.visit(p.name)) return
+        p.message = giving ? '届けてくれて、ありがとう！' : 'よろしくね！'
+        p.until = clock()+3
+        close(giving ? 'スタンプ獲得　'+q.stamp : '届け先　'+locate(q.to))
+      }).id = 'errandAction'
+    } else if (!book.active) {
+      line('近くに来たら、声をかけてみよう。')
+      for (const {from} of errands) line(book.next(from) ? locate(from) : from+' ・ お届け済み')
+    }
+    if (book.active) {
+      line(book.active.item+' → '+locate(book.active.to))
+      button('お願いを取り消す', () => { book.cancel(); journal() })
+    }
+    line('集めたスタンプ　'+book.stamps.length+' / '+errands.length)
+    for (const stamp of book.stamps) line(stamp)
+  }
+  const machine = { label:'自販機を使う', use:vending }
+  const request = { label:'小さなお願い', use:journal }
+  const accept = { label:'飲み物を受け取る', use:can }
+  return {
+    start() {
+      let storage
+      try { storage = localStorage } catch {}
+      book = stampBook(storage,player.name)
+      player.drink = gift = null
+      nextCan = 0
+    },
+    receive, vending,
+    vendorAt(world) { return world.vendors.some(v => distance(v,player)<2.1) ? machine : null },
+    context() { return offered() ? accept : nearby() ? request : null },
+    menu() {
+      const row = document.createElement('div')
+      row.className = 'streetActions'
+      $('reactions').before(row)
+      button(offered() ? '受け取る' : player.drink ? drinks[player.drink][0] : '飲み物', can, row).id = 'myDrink'
+      button(book.active ? '届け先を見る' : '小さなお願い', journal, row).id = 'requests'
+    },
+    tick(time) {
+      const message = sip(player,time)
+      if (message) toast(message)
+    },
+  }
+}

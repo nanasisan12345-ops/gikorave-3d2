@@ -174,6 +174,8 @@ export function townChat(player, scene, onExit, options) {
         line('街全体に届きます。発言者名から通報できます。')
         pulse = setInterval(() => send({ type: 'ping', sent: Date.now() }), 25000)
         timeout(65000)
+      } else if (m.type === 'drink') {
+        if (m.act !== 'offer' || !muted.has(m.id)) options.drink(m, peers.get(m.id) || 'ゲスト')
       } else if (m.type === 'gesture') {
         guests.gesture(m.id, m.kind)
       } else if (m.type === 'pose' || m.type === 'gone') {
@@ -201,7 +203,7 @@ export function townChat(player, scene, onExit, options) {
         line(m.text, m)
       } else if (m.type === 'notice') {
         line(m.text)
-        if (m.music) options.toast?.(m.text)
+        if (m.music || m.drink) options.toast?.(m.text)
       }
     }
   }
@@ -230,6 +232,7 @@ export function townChat(player, scene, onExit, options) {
   return {
     requestExit,
     gesture(kind) { if (self) send({ type: 'gesture', kind }) },
+    drink(act,id) { if (self) send({ type: 'drink', act, id }) },
     requestMusic(command) {
       if (!self || socket?.readyState !== 1) return false
       send(command)

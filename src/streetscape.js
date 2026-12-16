@@ -155,7 +155,9 @@ export function streetscape(k, g) {
 }
 function vending(k, g, x, z, a) {
   const swap = Math.abs(Math.sin(a)) > 0.7
-  g.block(x, z, swap ? 0.86 : 1.52, swap ? 1.52 : 0.86, 2.17)
+  const body = g.block(x, z, swap ? 0.86 : 1.52, swap ? 1.52 : 0.86, 2.17)
+  const bounds = new T.Box3(new T.Vector3(x-body.w,0,z-body.d),new T.Vector3(x+body.w,2.2,z+body.d))
+  g.vendors.push({ x, z, bounds, front: { x:x+1.69*Math.sin(a), z:z+1.69*Math.cos(a) } })
   k.group(x, 0, z, a, () => {
     k.shade(0, 0, 0, 3)
     if (trial === 'soda' && x === -4.64) {

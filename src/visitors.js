@@ -21,7 +21,7 @@ export function visitors(scene, player, peers, muted, send, view) {
     if (!peers.has(m.id) || m.id === self) return
     let other = others.get(m.id)
     if (!other) {
-      const person = actor(peers.get(m.id), m.avatar, m.x, m.z, { remote: true })
+      const person = actor(peers.get(m.id), m.avatar, m.x, m.z, { remote: true, id: m.id })
       other = { person, visual: makeVisual(person, scene, view) }
       others.set(m.id, other)
     }
@@ -54,6 +54,7 @@ export function visitors(scene, player, peers, muted, send, view) {
       outfit: player.outfit,
       seat: seat ? ground.seats.indexOf(seat.slot) : -1,
     }
+    if (player.drink) Object.assign(pose, { drink: player.drink, sips: player.sips })
     const key = JSON.stringify(pose)
     if (key === last) return
     last = key
@@ -84,8 +85,12 @@ export function visitors(scene, player, peers, muted, send, view) {
     },
     gesture(id, kind) {
       const other = others.get(id)
-      if (other && !muted.has(id) && validGesture(kind))
+      if (other && !muted.has(id) && validGesture(kind)) {
+        // A gesture can arrive before the throttled stop pose. The next
+        // movement packet still cancels it immediately.
+        if (other.target.action === 'walk') other.target.action = 'idle'
         other.person.gesture = { id: kind, start: clock }
+      }
     },
     find: (id) => others.get(id)?.target.room === room ? others.get(id).person : null,
     position(id) {
@@ -109,6 +114,9 @@ export function visitors(scene, player, peers, muted, send, view) {
         p.move = t.move
         p.avatar = t.avatar
         p.outfit = t.outfit
+        if (t.sips && p.sips !== t.sips) p.sipStart = time
+        p.drink = t.drink
+        p.sips = t.sips
         const slot = !p.hidden && t.room === room && ground.seats[t.seat]
         p.seat = slot ? seated(slot, 1) : null
         visual.update(camera, time, beat, occupied, ground, true, player)

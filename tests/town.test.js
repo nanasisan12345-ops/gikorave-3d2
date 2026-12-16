@@ -62,6 +62,35 @@ test('lookout GLB fits the pedestal and keeps its enamel and brass finishes', ()
 const speaker = await loadModel('speaker')
 const lighting = club(kit, g, scene, speaker)
 
+test('all five vending machines have a reachable approach within interaction range', () => {
+  assert.equal(g.vendors.length,5)
+  for (const v of g.vendors) {
+    assert.ok(g.can(v.front.x,v.front.z))
+    assert.equal(g.route(places[0],v.front).at(-1),v.front)
+    assert.ok(Math.hypot(v.x-v.front.x,v.z-v.front.z)<2.1)
+  }
+})
+
+test('children head home, night visitors reach three gathering places and everyone returns at dawn', () => {
+  const people = npcs.map(p => ({ ...p }))
+  const run = outings(g,people,new Set(),new Set())
+  let t = 0
+  function advance(period,n) {
+    for (let i=0;i<n;i++) run(.04,t+=.04,false,period)
+  }
+  advance('夕方',400)
+  const kids = people.filter(p => p.outing?.plan === 'home')
+  assert.equal(kids.length,2)
+  assert.ok(kids.every(p=>p.hidden))
+  advance('夜',800)
+  const evening = people.filter(p=>p.outing?.plan === 'night')
+  assert.equal(evening.length,3)
+  assert.ok(evening.every(p=>p.outing.arrived && Math.hypot(p.x-p.outing.target.x,p.z-p.outing.target.z)<.08))
+  advance('早朝',900)
+  assert.ok(people.every(p => !p.outing))
+  assert.ok(kids.every(p=>!p.hidden))
+})
+
 test('rain routes use real awnings off the entrance, then resume the old patrol without unmuting', () => {
   const people = npcs.map(p => ({ ...p }))
   const muted = new Set(['まめ'])
