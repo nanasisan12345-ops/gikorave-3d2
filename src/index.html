@@ -57,16 +57,16 @@
 <div id="game" hidden>
  <div id="audioDock">
  <section id="music" class="glass" hidden>
-  <button id="play" data-icon="play" aria-label="再生"></button>
-  <button id="previousTrack" aria-label="前の曲">◀</button>
-  <div class="now"><select id="track" aria-label="ダンス曲"></select><small id="tempo" aria-live="polite"></small></div>
-  <button id="nextTrack" aria-label="次の曲">▶</button>
+  <button id="play" data-icon="play" aria-label="再生" title="自分の音楽を再生・停止"></button>
+  <button id="previousTrack" aria-label="前の曲" title="会場を前の曲に戻す">◀</button>
+  <div class="now"><select id="track" aria-label="ダンス曲" title="会場の曲を選ぶ"></select><small id="tempo" aria-live="polite"></small></div>
+  <button id="nextTrack" aria-label="次の曲" title="会場を次の曲に進める">▶</button>
   <input type="range" min="0" max="100" value="32" aria-label="音楽の音量" id="volume">
  </section>
  <section id="radio" class="glass" hidden aria-label="高台ラヂヲ">
-  <button id="radioPower" aria-label="ラジオを再生" data-icon="play"></button>
-  <div><b>高台ラヂヲ</b><small id="radioStatus" aria-live="polite">本体をタップで再生</small></div>
-  <button id="radioNext" aria-label="次の曲を再生" title="次の曲を再生"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 5v14l10-7zM16 5h2v14h-2z"/></svg></button>
+  <button id="radioPower" aria-label="ラジオを再生" title="自分のラジオを再生・停止" data-icon="play"></button>
+  <div><b>高台ラヂヲ</b> <span id="radioMode"></span><small id="radioStatus" aria-live="polite">本体をタップで再生</small></div>
+  <button id="radioNext" aria-label="次の曲を再生" title="高台ラヂヲを次の曲に進める"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 5v14l10-7zM16 5h2v14h-2z"/></svg></button>
   <input id="radioVolume" type="range" min="0" max="100" value="55" aria-label="ラジオの音量">
   <div class="rackPages" id="shelfPages" hidden>
     <button data-rack="-1" aria-label="前の棚">◀</button><small class="pageNumber" aria-live="polite"></small><button data-rack="1" aria-label="次の棚">▶</button>

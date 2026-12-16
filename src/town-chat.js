@@ -109,6 +109,7 @@ export function townChat(player, scene, onExit, options) {
     clearInterval(pulse)
     guests.disconnect()
     live.disconnect()
+    if (options.music) options.music.shared = false
     const old = socket
     socket = self = null
     old?.close()
@@ -153,7 +154,7 @@ export function townChat(player, scene, onExit, options) {
     }
     timeout(10000)
     ws.onopen = () => {
-      if (socket === ws) send({ type: 'join', name: player.name })
+      if (socket === ws) send({ type: 'join', name: player.name, sent: Date.now() })
     }
     ws.onclose = (e) => {
       if (socket === ws) lost(e.code)
@@ -166,17 +167,21 @@ export function townChat(player, scene, onExit, options) {
         for (const p of [self, ...m.peers]) peers.set(p.id, p.name)
         guests.connect(self.id)
         live.connect(self.id)
+        options.music?.receive(m)
         info.textContent = self.name + ' で参加中'
         log.replaceChildren()
         roster(false)
         line('街全体に届きます。発言者名から通報できます。')
-        pulse = setInterval(() => send({ type: 'ping' }), 25000)
+        pulse = setInterval(() => send({ type: 'ping', sent: Date.now() }), 25000)
         timeout(65000)
       } else if (m.type === 'pose' || m.type === 'gone') {
         guests.receive(m)
       } else if (m.type === 'live') {
         live.receive(m)
+      } else if (m.type === 'music') {
+        options.music?.receive(m)
       } else if (m.type === 'pong') {
+        options.music?.receive(m)
         retries = 0
         timeout(65000)
       } else if (m.type === 'joined') {
@@ -192,7 +197,10 @@ export function townChat(player, scene, onExit, options) {
       } else if (m.type === 'post') {
         guests.say(m.id, m.text)
         line(m.text, m)
-      } else if (m.type === 'notice') line(m.text)
+      } else if (m.type === 'notice') {
+        line(m.text)
+        if (m.music) options.toast?.(m.text)
+      }
     }
   }
   join.onclick = () => {
@@ -219,6 +227,11 @@ export function townChat(player, scene, onExit, options) {
   })
   return {
     requestExit,
+    requestMusic(command) {
+      if (!self || socket?.readyState !== 1) return false
+      send(command)
+      return true
+    },
     directory: live.directory,
     position: guests.position,
     bindLive: live.bind,

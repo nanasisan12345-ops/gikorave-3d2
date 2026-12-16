@@ -407,6 +407,10 @@ input[type='range'] {
   color: var(--gold);
   padding: 6px;
 }
+#radioMode {
+  color: var(--gold);
+  font-size: 11px;
+}
 #radioStatus {
   overflow: hidden;
   text-overflow: ellipsis;

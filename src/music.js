@@ -3,8 +3,8 @@ import sets from '../assets/music/playlist.json' with { type: 'json' }
 import { Ambience } from './ambience.js'
 
 export const tracks = ['disco-house', 'trance'].flatMap((genre) =>
-  sets[genre].map(({ file, label, bpm, cover }) => ({
-    genre, label, bpm,
+  sets[genre].map(({ file, label, bpm, cover, durationMs }) => ({
+    genre, label, bpm, durationMs,
     src: 'music/' + genre + '/' + file,
     cover: cover && 'music/' + genre + '/' + cover,
   })),
@@ -15,9 +15,12 @@ export class Music {
   proximity = 1
   volume = 0.32
   ambientVolume = 0.15
-  order = new Shuffle(tracks.length)
+  constructor(channel) {
+    this.channel = channel
+    if (!channel) this.order = new Shuffle(tracks.length)
+  }
   get index() {
-    return this.order.current
+    return this.channel?.index ?? this.order.current
   }
   revision = 0
   get track() {
@@ -42,6 +45,7 @@ export class Music {
   get beat() {
     const bpm = this.track.bpm
     if (this.audio && this.playing) return (this.audio.currentTime * bpm) / 60
+    if (this.channel) return (this.channel.position() * bpm) / 60
     return this.offset + ((performance.now() / 1000) * bpm) / 60
   }
   setVolume(v) {
@@ -113,8 +117,12 @@ export class Music {
       }
       this.setVolume(this.volume)
       audio.src = this.track.src
+      this.channel?.cue(audio)
       await audio.play()
-      if (revision === this.revision) this.playing = true
+      if (revision === this.revision) {
+        this.channel?.cue(audio)
+        this.playing = true
+      }
     } catch (e) {
       if (revision !== this.revision) return
       const error = this.audio?.error || e

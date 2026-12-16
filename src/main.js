@@ -22,6 +22,7 @@ import { club, moves, toggleDance } from './dance.js'
 import { hillLevel, clubLevel, approach } from './audibility.js'
 import { HillRadio } from './radio.js'
 import { Music, tracks } from './music.js'
+import { VenueSync } from './venue-sync.js'
 import { playbackHint } from './playback-hint.js'
 import { createGreetings } from './nearby.js'
 import { makeVisual } from './avatar.js'
@@ -75,9 +76,10 @@ const climate = localClimate(outside, kit, sky)
 const forecast = weatherFeed(climate)
 const view = viewSettings()
 const player = actor('ゲスト', 0, 0, 13)
-const music = new Music()
+const programs = new VenueSync()
+const music = new Music(programs.channels.club)
 music.proximity = 0
-const radio = new HillRadio(music, renderRadio)
+const radio = new HillRadio(music, renderRadio, programs.channels.hill)
 radio.proximity = 0
 const broadcast = station(music, toast)
 const greet = createGreetings()
@@ -162,6 +164,8 @@ function liveDestination(v) {
 }
 const onlineChat = townChat(player, scene, returnToArrival, {
   view,
+  music: programs,
+  toast,
   context: () => music.ctx,
   distanceTo(v) {
     const from = entrance || player, to = liveDestination(v)
@@ -230,6 +234,10 @@ modal.onclick = (e) => {
 const enter = () => {
   if (playing) return
   music.unlock()
+  if (music.ctx) music.ctx.onstatechange = () => {
+    if (music.ctx.state === 'running') programs.refresh()
+  }
+  programs.start()
   radio.play()
   player.name = Array.from($('nickname').value.trim()).slice(0, 12).join('') || 'ゲスト'
   ai.interests.identify(player.name)
@@ -253,6 +261,7 @@ function returnToArrival(rename) {
   zoom = 9.3
   ring.visible = false
   drag = null
+  programs.stop()
   radio.stop()
   music.stop()
   music.inside = false
@@ -560,22 +569,36 @@ function setVolume(v) {
 }
 $('volume').oninput = (e) => setVolume(e.target.value)
 tracks.forEach((track, i) => $('track').add(new Option(track.label, String(i))))
-function selectTrack(i) {
-  music.select(i)
-  music.mutedByUser = false
-  syncPlayer()
+programs.send = onlineChat.requestMusic
+programs.onMode = shared => {
+  $('radioMode').textContent = shared ? '選曲共有' : '一人用'
+  if (!$('tempo').classList.contains('warn')) renderTrack()
 }
-function skipTrack(back = false) {
-  music.skip(back)
-  music.mutedByUser = false
-  syncPlayer(true)
+programs.onMode(false)
+programs.channels.club.audio = () => music.audio
+programs.channels.hill.audio = () => radio.audio
+programs.channels.club.change = () => {
+  const continuing = !!music.audio
+  music.stop()
+  syncPlayer(continuing)
 }
-music.onEnd = () => skipTrack()
-$('previousTrack').onclick = () => skipTrack(true)
-$('nextTrack').onclick = () => skipTrack()
+programs.channels.hill.change = () => {
+  if (radio.audio) radio.play()
+  else renderRadio()
+}
+// "ended" can fire on every device at once. Only explicit choices go upstream.
+music.onEnd = radio.onEnd = () => programs.refresh()
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) programs.refresh()
+})
+window.addEventListener('pageshow', () => programs.refresh())
+$('previousTrack').onclick = () => programs.choose('club', 'previous')
+$('nextTrack').onclick = () => programs.choose('club', 'next')
 $('track').onchange = (e) => {
-  selectTrack(Number(e.target.value))
+  const track = tracks[Number(e.target.value)]
+  e.target.value = String(music.index)
   e.target.blur()
+  if (track) programs.choose('club', 'select', track.src)
 }
 music.onError = (error) => {
   const hint = playbackHint(error)
@@ -585,10 +608,14 @@ music.onError = (error) => {
   $('play').setAttribute('aria-label', '再生')
   if (music.inside) toast(hint)
 }
-async function syncPlayer(continuing = false) {
+function renderTrack() {
   $('track').value = String(music.index)
   $('tempo').classList.remove('warn')
-  $('tempo').textContent = music.index + 1 + ' / ' + tracks.length + '　·　' + music.track.bpm + ' BPM'
+  $('tempo').textContent = (programs.shared ? '選曲共有' : '一人用') + ' · ' +
+    (music.index + 1) + '/' + tracks.length + ' · ' + music.track.bpm + ' BPM'
+}
+async function syncPlayer(continuing = false) {
+  renderTrack()
   try {
     if ((music.inside || continuing) && !music.mutedByUser) await music.play(continuing)
     else music.stop()
@@ -599,7 +626,9 @@ async function syncPlayer(continuing = false) {
   $('play').setAttribute('aria-label', music.playing ? '停止' : '再生')
 }
 $('play').onclick = () => {
-  music.mutedByUser = music.playing || music.loading
+  const stop = music.playing || music.loading
+  programs.refresh()
+  music.mutedByUser = stop
   syncPlayer()
 }
 function renderRadio() {
@@ -620,8 +649,12 @@ function renderRadio() {
           ? '設定で音楽が消音中'
           : radio.track.label + (radio.volume ? '  •  再生中' : '  •  消音中')
 }
-$('radioPower').onclick = () => radio.toggle()
-$('radioNext').onclick = () => radio.next()
+function toggleRadio() {
+  programs.refresh()
+  radio.toggle()
+}
+$('radioPower').onclick = toggleRadio
+$('radioNext').onclick = () => programs.choose('hill', 'next')
 $('radioVolume').oninput = (e) => {
   radio.setVolume(+e.target.value / 100)
   renderRadio()
@@ -637,6 +670,7 @@ function updateZone() {
   $('sleeveTip').hidden = true
   if ($('radio').hidden) canvas.classList.remove('radioTarget')
   $('music').hidden = !playing || r !== 'club'
+  programs.refresh()
   updateSound(0)
 }
 function updateSound(elapsed) {
@@ -649,8 +683,7 @@ function updateSound(elapsed) {
     source.proximity = level
     source.setVolume(source.volume)
   }
-  // Once started, both clocks continue outside earshot. Only a manual
-  // stop should rewind a song or suppress the next automatic club entry.
+  // The programme continues outside earshot, even during a personal stop.
   const near = club > 0
   if (near !== music.inside) {
     music.inside = near
@@ -827,7 +860,7 @@ function clickWalk(x, y) {
   }
   if (Number.isFinite(radioDistance)) {
     path = []
-    radio.toggle()
+    toggleRadio()
     return
   }
   const record = inside?.screen && pickSleeve(ray.ray)

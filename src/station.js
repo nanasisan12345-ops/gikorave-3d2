@@ -2,6 +2,7 @@ import { recordFor, records } from './catalog.js'
 import { sleeve, shelf, turnShelf } from './sleeves.js'
 import { youtubeId, position, live, playable } from './broadcast.js'
 import { playbackHint } from './playback-hint.js'
+import { alignAudio } from './venue-sync.js'
 
 const endpoint = 'wss://gikorave-multiplayer.dropvault.workers.dev/studio'
 const $ = (id) => document.getElementById(id)
@@ -97,6 +98,7 @@ export function station(music, toast) {
   function clearPlayer() {
     const last = session
     session = null
+    clearInterval(last?.driftTimer)
     clearTimeout(watchdog)
     clearTimeout(settle)
     last?.player?.destroy?.()
@@ -268,6 +270,10 @@ export function station(music, toast) {
       clearTimeout(watchdog)
       current.loaded = true
       if (document.hidden || $('modal').open) return finish('もう一度再生してください。')
+      current.driftTimer = setInterval(() => {
+        if (session === current && !audio.paused && live(song, now()))
+          alignAudio(audio, position(song, now()))
+      }, 8000)
       if (joining) {
         if (!live(song, now())) return send({ type: 'sync' })
         audio.currentTime = position(song, now())

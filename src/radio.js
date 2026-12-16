@@ -5,15 +5,16 @@ import { playbackHint } from './playback-hint.js'
 // A separate transport so tuning the radio never changes the club's song,
 // mute flag or beat clock. No audio element is created before entry.
 export class HillRadio {
-  order = new Shuffle(playlist.length)
   get index() {
-    return this.order.current
+    return this.channel?.index ?? this.order.current
   }
   audio = null
   playing = false
   proximity = 1
   volume = 0.55
-  constructor(music, render) {
+  constructor(music, render, channel) {
+    this.channel = channel
+    if (!channel) this.order = new Shuffle(playlist.length)
     this.music = music
     this.render = render
   }
@@ -67,13 +68,17 @@ export class HillRadio {
       }
       this.setVolume(this.volume)
       audio.onended = () => {
-        if (this.audio === audio) this.next()
+        if (this.audio !== audio) return
+        if (this.channel) this.onEnd()
+        else this.next()
       }
       audio.onerror = fail
       audio.src = this.track.src
+      this.channel?.cue(audio)
       this.render()
       await audio.play()
       if (this.audio !== audio) return
+      this.channel?.cue(audio)
       this.playing = true
       this.render()
     } catch (error) {

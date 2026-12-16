@@ -5,6 +5,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { RoomLive } from './live.js'
 import { TokyoCache } from './weather.js'
 import { roomAt } from '../src/town.js'
+import { canChoose, programAt, snapshot } from '../src/venue-program.js'
 
 function clean(value, limit) {
   if (typeof value !== 'string') return ''
@@ -23,6 +24,28 @@ const person = ({ id, name }) => ({ id, name })
 
 export class Town extends DurableObject {
   live = new RoomLive(this)
+  programs = {}
+
+  constructor(ctx, env) {
+    super(ctx, env)
+    ctx.blockConcurrencyWhile(async () => {
+      try {
+        this.programs = (await ctx.storage.get('music')) ?? {}
+      } catch {
+        // The default UTC programmes still work if storage is unavailable.
+      }
+    })
+  }
+  musicState(sent) {
+    const now = Date.now()
+    return {
+      now, sent: Number.isSafeInteger(sent) ? sent : undefined,
+      programs: {
+        hill: snapshot('hill', now, this.programs.hill),
+        club: snapshot('club', now, this.programs.club),
+      },
+    }
+  }
 
   async fetch(request) {
     if (new URL(request.url).pathname === '/weather') {
@@ -96,7 +119,7 @@ export class Town extends DurableObject {
     if (typeof raw !== 'string' || raw.length > 16384 || new TextEncoder().encode(raw).length > 16384)
       return this.remove(ws, 1008)
     if (!state.window || now - state.window >= 10000) {
-      Object.assign(state, { window: now, packets: 0, posts: 0, signals: 0, poses: 0 })
+      Object.assign(state, { window: now, packets: 0, posts: 0, signals: 0, poses: 0, music: 0 })
     }
     // A host can negotiate with twenty peers at once. Limit trickle batches
     // independently of chat so a failed media connection cannot evict a user.
@@ -108,7 +131,7 @@ export class Town extends DurableObject {
     } catch {
       return this.remove(ws, 1008)
     }
-    const notice = (text) => ws.send(JSON.stringify({ type: 'notice', text }))
+    const notice = (text) => ws.send(JSON.stringify({ type: 'notice', text, music: msg?.type === 'music' || undefined }))
     if (state.id && msg?.type === 'pose') {
       if (++state.poses > 46 || raw.length > 256) return this.remove(ws, 1008)
       ws.serializeAttachment(state)
@@ -147,7 +170,31 @@ export class Town extends DurableObject {
       ws.serializeAttachment(state)
       return this.live.handle(ws, state, msg, now)
     }
-    if (raw.length > 512 || state.packets - state.signals - state.poses > 12) return this.remove(ws, 1008)
+    if (state.id && msg?.type === 'music') {
+      state.music = (state.music || 0) + 1
+      ws.serializeAttachment(state)
+      if (raw.length > 256 || state.music > 12) return
+      const { venue } = msg
+      if (!canChoose(state.room, venue)) return notice('会場に移動してから選曲してください')
+      if (now - (state.chosenAt ?? 0) < 750) return notice('少し間を空けて選曲してください')
+      const program = programAt(venue, now, this.programs[venue], msg)
+      if (!program) return notice('この曲は選べません')
+      state.chosenAt = now
+      ws.serializeAttachment(state)
+      const updated = { ...this.programs, [venue]: program }
+      try {
+        await this.ctx.storage.put('music', updated)
+      } catch {
+        return notice('選曲を保存できないため、現在の曲を続けます')
+      }
+      this.programs = updated
+      // Both venues fade into adjacent streets. Include listeners outside
+      // the room, but never send local preferences or player identifiers.
+      this.broadcast({ type: 'music', programs: { [venue]: snapshot(venue, now, program) } })
+      return
+    }
+    if (raw.length > 512 || state.packets - state.signals - state.poses - (state.music || 0) > 12)
+      return this.remove(ws, 1008)
     if (!state.id) {
       const name = clean(msg?.name, 12)
       if (msg?.type !== 'join' || !name) return this.remove(ws, 4003)
@@ -158,7 +205,7 @@ export class Town extends DurableObject {
       Object.assign(state, { id: crypto.randomUUID(), name: unique, expires: now + 90000 })
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers }))
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose
         if (pose) ws.send(JSON.stringify(pose))
@@ -169,7 +216,7 @@ export class Town extends DurableObject {
     if (msg?.type === 'ping') {
       state.expires = now + 90000
       ws.serializeAttachment(state)
-      return ws.send('{"type":"pong"}')
+      return ws.send(JSON.stringify({ type: 'pong', ...this.musicState(msg.sent) }))
     }
     if (msg?.type === 'leave') return this.remove(ws, 1000)
     if (msg?.type === 'report') {

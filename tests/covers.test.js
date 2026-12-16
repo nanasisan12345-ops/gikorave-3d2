@@ -37,7 +37,7 @@ test('cover import previews, matches all three folders, preserves originals and 
     await mkdir(join(root, 'assets', folder), { recursive: true })
     await put('music-inbox/' + inbox + '/' + label + ' Cover.PNG', png)
     await put('assets/' + folder + '/' + stem + '.mp3', 'test')
-    const item = { file: stem + '.mp3', label }
+    const item = { file: stem + '.mp3', label, durationMs: 180000 }
     if (folder === 'radio') hill.push(item)
     else club[folder.split('/')[1]] = [{ ...item, bpm: 125 }]
   }

@@ -28,6 +28,8 @@ export async function validateMusic() {
 
 export async function publishMusic() {
   const names = await validateMusic()
+  for (const { src, durationMs } of records)
+    if (!Number.isSafeInteger(durationMs) || durationMs <= 0) throw Error('Missing MP3 duration: ' + src)
   for (const src of names) {
     await mkdir('dist/' + dirname(src), { recursive: true })
     await copyFile('assets/' + src, 'dist/' + src)

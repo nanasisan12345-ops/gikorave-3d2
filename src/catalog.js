@@ -1,8 +1,8 @@
 import { tracks } from './music.js'
 import playlist from '../assets/radio/playlist.json' with { type: 'json' }
 
-export const radioTracks = playlist.map(({ label, file, cover }) => ({
-  label, src: 'radio/' + file, cover: cover && 'radio/' + cover,
+export const radioTracks = playlist.map(({ label, file, cover, durationMs }) => ({
+  label, durationMs, src: 'radio/' + file, cover: cover && 'radio/' + cover,
 }))
 // One shared allowlist for the studio and its Worker.
 export const records = [...radioTracks.slice(0, 3), ...tracks, ...radioTracks.slice(3)]
