@@ -174,7 +174,16 @@ export function station(music, toast) {
   function connect() {
     clearTimeout(retry)
     note('ラヂヲ局に接続中…')
-    const ws = (socket = new WebSocket(endpoint))
+    // Some browser policies reject construction before onclose can run.
+    // Room entry and the return from a game still need to finish.
+    let ws
+    try {
+      ws = new WebSocket(endpoint)
+    } catch {
+      note('ラヂヲ局に接続できません。閉じてもう一度お試しください。', true)
+      return
+    }
+    socket = ws
     handshake = setTimeout(() => {
       if (ws === socket && !ready) ws.close()
     }, 12000)

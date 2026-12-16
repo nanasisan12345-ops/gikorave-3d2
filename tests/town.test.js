@@ -81,6 +81,36 @@ test('every indoor broadcast id points to the named entrance and no other shop',
   }
 })
 const viewer = await loadModel('lookout')
+test('a blocked studio socket allows leaving, returning from the board and retrying', async t => {
+  const { station } = await import('../src/station.js')
+  const elements = {}
+  const create = document.createElement
+  const node = () => ({ ...create(), classList:{ toggle() {} }, replaceChildren() {}, append() {} })
+  function stub(name,value) {
+    const before = Object.getOwnPropertyDescriptor(globalThis,name)
+    Object.defineProperty(globalThis,name,{ configurable:true,value })
+    t.after(()=>before ? Object.defineProperty(globalThis,name,before) : delete globalThis[name])
+  }
+  stub('document',{
+    createElement:node, getElementById:id=>elements[id] ??= node(),
+    querySelectorAll:()=>[], addEventListener() {},
+  })
+  stub('window',{ addEventListener() {} })
+  stub('MutationObserver',class { observe() {} })
+  let attempts=0
+  stub('WebSocket',class {
+    constructor() { attempts++; throw new DOMException('blocked','SecurityError') }
+  })
+  const radio = station({},()=>{})
+  for (let i=0;i<2;i++) {
+    radio.visit(true)
+    assert.match(elements.stationStatus.textContent,/接続できません/)
+    assert.equal(elements.stationForm.hidden,true)
+    radio.visit(false)
+    assert.equal(elements.tuning.hidden,true)
+  }
+  assert.equal(attempts,2)
+})
 const { radio } = coast(kit, g, scene, viewer)
 test('radio picking follows the rotated dial and sign and leaves deck clicks alone', () => {
   const origin = new T.Vector3(13.3, 6.65, 4.8)

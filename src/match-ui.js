@@ -158,14 +158,15 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
   }
   function release() {
     if (!session) return
-    Object.assign(player,session.saved)
-    session.restore()
-    session.actors.forEach(a=>a.visual.dispose())
+    const {saved,actors,restore} = session
+    Object.assign(player,saved)
+    actors.forEach(a=>a.visual.dispose())
     session = null
     pending = false
     root.hidden = true
     document.body.classList.remove('atTable')
     board.show(server?.game?.cells || opening())
+    restore()
   }
   function result() {
     const { game,level,names,me } = session
