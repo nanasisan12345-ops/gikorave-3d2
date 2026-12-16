@@ -18,6 +18,7 @@ import { places, Ground, roomAt, height } from './town.js'
 import { atmosphere } from './sky.js'
 import { town } from './plaza.js'
 import { boardView } from './board-view.js'
+import { matchUI } from './match-ui.js'
 import { wallModels, noticeBoard } from './notice-board.js'
 import { coast } from './coast.js'
 import { club, moves, toggleDance } from './dance.js'
@@ -183,6 +184,9 @@ function liveDestination(v) {
 const notices = noticeBoard(player, panel, data=>onlineChat.note(data))
 const onlineChat = townChat(player, scene, returnToArrival, {
   notices,
+  match: (...args) => matches.receive(...args),
+  matchError: text => matches.failure(text),
+  peersChanged: () => matches.peersChanged(),
   drink: (m, name) => street.receive(m, name),
   view,
   music: programs,
@@ -252,6 +256,36 @@ const photo = photoMode({
   nearby: () => npcs.concat(onlineChat.nearby()),
   cancelInput() { keyboard.clear(); drag = null },
 })
+const matches = matchUI({
+  world, scene, board, player, npcs, online: onlineChat, view, panel, toast,
+  prepare() {
+    photo.close()
+    keyboard.clear()
+    path = []
+    drag = null
+    ring.visible = false
+    $('toast').hidden = true
+    player.gesture = null
+    const shop = entrance, room = inside
+    if (room) {
+      room.group.visible = false
+      inside = entrance = null
+      ground = world
+      outside.visible = true
+    }
+    if (player.room !== zone) updateZone()
+    return () => {
+      if (room) {
+        inside = room
+        entrance = shop
+        ground = room.ground
+        outside.visible = false
+        room.group.visible = true
+      }
+      if (player.room !== zone) updateZone()
+    }
+  },
+})
 $('close').onclick = () => modal.close()
 modal.onclick = (e) => {
   if (e.target === modal) {
@@ -280,6 +314,7 @@ const enter = () => {
 }
 $('enter').onclick = enter
 function returnToArrival(rename) {
+  matches.stop(false)
   photo.close()
   // Keep the entry screen usable even if the network went away during play.
   playing = false
@@ -339,7 +374,7 @@ function go(dest) {
 $('rooms').onclick = () => {
   panel(
     'ルーラ',
-    (playing ? '<button id="townPlans">街の伝言板</button><div id="liveDirectory"></div>' :
+    (playing ? '<button id="townPlans">街の伝言板</button><button id="tableLink">オセロ</button><div id="liveDirectory"></div>' :
       '<small>移動すると入室します。近くの配信を自動受信する設定では、直接接続で相手にIPアドレスが伝わる場合があります。入室前に設定を変更できます。</small>') +
     places
       .map(
@@ -368,6 +403,7 @@ $('rooms').onclick = () => {
   )
   onlineChat.directory()
   notices.directory()
+  matches.directory()
   document.querySelectorAll('.dest').forEach((b, i) => (b.onclick = () => go(places[i])))
 }
 $('time').onclick = () => {
@@ -525,6 +561,7 @@ $('help').onclick = () =>
       ['ダンス切替', 'V'],
       ['ジェスチャー', 'G → 1〜9・0・-・='],
       ['自販機・猫・お願い', '近づいて E'],
+      ['伝言板・オセロ', '近づいて E / ルーラ'],
       ['飲み物・スタンプ帳', 'G のメニュー上部'],
       ['ルーラ / 操作方法', 'M / H'],
     ]
@@ -540,6 +577,7 @@ $('fold').onclick = () => {
   fold.setAttribute('aria-label', fold.title)
   fold.setAttribute('aria-expanded', String(!f))
   $('game').classList.toggle('folded', f)
+  matches.layout()
   if (!f) {
     const town = !$('townPanel').hidden
     const log = $(town ? 'townLog' : 'log')
@@ -745,7 +783,7 @@ function updateSound(elapsed) {
 const petCat = { label: '猫をなでる', use: () => express('pet') }
 function locateDoor() {
   const d = inside ? entrance : world.doors.find((d) => Math.hypot(player.x - d.x, player.z - d.z) < 2.08)
-    || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby()
+    || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby()
   if (d === nearest) return
   nearest = d
   $('door').hidden = !d
@@ -887,6 +925,10 @@ window.addEventListener('keydown', (e) => {
     path = []
     return
   }
+  if (matches.active()) {
+    if (e.code === 'Escape') matches.stop()
+    return
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if (e.code in actions) {
     if (e.target.tagName === 'BUTTON' && e.code === 'Space' && e.target.matches(':focus-visible')) return
@@ -921,8 +963,10 @@ function aim(x, y) {
   return player.room === 'hill' ? shore.radio.hitDistance(ray.ray) : Infinity
 }
 function clickWalk(x, y) {
+  if (matches.active()) return
   const radioDistance = aim(x, y)
   const seat = pickSeat(ground, ray.ray)
+  if (!inside && matches.click(ray.ray, Math.min(radioDistance,seat?.distance ?? Infinity))) return
   if (!inside && notices.click(ray.ray, ground, Math.min(radioDistance,seat?.distance ?? Infinity))) return
   const clicked = ray
     .intersectObjects(
@@ -985,7 +1029,7 @@ function setPath(route) {
 let drag
 canvas.oncontextmenu = (e) => e.preventDefault()
 canvas.onpointerdown = (e) => {
-  if (!e.isPrimary) return
+  if (!e.isPrimary || matches.active()) return
   $('sleeveTip').hidden = true
   document.activeElement.blur()
   canvas.setPointerCapture(e.pointerId)
@@ -1024,6 +1068,7 @@ canvas.onpointercancel = () => {
 }
 canvas.onwheel = (e) => {
   e.preventDefault()
+  if (matches.active()) return
   zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.006, 3.6, 17)
 }
 const held = (a, b) => Number(keyboard.has(a) || keyboard.has(b))
@@ -1132,7 +1177,7 @@ let last = performance.now()
 function loop(now) {
   const elapsed = Math.max(0.0001, (now - last) / 1000)
   last = now
-  if (playing && !modal.open) {
+  if (playing && !modal.open && !matches.active()) {
     if (!photo.active()) walk(Math.min(0.04, elapsed))
     stepSeat(player, Math.min(0.08, elapsed))
     if (!photo.active()) street.tick(time)
@@ -1150,15 +1195,17 @@ function loop(now) {
   advanceResidents(elapsed, updateResidents)
   if (studyCamera) studyCamera()
   else if (photo.active()) photo.update(elapsed)
-  else follow(elapsed)
+  else if (!matches.active()) follow(elapsed)
   updateSound(elapsed)
   if (playing) music.ambience?.update(player, mode === 0, wavesEnabled, fountainEnabled)
   else if (studyListener) music.ambience?.update(studyListener, mode === 0, false, fountainEnabled)
   const beat = music.beat,
     labels = []
   if (playing && !document.hidden) view.update(elapsed)
-  actors.forEach((p, i) => visuals[i].update(camera, time, beat, labels, ground, playing, player))
-  if (playing) onlineChat.frame(now, elapsed, camera, time, beat, labels, ground)
+  matches.frame(now, time, beat)
+  const lens = matches.active() ? matches.camera : camera
+  actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
+  if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground)
   showNames(labels, innerWidth)
   if (playing && !inside) {
     if (!modal.open) cats.step(time, player, actors, onlineChat.nearby)
@@ -1179,7 +1226,7 @@ function loop(now) {
     $('dance').classList.toggle('on', dancing)
     $('dance').innerHTML = icon('note') + (dancing ? '止める' : '踊る')
   }
-  renderer.render(scene, camera)
+  renderer.render(scene, lens)
   requestAnimationFrame(loop)
 }
 ring.visible = false

@@ -56,6 +56,24 @@ test('the Blender board fits between the existing seats and starts with four cen
   assert.equal(stones.count,64)
   board.show(opening())
 })
+test('each captured stone lifts and flips in order before resting on its new side', () => {
+  const cells = Array(64).fill(0)
+  cells[10] = cells[11] = 1
+  const read = i => {
+    const m = new T.Matrix4()
+    board.stones.getMatrixAt(i,m)
+    return { face:m.elements[5], height:m.elements[13] }
+  }
+  board.show(cells,[11,10],.05)
+  assert.ok(read(1).height>0)
+  assert.ok(Math.abs(read(0).height)<1e-6)
+  assert.equal(read(0).face,-1)
+  board.show(cells,[11,10],.17)
+  assert.ok(read(1).face>0 && read(0).face<0)
+  board.show(cells,[11,10],.36)
+  for (const i of [0,1]) assert.deepEqual(read(i),{face:1,height:0})
+  board.show(opening())
+})
 test('every indoor broadcast id points to the named entrance and no other shop', () => {
   for (const v of venues) {
     if (v.door) assert.equal(g.doors[Number(v.id.slice(4))].name, v.door)

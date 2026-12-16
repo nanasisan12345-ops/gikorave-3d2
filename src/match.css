@@ -1,0 +1,72 @@
+#tableLink, :is(#matchLobby,#matchEnd) button {
+  width:100%; min-height:44px; margin:8px 0; background:#30435a; color:#fff4df;
+  white-space:normal; overflow-wrap:anywhere;
+}
+#tableLink, :is(#matchLobby,#matchEnd) :is(#offerGame,#joinGame,#againGame,#watchGame) {
+  color:#113837; background:#9ce5ca;
+}
+#matchLobby h3, #matchEnd h3 { margin:18px 0 8px; overflow-wrap:anywhere; }
+#matchLobby small, #matchEnd small { display:block; color:#c6d3e6; }
+#matchLobby button[id^=npc] { justify-content:space-between; }
+#matchLobby button:hover, #matchEnd button:hover, #tableLink:hover { filter:brightness(1.16); }
+.inviteRow { display:flex; align-items:center; gap:10px; }
+.inviteRow select { flex:1; min-width:0; height:42px; padding:0 9px; border-radius:9px; }
+#matchLobby .inviteRow button { width:auto; margin:0; }
+.atTable :is(header,#labels,#controls,#door,#audioDock,#tips,#sleeveTip,#livePanel,#station) { display:none!important; }
+.atTable { --chatWidth:min(330px,32vw); }
+.atTable #dock { z-index:21; inset:auto auto max(10px,env(safe-area-inset-bottom)) 10px; display:block; }
+.atTable #game:not(.folded) #chat { width:var(--chatWidth); max-height:88dvh; }
+#match {
+  position:fixed; z-index:20; inset:max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; justify-items:center; pointer-events:none;
+}
+.atTable:has(#game:not(.folded)) #match { left:calc(var(--chatWidth) + 20px); }
+#matchInfo, #matchLine {
+  position:relative; padding:8px 14px; max-width:100%; background:#111b2bf2;
+  box-shadow:0 4px 16px #10131e35; border-radius:16px;
+}
+#matchInfo { width:min(460px,100%); padding:6px 10px 6px 14px; display:grid;
+  grid-template-columns:minmax(0,1fr) auto; gap:1px 12px; align-items:center; pointer-events:auto; }
+#opponents { display:flex; gap:10px; }
+#opponents > div { flex:1; min-width:0; display:flex; align-items:center; gap:6px; }
+#opponents .current { color:#9df6d1; }
+#opponents > div::before {
+  content:''; flex:none; width:13px; height:13px; border-radius:50%; background:#121a2c;
+  border:1px solid #c0cbda; box-shadow:inset 0 2px 3px #ffffff38;
+}
+#opponents > div + div::before { background:#fff8e4; border-color:#ffeac3; }
+#opponents span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:bold; }
+#opponents b { margin-left:auto; font-size:18px; font-variant-numeric:tabular-nums; }
+#opponents > div + div { border-left:1px solid #dee9ff40; padding-left:10px; }
+#matchTurn { font-size:13px; color:var(--gold); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#matchExit { grid-area:1 / 2 / span 2; background:#ffffff1a; min-height:40px; font-size:13px; }
+#matchExit:hover { background:#ffffff30; }
+#matchLine { font-size:13px; text-align:center; overflow-wrap:anywhere; }
+#matchSpace { position:relative; width:100%; display:grid; place-items:center; }
+#cells { display:grid; grid-template:repeat(8,1fr) / repeat(8,1fr); position:absolute; pointer-events:auto; touch-action:manipulation; }
+#cells button { padding:0; border-radius:10%; min-width:0; min-height:0; outline-offset:-2px; background:none; }
+#cells button:enabled { background:#f4ffb326; }
+#cells button:enabled::after, #cells button.last::after {
+  content:''; border-radius:50%; width:28%; aspect-ratio:1; background:#fff6bb; box-shadow:0 0 0 2px #143e3b80,0 0 9px #fffc97;
+}
+#cells button:enabled:is(:hover,:focus-visible) { background:#ffefa65e; outline:2px solid #ffef9f; }
+#cells button.last { opacity:1; }
+#cells button.last::after { width:15%; background:#ff9759; box-shadow:0 0 0 1px #753a16; }
+@media(max-width:700px) and (min-height:501px), (orientation:portrait) {
+  .atTable { --chatHeight:min(195px,29dvh); }
+  .atTable #dock { right:10px; }
+  .atTable #game:not(.folded) #chat { width:100%; max-height:var(--chatHeight); padding:6px 10px; }
+  .atTable #game.folded #chat { width:max-content; }
+  .atTable :is(#log,#townLog,#townList) { max-height:6dvh; }
+  #match { bottom:calc(56px + env(safe-area-inset-bottom)); }
+  .atTable:has(#game:not(.folded)) #match { left:10px; bottom:calc(var(--chatHeight) + 18px + env(safe-area-inset-bottom)); }
+  #matchInfo { gap:0 6px; padding:5px 7px; }
+  #matchExit { padding:6px; }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .atTable { --chatWidth:min(260px,37vw); }
+  #match { inset:4px 6px; }
+  #matchInfo { padding:2px 8px; }
+  #matchLine { padding:4px 9px; font-size:12px; }
+  #opponents b { font-size:15px; }
+}

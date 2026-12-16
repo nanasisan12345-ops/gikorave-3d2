@@ -1,13 +1,11 @@
 import { Kit, T } from './art.js'
+import { opening } from './reversi.js'
+export { opening }
 
 export const table = { x: 3.4, z: 8.52, top: .623 }
 export const cell = .14
-export function opening() {
-  const cells = Array(64).fill(0)
-  cells[27] = cells[36] = 2
-  cells[28] = cells[35] = 1
-  return cells
-}
+const flipTime = .29, delay = .068
+export const flipDuration = flips => flips.length ? flipTime + (flips.length - 1) * delay : 0
 
 // The frame is batched with the street. One instanced mesh carries every disc,
 // with black facing up and white on the reverse of the same Blender mesh.
@@ -21,12 +19,15 @@ export function boardView(kit, board, stone) {
   const stones = new T.InstancedMesh(disc.geometry, disc.material, 64)
   stones.position.set(table.x, table.top + .06, table.z)
   const transform = new T.Matrix4()
-  function show(cells) {
+  function show(cells, flips = [], elapsed = Infinity) {
     let count = 0
     cells.forEach((color,i) => {
       if (!color) return
-      transform.makeRotationX(color === 1 ? 0 : Math.PI)
-      transform.setPosition((i%8-3.5)*cell, 0, (Math.floor(i/8)-3.5)*cell)
+      const index = flips.indexOf(i)
+      const t = index<0 ? 1 : Math.max(0,Math.min(1,(elapsed-index*delay)/flipTime))
+      const angle = (1-t)*Math.PI
+      transform.makeRotationX((color===1 ? 0 : Math.PI)+angle)
+      transform.setPosition((i%8-3.5)*cell, .065*Math.sin(angle), (Math.floor(i/8)-3.5)*cell)
       stones.setMatrixAt(count++,transform)
     })
     stones.count = count

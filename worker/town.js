@@ -9,6 +9,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { RoomLive } from './live.js'
 import { TokyoCache } from './weather.js'
 import { NoticeWall } from './notices.js'
+import { Matches } from './matches.js'
 import { roomAt } from '../src/town.js'
 import { canChoose, programAt, snapshot } from '../src/venue-program.js'
 
@@ -29,6 +30,7 @@ const person = ({ id, name }) => ({ id, name })
 
 export class Town extends DurableObject {
   live = new RoomLive(this)
+  matches = new Matches(this)
   programs = {}
 
   constructor(ctx, env) {
@@ -91,6 +93,7 @@ export class Town extends DurableObject {
   remove(ws, code) {
     const member = ws.deserializeAttachment()
     if (!member?.expires) return
+    if (member.id) this.matches.leave(ws,member)
     this.live.close(ws, member, true)
     ws.serializeAttachment(null)
     if (member.id) this.broadcast({ type: 'left', id: member.id })
@@ -110,6 +113,7 @@ export class Town extends DurableObject {
       if (member?.expires <= now) this.remove(ws, 4002)
     }
     await this.live.alarm(now)
+    this.matches.expire(now)
     const reports = await this.ctx.storage.get('reports')
     const retained = reports?.filter((r) => r.at + 86400000 > now) ?? []
     if (reports && reports.length !== retained.length) {
@@ -128,7 +132,7 @@ export class Town extends DurableObject {
     if (typeof raw !== 'string' || raw.length > 16384 || new TextEncoder().encode(raw).length > 16384)
       return this.remove(ws, 1008)
     if (!state.window || now - state.window >= 10000) {
-      Object.assign(state, { window: now, packets: 0, posts: 0, signals: 0, poses: 0, music: 0 })
+      Object.assign(state, { window: now, packets: 0, posts: 0, signals: 0, poses: 0, music: 0, tableActions: 0 })
     }
     // A host can negotiate with twenty peers at once. Limit trickle batches
     // independently of chat so a failed media connection cannot evict a user.
@@ -142,6 +146,13 @@ export class Town extends DurableObject {
     }
     const notice = (text) => ws.send(JSON.stringify({ type: 'notice', text,
       music: msg?.type === 'music' || undefined, drink: msg?.type === 'drink' || undefined }))
+    if (state.id && msg?.type === 'match') {
+      state.tableActions = (state.tableActions || 0)+1
+      ws.serializeAttachment(state)
+      if (raw.length > 256 || state.tableActions>24)
+        return ws.send(JSON.stringify({type:'matchError',text:'少し間を空けてください'}))
+      return this.matches.handle(ws,state,msg,now)
+    }
     if (state.id && msg?.type === 'notes') {
       if (raw.length > 512) return
       if (now < state.nextNote) return ws.send(JSON.stringify({type:'notes',
@@ -235,7 +246,7 @@ export class Town extends DurableObject {
       this.broadcast({ type: 'music', programs: { [venue]: snapshot(venue, now, program) } })
       return
     }
-    if (raw.length > 512 || state.packets - state.signals - state.poses - (state.music || 0) > 12)
+    if (raw.length > 512 || state.packets - state.signals - state.poses - (state.music || 0) - (state.tableActions || 0) > 12)
       return this.remove(ws, 1008)
     if (!state.id) {
       const name = clean(msg?.name, 12)
@@ -248,7 +259,8 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, notes:this.wall.snapshot(now), ...this.musicState(msg.sent) }))
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, notes:this.wall.snapshot(now),
+        match:this.matches.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose
         if (pose) ws.send(JSON.stringify(pose))

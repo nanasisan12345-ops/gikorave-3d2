@@ -19,7 +19,7 @@ const {
   target: 'es2022',
 })
 const read = (p) => readFile(p, 'utf8')
-const styles = await read('src/style.css') + '\n' + await read('src/studio-tools.css'),
+const styles = await read('src/style.css') + '\n' + await read('src/studio-tools.css') + '\n' + await read('src/match.css'),
   license = await read('node_modules/three/LICENSE')
 const page = (await read('src/index.html'))
   .replace('/* style */', () => styles)

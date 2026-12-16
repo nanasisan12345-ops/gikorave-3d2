@@ -401,7 +401,7 @@ export function makeVisual(person, scene, visibility) {
       const alpha = me ? 1 : excluded ? 0 :
         fadeRange(bodyRange, distance, viewDistance(range, person, player, visibility.scale), dt)
       if (excluded) bodyRange.alpha = 0
-      mesh.visible = alpha > 0 && (me || distance > (shot ? 0.9 : 2.2))
+      mesh.visible = camera.table ? !!person.tablePiece && !camera.compact : alpha > 0 && (me || distance > (shot ? 0.9 : 2.2))
       distant = !me && distance > (distant ? 19 : 21) && !seat?.slot.recline
       shade.visible = mesh.visible && alpha > 0.6 && !distant && !seat
       tag.hidden = true
@@ -435,13 +435,13 @@ export function makeVisual(person, scene, visibility) {
         const dx = x - player.x,
           dz = z - player.z
         const across = Math.abs(dx * (camera.position.z - z) - dz * (camera.position.x - x)) / distance
-        mat.opacity = alpha * (near && !shot ? T.MathUtils.smoothstep(across, 0.16, 0.98) * 0.88 + 0.12 : 1)
+        mat.opacity = camera.table ? 1 : alpha * (near && !shot ? T.MathUtils.smoothstep(across, 0.16, 0.98) * 0.88 + 0.12 : 1)
         mat.depthWrite = mat.opacity > 0.95
       }
       const dance = action === 'dance'
       if (dance) lastDance = pose(person.move, beat, person.phase * 0.04)
       const move = motion.dancing ? lastDance : null
-      const yaw = Math.atan2(camera.position.x - x, camera.position.z - z)
+      const yaw = camera.table ? (camera.wide ? Math.PI/2 : 0) : Math.atan2(camera.position.x - x, camera.position.z - z)
       motion.move = move
       const turn = Math.cos(move?.spin || 0)
       const frame = move?.frame ?? (motion.sitting > 0.5 ? 4 : (time + person.phase) % 5 < 0.109 ? 5 : 0)
@@ -504,6 +504,12 @@ export function makeVisual(person, scene, visibility) {
           0,
         )
       mesh.scale.set(side && Math.sin(dir - yaw) < 0 ? -1 : 1, 1, 1)
+      if (camera.table) {
+        mesh.scale.multiplyScalar(.39)
+        mesh.rotation.x = -1.25
+        mesh.position.z += .21 * Math.cos(dir)
+        return
+      }
       if (move?.spin) mesh.scale.x *= 0.35 + 0.65 * Math.abs(turn)
       const onSteps = person.room === 'stairs'
       if (onSteps) {

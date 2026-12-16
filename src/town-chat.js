@@ -109,6 +109,7 @@ export function townChat(player, scene, onExit, options) {
     clearInterval(pulse)
     guests.disconnect()
     options.notices?.receive(null,null)
+    options.match?.(null,null)
     live.disconnect()
     if (options.music) options.music.shared = false
     const old = socket
@@ -168,6 +169,7 @@ export function townChat(player, scene, onExit, options) {
         for (const p of [self, ...m.peers]) peers.set(p.id, p.name)
         guests.connect(self.id)
         options.notices?.receive(m.notes,self.id)
+        options.match?.(m.match,self.id)
         live.connect(self.id)
         options.music?.receive(m)
         info.textContent = self.name + ' で参加中'
@@ -176,6 +178,11 @@ export function townChat(player, scene, onExit, options) {
         line('街全体に届きます。発言者名から通報できます。')
         pulse = setInterval(() => send({ type: 'ping', sent: Date.now() }), 25000)
         timeout(65000)
+      } else if (m.type === 'match') {
+        options.match?.(m.match, self?.id, m.reason)
+      } else if (m.type === 'matchError') {
+        options.toast(m.text)
+        options.matchError?.(m.text)
       } else if (m.type === 'notes') {
         options.notices?.receive(m)
       } else if (m.type === 'drink') {
@@ -194,6 +201,7 @@ export function townChat(player, scene, onExit, options) {
         timeout(65000)
       } else if (m.type === 'joined') {
         peers.set(m.peer.id, m.peer.name)
+        options.peersChanged?.()
         line(m.peer.name + ' が参加しました')
         roster()
       } else if (m.type === 'left') {
@@ -201,6 +209,7 @@ export function townChat(player, scene, onExit, options) {
         guests.receive(m)
         peers.delete(m.id)
         muted.delete(m.id)
+        options.peersChanged?.()
         roster()
       } else if (m.type === 'post') {
         guests.say(m.id, m.text)
@@ -235,6 +244,12 @@ export function townChat(player, scene, onExit, options) {
   })
   return {
     requestExit,
+    opponents: () => [...peers].filter(([id])=>id!==self?.id && !muted.has(id)),
+    match(payload) {
+      if (!self || socket?.readyState!==1) return false
+      send({type:'match',...payload})
+      return true
+    },
     note(payload) {
       if (!self || socket?.readyState!==1) return false
       send({type:'notes',...payload})
