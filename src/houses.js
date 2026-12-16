@@ -1,5 +1,6 @@
 import { T, half, rand, label, TAU, canvas, flat } from './art.js'
 import { wood, brass, iron, cream, tile, stone, pot, lantern } from './props.js'
+import { table } from './board-view.js'
 const beam = '#633e38'
 function roof(k, w, y, z, d, slope) {
   for (const face of [-1, 1]) {
@@ -238,21 +239,16 @@ export function office(k, g) {
     k.plane(0, 0.9, 0.382, 0.43, 0.43, label('〒', '#fff4e1', '#cd3026'))
     k.shade(0, 0, 0, 1.72)
   })
-  // Small game table with stones.
-  k.group(3.4, 0, 8.52, 0, () => {
-    k.box(0, 0.58, 0, 1.32, 0.17, 1.3, '#db9441')
+  // Leave room for the Blender board within the original collision height.
+  k.group(table.x, 0, table.z, 0, () => {
+    k.box(0, table.top - .064, 0, 1.32, .128, 1.3, '#a65d39')
     for (let i of [-1, 1]) for (let j of [-1, 1]) k.box(i * 0.5, 0.28, j * 0.5, 0.117, 0.56, 0.117, wood)
-    for (let i = -4; i <= 4; i++) {
-      k.box(i * 0.14, 0.669, 0, 0.011, 0.005, 1.14, iron)
-      k.box(0, 0.669, i * 0.14, 1.14, 0.005, 0.011, iron)
-      k.cyl(i * 0.14, 0.701, ((((i + 4) * 7) % 5) - 2) * 0.14, 0.061, 0.045, i % 2 ? iron : cream, 10)
-    }
     for (let i of [-1, 1]) {
       k.cyl(0, 0.24, i * 1.14, 0.27, 0.46, wood)
       k.cyl(0, 0.489, i * 1.14, 0.32, 0.082, brass)
     }
   })
-  g.block(3.4, 8.52, 1.36, 1.34, 0.7)
+  g.block(table.x, table.z, 1.36, 1.34, 0.7)
   for (let z of [7.38, 9.66]) {
     g.block(3.4, z, 0.52, 0.52, 0.5)
     g.seat({

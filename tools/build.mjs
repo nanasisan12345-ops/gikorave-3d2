@@ -9,6 +9,8 @@ const {
   define: {
     embeddedViewer: JSON.stringify(await loadModel('lookout')),
     embeddedSpeaker: JSON.stringify(await loadModel('speaker')),
+    embeddedBoard: JSON.stringify(await loadModel('reversi')),
+    embeddedDisc: JSON.stringify(await loadModel('reversi-stone')),
   },
   bundle: true,
   minify: true,

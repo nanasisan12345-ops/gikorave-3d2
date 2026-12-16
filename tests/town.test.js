@@ -35,6 +35,25 @@ const g = new Ground(),
   scene = new T.Scene(),
   kit = new Kit(scene)
 town(kit, g, scene)
+const { boardView, table, opening } = await import('../src/board-view.js')
+const board = boardView(kit, await loadModel('reversi'), await loadModel('reversi-stone'))
+test('the Blender board fits between the existing seats and starts with four centred discs', () => {
+  const { stones } = board
+  assert.equal(stones.count,4)
+  const matrix = new T.Matrix4()
+  for (let i=0;i<4;i++) {
+    stones.getMatrixAt(i,matrix)
+    const { x, z } = new T.Vector3().setFromMatrixPosition(matrix)
+    assert.ok(Math.abs(x-(i%2 ? .07 : -.07)) < .001)
+    assert.ok(Math.abs(z-(i>1 ? .07 : -.07)) < .001)
+    assert.equal(Math.sign(matrix.elements[5]), i===0 || i===3 ? -1 : 1)
+  }
+  assert.ok(!g.can(table.x,table.z))
+  assert.equal(g.seats.filter(s=>s.kind==='対局席').length,2)
+  board.show(Array(64).fill(1))
+  assert.equal(stones.count,64)
+  board.show(opening())
+})
 test('every indoor broadcast id points to the named entrance and no other shop', () => {
   for (const v of venues) {
     if (v.door) assert.equal(g.doors[Number(v.id.slice(4))].name, v.door)

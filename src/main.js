@@ -17,6 +17,7 @@ import { T, Kit, half } from './art.js'
 import { places, Ground, roomAt, height } from './town.js'
 import { atmosphere } from './sky.js'
 import { town } from './plaza.js'
+import { boardView } from './board-view.js'
 import { coast } from './coast.js'
 import { club, moves, toggleDance } from './dance.js'
 import { hillLevel, clubLevel, approach } from './audibility.js'
@@ -77,6 +78,7 @@ let ground = world,
   nearest = null
 const interiors = new Map()
 const core = town(kit, ground, outside),
+  board = boardView(kit, embeddedBoard, embeddedDisc),
   shore = coast(kit, ground, outside, embeddedViewer),
   floors = [...core.floors, ...shore.floors],
   danceFloor = club(kit, ground, outside, embeddedSpeaker)
