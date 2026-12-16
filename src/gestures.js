@@ -4,6 +4,7 @@ export const gestures = {
   cheer: ['応援', '📣'], hop: ['跳ねる', '✨'], laugh: ['笑う', '😆'],
   surprise: ['驚く', '！'], nod: ['うなずく', '○'], shake: ['首を横に振る', '×'],
   sleepy: ['眠そう', '☾'], heart: ['ハート', '♥'], good: ['親指を立てる', '👍'],
+  pet: ['なでる', '🐾'],
 }
 export const cooldown = 1.5
 export const validGesture = id => typeof id === 'string' && Object.hasOwn(gestures, id)
@@ -33,6 +34,7 @@ export function reaction(p, time, beat) {
   const r = { id, weight, wave, pulse, lift: 0, lean: 0, tilt: 0, dx: 0, dy: 0 }
   if (p.applause) r.lean = .046 * wave
   switch (id) {
+    case 'pet': r.dy = arc * 20; r.tilt = arc * .16; r.face = 'smile'; break
     case 'bow': r.dy = arc * 23; r.tilt = arc * .13; r.face = 'eyes'; break
     case 'cheer': r.lean = wave * .08 * weight; r.lift = .055 * pulse; break
     case 'hop': r.lift = (.5 - .5 * Math.cos(phase)) * weight * (p.applause ? .17 : .36); break
@@ -69,6 +71,8 @@ export function gestureArms(p, r, side, back) {
     const y = id === 'surprise' ? 100 : id === 'hop' ? 119 : 105 - pulse * 22
     bend(0, 27, 132, 19, y)
     bend(6, 164, 132, 172, y)
+  } else if (id === 'pet') {
+    bend(6, 138, 156, 154 + 10 * wave, 186 - pulse * 9)
   } else if (id === 'bow') {
     bend(0, 48, 156, 84, 160)
     bend(6, 142, 156, 108, 160)

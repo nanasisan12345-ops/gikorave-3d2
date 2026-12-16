@@ -188,6 +188,7 @@ export function localClimate(root, kit, sky) {
   })
   let observation = preset('晴れ'), target, current, season, growth, colors, lastTime, lastShadow = 0
   let duration = 4, travel = 0, leaf = 0, leafTarget = 0
+  let clearing = 0, preview = 0
   function apply(now, instant = false) {
     target = settings.weather === tokyo ? observation : preset(settings.weather)
     if (instant) current = { ...target }
@@ -211,24 +212,28 @@ export function localClimate(root, kit, sky) {
     settings,
     get weather() { return target.weather },
     get season() { return season },
-    observe(profile) {
+    observe(profile, until = 0) {
+      clearing = Number.isFinite(until) ? until : 0
       observation = profile
       if (settings.weather !== tokyo) return
       duration = lastTime === undefined ? 4 : 32
       apply(Date.now())
     },
     change(values) {
+      if (values.weather && values.weather !== settings.weather)
+        preview = target.rain && values.weather === '晴れ' ? Date.now() + 120000 : 0
       Object.assign(settings, preferences({ ...settings, ...values }))
       try { localStorage.setItem(key, JSON.stringify(settings)) } catch {}
       if (values.weather) duration = 4
       apply(Date.now())
     },
     syncCalendar(now) { apply(now) },
-    tick(time, player, scale) {
+    tick(time, player, scale, now = Date.now()) {
       const dt = Math.max(0, time - (lastTime ?? time))
       lastTime = time
       for (const k of ['cloud','wind','haze','rain','snow']) current[k] = ease(current[k], target[k], dt, duration)
-      sky.weather(current, season)
+      const remaining = settings.weather === tokyo ? clearing - now : preview - Date.now()
+      sky.weather(current, season, Math.min(1, Math.max(0, remaining / 5000)))
       kit.windTime.value = time
       kit.wind.value = current.wind
       kit.snow.value = Math.sqrt(current.snow) * 0.85

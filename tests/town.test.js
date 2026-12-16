@@ -9,6 +9,7 @@ import { createOrbit } from '../src/camera.js'
 import { nearbySeat, sitDown, stepSeat } from '../src/seating.js'
 import { createLife, visitPoint, resumePatrol } from '../src/ai/life.js'
 import { profiles, visits } from '../src/ai/neighbors.js'
+import { streetCats, outings } from '../src/outings.js'
 import { reply, introduction } from '../src/dialogue.js'
 globalThis.Path2D = class {}
 globalThis.document = {
@@ -60,6 +61,59 @@ test('lookout GLB fits the pedestal and keeps its enamel and brass finishes', ()
 })
 const speaker = await loadModel('speaker')
 const lighting = club(kit, g, scene, speaker)
+
+test('rain routes use real awnings off the entrance, then resume the old patrol without unmuting', () => {
+  const people = npcs.map(p => ({ ...p }))
+  const muted = new Set(['まめ'])
+  const advance = outings(g,people,new Set(),muted)
+  const saved = people.map(p => [p.x,p.z])
+  for (let i=0;i<700;i++) advance(.04,i*.04,true)
+  for (const p of people.filter(p => p.outing?.plan === 'eaves')) {
+    assert.ok(p.outing.arrived && !p.hidden)
+    assert.ok(g.doors.every(d => Math.hypot(p.x-d.x,p.z-d.z) > 1.31))
+    assert.ok(g.sight.some(b => b.base > 2 && b.base < 3 && Math.abs(p.x-b.x)<b.w && Math.abs(p.z-b.z)<b.d))
+  }
+  assert.ok(people.find(p => p.name === 'あかり').outing.arrived)
+  assert.ok(people.find(p => p.name === 'むぎ').umbrella)
+  assert.ok(people.find(p => p.name === 'すず').hidden)
+  for (let i=700;i<1400;i++) advance(.04,i*.04,false)
+  people.forEach((p,i) => {
+    assert.ok(!p.outing && !p.umbrella)
+    assert.ok(Math.hypot(p.x-saved[i][0],p.z-saved[i][1]) < .07)
+    if (p.name === 'まめ' || p.name === 'すず') assert.equal(p.hidden,muted.has(p.name))
+  })
+})
+
+test('cats yield to pedestrians, follow briefly or stay by the club and sit beside a bench', () => {
+  const { cats, nearby, step } = streetCats(g)
+  const [friendly, shy, follower, sleeper] = cats
+  const player = actor('ゲスト',0,0,13)
+  const distance = (a,b) => Math.hypot(a.x-b.x,a.z-b.z)
+  assert.equal(nearby(player),friendly)
+  const solids = g.solids.length
+  let time = 0
+  function advance(n) {
+    while (n--) {
+      step(time+=.1,player,[player])
+      for (const c of cats) assert.ok(g.can(c.x,c.z,.24))
+    }
+  }
+  sitDown(player,g.seats.find(s => Math.abs(s.x-3.89)<.001))
+  advance(70)
+  assert.ok(distance(friendly,player) > .85 && distance(friendly,player)<1.3)
+  Object.assign(player,{ seat:null,action:'idle',x:shy.x,z:shy.z+1 })
+  advance(12)
+  assert.ok(distance(shy,player)>1.8)
+  Object.assign(player,{ x:follower.x+1, z:follower.z })
+  advance(3)
+  player.x += 3
+  advance(32)
+  assert.ok(distance(follower,player)<1.5)
+  advance(120)
+  assert.ok(distance(follower,follower.home)<.1)
+  assert.equal(distance(sleeper,sleeper.home),0)
+  assert.equal(g.solids.length,solids)
+})
 test('club lights handle track and time changes without blocking the dance floor', () => {
   assert.ok(speaker.length >= 4 && speaker.reduce((n, p) => n + p.indices.length / 3, 0) < 3000)
   for (const beat of [0, 24.5, 64, 130.1, 256]) {

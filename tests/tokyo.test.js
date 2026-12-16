@@ -10,6 +10,19 @@ const current = { time: now / 1000, weather_code: 0, temperature_2m: 8.5, wind_s
   wind_gusts_10m: 3, cloud_cover: 10, rain: 0, snowfall: 0, precipitation: 0, is_day: 0 }
 const clear = reading(current)
 
+test('only a sunny daytime break in rain creates a shared, expiring rainbow', async () => {
+  for (const [day, cover, rainbow] of [[1,10,true],[0,10,false],[1,91,false]]) {
+    let saved = { data: reading({ ...current, rain: 2 }), updated: now, next: now + interval }
+    const storage = { get: () => saved, put: (_,v) => { saved = v } }
+    const fetcher = async () => ({ ok: true, json: () => ({ current: { ...current,
+      time: (now+interval)/1000, is_day: day, cloud_cover: cover } }) })
+    const entry = await new TokyoCache(storage, fetcher).get(now+interval)
+    assert.equal(!!entry.rainbowUntil, rainbow)
+    assert.equal((await new TokyoCache(storage).get(now+interval+20000)).rainbowUntil, entry.rainbowUntil)
+    if (rainbow) assert.ok(entry.rainbowUntil > entry.updated && entry.rainbowUntil < entry.next)
+  }
+})
+
 test('Tokyo validates the requested units and handles missing visibility', () => {
   assert.ok(validReading(clear))
   assert.equal(clear.visibility, null)

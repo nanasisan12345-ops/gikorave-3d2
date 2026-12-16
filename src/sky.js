@@ -22,6 +22,7 @@ export function atmosphere(scene, k) {
     water: { value: null },
     night: { value: 1 },
     dusk: { value: 0 },
+    rainbow: { value: 0 },
     disc: { value: new T.Vector3() },
   }
   const sky = new T.Mesh(
@@ -33,6 +34,7 @@ export function atmosphere(scene, k) {
       vertexShader,
       fragmentShader: `
  uniform float cloudiness,wind,haze,travel;uniform vec3 hazeTint;varying vec3 v;uniform vec3 top,low,mid,disc;uniform float night,time,dusk;
+ uniform float rainbow;
  ${noise}
  void main(){
   vec3 dir=normalize(v-cameraPosition);float h=max(dir.y,0.);
@@ -61,6 +63,12 @@ export function atmosphere(scene, k) {
   col+=smoothstep(.977,1.,star)*(1.-smoothstep(0.,.17,length(fract(p)-.5)))*smoothstep(.04,.23,h)*night;
   col=mix(col,hazeTint*(.74+.47*cloud),cloudiness*.92);
  col=mix(col,hazeTint,haze*(1.-smoothstep(.0,.29,h)));
+  if(rainbow>0. && dir.z<0. && h>0.) {
+    float band=(length(vec2(dir.x,dir.y+.12))-.34)*21.;
+    vec3 arc=.65+.35*cos(6.283*(vec3(.0,.33,.66)+band*.76+.27));
+    float fade=smoothstep(0.,.19,band)*(1.-smoothstep(.8,1.,band));
+    col=mix(col,arc,.57*rainbow*fade*smoothstep(.0,.1,h));
+  }
   gl_FragColor=vec4(col,1.);
  }`,
     }),
@@ -355,7 +363,8 @@ export function atmosphere(scene, k) {
     get night() {
       return state.night
     },
-    weather(value, currentSeason) {
+    weather(value, currentSeason, rainbow = 0) {
+      uniforms.rainbow.value = rainbow
       profile = value
       season = currentSeason
       uniforms.cloudiness.value = value.cloud

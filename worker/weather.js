@@ -1,4 +1,4 @@
-import { interval, retry, reading } from '../src/tokyo.js'
+import { interval, retry, reading, conditions } from '../src/tokyo.js'
 
 const fields = 'weather_code,cloud_cover,precipitation,rain,snowfall,wind_speed_10m,wind_gusts_10m,temperature_2m,is_day,visibility'
 const endpoint = 'https://api.open-meteo.com/v1/forecast?latitude=35.6812&longitude=139.7671&current=' +
@@ -25,6 +25,10 @@ export class TokyoCache {
       const data = reading((await response.json()).current)
       if (!data || now - data.at > 3600000 || data.at - now > interval || data.at < last?.data?.at) throw Error()
       entry = { data, updated: now, next: now + interval, stale: false }
+      // Persist the same clearing window for late joiners and refreshes.
+      if (data.day && last?.data && now - last.updated < 2 * interval &&
+          conditions(last.data).rain > 0 && conditions(data).weather === '晴れ')
+        entry.rainbowUntil = now + 8 * 60000
     } catch {
       entry = { data: last?.data ?? null, updated: last?.updated ?? null, next: now + retry, stale: true }
     }

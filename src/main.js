@@ -26,6 +26,8 @@ import { VenueSync } from './venue-sync.js'
 import { playbackHint } from './playback-hint.js'
 import { createGreetings } from './nearby.js'
 import { gestureMenu, perform } from './gestures.js'
+import { streetCats, outings } from './outings.js'
+import { streetView } from './street-view.js'
 import { audience } from './audience.js'
 import { makeVisual } from './avatar.js'
 import { showNames } from './nameplates.js'
@@ -106,6 +108,9 @@ let time = 0,
   keyboard = new Set()
 const lives = new Map()
 const muted = new Set()
+const routines = outings(world, npcs, spectators, muted)
+const cats = streetCats(world)
+const drawStreet = streetView(outside, cats.cats, npcs)
 const clockKey = 'gikorave.clock.v1'
 let savedMode
 try {
@@ -471,11 +476,13 @@ $('options').onclick = () => {
   for (const p of npcs) {
     if (((p.clerk || p.visitor) && !inside) || (p.visitor && !ai.enabled)) continue
     const l = document.createElement('label')
-    l.innerHTML = 'NPC・' + p.name + '<input type="checkbox" ' + (p.hidden ? '' : 'checked') + '>'
+    l.innerHTML = 'NPC・' + p.name + '<input type="checkbox" ' + (muted.has(p.name) ? '' : 'checked') + '>'
     l.querySelector('input').onchange = () => {
+      p.hidden = muted.has(p.name)
       chat.hide(p)
       if (p.hidden) muted.add(p.name)
       else muted.delete(p.name)
+      if (p.outing?.arrived && p.outing.target.enter) p.hidden = true
       refreshAI()
     }
     $('mutelist').append(l)
@@ -712,13 +719,15 @@ function updateSound(elapsed) {
     if (near) syncPlayer()
   }
 }
+const petCat = { label: '猫をなでる', use: () => express('pet') }
 function locateDoor() {
   const d = inside ? entrance : world.doors.find((d) => Math.hypot(player.x - d.x, player.z - d.z) < 2.08)
+    || (cats.nearby(player) ? petCat : null)
   if (d === nearest) return
   nearest = d
   $('door').hidden = !d
   $('door').classList.toggle('exit', !!inside)
-  if (d) $('door').textContent = (inside ? '外に出る' : d.name + ' に入る') + '　E'
+  if (d) $('door').textContent = (inside ? '外に出る' : d.label || d.name + ' に入る') + '　E'
 }
 function moveDoor(x, z, dir, where) {
   player.gesture = null
@@ -755,6 +764,7 @@ $('door').onclick = () => {
     return
   }
   if (!nearest) return
+  if (nearest.use) return nearest.use()
   entrance = nearest
   const kind = category(entrance.name)
   if (!interiors.has(kind)) interiors.set(kind, room(scene, kind))
@@ -791,12 +801,23 @@ $('door').onclick = () => {
   })
   moveDoor(0, -86.45, 0, 'inside')
 }
-$('gesture').onclick = () => gestureMenu(panel, id => {
+$('gesture').onclick = () => gestureMenu(panel, express)
+function express(id) {
   modal.close()
+  path = []
   if (player.action === 'walk') player.action = 'idle'
   if (!perform(player, id, time)) return toast(player.action === 'dance' || player.seat?.slot.recline
     ? '踊りや寝そべりを終えてから使えます' : '少し間を空けてください')
   onlineChat.gesture(id)
+  if (id === 'pet') {
+    const cat = cats.nearby(player)
+    if (cat) {
+      cat.happy = time + 2.2
+      player.dir = Math.atan2(cat.x-player.x, cat.z-player.z)
+      toast('ごろごろ… ♪')
+    }
+    return
+  }
   if (!['wave', 'bow', 'clap'].includes(id)) return
   const p = npcs.find(n => !n.hidden && n.room === player.room && n.action === 'idle' && !spectators.has(n)
     && !n.life?.inConversation && Math.hypot(player.x - n.x, player.z - n.z) < 4.5)
@@ -804,7 +825,7 @@ $('gesture').onclick = () => gestureMenu(panel, id => {
     p.dir = Math.atan2(player.x - p.x, player.z - p.z)
     p.wait = Math.max(p.wait || 0, time + 2)
   }
-})
+}
 const actions = { KeyE: 'door', KeyG: 'gesture', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help', KeyP: 'photo' }
 window.addEventListener('keydown', (e) => {
   if (e.isComposing || modal.open) return
@@ -1029,8 +1050,9 @@ function updateResidents(dt) {
     const players = playing && player.room === 'club' ? [player, ...onlineChat.nearby()] : []
     spectators.step(dt, time, players, music.channel.song.start, modal.open)
   }
+  if (playing && !modal.open) routines(dt, time, climate.weather === '雨')
   for (const p of npcs) {
-    if (spectators.has(p)) continue
+    if (spectators.has(p) || p.outing) continue
     let life = lives.get(p)
     if (ai.enabled && ((!p.clerk && !p.visitor) || inside)) {
       if (!life) {
@@ -1093,7 +1115,11 @@ function loop(now) {
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, labels, ground, playing, player))
   if (playing) onlineChat.frame(now, elapsed, camera, time, beat, labels, ground)
   showNames(labels, innerWidth)
-  if (climate.tick(time, studyOrigin || player, renderer.getPixelRatio())) renderer.shadowMap.needsUpdate = true
+  if (playing && !inside) {
+    if (!modal.open) cats.step(time, player, actors, onlineChat.nearby)
+    drawStreet(time, player)
+  }
+  if (climate.tick(time, studyOrigin || player, renderer.getPixelRatio(), programs.now())) renderer.shadowMap.needsUpdate = true
   if (sky.tick(time, camera, elapsed, !!inside)) renderer.shadowMap.needsUpdate = true
   const minute = towerTime.minute
   if (playing && bells && strikes(lastMinute, minute))

@@ -9,7 +9,7 @@ export function weatherFeed(climate) {
     if (!validReading(entry?.data) || !Number.isFinite(entry.updated) ||
         entry.updated < last?.updated || entry.data.at < last?.data.at) return false
     last = entry
-    climate.observe(conditions(entry.data))
+    climate.observe(conditions(entry.data), entry.rainbowUntil)
     return true
   }
   try { accept(JSON.parse(localStorage.getItem(key))) } catch {}
