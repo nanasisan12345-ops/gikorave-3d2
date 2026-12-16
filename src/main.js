@@ -29,6 +29,9 @@ import { makeVisual } from './avatar.js'
 import { showNames } from './nameplates.js'
 import { venue } from './live-rooms.js'
 import { avatarPicker } from './picker.js'
+import { closet } from './closet.js'
+import { photoMode } from './photo.js'
+import { comparison, studyListener, studyOrigin } from './studies.js'
 import { actor, advanceResidents, npcs, tickNPC, stride, clerk, visitor, indoorAvatar } from './actors.js'
 import { townChat } from './town-chat.js'
 import { localChat } from './chat.js'
@@ -223,7 +226,13 @@ function panel(name, html) {
 document
   .querySelectorAll('[data-icon]')
   .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
-avatarPicker(player)
+const openCloset = closet(player, panel, avatarPicker(player), toast)
+const studyCamera = comparison(camera, renderer)
+const photo = photoMode({
+  renderer, scene, camera, player, toast, ground: () => ground,
+  nearby: () => npcs.concat(onlineChat.nearby()),
+  cancelInput() { keyboard.clear(); drag = null },
+})
 $('close').onclick = () => modal.close()
 modal.onclick = (e) => {
   if (e.target === modal) {
@@ -232,7 +241,7 @@ modal.onclick = (e) => {
   }
 }
 const enter = () => {
-  if (playing) return
+  if (playing || studyCamera) return
   music.unlock()
   if (music.ctx) music.ctx.onstatechange = () => {
     if (music.ctx.state === 'running') programs.refresh()
@@ -251,6 +260,7 @@ const enter = () => {
 }
 $('enter').onclick = enter
 function returnToArrival(rename) {
+  photo.close()
   // Keep the entry screen usable even if the network went away during play.
   playing = false
   modal.close()
@@ -379,7 +389,7 @@ $('options').onclick = () => {
   panel(
     '設定',
     (playing
-      ? '<div id="session"><strong id="myName"></strong><button id="rename">ニックネーム変更</button><button id="leaveTown">街を出る</button></div>'
+      ? '<button id="changeLook">着せ替え</button><div id="session"><strong id="myName"></strong><button id="rename">ニックネーム変更</button><button id="leaveTown">街を出る</button></div>'
       : '') +
       '<label>配信を自動受信する<input type="checkbox" id="settingAuto"></label>' +
       '<small>近くの配信に接続します。直接接続では相手にIPアドレスが伝わる場合があります。</small>' +
@@ -405,6 +415,7 @@ $('options').onclick = () => {
   )
   if (playing) {
     $('myName').textContent = player.name
+    $('changeLook').onclick = openCloset
     $('rename').onclick = () => onlineChat.requestExit(true)
     $('leaveTown').onclick = () => onlineChat.requestExit()
   }
@@ -442,6 +453,7 @@ $('options').onclick = () => {
   }
   $('fountainSound').onchange = (e) => {
     fountainEnabled = e.target.checked
+    if (studyListener && fountainEnabled) music.unlock()
   }
   $('waves').onchange = (e) => {
     wavesEnabled = e.target.checked
@@ -774,9 +786,10 @@ $('door').onclick = () => {
   })
   moveDoor(0, -86.45, 0, 'inside')
 }
-const actions = { KeyE: 'door', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help' }
+const actions = { KeyE: 'door', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help', KeyP: 'photo' }
 window.addEventListener('keydown', (e) => {
   if (e.isComposing || modal.open) return
+  if (photo.active()) return photo.key(e)
   if (e.target.closest?.('#station')) return
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range') {
     if (e.code === 'Escape') {
@@ -1029,7 +1042,7 @@ function loop(now) {
   const elapsed = Math.max(0.0001, (now - last) / 1000)
   last = now
   if (playing && !modal.open) {
-    walk(Math.min(0.04, elapsed))
+    if (!photo.active()) walk(Math.min(0.04, elapsed))
     stepSeat(player, Math.min(0.08, elapsed))
     seatHint()
     locateDoor()
@@ -1043,22 +1056,25 @@ function loop(now) {
     refreshClock(clock.mode === 'auto' ? 15 : 90, realNow)
   }
   advanceResidents(elapsed, updateResidents)
-  follow(elapsed)
+  if (studyCamera) studyCamera()
+  else if (photo.active()) photo.update()
+  else follow(elapsed)
   updateSound(elapsed)
   if (playing) music.ambience?.update(player, mode === 0, wavesEnabled, fountainEnabled)
+  else if (studyListener) music.ambience?.update(studyListener, mode === 0, false, fountainEnabled)
   const beat = music.beat,
     labels = []
   if (playing && !document.hidden) view.update(elapsed)
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, labels, ground, playing, player))
   if (playing) onlineChat.frame(now, elapsed, camera, time, beat, labels, ground)
   showNames(labels, innerWidth)
-  if (climate.tick(time, player, renderer.getPixelRatio())) renderer.shadowMap.needsUpdate = true
+  if (climate.tick(time, studyOrigin || player, renderer.getPixelRatio())) renderer.shadowMap.needsUpdate = true
   if (sky.tick(time, camera, elapsed, !!inside)) renderer.shadowMap.needsUpdate = true
   const minute = towerTime.minute
   if (playing && bells && strikes(lastMinute, minute))
     music.ambience?.chime(player, mode === 0, climate.season)
   lastMinute = minute
-  core.tick(time, towerTime.second, climate)
+  core.tick(time, towerTime.second, climate, sky.night)
   inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'

@@ -23,6 +23,7 @@ Recordings/
 *.VC.db
 *.pidb
 node_modules/
+*.blend[0-9]*
 .env
 .env.*
 !.env.example

@@ -34,7 +34,7 @@
  </div>
  <div id="fitting">
   <div id="stage">
-   <b id="avatarName" aria-live="polite"></b>
+   <button id="dress"><b id="avatarName" aria-live="polite"></b><span>着せ替え</span></button>
    <div class="turntable"><canvas id="preview" width="384" height="448" aria-label="アバターのプレビュー。左右にドラッグして回転"></canvas></div>
    <div class="turn"><button id="turnLeft" aria-label="左に回す">‹</button><span id="direction">正面</span><button id="turnRight" aria-label="右に回す">›</button></div>
   </div>
@@ -146,6 +146,7 @@
   <button id="address" hidden></button><button id="aiCancel" hidden>考え中…　キャンセル</button><form id="say"><input id="msg" maxlength="80" placeholder="Enter で話す" aria-label="メッセージ" autocomplete="off"><button type="submit" data-icon="send" aria-label="送信"></button></form>
  </section>
  <div id="controls" class="glass">
+  <button id="photo" aria-label="写真モード" title="写真モード（P）"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v11q0 1-1 1H3q-1 0-1-1V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></svg></button>
   <button id="sit" data-icon="seat" title="座る・立つ（C）">座る</button>
   <button id="dance" data-icon="note" title="踊る・止める（Space）">踊る</button>
   <button id="style" title="踊りを変更（V）">ステップ</button>

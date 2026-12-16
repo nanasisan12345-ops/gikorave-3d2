@@ -6,6 +6,7 @@ const port = Number(process.env.PORT || 4183)
 const files = new Map([
   ['/', 'index.html'],
   ['/index.html', 'index.html'],
+  ['/studies.html', 'studies.html'],
   ['/npc-worker.js', 'npc-worker.js'],
   ['/webllm-LICENSE.txt', 'webllm-LICENSE.txt'],
 ])

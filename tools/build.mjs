@@ -17,7 +17,7 @@ const {
   target: 'es2022',
 })
 const read = (p) => readFile(p, 'utf8')
-const styles = await read('src/style.css'),
+const styles = await read('src/style.css') + '\n' + await read('src/studio-tools.css'),
   license = await read('node_modules/three/LICENSE')
 const page = (await read('src/index.html'))
   .replace('/* style */', () => styles)
@@ -25,6 +25,12 @@ const page = (await read('src/index.html'))
   .replace('<!-- license -->', () => '<!--\n' + license + '\n-->')
 await mkdir('dist', { recursive: true })
 await writeFile('dist/index.html', page)
+const models = {
+  fountain: await loadModel('studies/fountain'),
+  soda: await loadModel('studies/soda'),
+}
+await writeFile('dist/studies.html', page.replace('</head>',
+  '<script>globalThis.propStudies=' + JSON.stringify(models) + '</script></head>'))
 await writeFile('dist/.nojekyll', '')
 console.log('dist/index.html', Math.round(Buffer.byteLength(page) / 1024), 'KiB')
 await build({

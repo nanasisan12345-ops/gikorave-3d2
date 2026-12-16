@@ -12,12 +12,11 @@ const heads = {
 }
 export function aaHead(
   c,
-  { key, fur, shadow },
+  { key, fur, shadow, ink = '#181921', outfit },
   { pen, fill, oval },
   { side, back, frame, talk, rest, sway },
 ) {
-  const ink = '#181921',
-    soft = '#ffc2b7'
+  const soft = '#ffc2b7'
   const line = (d, w = 3.5) => pen(d, ink, w)
   const shape = (path, color = fur, w = 3.1) => {
     fill(path, color)
@@ -29,7 +28,7 @@ export function aaHead(
       oval(x, 42, 23, 24, fur)
       if (!back) oval(x, 42, 14, 15, soft)
     }
-  if (key === 'sprout') {
+  if (key === 'sprout' && !outfit?.[0]) {
     c.save()
     c.translate(96, 46)
     c.rotate(sway * 0.14)
@@ -59,7 +58,7 @@ export function aaHead(
   c.restore()
   line(d, 3.15)
   if (key === 'hook') shape('M60 19L33 33L33 54L65 36Z', shadow, 2.8)
-  if (key === 'apple') {
+  if (key === 'apple' && !outfit?.[0]) {
     c.save()
     c.translate(96, 45)
     c.rotate(sway * 0.165)
@@ -69,7 +68,7 @@ export function aaHead(
     pen('M-13 -21L-15 -16', '#fff5df', 4)
     c.restore()
   }
-  if (['noel', 'snow', 'holly'].includes(key)) {
+  if (['noel', 'snow', 'holly'].includes(key) && !outfit?.[0]) {
     c.save()
     if (key === 'snow') {
       shape('M39 56Q11 16 28 11Q44 7 65 50Z')
@@ -96,7 +95,7 @@ export function aaHead(
       oval(47, 38, 4.3, 4.3, '#ff6153')
     }
   }
-  if (design === 'lens') {
+  if (design === 'lens' && ![1, 2].includes(outfit?.[1])) {
     line('M44 70L30 62 M148 70L162 62', 3)
     if (back) line('M54 38Q63 32 73 31', 2.5)
   }
@@ -112,7 +111,7 @@ export function aaHead(
     const y = key === 'rice' ? 79 : 71
     c.save()
     c.translate(x, y)
-    if (design === 'lens') {
+    if (design === 'lens' && ![1, 2].includes(outfit?.[1])) {
       oval(0, 0, 20, 17)
       oval(0, 0, 17, 14, fur)
       line('M' + -sign * 18 + ' 0h' + -sign * 11, 2.8)
@@ -133,7 +132,7 @@ export function aaHead(
       if (key === 'breeze') line(sign < 0 ? 'M-11 -13L9 -5' : 'M11 -13L-9 -5')
       if (key === 'rice') line(sign < 0 ? 'M-9 -10L6 -16' : 'M9 -10L-6 -16', 2.6)
     }
-    if (['doze', 'moon', 'sprout', 'snow', 'apple', 'noel'].includes(key) || rest > 0.5)
+    if (!outfit?.[6] && (['doze', 'moon', 'sprout', 'snow', 'apple', 'noel'].includes(key) || rest > 0.5))
       for (let j = 0; j < 3; j++) pen('M' + sign * (8 + j * 5) + ' 10l-3 6', '#f4a299', 2.4)
     c.restore()
   }

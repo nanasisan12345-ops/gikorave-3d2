@@ -1,13 +1,12 @@
 // Additional layers for the AA figures. All coordinates use the same 192 × 224
 // drawing space as the arm and leg joints, including in the entry preview.
-const black = '#191927',
-  paper = '#fff9ed',
+const paper = '#fff9ed',
   coral = '#f67278',
   gold = '#ffd062'
 const both = [-1, 1]
 
 export function details(c, character, { pen, fill, oval }, { back, side, frame, talk, sway, rest }) {
-  const { key, fur, shadow } = character
+  const { key, fur, shadow, ink: black = '#191927', outfit } = character
   function shape(d, color = fur, w = 3.5) {
     fill(d, color)
     pen(d, black, w)
@@ -131,7 +130,7 @@ export function details(c, character, { pen, fill, oval }, { back, side, frame, 
       fill('M88 128V145L104 136Z', gold)
     }
   }
-  function head() {
+  function head(frame, talk) {
     const rabbit = key === 'bunny',
       bear = key === 'bear',
       bird = key === 'sparrow',
@@ -203,12 +202,12 @@ export function details(c, character, { pen, fill, oval }, { back, side, frame, 
         oval(96 + s * 40, 60, 22, 19, fur)
         if (!back) spot(96 + s * 40, 47, 18, 19, paper, 2.8)
       }
-    if (tanuki)
+    if (tanuki && !outfit?.[0])
       pivot(97, 34, sway * 0.19, () => {
         shape('M92 35 Q97 5 144 12 Q132 44 92 35Z', '#69c879', 3)
         pen('M81 39L123 21', black, 2.8)
       })
-    if (penguin)
+    if (penguin && !outfit?.[0])
       pivot(92, 37, -0.13 + sway * 0.07, () => {
         shape('M52 36L44 13Q85 0 126 13L119 36Z', paper)
         shape('M51 30Q90 21 121 30L120 40Q86 33 52 40Z', '#439ce4', 3)
@@ -217,7 +216,7 @@ export function details(c, character, { pen, fill, oval }, { back, side, frame, 
           oval(86, 19, 4.4, 4.4, gold)
         }
       })
-    if (rabbit)
+    if (rabbit && !outfit?.[0])
       pivot(back ? 51 : 141, 53, sway * 0.18, () => {
         if (back) {
           c.translate(192, 0)
@@ -226,7 +225,7 @@ export function details(c, character, { pen, fill, oval }, { back, side, frame, 
         shape('M141 51 Q110 23 116 57 Q119 69 141 56 Q162 79 166 57 Q168 35 141 51Z', coral, 2.8)
         spot(141, 54, 7, 7, '#ffcf83', 2.5)
       })
-    if (dj) {
+    if (dj && outfit?.[1] !== 3) {
       const band = 'M24 73 C15 -12 176 -12 168 73'
       pen(band, black, 14)
       pen(band, '#9b92ff', 7)
@@ -254,7 +253,7 @@ export function details(c, character, { pen, fill, oval }, { back, side, frame, 
         oval(x, y, frog ? 7 : 5.1, frog ? 9 : 6.3, color)
         if (!tanuki) oval(x + 1.4, y - 2, 1.6, 1.7, paper)
       }
-      if (rabbit || bear || frog || penguin) oval(96 + s * (frog ? 51 : 39), frog ? 78 : 86, 7, 3.4, coral)
+      if (!outfit?.[6] && (rabbit || bear || frog || penguin)) oval(96 + s * (frog ? 51 : 39), frog ? 78 : 86, 7, 3.4, coral)
       if (bird) oval(96 + s * 48, 85, 7, 7, '#593839')
       if (fox)
         pen('M' + (96 + s * 47) + ' 76l' + -10 * s + ' 5m' + 9 * s + ' 2l' + -7 * s + ' 4', '#e34a34', 3.4)

@@ -8,6 +8,8 @@ import { characters } from './characters.js'
 import { aaHead } from './aa.js'
 import { details } from './details.js'
 import { loungeSurface } from './recline.js'
+import { dress } from './outfit.js'
+import { outfitArt } from './outfit-art.js'
 const frames = new Map()
 // A small library of keyed ink drawings. Local right is the direction of travel.
 // Limbs are drawn twice so the inner stroke flows into the body without a seam.
@@ -20,18 +22,18 @@ function portrait(type, side = false, back = false, size = 1) {
   frames.set(id, tex)
   return tex
 }
-export function drawFigure(c, type, frame = 0, side = false, talk = false, back = false, motion) {
+export function drawFigure(c, type, frame = 0, side = false, talk = false, back = false, motion, outfit, expression) {
   const scale = c.canvas.width / 192
   c.setTransform(scale, 0, 0, scale, 0, 0)
   c.clearRect(0, 0, 192, 224)
-  const ink = '#171820',
-    character = characters[type],
+  const character = dress(characters[type], outfit),
+    ink = character.ink || '#171820',
     { fur, shadow: cool } = character
   const rest = motion?.recline || 0
   const sway = (motion?.stride || 0) + (motion?.groove || 0)
   const layers = details(c, character, { pen, fill, oval }, { back, side, frame, talk, sway, rest })
-  const sit = frame === 4,
-    blink = frame === 5
+  const clothes = outfit && outfitArt(c, character, { pen, fill, oval }, side, back, sway)
+  const sit = frame === 4
   c.lineJoin = 'round'
   c.lineCap = 'round'
   function pen(p, color = ink, w = 3.55) {
@@ -147,7 +149,8 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     c.restore()
   }
   fill('M63 123 Q87 135 126 122 L123 108 L67 106Z', cool)
-  layers.torso()
+  if (!outfit?.[2] && !outfit?.[3]) layers.torso()
+  clothes?.torso()
   for (let i of profile ? [0] : [0, 6]) {
     stroke(arm(i), 17, true)
     if (
@@ -178,78 +181,86 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   c.translate(96, 111)
   c.rotate(sway * 0.056 - rest * 0.06)
   c.translate(-96, -111)
-  if (type >= 4) {
-    if (character.group !== 'animals')
-      aaHead(c, character, { pen, fill, oval }, { side, back, frame, talk, rest, sway })
-    else layers.head()
-    return
-  }
-  const head = [
-    'M28 80 L47 12 L79 38 Q96 35 116 38 L148 12 L164 80 Q169 105 136 111 Q98 117 54 111 Q23 107 28 80Z',
-    'M26 79 L38 18 Q40 10 46 15 L76 37 Q93 33 114 36 L147 14 Q153 10 154 19 L166 80 C172 129 14 128 26 79Z',
-    'M26 74 C26 12 164 12 165 74 C166 128 24 128 26 74Z',
-    'M32 77 Q31 34 93 34 Q159 31 160 79 C162 127 30 126 32 77Z',
-  ][type]
-  fill(head)
   c.save()
-  c.clip(new Path2D(head))
-  fill('M18 63 Q32 109 80 107 Q144 114 174 84 L170 126 H19Z', cool)
-  if (type < 2 && !back)
-    fill(
-      type === 0
-        ? 'M42 49 L49 24 L62 38Z M130 39 L146 24 L151 49Z'
-        : 'M37 51 L44 25 L60 38Z M131 38 L148 25 L152 51Z',
-      type === 1 ? '#ffc6bd' : '#e3e9ef',
-    )
+  drawHead()
   c.restore()
-  pen(head)
-  if (type === 3) {
-    for (const path of [
-      'M56 43 Q41 30 25 57 C6 89 30 106 41 81 L52 59',
-      'M133 43 Q151 33 165 55 C187 88 163 106 152 80 L141 59',
-    ]) {
-      c.save()
-      c.translate(94, 44)
-      c.rotate(0.09 * sway)
-      c.translate(-94, -44)
-      fill(path)
-      pen(path)
-      c.restore()
+  clothes?.head()
+  function drawHead() {
+    const face = expression === 'smile' ? 3 : expression === 'eyes' ? 5 : frame
+    if (expression) talk = false
+    if (type >= 4) {
+      if (character.group !== 'animals')
+        aaHead(c, character, { pen, fill, oval }, { side, back, frame: face, talk, rest, sway })
+      else layers.head(face, talk)
+      return
     }
-  }
-  if (back) {
-    if (type < 2) fill('M79 39 L91 38 L86 48 Z M97 38 L106 39 L100 47 Z', '#e4e9ef')
-    return
-  }
-  c.translate(side ? 15 : 3, 0)
-  c.scale(side ? 0.88 : 1, 1)
-  for (const s of [-1, 1]) {
-    const x = 94 + s * 32
-    if (rest > 0.5) pen('M' + (x - 9) + ' 69q9 9 18 0', ink, 3.9)
-    else if (blink) pen('M' + (x - 6) + ' 72h12')
-    else if (frame === 3 || frame === 11 || (type === 1 && !side))
-      pen('M' + (x - 7) + ' 73q7-13 14 0', ink, 4.1)
-    else if (type === 0) {
-      oval(x, 70, 6, 7.15)
-      oval(x + 0.25, 69.6, 2.75, 3.76, fur)
-    } else oval(x, 71, 4.4, 5.25)
-    if (type === 2) pen('M' + (x - 9 * s) + ' 61l' + 17 * s + ' -6', ink, 4.1)
-    if (type === 1 || frame === 3 || type === 3 || rest > 0.5) {
-      for (let j = -1; j <= 1; j++) pen('M' + (94 + 39 * s + 5 * j) + ' 82l-2 6', '#f39390', 2.8)
+    const head = [
+      'M28 80 L47 12 L79 38 Q96 35 116 38 L148 12 L164 80 Q169 105 136 111 Q98 117 54 111 Q23 107 28 80Z',
+      'M26 79 L38 18 Q40 10 46 15 L76 37 Q93 33 114 36 L147 14 Q153 10 154 19 L166 80 C172 129 14 128 26 79Z',
+      'M26 74 C26 12 164 12 165 74 C166 128 24 128 26 74Z',
+      'M32 77 Q31 34 93 34 Q159 31 160 79 C162 127 30 126 32 77Z',
+    ][type]
+    fill(head)
+    c.save()
+    c.clip(new Path2D(head))
+    fill('M18 63 Q32 109 80 107 Q144 114 174 84 L170 126 H19Z', cool)
+    if (type < 2 && !back)
+      fill(
+        type === 0
+          ? 'M42 49 L49 24 L62 38Z M130 39 L146 24 L151 49Z'
+          : 'M37 51 L44 25 L60 38Z M131 38 L148 25 L152 51Z',
+        type === 1 ? '#ffc6bd' : '#e3e9ef',
+      )
+    c.restore()
+    pen(head)
+    if (type === 3) {
+      for (const path of [
+        'M56 43 Q41 30 25 57 C6 89 30 106 41 81 L52 59',
+        'M133 43 Q151 33 165 55 C187 88 163 106 152 80 L141 59',
+      ]) {
+        c.save()
+        c.translate(94, 44)
+        c.rotate(0.09 * sway)
+        c.translate(-94, -44)
+        fill(path)
+        pen(path)
+        c.restore()
+      }
     }
+    if (back) {
+      if (type < 2) fill('M79 39 L91 38 L86 48 Z M97 38 L106 39 L100 47 Z', '#e4e9ef')
+      return
+    }
+    c.translate(side ? 15 : 3, 0)
+    c.scale(side ? 0.88 : 1, 1)
+    for (const s of [-1, 1]) {
+      const x = 94 + s * 32
+      if (rest > 0.5) pen('M' + (x - 9) + ' 69q9 9 18 0', ink, 3.9)
+      else if (face === 5) pen('M' + (x - 6) + ' 72h12')
+      else if (face === 3 || face === 11 || (type === 1 && !side))
+        pen('M' + (x - 7) + ' 73q7-13 14 0', ink, 4.1)
+      else if (type === 0) {
+        oval(x, 70, 6, 7.15)
+        oval(x + 0.25, 69.6, 2.75, 3.76, fur)
+      } else oval(x, 71, 4.4, 5.25)
+      if (type === 2) pen('M' + (x - 9 * s) + ' 61l' + 17 * s + ' -6', ink, 4.1)
+      if (!outfit?.[6] && (type === 1 || face === 3 || type === 3 || rest > 0.5)) {
+        for (let j = -1; j <= 1; j++) pen('M' + (94 + 39 * s + 5 * j) + ' 82l-2 6', '#f39390', 2.8)
+      }
+    }
+    if (talk || face === 3) {
+      const mouth = 'M80 78 Q94 80 108 78 Q103 100 94 100 Q84 99 80 78Z'
+      fill(mouth, '#f89b92')
+      pen(mouth)
+    } else if (rest > 0.5) pen('M83 86q11 10 22 0')
+    else if (!type) {
+      const mouth = 'M78 96 L94 69 L110 96Z'
+      fill(mouth, '#fff6f0')
+      pen(mouth)
+    } else if (type === 1) pen('M78 82 C73 97 93 100 94 84 C96 100 116 96 110 82')
+    else if (type === 2) pen('M81 91 L94 79 L107 91')
+    else pen('M88 79h12l-6 5Z M94 84q-2 12-14 5 M94 84q2 12 14 5')
   }
-  if (talk || frame === 3) {
-    const mouth = 'M80 78 Q94 80 108 78 Q103 100 94 100 Q84 99 80 78Z'
-    fill(mouth, '#f89b92')
-    pen(mouth)
-  } else if (rest > 0.5) pen('M83 86q11 10 22 0')
-  else if (!type) {
-    const mouth = 'M78 96 L94 69 L110 96Z'
-    fill(mouth, '#fff6f0')
-    pen(mouth)
-  } else if (type === 1) pen('M78 82 C73 97 93 100 94 84 C96 100 116 96 110 82')
-  else if (type === 2) pen('M81 91 L94 79 L107 91')
-  else pen('M88 79h12l-6 5Z M94 84q-2 12-14 5 M94 84q2 12 14 5')
 }
 // One reusable texture per moving resident. Only static standing poses use
 // the shared cache. Never cache a texture for every possible step or angle.
@@ -266,16 +277,16 @@ function animatedPortrait(person, distant = false) {
         : motion.sitting === 1
           ? 'sit'
           : null
-    const id = [person.avatar, frame, side, talk, back, resting].join('-')
+    const id = [person.avatar, frame, side, talk, back, resting, motion.still, person.outfit, person.photo?.face].join('-')
     // Breathing is handled by the mesh. Reuse the still pose between expressions.
-    if (resting && view === id) return tex
+    if ((resting || motion.still) && view === id) return tex
     if (!tex) {
       tex = canvas(192 * size, 224 * size, () => {})
       tex.generateMipmaps = false
       tex.minFilter = T.LinearFilter
     }
     if ((!distant && id !== view) || time - last >= 1 / (distant ? 9 : person.npc ? 24 : 48) || time < last) {
-      drawFigure(tex.image.getContext('2d'), person.avatar, frame, side, talk, back, motion)
+      drawFigure(tex.image.getContext('2d'), person.avatar, frame, side, talk, back, motion, person.outfit, person.photo?.face)
       tex.needsUpdate = true
       last = time
       view = id
@@ -340,7 +351,8 @@ export function makeVisual(person, scene, visibility) {
       farPortrait.dispose()
     },
     update(camera, time, beat, occupied, ground, playing, player) {
-      const { action, dir } = person
+      const shot = person.photo
+      const action = shot?.pose || person.action
       const seat = person.seat || person.life?.seat
       const { x, z } = seat || person
       const y =
@@ -357,12 +369,18 @@ export function makeVisual(person, scene, visibility) {
       const alpha = me ? 1 : excluded ? 0 :
         fadeRange(bodyRange, distance, viewDistance(range, person, player, visibility.scale), dt)
       if (excluded) bodyRange.alpha = 0
-      mesh.visible = alpha > 0 && (me || distance > 2.2)
+      mesh.visible = alpha > 0 && (me || distance > (shot ? 0.9 : 2.2))
       distant = !me && distance > (distant ? 19 : 21) && !seat?.slot.recline
       shade.visible = mesh.visible && alpha > 0.6 && !distant && !seat
       tag.hidden = true
       if (!mesh.visible) return
       const motion = motionAt(time, seat)
+      if (shot?.pose) {
+        motion.walking = motion.amplitude = motion.stride = motion.lift = 0
+        motion.dancing = action === 'dance' ? 1 : 0
+        motion.sitting = action === 'sit' ? 1 : 0
+        motion.wave = action === 'wave' ? 0.58 + 0.26 * Math.sin(time * 4) : 0
+      }
       if (!me) {
         const near =
           distance <
@@ -374,7 +392,7 @@ export function makeVisual(person, scene, visibility) {
         const dx = x - player.x,
           dz = z - player.z
         const across = Math.abs(dx * (camera.position.z - z) - dz * (camera.position.x - x)) / distance
-        mat.opacity = alpha * (near ? T.MathUtils.smoothstep(across, 0.16, 0.98) * 0.88 + 0.12 : 1)
+        mat.opacity = alpha * (near && !shot ? T.MathUtils.smoothstep(across, 0.16, 0.98) * 0.88 + 0.12 : 1)
         mat.depthWrite = mat.opacity > 0.95
       }
       const dance = action === 'dance'
@@ -384,9 +402,11 @@ export function makeVisual(person, scene, visibility) {
       motion.move = move
       const turn = Math.cos(move?.spin || 0)
       const frame = move?.frame ?? (motion.sitting > 0.5 ? 4 : (time + person.phase) % 5 < 0.109 ? 5 : 0)
-      const talking = person.until > time
+      const message = shot ? shot.speech : person.message
+      const talking = shot ? !!message : person.until > time
+      const dir = shot?.front ? yaw : person.dir
       const facing = Math.cos(dir - yaw)
-      const rest = seat?.slot.recline ? seat.weight : 0
+      const rest = !shot?.pose && seat?.slot.recline ? seat.weight : 0
       bendKnees(seat && !rest ? seat.weight * 0.32 * Math.max(0, facing) : 0)
       const view = rest ? yaw - seat.slot.dir : 0
       const behind = rest && Math.cos(view) < -0.55 && camera.position.y - y < distance * 0.79
@@ -400,7 +420,7 @@ export function makeVisual(person, scene, visibility) {
       motion.groove = motion.dancing * Math.sin(beat * 2 * Math.PI + person.phase) * 0.88
       const back = rest ? behind : move ? turn < 0 : playing && facing < -0.62
       const side = !rest && playing && !move && Math.abs(facing) < 0.72 && !back
-      const speech = !back && talking && Math.sin(time * 13) > 0.25
+      const speech = !back && talking && !shot && Math.sin(time * 13) > 0.25
       const active =
         rest ||
         motion.wave ||
@@ -409,7 +429,8 @@ export function makeVisual(person, scene, visibility) {
         motion.dancing > 0 ||
         speech ||
         frame !== 0
-      mat.map = active
+      motion.still = !active
+      mat.map = active || person.outfit || shot?.face
         ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
         : portrait(person.avatar, side, back, person.npc || distant ? 1 : 2)
       const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride
@@ -454,7 +475,7 @@ export function makeVisual(person, scene, visibility) {
       const bubbleAlpha = me ? 1 : fadeRange(bubbleRange, distance, range.bubble * visibility.scale, dt) * alpha
       if (!playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.1) return
       const type = person.avatar
-      const row = headRow(type, portrait(type, false, false).image) +
+      const row = Math.min(person.outfit?.[0] ? 3 : 224, headRow(type, portrait(type, false, false).image)) +
         characters[type].size * (17 * motion.sitting + (frame === 8 ? 7 : frame === 11 ? 3 : 0))
       if (rest) {
         // The reclined drawing follows a curved, rotated surface.
@@ -470,7 +491,9 @@ export function makeVisual(person, scene, visibility) {
       v.project(camera)
       if (Math.abs(v.z) > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return
       if (nam.textContent !== person.name) nam.textContent = person.name
-      if (talking && bubble.textContent !== person.message) bubble.textContent = person.message
+      if (talking && bubble.textContent !== message) bubble.textContent = message
+      if (shot?.speech) tag.setAttribute('data-speech', '')
+      else if (tag.hasAttribute('data-speech')) tag.removeAttribute('data-speech')
       const px = Math.round((0.5 + 0.5 * v.x) * innerWidth)
       const py = Math.round((0.5 - 0.5 * v.y) * innerHeight) - 6
       occupied.push({ tag, bubble, nam, x: px, y: py, me, talking: talking && bubbleAlpha > 0, distance,

@@ -10,7 +10,7 @@ export function avatarPicker(player) {
   const directions = ['正面', '右向き', '後ろ', '左向き']
   function rotate(step) {
     turn = (turn + step + 4) % 4
-    drawFigure(preview.getContext('2d'), player.avatar, 0, turn % 2 === 1, false, turn === 2)
+    drawFigure(preview.getContext('2d'), player.avatar, 0, turn % 2 === 1, false, turn === 2, null, player.outfit)
     preview.style.transform = turn === 3 ? 'scaleX(-1)' : ''
     $('direction').textContent = directions[turn]
   }
@@ -67,4 +67,5 @@ export function avatarPicker(player) {
   }
   select(restoreAvatar())
   show(characters[player.avatar].group)
+  return () => rotate(0)
 }

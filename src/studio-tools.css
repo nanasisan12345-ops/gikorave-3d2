@@ -1,0 +1,71 @@
+#dress { display:flex; align-items:center; gap:7px; flex-wrap:wrap; justify-content:center; padding:3px; }
+#dress span, #changeLook { padding:5px 9px; font-size:12px; color:#9ce6d1; background:#91dfdc16; border-radius:10px; }
+#changeLook { width:100%; min-height:40px; font-size:14px; }
+#modal:has(#closet) { width:min(640px,95vw); padding:16px; max-height:94dvh; }
+#closet { display:grid; grid-template-columns:37% 1fr; gap:12px; }
+.mirror { position:relative; display:grid; grid-template-columns:auto 1fr auto; align-items:center;
+  align-content:center; background:radial-gradient(ellipse at center,#455975,#26324c 75%); border-radius:16px; }
+.mirror button, #garments button, .tailor button, #photoTools button { background:#ffffff0d; min-height:40px; padding:7px 12px; }
+#look { width:100%; touch-action:none; cursor:grab; }
+#lookName { grid-column:1/-1; text-align:center; color:var(--gold); }
+#garments { overflow:auto; max-height:min(55dvh,455px); scrollbar-width:thin; }
+#garments fieldset { border:none; margin:0 0 12px; padding:0; display:flex; flex-wrap:wrap; gap:5px; min-width:0; }
+#garments legend { color:#a2e5dd; font-size:12px; padding:0 0 5px; }
+#garments button { font-size:13px; min-width:40px; }
+#garments .swatch { padding:6px; }
+.swatch:before { content:''; border-radius:50%; background:var(--swatch); width:26px; height:26px; border:1px solid #ffffff44; }
+#garments [aria-pressed=true] { color:var(--gold); box-shadow:inset 0 0 0 2px var(--gold); background:#ffd18c12; }
+.tailor { display:flex; gap:6px; grid-column:1/-1; justify-content:flex-end; }
+.tailor #outfitSave, #photoTools #snap { color:#182139; background:var(--gold); padding-inline:21px; }
+#controls #photo { color:#a2efda; }
+.shooting:not(.withHud) :is(header, #game, #arrivalTip), .shooting .tag:not([data-speech]) p { visibility:hidden; }
+.shooting :is(header, #game), .shooting :is(header, #game) * { pointer-events:none !important; }
+.shooting.withHud:not(:has(.clean)) .photoBar { top:78px; }
+.shooting.withHud #photoTools #photoSettings { top:144px; bottom:auto; max-height:calc(100dvh - 160px); }
+.shooting:has(#photoTools.clean) :is(header, #game) { visibility:hidden; }
+.shooting:not(.withNames) .tag span { visibility:hidden; }
+.shooting #labels * { pointer-events:none; }
+.studying :is(#arrival, #arrivalTip, .brand), .studying.unframed :is(header, #compare, #toast) { display:none; }
+#compare { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); display:flex; align-items:center;
+  justify-content:center; padding:7px; gap:4px; width:max-content; max-width:96vw; flex-wrap:wrap; }
+#compare b { padding:0 10px; }
+#compare button, #compare a { color:#fff; padding:9px 11px; background:#ffffff0d; border-radius:10px; text-decoration:none; }
+#compare .selected { background:#ffd18c; color:#142035; }
+@media(max-width:540px) {
+  #compare b { display:none; }
+  #compare a, #compare button { padding:10px 6px; font-size:12px; }
+}
+#photoTools { position:fixed; inset:0; pointer-events:none; z-index:15; }
+#photoTools.clean { visibility:hidden; }
+#photoTools > div { position:absolute; pointer-events:auto; right:18px; padding:7px; }
+.photoBar, #photoTabs { display:flex; gap:6px; }
+.photoBar { top:max(15px,env(safe-area-inset-top)); }
+#photoTools button[aria-pressed=true], #photoAdjust[aria-expanded=true] { color:#95efd3; background:#93eed51c; }
+#snap i { width:16px; height:16px; margin-right:6px; border-radius:50%; border:3px solid currentColor; }
+#photoTools #photoSettings { top:82px; width:273px; max-height:calc(100dvh - 98px); overflow:auto; scrollbar-width:thin; padding:12px; }
+#photoTabs button { flex:1; padding:4px; font-size:13px; }
+.photoTab label { display:flex; justify-content:space-between; align-items:center; min-height:42px; }
+.photoTab input[type=range], .photoTab select { width:64%; }
+.photoTab input[type=checkbox] { width:20px; height:20px; }
+.photoTab select { padding:6px; font:inherit; color:inherit; background:#202b42; border:1px solid var(--line); border-radius:9px; }
+.photoTab small { display:block; color:#c4d1e6; margin:9px 0; }
+.photoTab button { width:100%; color:var(--gold); }
+@media (max-width:620px) {
+  #closet { grid-template-columns:1fr; gap:8px; }
+  .mirror { grid-template-columns:44px auto 44px 1fr; justify-items:center; padding:5px; }
+  #look { width:min(30vw,14dvh); }
+  #lookName { grid-column:auto; font-size:12px; padding:4px; }
+  #garments { max-height:46dvh; }
+  .tailor button { flex:1; padding:6px; font-size:13px; }
+  #photoTools > div { right:10px; left:10px; padding:5px; }
+  #photoTools button { padding:6px 7px; font-size:13px; }
+  .photoBar { justify-content:space-between; top:max(8px,env(safe-area-inset-top)); }
+  #photoTools #snap { padding-inline:14px; }
+  #photoTools #photoSettings { width:auto; top:auto; bottom:max(10px,env(safe-area-inset-bottom)); max-height:38dvh; }
+  #controls #photo { padding:5px; min-width:32px; }
+}
+@media (max-height:510px) {
+  #look { max-height:44dvh; object-fit:contain; }
+  #garments { max-height:49dvh; }
+  #modal:has(#closet) { padding:8px; }
+}

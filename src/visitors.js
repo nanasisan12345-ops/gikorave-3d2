@@ -48,6 +48,7 @@ export function visitors(scene, player, peers, muted, send, view) {
       action,
       avatar,
       move,
+      outfit: player.outfit,
       seat: seat ? ground.seats.indexOf(seat.slot) : -1,
     }
     const key = JSON.stringify(pose)
@@ -99,6 +100,7 @@ export function visitors(scene, player, peers, muted, send, view) {
         p.action = t.action
         p.move = t.move
         p.avatar = t.avatar
+        p.outfit = t.outfit
         const slot = !p.hidden && t.room === room && ground.seats[t.seat]
         p.seat = slot ? seated(slot, 1) : null
         visual.update(camera, time, beat, occupied, ground, true, player)

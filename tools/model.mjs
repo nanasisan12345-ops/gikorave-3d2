@@ -15,7 +15,8 @@ export async function loadModel(name) {
     if (!mesh.isMesh) return
     const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld)
     parts.push({
-      color: mesh.material.color.getHex(),
+      color: mesh.material.name.startsWith('glow_') ? '!#' + mesh.material.color.getHexString() : mesh.material.color.getHex(),
+      ...(mesh.material.name.startsWith('glass_') ? { opacity: mesh.material.opacity } : {}),
       mm: Array.from(geo.attributes.position.array, (x) => Math.round(x * 1000)),
       indices: Array.from(geo.index.array),
     })

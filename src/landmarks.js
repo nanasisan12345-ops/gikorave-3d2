@@ -1,6 +1,7 @@
 import { T, TAU, half, canvas, flat, lampTex } from './art.js'
 import { brass, iron } from './props.js'
 import { plazaLampX } from './town.js'
+import { trial } from './studies.js'
 
 const enamel = '#135466',
   copper = '#3f948b',
@@ -146,7 +147,7 @@ export function square(k, g) {
       k.box(x - s * 0.54, 1.8, z, 0.62, 0.05, 0.055, brass)
       g.overhead(x - s * 0.54, z, 0.62, 0.06, 1.13, 1.78)
     }
-  for (let i = 0; i < 16; i++)
+  if (trial !== 'fountain') for (let i = 0; i < 16; i++)
     k.group(0, 0, -14, (i * TAU) / 16, () => {
       k.box(0, 0.43, 2.328, 0.19, 0.19, 0.052, trim, 0, 0, Math.PI / 4)
     })

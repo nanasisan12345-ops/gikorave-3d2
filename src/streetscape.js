@@ -1,5 +1,6 @@
 import { T, TAU, half, rand, label, tiled, canvas, flat } from './art.js'
 import { house } from './houses.js'
+import { trial, studySoda } from './studies.js'
 import { lamp, board, tree, bench, strand, rail, pot, wood, cream, iron, brass } from './props.js'
 
 // A crossing and two parallel shopping streets make a loop. The pier is visible
@@ -157,6 +158,11 @@ function vending(k, g, x, z, a) {
   g.block(x, z, swap ? 0.86 : 1.52, swap ? 1.52 : 0.86, 2.17)
   k.group(x, 0, z, a, () => {
     k.shade(0, 0, 0, 3)
+    if (trial === 'soda' && x === -4.64) {
+      // Consume the same decorative colour draws, keeping the rest of the street identical.
+      for (let i = 0; i < 21; i++) rand()
+      return studySoda(k, x, z, a)
+    }
     k.box(0, 1.13, 0, 1.52, 2.18, 0.77, '#cc323a')
     k.box(0, 0.13, 0, 1.39, 0.26, 0.69, iron)
     k.box(0, 1.63, 0.409, 1.34, 0.93, 0.102, '!#ffe3ba')

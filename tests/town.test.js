@@ -82,6 +82,11 @@ function walk(g, from, to) {
   }
   return Math.hypot(p.x - to.x, p.z - to.z) < 0.22
 }
+test('the study vending machine keeps its cabinet solid and the front accessible', () => {
+  assert.equal(g.can(-4.64, 11.44), false)
+  assert.equal(g.can(-3.42, 11.44), true)
+  assert(walk(g, places[0], { x: -3.42, z: 11.44 }))
+})
 test('stage spawns and all directed pairs are reachable', () => {
   const bad = []
   for (const start of places) {

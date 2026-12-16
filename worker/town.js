@@ -1,4 +1,5 @@
 import { characters } from '../src/characters.js'
+import { validOutfit } from '../src/outfit.js'
 import { moves } from '../src/steps.js'
 import { DurableObject } from 'cloudflare:workers'
 
@@ -133,9 +134,10 @@ export class Town extends DurableObject {
     }
     const notice = (text) => ws.send(JSON.stringify({ type: 'notice', text, music: msg?.type === 'music' || undefined }))
     if (state.id && msg?.type === 'pose') {
-      if (++state.poses > 46 || raw.length > 256) return this.remove(ws, 1008)
+      if (++state.poses > 46) return this.remove(ws, 1008)
       ws.serializeAttachment(state)
-      const { x, z, dir, action, avatar, move, seat } = msg
+      const { x, z, dir, action, avatar, move, seat, outfit } = msg
+      if (raw.length > 256 || (outfit !== undefined && !validOutfit(outfit))) return
       if (
         !state.room ||
         ![x, z, dir].every(Number.isFinite) ||
@@ -156,7 +158,7 @@ export class Town extends DurableObject {
         !['idle', 'walk', 'dance', 'sit'].includes(action)
       )
         return
-      const pose = { type: 'pose', id: state.id, room: state.room, x, z, dir, action, avatar, move, seat }
+      const pose = { type: 'pose', id: state.id, room: state.room, x, z, dir, action, avatar, move, seat, outfit }
       state.pose = pose
       ws.serializeAttachment(state)
       this.broadcast(pose, ws)

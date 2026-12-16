@@ -1,4 +1,5 @@
 import { mast } from './studio.js'
+import { trial, studyFountain } from './studies.js'
 import { plazaLampX } from './town.js'
 import { square } from './landmarks.js'
 import { T, rand, TAU, half, tiled, label, flat, worldPlane, canvas } from './art.js'
@@ -12,8 +13,13 @@ function fountain(k, g, scene) {
   const spin = new T.Group()
   scene.add(spin)
   spin.position.set(0, 0, -14)
+  let ripple
   k.group(0, 0, -14, 0, () => {
     k.shade(0, 0.005, 0, 9)
+    if (trial === 'fountain') {
+      ripple = studyFountain(k)
+      return
+    }
     for (let i = 0; i < 48; i++)
       k.group(0, 0, 0, (TAU * i) / 48, () => {
         k.box(0, 0.034, 3.91, 0.49, 0.04, 0.51, i % 2 ? '#fbc68b' : '#b07b67')
@@ -45,7 +51,11 @@ function fountain(k, g, scene) {
   const mesh = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: '#e3fcff', size: 0.052 }))
   mesh.geometry.setAttribute('position', new T.BufferAttribute(drops, 3))
   spin.add(mesh)
-  return (t, season) => {
+  return (t, season, night) => {
+    if (ripple) {
+      spin.visible = ripple(t, night)
+      if (!spin.visible) return
+    }
     jets(t, season)
     for (let i = 0; i < drops.length; i += 3) {
       const a = i * 2.41,
@@ -167,8 +177,8 @@ export function town(k, g, scene) {
     beacon = mast(k)
   return {
     floors,
-    tick: (t, seconds, climate) => {
-      water(t, climate.season)
+    tick: (t, seconds, climate, night) => {
+      water(t, climate.season, night)
       beacon(t)
       townClock(seconds, climate.season)
       wind(t, climate)

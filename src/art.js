@@ -167,7 +167,7 @@ export class Kit {
   }
   // Turn the compact, millimetre-scale model into static geometry in this batch.
   model(parts) {
-    for (const { color, mm, indices } of parts) {
+    for (const { color, mm, indices, opacity } of parts) {
       const geo = new T.BufferGeometry()
       geo.setAttribute(
         'position',
@@ -179,7 +179,8 @@ export class Kit {
       geo.setAttribute('uv', new T.BufferAttribute(new Float32Array((mm.length / 3) * 2), 2))
       geo.setIndex(indices)
       geo.computeVertexNormals()
-      this.add(geo, color, 0, 0, 0, 1, 1, 1)
+      const paint = opacity == null ? color : flat(color, { transparent: true, opacity, depthWrite: false, side: T.DoubleSide })
+      this.add(geo, paint, 0, 0, 0, 1, 1, 1)
       geo.dispose()
     }
   }
