@@ -394,7 +394,7 @@ $('options').onclick = () => {
       '></label><label>広場で時計塔の鐘を鳴らす<input type="checkbox" id="bells" ' +
       (bells ? 'checked' : '') +
       '></label><label>街の時間<select id="clockMode"><option value="japan">日本時間に合わせる</option><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。<br>時計塔は常に日本時間です。<time id="towerTime"></time></small>' +
-      '<h3>天気と季節</h3><small id="weatherDetail"></small>' +
+      '<h3>天気と季節</h3><strong id="weatherNow" role="status"></strong><small id="weatherDetail"></small>' +
       '<label>天気<select id="weather"></select></label>' +
       '<small>東京駅付近の気象データを15分ごとに更新。手動は自分の画面だけに反映します。<br>出典 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）を街の表示用に加工</small>' +
       '<label>季節<select id="season"></select></label><label>雨・雪・花びらの量<select id="density"></select></label><section id="viewSettings"></section><section id="aiBox"></section><label>高精細表示<input type="checkbox" id="detail" ' +
