@@ -1,6 +1,7 @@
 import { venues, endsAt, programAt, validProgram } from './venue-program.js'
+import { driftLimit } from './audio-recovery.js'
 
-export const driftLimit = 1.25
+export { driftLimit }
 
 // Keep the initial seek inside the play gesture. Recheck after loading because
 // fetching a distant byte range can take seconds on a phone.

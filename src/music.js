@@ -1,6 +1,7 @@
 import { Shuffle } from './shuffle.js'
 import sets from '../assets/music/playlist.json' with { type: 'json' }
 import { Ambience } from './ambience.js'
+import { AudioRecovery, driftLimit, interrupted, retryHint } from './audio-recovery.js'
 
 export const tracks = ['disco-house', 'trance'].flatMap((genre) =>
   sets[genre].map(({ file, label, bpm, cover, durationMs }) => ({
@@ -10,7 +11,7 @@ export const tracks = ['disco-house', 'trance'].flatMap((genre) =>
   })),
 )
 
-// Use the MP3 clock for every dancer, light and floor tile in the world.
+// One beat clock drives the dancers, lights and floor tiles.
 export class Music {
   proximity = 1
   volume = 0.32
@@ -42,10 +43,30 @@ export class Music {
   offset = 0
   playing = false
   mutedByUser = false
+  get wanted() {
+    return !!this.audio && !this.mutedByUser
+  }
+  get beatPosition() {
+    const position = this.channel.position()
+    const a = this.audio
+    const time = a?.currentTime
+    this.audioClock = false
+    if (!this.playing || !Number.isFinite(time) || a.paused || a.seeking || a.ended || a.readyState < 3 ||
+        interrupted(this.ctx) || Math.abs(time - position) > driftLimit) {
+      this.previousTime = undefined
+      return position
+    }
+    const now = performance.now()
+    if (this.previousTime === undefined || time < this.previousTime) this.advancedAt = -Infinity
+    else if (time > this.previousTime) this.advancedAt = now
+    this.previousTime = time
+    this.audioClock = now - this.advancedAt < 500
+    return this.audioClock ? time : position
+  }
   get beat() {
     const bpm = this.track.bpm
+    if (this.channel) return (this.beatPosition * bpm) / 60
     if (this.audio && this.playing) return (this.audio.currentTime * bpm) / 60
-    if (this.channel) return (this.channel.position() * bpm) / 60
     return this.offset + ((performance.now() / 1000) * bpm) / 60
   }
   setVolume(v) {
@@ -53,6 +74,7 @@ export class Music {
     const level = v * 0.72 * this.proximity
     if (this.audio && !this.media) this.audio.volume = level
     if (this.master) this.master.gain.setTargetAtTime(level, this.ctx.currentTime, 0.022)
+    this.recovery?.volumeChanged()
   }
   unlock() {
     if (!window.AudioContext) return
@@ -64,7 +86,7 @@ export class Music {
       this.ambience = new Ambience(this.ctx)
       this.setAmbience(this.ambientVolume)
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {})
+    if (interrupted(this.ctx)) this.ctx.resume().catch(() => {})
   }
   // Measure the stage mix before the listener's distance/volume control.
   // The analyser has no connection to the speakers or the radio.
@@ -86,6 +108,7 @@ export class Music {
     node.connect(this.analyser)
   }
   spectrum() {
+    if (this.channel && !this.audioClock) return null
     if (!this.playing || !this.analyser || (this.audio && !this.media) || !this.inside) return null
     this.analyser.getByteFrequencyData(this.bins)
     for (let i = 0; i < this.bands.length; i++) {
@@ -96,8 +119,8 @@ export class Music {
     return this.bands
   }
   async play(continuing = false) {
-    this.unlock()
-    if (this.playing || this.loading || (!this.inside && !continuing) || this.mutedByUser) return
+    if (this.audio || this.loading || (!this.inside && !continuing) || this.mutedByUser) return
+    if (this.volume) this.unlock()
     const revision = ++this.revision
     this.loading = true
     try {
@@ -117,11 +140,14 @@ export class Music {
       }
       this.setVolume(this.volume)
       audio.src = this.track.src
-      this.channel?.cue(audio)
-      await audio.play()
-      if (revision === this.revision) {
-        this.channel?.cue(audio)
-        this.playing = true
+      if (this.channel) {
+        this.recovery = new AudioRecovery(audio, this.channel, this.ctx,
+          () => !this.volume || this.mutedByUser, () => { this.playing = true })
+        this.recovery.onBlocked = blocked => this.onRetry?.(blocked ? retryHint : '')
+        await this.recovery.play()
+      } else {
+        await audio.play()
+        if (revision === this.revision) this.playing = true
       }
     } catch (e) {
       if (revision !== this.revision) return
@@ -135,7 +161,10 @@ export class Music {
   stop() {
     this.revision++
     this.loading = false
-    this.offset = this.beat - ((performance.now() / 1000) * this.track.bpm) / 60
+    this.recovery?.dispose()
+    this.recovery = null
+    this.previousTime = undefined
+    if (!this.channel) this.offset = this.beat - ((performance.now() / 1000) * this.track.bpm) / 60
     this.playing = false
     if (this.audio) {
       this.media?.disconnect()

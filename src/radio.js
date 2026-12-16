@@ -1,6 +1,7 @@
 import { Shuffle } from './shuffle.js'
 import { radioTracks as playlist } from './catalog.js'
 import { playbackHint } from './playback-hint.js'
+import { AudioRecovery, retryHint } from './audio-recovery.js'
 
 // A separate transport so tuning the radio never changes the club's song,
 // mute flag or beat clock. No audio element is created before entry.
@@ -9,6 +10,9 @@ export class HillRadio {
     return this.channel?.index ?? this.order.current
   }
   audio = null
+  get wanted() {
+    return !!this.audio
+  }
   playing = false
   proximity = 1
   volume = 0.55
@@ -37,9 +41,10 @@ export class HillRadio {
     const level = this.music.volume * 0.72 * value * this.proximity
     if (this.gain) this.gain.gain.setTargetAtTime(level, this.music.ctx.currentTime, 0.018)
     else if (this.audio) this.audio.volume = level
+    this.recovery?.volumeChanged()
   }
   toggle() {
-    if (this.audio) this.stop()
+    if (this.wanted) this.stop()
     else return this.play()
   }
   next() {
@@ -57,7 +62,7 @@ export class HillRadio {
       this.render(this.failure)
     }
     try {
-      this.music.unlock()
+      if (this.volume && this.music.volume) this.music.unlock()
       const ctx = this.music.ctx
       // Web Audio also provides a working volume dial on phones with fixed media volume.
       if (ctx?.createMediaElementSource && location.protocol !== 'file:') {
@@ -74,13 +79,24 @@ export class HillRadio {
       }
       audio.onerror = fail
       audio.src = this.track.src
-      this.channel?.cue(audio)
       this.render()
-      await audio.play()
-      if (this.audio !== audio) return
-      this.channel?.cue(audio)
-      this.playing = true
-      this.render()
+      const started = () => {
+        if (this.audio !== audio || this.playing) return
+        this.playing = true
+        this.render()
+      }
+      if (this.channel) {
+        this.recovery = new AudioRecovery(audio, this.channel, ctx,
+          () => !this.music.volume || !this.volume, started)
+        this.recovery.onBlocked = blocked => {
+          this.failure = blocked ? retryHint : ''
+          this.render()
+        }
+        await this.recovery.play()
+      } else {
+        await audio.play()
+        started()
+      }
     } catch (error) {
       fail(error)
     }
@@ -88,6 +104,9 @@ export class HillRadio {
   release() {
     const audio = this.audio
     if (!audio) return
+    this.recovery?.dispose()
+    if (this.failure === retryHint) this.failure = ''
+    this.recovery = null
     this.audio = null
     this.playing = false
     audio.onended = audio.onerror = null

@@ -575,15 +575,16 @@ programs.onMode = shared => {
   if (!$('tempo').classList.contains('warn')) renderTrack()
 }
 programs.onMode(false)
-programs.channels.club.audio = () => music.audio
-programs.channels.hill.audio = () => radio.audio
+// Recovery owns the seek until playback resumes. Normal drift checks then take over.
+programs.channels.club.audio = () => music.recovery?.syncTarget
+programs.channels.hill.audio = () => radio.recovery?.syncTarget
 programs.channels.club.change = () => {
-  const continuing = !!music.audio
+  const continuing = music.wanted
   music.stop()
   syncPlayer(continuing)
 }
 programs.channels.hill.change = () => {
-  if (radio.audio) radio.play()
+  if (radio.wanted) radio.play()
   else renderRadio()
 }
 // "ended" can fire on every device at once. Only explicit choices go upstream.
@@ -599,6 +600,11 @@ $('track').onchange = (e) => {
   e.target.value = String(music.index)
   e.target.blur()
   if (track) programs.choose('club', 'select', track.src)
+}
+music.onRetry = hint => {
+  if (!hint) return renderTrack()
+  $('tempo').textContent = hint
+  $('tempo').classList.add('warn')
 }
 music.onError = (error) => {
   const hint = playbackHint(error)
@@ -622,17 +628,17 @@ async function syncPlayer(continuing = false) {
   } catch (error) {
     music.onError(error)
   }
-  $('play').innerHTML = icon(music.playing ? 'pause' : 'play')
-  $('play').setAttribute('aria-label', music.playing ? '停止' : '再生')
+  $('play').innerHTML = icon(music.wanted ? 'pause' : 'play')
+  $('play').setAttribute('aria-label', music.wanted ? '停止' : '再生')
 }
 $('play').onclick = () => {
-  const stop = music.playing || music.loading
+  const stop = music.wanted
   programs.refresh()
   music.mutedByUser = stop
   syncPlayer()
 }
 function renderRadio() {
-  const active = !!radio.audio
+  const active = radio.wanted
   shore.radio.light(radio.playing)
   $('radio').toggleAttribute('data-on', radio.playing)
   $('radioPower').innerHTML = icon(active ? 'stop' : 'play')
@@ -643,10 +649,10 @@ function renderRadio() {
     ? radio.failure
     : !active
       ? '再生ボタンで放送を聴く'
-      : !radio.playing
-        ? '読み込み中…'
-        : !music.volume
-          ? '設定で音楽が消音中'
+      : !music.volume
+        ? '設定で音楽が消音中'
+        : !radio.playing && radio.volume
+          ? '読み込み中…'
           : radio.track.label + (radio.volume ? '  •  再生中' : '  •  消音中')
 }
 function toggleRadio() {
