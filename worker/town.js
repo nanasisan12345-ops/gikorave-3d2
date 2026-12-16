@@ -8,6 +8,7 @@ import { DurableObject } from 'cloudflare:workers'
 
 import { RoomLive } from './live.js'
 import { TokyoCache } from './weather.js'
+import { NoticeWall } from './notices.js'
 import { roomAt } from '../src/town.js'
 import { canChoose, programAt, snapshot } from '../src/venue-program.js'
 
@@ -32,7 +33,9 @@ export class Town extends DurableObject {
 
   constructor(ctx, env) {
     super(ctx, env)
+    this.wall = new NoticeWall(ctx.storage)
     ctx.blockConcurrencyWhile(async () => {
+      await this.wall.load()
       try {
         this.programs = (await ctx.storage.get('music')) ?? {}
       } catch {
@@ -113,8 +116,10 @@ export class Town extends DurableObject {
       if (retained.length) await this.ctx.storage.put('reports', retained)
       else await this.ctx.storage.delete('reports')
     }
-    if (this.clients().length) await this.ctx.storage.setAlarm(now + 30000)
-    else if (retained.length) await this.ctx.storage.setAlarm(retained[0].at + 86400000)
+    const expiry = await this.wall.expire(now)
+    const next = Math.min(this.clients().length ? now + 30000 : Infinity,
+      retained.length ? retained[0].at + 86400000 : Infinity, expiry ?? Infinity)
+    if (Number.isFinite(next)) await this.ctx.storage.setAlarm(next)
   }
   async webSocketMessage(ws, raw) {
     const state = ws.deserializeAttachment()
@@ -137,6 +142,19 @@ export class Town extends DurableObject {
     }
     const notice = (text) => ws.send(JSON.stringify({ type: 'notice', text,
       music: msg?.type === 'music' || undefined, drink: msg?.type === 'drink' || undefined }))
+    if (state.id && msg?.type === 'notes') {
+      if (raw.length > 512) return
+      if (now < state.nextNote) return ws.send(JSON.stringify({type:'notes',
+        ...this.wall.snapshot(now),error:'少し間を空けてください'}))
+      state.nextNote = now + 500
+      state.writer ??= state.id
+      ws.serializeAttachment(state)
+      const error = await this.wall.change(state,msg,now)
+      if (!error) this.broadcast({type:'notes', ...this.wall.snapshot(now)},ws)
+      if (ws.readyState === 1) ws.send(JSON.stringify({type:'notes', ...this.wall.snapshot(now),
+        reply:msg.act, id:msg.id, error}))
+      return
+    }
     if (state.id && msg?.type === 'gesture') {
       if (!state.pose || !validGesture(msg.kind) || now < state.nextGesture || raw.length > 96) return
       state.nextGesture = now + cooldown * 1000
@@ -227,9 +245,10 @@ export class Town extends DurableObject {
       let unique = name
       for (let i = 2; taken.has(unique.normalize('NFKC').toLowerCase()); i++) unique = name + '・' + i
       Object.assign(state, { id: crypto.randomUUID(), name: unique, expires: now + 90000 })
+      state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, ...this.musicState(msg.sent) }))
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, notes:this.wall.snapshot(now), ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose
         if (pose) ws.send(JSON.stringify(pose))

@@ -36,6 +36,8 @@ const g = new Ground(),
   kit = new Kit(scene)
 town(kit, g, scene)
 const { boardView, table, opening } = await import('../src/board-view.js')
+const { wallModels } = await import('../src/notice-board.js')
+wallModels(kit,g)
 const board = boardView(kit, await loadModel('reversi'), await loadModel('reversi-stone'))
 test('the Blender board fits between the existing seats and starts with four centred discs', () => {
   const { stones } = board

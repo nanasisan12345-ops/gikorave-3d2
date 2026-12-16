@@ -71,6 +71,23 @@
 }
 
 #controls #gesture { color:var(--gold); min-width:36px; padding-inline:8px; }
+#townPlans, #livePlans { width:100%; padding:10px; margin:0 0 10px; background:#20474b; color:#bcf5de; }
+#wallTabs, #noteForm { display:flex; gap:6px; flex-wrap:wrap; }
+#wallTabs button, #noteForm button, #noteList button { min-height:38px; padding:7px 12px; background:#33425a; }
+#wallTabs button[aria-pressed=true], #noteForm button { background:#b9efdb; color:#143534; }
+#noteCount, #noteFeedback { font-size:13px; color:#ffdaa1; padding:9px 0; }
+#noteForm { margin:0 0 7px; }
+#noteForm #noteKind { min-width:116px; }
+#contents #noteText { min-width:120px; width:0; flex:1; padding:9px; border-radius:9px; }
+#noteList article { padding:13px 15px; margin:8px 0; border-radius:10px; background:#28354b;
+  border-left:4px solid #b6acfe; overflow-wrap:anywhere; }
+#noteList article[data-kind='1'] { border-color:#92ecc9; }
+#noteList article[data-kind='2'] { border-color:#ffc482; }
+#noteList article[data-kind='3'] { border-color:#76c4ed; }
+#noteList strong { font-size:13px; color:#ffdcaa; }
+#noteList article div { display:flex; justify-content:flex-end; gap:6px; margin-top:4px; }
+#noteList button { font-size:12px; }
+@media(max-width:480px) { #noteForm select { width:100%; } #wallTabs button { font-size:13px; flex:1; padding:5px; } }
 .streetActions { display:flex; gap:6px; margin-bottom:8px; }
 .streetChoice { width:100%; min-height:44px; border-radius:12px; margin:4px 0; padding:9px 5px;
   background:#1f4650; color:#c4ffea; font-size:14px; white-space:normal; overflow-wrap:anywhere; }

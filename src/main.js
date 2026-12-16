@@ -18,6 +18,7 @@ import { places, Ground, roomAt, height } from './town.js'
 import { atmosphere } from './sky.js'
 import { town } from './plaza.js'
 import { boardView } from './board-view.js'
+import { wallModels, noticeBoard } from './notice-board.js'
 import { coast } from './coast.js'
 import { club, moves, toggleDance } from './dance.js'
 import { hillLevel, clubLevel, approach } from './audibility.js'
@@ -82,6 +83,7 @@ const core = town(kit, ground, outside),
   shore = coast(kit, ground, outside, embeddedViewer),
   floors = [...core.floors, ...shore.floors],
   danceFloor = club(kit, ground, outside, embeddedSpeaker)
+wallModels(kit, world)
 kit.finish()
 const climate = localClimate(outside, kit, sky)
 const forecast = weatherFeed(climate)
@@ -178,7 +180,9 @@ const chat = localChat(player, npcs, () => time, ai)
 function liveDestination(v) {
   return v.door ? world.doors.find((door) => door.name === v.door) : places.find((p) => p.id === v.id)
 }
+const notices = noticeBoard(player, panel, data=>onlineChat.note(data))
 const onlineChat = townChat(player, scene, returnToArrival, {
+  notices,
   drink: (m, name) => street.receive(m, name),
   view,
   music: programs,
@@ -335,7 +339,7 @@ function go(dest) {
 $('rooms').onclick = () => {
   panel(
     'ルーラ',
-    (playing ? '<div id="liveDirectory"></div>' :
+    (playing ? '<button id="townPlans">街の伝言板</button><div id="liveDirectory"></div>' :
       '<small>移動すると入室します。近くの配信を自動受信する設定では、直接接続で相手にIPアドレスが伝わる場合があります。入室前に設定を変更できます。</small>') +
     places
       .map(
@@ -363,6 +367,7 @@ $('rooms').onclick = () => {
       '地点。歩いて移動することもできます。</small></p>',
   )
   onlineChat.directory()
+  notices.directory()
   document.querySelectorAll('.dest').forEach((b, i) => (b.onclick = () => go(places[i])))
 }
 $('time').onclick = () => {
@@ -740,7 +745,7 @@ function updateSound(elapsed) {
 const petCat = { label: '猫をなでる', use: () => express('pet') }
 function locateDoor() {
   const d = inside ? entrance : world.doors.find((d) => Math.hypot(player.x - d.x, player.z - d.z) < 2.08)
-    || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context()
+    || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby()
   if (d === nearest) return
   nearest = d
   $('door').hidden = !d
@@ -918,6 +923,7 @@ function aim(x, y) {
 function clickWalk(x, y) {
   const radioDistance = aim(x, y)
   const seat = pickSeat(ground, ray.ray)
+  if (!inside && notices.click(ray.ray, ground, Math.min(radioDistance,seat?.distance ?? Infinity))) return
   const clicked = ray
     .intersectObjects(
       visuals

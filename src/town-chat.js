@@ -108,6 +108,7 @@ export function townChat(player, scene, onExit, options) {
     clearTimeout(timer)
     clearInterval(pulse)
     guests.disconnect()
+    options.notices?.receive(null,null)
     live.disconnect()
     if (options.music) options.music.shared = false
     const old = socket
@@ -154,7 +155,7 @@ export function townChat(player, scene, onExit, options) {
     }
     timeout(10000)
     ws.onopen = () => {
-      if (socket === ws) send({ type: 'join', name: player.name, sent: Date.now() })
+      if (socket === ws) send({ type: 'join', name: player.name, sent: Date.now(), writer:options.notices?.writer })
     }
     ws.onclose = (e) => {
       if (socket === ws) lost(e.code)
@@ -166,6 +167,7 @@ export function townChat(player, scene, onExit, options) {
         self = m.self
         for (const p of [self, ...m.peers]) peers.set(p.id, p.name)
         guests.connect(self.id)
+        options.notices?.receive(m.notes,self.id)
         live.connect(self.id)
         options.music?.receive(m)
         info.textContent = self.name + ' で参加中'
@@ -174,6 +176,8 @@ export function townChat(player, scene, onExit, options) {
         line('街全体に届きます。発言者名から通報できます。')
         pulse = setInterval(() => send({ type: 'ping', sent: Date.now() }), 25000)
         timeout(65000)
+      } else if (m.type === 'notes') {
+        options.notices?.receive(m)
       } else if (m.type === 'drink') {
         if (m.act !== 'offer' || !muted.has(m.id)) options.drink(m, peers.get(m.id) || 'ゲスト')
       } else if (m.type === 'gesture') {
@@ -231,6 +235,11 @@ export function townChat(player, scene, onExit, options) {
   })
   return {
     requestExit,
+    note(payload) {
+      if (!self || socket?.readyState!==1) return false
+      send({type:'notes',...payload})
+      return true
+    },
     gesture(kind) { if (self) send({ type: 'gesture', kind }) },
     drink(act,id) { if (self) send({ type: 'drink', act, id }) },
     requestMusic(command) {
