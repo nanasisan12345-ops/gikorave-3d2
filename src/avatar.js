@@ -1,4 +1,5 @@
 import { headRow } from './nameplates.js'
+import { reaction, gestureArms } from './gestures.js'
 import { fadeRange, viewDistance } from './visibility.js'
 import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
@@ -88,6 +89,9 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   if (next) for (let i = 0; i < key.length; i++) key[i] += (next[i] - key[i]) * motion.move.blend
   const projected = motion && projectPose(motion, side, back, poses[0], key)
   const p = projected?.p || key
+  const gesture = motion?.gesture
+  gestureArms(p, gesture, side, back)
+  if (gesture?.face) expression = gesture.face
   if (rest) {
     // Elbows out, hands tucked behind the head, ankles crossed.
     const loose = [69, 123, 6, 119, 48, 80, 121, 123, 185, 119, 144, 80, 107, 203, 84, 192]
@@ -156,7 +160,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     if (
       profile ||
       (!back &&
-        (!motion || motion.dancing > 0 || motion.sitting > 0) &&
+        (!motion || gesture || motion.dancing > 0 || motion.sitting > 0) &&
         ((i === 0 && p[4] > 58) || (i === 6 && p[10] < 130)))
     ) {
       pen(arm(i))
@@ -177,6 +181,13 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     layers.tail()
   }
   // The head is drawn last except when the wrists rise in front of the cheeks.
+  c.save()
+  if (gesture) {
+    c.translate(96 + gesture.dx, 111 + gesture.dy)
+    c.rotate(gesture.tilt)
+    if (gesture.id === 'bow') c.scale(1, 1 - gesture.dy * .009)
+    c.translate(-96, -111)
+  }
   c.translate((side ? 4 : 0) + (motion?.stride || 0) * 1.6, frame === 8 ? 7 : frame === 11 ? 3 : 0)
   c.translate(96, 111)
   c.rotate(sway * 0.056 - rest * 0.06)
@@ -185,6 +196,18 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   drawHead()
   c.restore()
   clothes?.head()
+  c.restore()
+  if (gesture?.mark) {
+    c.save()
+    c.globalAlpha = gesture.weight
+    c.font = '900 34px "Segoe UI Emoji",sans-serif'
+    c.fillStyle = gesture.id === 'heart' ? '#ff527a' : '#ffd16c'
+    c.strokeStyle = '#552749'
+    c.lineWidth = 4
+    if (gesture.id !== 'good') c.strokeText(gesture.mark, 4, 52)
+    c.fillText(gesture.mark, 4, 52)
+    c.restore()
+  }
   function drawHead() {
     const face = expression === 'smile' ? 3 : expression === 'eyes' ? 5 : frame
     if (expression) talk = false
@@ -270,7 +293,7 @@ function animatedPortrait(person, distant = false) {
     last = -Infinity,
     view
   const draw = (time, frame, side, talk, back, motion) => {
-    const resting = motion.dancing
+    const resting = motion.dancing || motion.gesture
       ? null
       : motion.recline === 1
         ? 'lounge'
@@ -375,6 +398,7 @@ export function makeVisual(person, scene, visibility) {
       tag.hidden = true
       if (!mesh.visible) return
       const motion = motionAt(time, seat)
+      motion.gesture = !shot?.pose && reaction(person, time, beat)
       if (shot?.pose) {
         motion.walking = motion.amplitude = motion.stride = motion.lift = 0
         motion.dancing = action === 'dance' ? 1 : 0
@@ -423,6 +447,7 @@ export function makeVisual(person, scene, visibility) {
       const speech = !back && talking && !shot && Math.sin(time * 13) > 0.25
       const active =
         rest ||
+        motion.gesture ||
         motion.wave ||
         motion.walking > 0.012 ||
         motion.sitting > 0 ||
@@ -433,10 +458,11 @@ export function makeVisual(person, scene, visibility) {
       mat.map = active || person.outfit || shot?.face
         ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
         : portrait(person.avatar, side, back, person.npc || distant ? 1 : 2)
-      const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride
+      const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride + (motion.gesture?.lean || 0)
       const slide = (move?.slide || 0) * motion.dancing
       const breath = 0.007 * (1 + Math.sin(time * 2.6 + person.phase))
       const lift =
+        (motion.gesture?.lift || 0) +
         (move?.lift || 0) * motion.dancing +
         motion.lift +
         breath * (1 - motion.walking) * (1 - motion.dancing)

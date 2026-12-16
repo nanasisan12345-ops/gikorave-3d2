@@ -25,6 +25,8 @@ import { Music, tracks } from './music.js'
 import { VenueSync } from './venue-sync.js'
 import { playbackHint } from './playback-hint.js'
 import { createGreetings } from './nearby.js'
+import { gestureMenu, perform } from './gestures.js'
+import { audience } from './audience.js'
 import { makeVisual } from './avatar.js'
 import { showNames } from './nameplates.js'
 import { venue } from './live-rooms.js'
@@ -86,6 +88,7 @@ const radio = new HillRadio(music, renderRadio, programs.channels.hill)
 radio.proximity = 0
 const broadcast = station(music, toast)
 const greet = createGreetings()
+const spectators = audience(world, npcs)
 const actors = [player, ...npcs],
   visuals = actors.map((p) => makeVisual(p, scene, view))
 let time = 0,
@@ -492,6 +495,7 @@ $('help').onclick = () =>
       ['近くの席に座る・立つ', 'C'],
       ['踊る・止める', 'Space'],
       ['ダンス切替', 'V'],
+      ['ジェスチャー', 'G → 1〜9・0・-・='],
       ['ルーラ / 操作方法', 'M / H'],
     ]
       .map(([a, b]) => '<div class="line"><span>' + a + '</span><b>' + b + '</b></div>')
@@ -717,6 +721,7 @@ function locateDoor() {
   if (d) $('door').textContent = (inside ? '外に出る' : d.name + ' に入る') + '　E'
 }
 function moveDoor(x, z, dir, where) {
+  player.gesture = null
   player.seat = null
   path = []
   keyboard.clear()
@@ -786,7 +791,21 @@ $('door').onclick = () => {
   })
   moveDoor(0, -86.45, 0, 'inside')
 }
-const actions = { KeyE: 'door', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help', KeyP: 'photo' }
+$('gesture').onclick = () => gestureMenu(panel, id => {
+  modal.close()
+  if (player.action === 'walk') player.action = 'idle'
+  if (!perform(player, id, time)) return toast(player.action === 'dance' || player.seat?.slot.recline
+    ? '踊りや寝そべりを終えてから使えます' : '少し間を空けてください')
+  onlineChat.gesture(id)
+  if (!['wave', 'bow', 'clap'].includes(id)) return
+  const p = npcs.find(n => !n.hidden && n.room === player.room && n.action === 'idle' && !spectators.has(n)
+    && !n.life?.inConversation && Math.hypot(player.x - n.x, player.z - n.z) < 4.5)
+  if (p && Math.random() < (p.name === 'しずく' ? .25 : .7) && perform(p, id, time + .42)) {
+    p.dir = Math.atan2(player.x - p.x, player.z - p.z)
+    p.wait = Math.max(p.wait || 0, time + 2)
+  }
+})
+const actions = { KeyE: 'door', KeyG: 'gesture', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help', KeyP: 'photo' }
 window.addEventListener('keydown', (e) => {
   if (e.isComposing || modal.open) return
   if (photo.active()) return photo.key(e)
@@ -963,6 +982,7 @@ function walk(dt) {
   // Limit a click step to the waypoint even at low FPS with Shift held.
   const step = path.length ? Math.min(dt, Math.hypot(x, z) / (fast ? 6.4 : 3.68)) : dt
   stride(player, step, ground, x, z, fast)
+  if (player.action === 'walk') player.gesture = null
   if (path.length && player.action !== 'walk') {
     if (path.at(-1).sit) toast('席まで進めません。少し近づいてから押してください')
     path = []
@@ -1005,7 +1025,12 @@ function updateResidents(dt) {
   time += dt
   const before = lives.size
   visitor.hidden = !inside || !ai.enabled || muted.has(visitor.name)
+  if (spectators.size || player.room === 'club') {
+    const players = playing && player.room === 'club' ? [player, ...onlineChat.nearby()] : []
+    spectators.step(dt, time, players, music.channel.song.start, modal.open)
+  }
   for (const p of npcs) {
+    if (spectators.has(p)) continue
     let life = lives.get(p)
     if (ai.enabled && ((!p.clerk && !p.visitor) || inside)) {
       if (!life) {

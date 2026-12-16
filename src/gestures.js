@@ -1,0 +1,97 @@
+// Stable wire names. Only the start is sent, never a stream of animation frames.
+export const gestures = {
+  wave: ['手を振る', '👋'], bow: ['おじぎ', '🙇'], clap: ['拍手', '👏'],
+  cheer: ['応援', '📣'], hop: ['跳ねる', '✨'], laugh: ['笑う', '😆'],
+  surprise: ['驚く', '！'], nod: ['うなずく', '○'], shake: ['首を横に振る', '×'],
+  sleepy: ['眠そう', '☾'], heart: ['ハート', '♥'], good: ['親指を立てる', '👍'],
+}
+export const cooldown = 1.5
+export const validGesture = id => typeof id === 'string' && Object.hasOwn(gestures, id)
+
+export function perform(p, id, time) {
+  if (!validGesture(id) || p.action === 'walk' || p.action === 'dance' ||
+      p.seat?.slot.recline || time < p.nextGesture) return false
+  p.gesture = { id, start: time }
+  p.nextGesture = time + cooldown
+  return true
+}
+
+export function reaction(p, time, beat) {
+  if (p.action === 'walk' || p.action === 'dance') {
+    p.gesture = null
+    return
+  }
+  if (p.gesture && time >= p.gesture.start + 1.48) p.gesture = null
+  const id = p.gesture?.id || p.applause
+  if (!id) return
+  const age = p.gesture ? time - p.gesture.start : beat / 2
+  if (age < 0) return
+  const weight = p.gesture ? Math.min(1, age / .19, (1.48 - age) / .23) : 1
+  const phase = p.gesture ? age * 4 * Math.PI : beat * Math.PI
+  const wave = Math.sin(phase), pulse = (.5 - .5 * Math.cos(phase * 2)) * weight
+  const arc = Math.sin(age * Math.PI / 1.48) * weight
+  const r = { id, weight, wave, pulse, lift: 0, lean: 0, tilt: 0, dx: 0, dy: 0 }
+  if (p.applause) r.lean = .046 * wave
+  switch (id) {
+    case 'bow': r.dy = arc * 23; r.tilt = arc * .13; r.face = 'eyes'; break
+    case 'cheer': r.lean = wave * .08 * weight; r.lift = .055 * pulse; break
+    case 'hop': r.lift = (.5 - .5 * Math.cos(phase)) * weight * (p.applause ? .17 : .36); break
+    case 'laugh': r.dy = 7 * pulse; r.face = 'smile'; r.lean = wave * .08 * weight; break
+    case 'surprise': r.lift = Math.max(0, 1 - age * 1.8) * weight * .33; r.mark = '！'; break
+    case 'nod': r.dy = (1 - Math.cos(phase)) * weight * 7; break
+    case 'shake': r.dx = wave * weight * 12; r.tilt = wave * weight * .09; break
+    case 'sleepy': r.face = 'eyes'; r.dy = arc * 10; r.tilt = arc * -.21; r.mark = 'Z'; break
+    case 'heart': r.face = 'smile'; r.mark = '♥'; break
+    case 'good': r.mark = '👍'; break
+  }
+  return r
+}
+
+// The original AA shoulder, elbow and wrist coordinates are retained throughout
+// the fade. Legs and the seated projection are independent.
+export function gestureArms(p, r, side, back) {
+  if (!r) return
+  const { weight, pulse, wave, id } = r
+  const bend = (i, elbowX, elbowY, x, y) => {
+    const dest = [elbowX, elbowY, x, y]
+    for (let j = 0; j < 4; j++) p[i+j+2] += weight * (dest[j] - p[i+j+2])
+  }
+  if (id === 'wave' || id === 'good') {
+    bend(0, 28, 132, 23 + (id === 'wave' ? 8 * wave : 0), id === 'wave' ? 89 : 112)
+  } else if (id === 'clap' || id === 'heart' || id === 'laugh') {
+    const gap = id === 'clap' ? 9 + 34 * (1 - pulse) : 11
+    const mid = side ? 135 : 95
+    const y = (back ? 127 : 132) + (id === 'laugh' ? 14 : 0)
+    const elbow = back ? 22 * (1 - pulse) : 0
+    bend(0, side ? 102 : 46 - elbow, 161, mid - gap, y)
+    bend(6, 144 + elbow, 160, mid + gap, y)
+  } else if (id === 'cheer' || id === 'surprise' || id === 'hop') {
+    const y = id === 'surprise' ? 100 : id === 'hop' ? 119 : 105 - pulse * 22
+    bend(0, 27, 132, 19, y)
+    bend(6, 164, 132, 172, y)
+  } else if (id === 'bow') {
+    bend(0, 48, 156, 84, 160)
+    bend(6, 142, 156, 108, 160)
+  }
+}
+
+export function gestureMenu(panel, choose) {
+  panel('ジェスチャー', '<div id="reactions">' +
+    Object.entries(gestures).map(([id, [name, symbol]], i) =>
+      '<button data-gesture="' + id + '"><span aria-hidden="true">' + symbol +
+      '</span>' + name + '<kbd>' + ('1234567890-='[i] || '') + '</kbd></button>').join('') +
+    '</div><small>G で開く・歩くと中断します</small>')
+  const box = document.getElementById('reactions')
+  box.onclick = e => {
+    const id = e.target.closest('button')?.dataset.gesture
+    if (id) choose(id)
+  }
+  box.closest('dialog').onkeydown = e => {
+    if (!box.isConnected || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
+    const index = '1234567890-='.indexOf(e.key)
+    if (index >= 0) {
+      e.preventDefault()
+      box.children[index].click()
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { actor } from './actors.js'
+import { validGesture } from './gestures.js'
 import { makeVisual } from './avatar.js'
 import { seated } from './seating.js'
 
@@ -24,6 +25,8 @@ export function visitors(scene, player, peers, muted, send, view) {
       other = { person, visual: makeVisual(person, scene, view) }
       others.set(m.id, other)
     }
+    if (m.action === 'walk' || m.action === 'dance' || m.room !== other.target?.room)
+      other.person.gesture = null
     other.target = m
   }
   function sync(now, ground) {
@@ -78,6 +81,11 @@ export function visitors(scene, player, peers, muted, send, view) {
     say(id, text) {
       const other = others.get(id)
       if (other && !muted.has(id)) Object.assign(other.person, { message: text, until: clock + 5 })
+    },
+    gesture(id, kind) {
+      const other = others.get(id)
+      if (other && !muted.has(id) && validGesture(kind))
+        other.person.gesture = { id: kind, start: clock }
     },
     find: (id) => others.get(id)?.target.room === room ? others.get(id).person : null,
     position(id) {

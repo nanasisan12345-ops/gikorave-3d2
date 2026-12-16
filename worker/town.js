@@ -1,4 +1,5 @@
 import { characters } from '../src/characters.js'
+import { validGesture, cooldown } from '../src/gestures.js'
 import { validOutfit } from '../src/outfit.js'
 import { moves } from '../src/steps.js'
 import { DurableObject } from 'cloudflare:workers'
@@ -133,6 +134,13 @@ export class Town extends DurableObject {
       return this.remove(ws, 1008)
     }
     const notice = (text) => ws.send(JSON.stringify({ type: 'notice', text, music: msg?.type === 'music' || undefined }))
+    if (state.id && msg?.type === 'gesture') {
+      if (!state.pose || !validGesture(msg.kind) || now < state.nextGesture || raw.length > 96) return
+      state.nextGesture = now + cooldown * 1000
+      ws.serializeAttachment(state)
+      this.broadcast({ type: 'gesture', id: state.id, kind: msg.kind }, ws)
+      return
+    }
     if (state.id && msg?.type === 'pose') {
       if (++state.poses > 46) return this.remove(ws, 1008)
       ws.serializeAttachment(state)

@@ -73,7 +73,7 @@ function approach(ground, npc, other) {
   }
 }
 
-function walk(npc, path, ground, stride) {
+export function walk(npc, path, ground, stride) {
   while (path.length && distance(npc, path[0]) < 0.055) path.shift()
   if (!path.length) return null
   const goal = path[0]

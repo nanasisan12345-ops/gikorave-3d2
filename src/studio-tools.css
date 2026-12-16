@@ -69,3 +69,16 @@
   #garments { max-height:49dvh; }
   #modal:has(#closet) { padding:8px; }
 }
+
+#controls #gesture { color:var(--gold); min-width:36px; padding-inline:8px; }
+#reactions { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin:0 0 12px; }
+#reactions button { position:relative; flex-direction:column; min-height:72px; font-size:13px;
+  background:#25344b; border-radius:12px; padding:6px 2px; }
+#reactions button:hover, #reactions button:focus-visible { background:#365368; }
+#reactions span { font: bold 24px/1.12 "Segoe UI Emoji",sans-serif; color:#ffd18c; }
+#reactions kbd { position:absolute; top:5px; right:9px; font-size:11px; color:#c0cdd7; }
+@media(max-width:450px) {
+  #controls #gesture, #controls #photo { padding:4px; min-width:33px; }
+  #controls :is(#dance,#sit) svg, #reactions kbd { display:none; }
+  #controls button { min-height:38px; }
+}
