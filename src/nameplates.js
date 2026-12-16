@@ -18,13 +18,16 @@ export function showNames(labels, width) {
   labels.sort((a, b) => b.me - a.me || b.talking - a.talking || a.distance - b.distance)
   const used = []
   const overlaps = (l, r, t, b) => used.some((o) => l < o.r && r > o.l && t < o.b && b > o.t)
-  for (const { tag, bubble, nam, x, y, me, talking, distance } of labels) {
+  for (const { tag, bubble, nam, x, y, me, talking, distance, nameAlpha = 1, bubbleAlpha = 1 } of labels) {
     const fade = me || talking ? 0 : Math.max(0, Math.min(1, (distance - 7) / 8))
     const scale = 1 - fade * 0.2
     const half = Math.min(170, 24 + (tag.classList.contains('npc') ? 27 : 12) +
       Array.from(nam.textContent).length * 12) * scale / 2
-    if (!me && (x < half || x > width - half || y < 32 || overlaps(x - half, x + half, y - 27, y))) continue
-    used.push({ l: x - half, r: x + half, t: y - 27, b: y })
+    if (!me && nameAlpha && (x < half || x > width - half || y < 32 || overlaps(x - half, x + half, y - 27, y))) continue
+    if (nameAlpha) used.push({ l: x - half, r: x + half, t: y - 27, b: y })
+    nam.hidden = !nameAlpha
+    nam.style.opacity = String(nameAlpha)
+    bubble.style.opacity = String(bubbleAlpha)
     tag.hidden = false
     tag.style.opacity = String(1 - fade * 0.35)
     tag.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%) scale(${scale})`

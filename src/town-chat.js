@@ -20,7 +20,7 @@ export function townChat(player, scene, onExit, options) {
     pulse,
     retries = 0,
     active = false
-  const guests = visitors(scene, player, peers, muted, send)
+  const guests = visitors(scene, player, peers, muted, send, options.view)
   const live = roomBroadcast(send, peers, { player, find: guests.find, ...options })
   function select(town) {
     if ($('log').hidden) $('fold').click()

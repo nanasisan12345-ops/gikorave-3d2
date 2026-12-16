@@ -1,4 +1,5 @@
 import { headRow } from './nameplates.js'
+import { fadeRange, viewDistance } from './visibility.js'
 import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
 import { height, footHeight } from './town.js'
@@ -252,8 +253,8 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
 }
 // One reusable texture per moving resident. Only static standing poses use
 // the shared cache. Never cache a texture for every possible step or angle.
-function animatedPortrait(person) {
-  const size = person.npc ? 1 : 2
+function animatedPortrait(person, distant = false) {
+  const size = distant ? 0.5 : person.npc ? 1 : 2
   let tex,
     last = -Infinity,
     view
@@ -273,7 +274,7 @@ function animatedPortrait(person) {
       tex.generateMipmaps = false
       tex.minFilter = T.LinearFilter
     }
-    if (id !== view || time - last >= 1 / (person.npc ? 24 : 48) || time < last) {
+    if ((!distant && id !== view) || time - last >= 1 / (distant ? 9 : person.npc ? 24 : 48) || time < last) {
       drawFigure(tex.image.getContext('2d'), person.avatar, frame, side, talk, back, motion)
       tex.needsUpdate = true
       last = time
@@ -284,9 +285,11 @@ function animatedPortrait(person) {
   draw.dispose = () => tex?.dispose()
   return draw
 }
-export function makeVisual(person, scene) {
+export function makeVisual(person, scene, visibility) {
   const motionAt = createMotion(person),
-    animated = animatedPortrait(person)
+    animated = animatedPortrait(person), farPortrait = animatedPortrait(person, true)
+  const bodyRange = { alpha: 0 }, nameRange = { alpha: 0 }, bubbleRange = { alpha: 0 }
+  let previous, farMesh, distant = false
   let lastDance
   const mat = new T.MeshBasicMaterial({
     map: portrait(person.avatar, false, false, person.npc ? 1 : 2),
@@ -329,27 +332,38 @@ export function makeVisual(person, scene) {
       tag.remove()
       scene.remove(mesh, shade)
       upright.dispose()
+      farMesh?.dispose()
       reclined?.(0, 0, 0, false).dispose()
       shade.geometry.dispose()
       mat.dispose()
       animated.dispose()
+      farPortrait.dispose()
     },
     update(camera, time, beat, occupied, ground, playing, player) {
       const { action, dir } = person
       const seat = person.seat || person.life?.seat
-      const motion = motionAt(time, seat)
       const { x, z } = seat || person
       const y =
         (seat?.y || 0) +
         (person.dj ? 0.6 : footHeight(x, z)) +
         (person.clerk ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
-      const shown = !(person.npc || person.remote) || (!person.hidden && distance < 25 && distance > 2.2)
-      mesh.visible = shown
-      shade.visible = shown && !seat
+      const me = person === player
+      const dt = previous === undefined ? 1 : Math.min(0.1, time - previous)
+      previous = time
+      const separate = (person.room === 'inside') !== (player.room === 'inside')
+      const excluded = person.hidden || separate
+      const range = visibility.settings
+      const alpha = me ? 1 : excluded ? 0 :
+        fadeRange(bodyRange, distance, viewDistance(range, person, player, visibility.scale), dt)
+      if (excluded) bodyRange.alpha = 0
+      mesh.visible = alpha > 0 && (me || distance > 2.2)
+      distant = !me && distance > (distant ? 19 : 21) && !seat?.slot.recline
+      shade.visible = mesh.visible && alpha > 0.6 && !distant && !seat
       tag.hidden = true
-      if (!shown) return
-      if (person.npc || person.remote) {
+      if (!mesh.visible) return
+      const motion = motionAt(time, seat)
+      if (!me) {
         const near =
           distance <
           Math.hypot(
@@ -360,7 +374,7 @@ export function makeVisual(person, scene) {
         const dx = x - player.x,
           dz = z - player.z
         const across = Math.abs(dx * (camera.position.z - z) - dz * (camera.position.x - x)) / distance
-        mat.opacity = near ? T.MathUtils.smoothstep(across, 0.16, 0.98) * 0.88 + 0.12 : 1
+        mat.opacity = alpha * (near ? T.MathUtils.smoothstep(across, 0.16, 0.98) * 0.88 + 0.12 : 1)
         mat.depthWrite = mat.opacity > 0.95
       }
       const dance = action === 'dance'
@@ -381,7 +395,8 @@ export function makeVisual(person, scene) {
         mesh.geometry = reclined(rest, time, view, behind)
         motion.sitting = 0
         motion.recline = rest
-      } else mesh.geometry = upright
+      } else if (distant) mesh.geometry = farMesh ??= new T.PlaneGeometry(1.364, 1.59)
+      else mesh.geometry = upright
       motion.groove = motion.dancing * Math.sin(beat * 2 * Math.PI + person.phase) * 0.88
       const back = rest ? behind : move ? turn < 0 : playing && facing < -0.62
       const side = !rest && playing && !move && Math.abs(facing) < 0.72 && !back
@@ -395,8 +410,8 @@ export function makeVisual(person, scene) {
         speech ||
         frame !== 0
       mat.map = active
-        ? animated(time, frame, side, speech, back, motion)
-        : portrait(person.avatar, side, back, person.npc ? 1 : 2)
+        ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
+        : portrait(person.avatar, side, back, person.npc || distant ? 1 : 2)
       const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride
       const slide = (move?.slide || 0) * motion.dancing
       const breath = 0.007 * (1 + Math.sin(time * 2.6 + person.phase))
@@ -435,8 +450,9 @@ export function makeVisual(person, scene) {
       shade.position.set(onSteps ? 5 + (Math.floor((x - 5) / 0.375) + 0.5) * 0.375 : x, y + 0.038, z)
       if (x > 10 && x < 14 && !onSteps) shade.rotation.set(-Math.PI / 2, 0, -0.149, 'ZXY')
       else shade.rotation.set(-Math.PI / 2, 0, 0)
-      const me = person === player
-      if (!playing || (!me && (mat.opacity < 0.55 || (distance > 15 && !talking)))) return
+      const nameAlpha = me ? 1 : fadeRange(nameRange, distance, range.name * visibility.scale, dt) * alpha
+      const bubbleAlpha = me ? 1 : fadeRange(bubbleRange, distance, range.bubble * visibility.scale, dt) * alpha
+      if (!playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.1) return
       const type = person.avatar
       const row = headRow(type, portrait(type, false, false).image) +
         characters[type].size * (17 * motion.sitting + (frame === 8 ? 7 : frame === 11 ? 3 : 0))
@@ -457,7 +473,8 @@ export function makeVisual(person, scene) {
       if (talking && bubble.textContent !== person.message) bubble.textContent = person.message
       const px = Math.round((0.5 + 0.5 * v.x) * innerWidth)
       const py = Math.round((0.5 - 0.5 * v.y) * innerHeight) - 6
-      occupied.push({ tag, bubble, nam, x: px, y: py, me, talking, distance })
+      occupied.push({ tag, bubble, nam, x: px, y: py, me, talking: talking && bubbleAlpha > 0, distance,
+        nameAlpha, bubbleAlpha })
     },
   }
 }

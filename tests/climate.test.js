@@ -7,7 +7,7 @@ test('calendar seasons change in March, June, September and December', () => {
 })
 test('local settings fall back safely and preserve calendar and particle opt-out', () => {
   assert.deepEqual(preferences({ weather: 'constructor', season: '?', density: 3 }), {
-    weather: '晴れ',
+    weather: '東京の天気に合わせる',
     season: '日本の暦',
     density: 1,
   })

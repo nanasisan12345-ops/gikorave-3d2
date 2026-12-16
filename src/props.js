@@ -40,23 +40,39 @@ export function bench(k, g, x, y, z, yaw = 0) {
     }
   })
 }
-export function tree(k, g, x, y, z, s = 1, pink = false, crown = 0.69) {
-  const palette = k.trees.slice(pink ? 5 : 0, pink ? 10 : 5)
+export function tree(k, g, x, y, z, s = 1, pink = false, crown = 0.69, species = pink ? 'cherry' : 'maple') {
+  const evergreen = species === 'pine' || species === 'cedar'
+  const palette = evergreen ? k.needles : k.trees.slice(pink ? 5 : 0, pink ? 10 : 5)
   // Keep the branch height while thinning the crown beside signs and awnings.
   const spread = s * crown
   g.round(x, z, 0.27 * s, 4.1 * s, y)
   g.overhead(x, z, 5.55 * spread, 5.55 * spread, 1.34 * s + 2.4 * spread, y + 3.16 * s - 1.2 * spread)
   k.group(x, y, z, rand() * TAU, () => {
     k.shade(0, 0, 0, 5 * spread)
-    k.cyl(0, 1.6 * s, 0, 0.23 * s, 3.2 * s, '#6b4135', 8, 0.111 * s)
+    k.cyl(0, 1.6 * s, 0, 0.23 * s, 3.2 * s, k.bark, 8, 0.111 * s)
     for (let i = 0; i < 6; i++) {
       const a = (i * TAU) / 6,
         r = (i === 0 ? 0 : 1.18) * spread,
         h = (i === 0 ? 4.5 : 3.16 + rand() * 0.91) * s
       const x = Math.cos(a) * r,
         z = Math.sin(a) * r
-      k.beam([0, s * 1.57, 0], [x, h, z], s * 0.157, '#603b38')
-      k.ball(x, h, z, 1.52 * spread, 1.2 * spread, 1.45 * spread, palette[i % 5], 1)
+      const tip = [x, h, z]
+      k.beam([0, s * 1.57, 0], tip, s * 0.157, k.bark)
+      if (!evergreen) {
+        for (const side of [-1, 1]) {
+          const b = a + side * (0.52 + (i % 3) * 0.25)
+          const fork = [x + Math.cos(b) * spread, h + spread * (0.61 + side * 0.18), z + Math.sin(b) * spread]
+          k.beam(tip, fork, s * 0.086, k.bark)
+          k.beam(fork, [fork[0] + spread * Math.cos(a) * 0.38, fork[1] + spread * 0.58,
+            fork[2] + spread * Math.sin(a) * 0.38], s * 0.04, k.bark)
+          k.beam(tip, [x + spread * Math.cos(b) * 0.32, h + spread * 1.06, z + spread * Math.sin(b) * 0.32], s * 0.053, k.bark)
+        }
+      }
+      if (species === 'cedar') {
+        k.cyl(0, (2.54 + 0.5 * i) * s, 0, (2.19 - i * 0.27) * spread, 1.65 * s, palette[i % 3], 9, 0.02)
+        continue
+      }
+      k.ball(x, h, z, 1.52 * spread, (evergreen ? 0.67 : 1.2) * spread, 1.45 * spread, palette[i % palette.length], 1)
       if (pink)
         for (let b = 0; b < 26; b++) {
           const a = b * 2.4,
@@ -81,7 +97,7 @@ export function tree(k, g, x, y, z, s = 1, pink = false, crown = 0.69) {
           0.76 * spread,
           0.72 * spread,
           0.74 * spread,
-          palette[(i + j) % 5],
+          palette[(i + j) % palette.length],
         )
     }
   })
@@ -130,11 +146,13 @@ export function board(k, g, x, y, z, yaw, lines) {
   })
 }
 export function lantern(k, x, y, z, s = 1, red = true) {
+  k.lanternHook = new T.Vector3(x, y + 0.71 * s, z).applyMatrix4(k.frame).y
   k.cyl(x, y + 0.46 * s, z, 0.015, 0.5 * s, iron)
   k.ball(x, y, z, 0.24 * s, 0.34 * s, 0.24 * s, red ? '!#ff5933' : '!#ffdf89', 1)
   for (let n of [-1, 1]) k.cyl(x, y + 0.304 * s * n, z, 0.135 * s, 0.06 * s, iron)
   for (let j = -2; j <= 2; j++)
     k.cyl(x, y + j * 0.079 * s, z, (0.241 - 0.009 * j * j) * s, 0.012 * s, red ? '!#de3327' : '!#f4ac54')
+  k.lanternHook = null
   k.glow(x, y, z, s * 1.85, red ? 0xff4f1d : 0xffb346, 0.54)
 }
 export function strand(k, x1, y1, z1, x2, y2, z2, sag = 1.1, n = 12) {

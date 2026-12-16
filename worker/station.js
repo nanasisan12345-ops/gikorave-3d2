@@ -5,6 +5,9 @@ export { Town } from './town.js'
 export default {
   fetch(request, env) {
     const url = new URL(request.url)
+    if (url.pathname === '/weather' && request.method === 'GET') {
+      return env.TOWN.getByName('tokyo-weather').fetch(request)
+    }
     if (!['/studio', '/town'].includes(url.pathname) || request.method !== 'GET') return new Response(null, { status: 404 })
     if (request.headers.get('Origin') !== 'https://nanasisan12345-ops.github.io')
       return new Response(null, { status: 403 })

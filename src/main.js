@@ -2,6 +2,9 @@ import { createOrbit } from './camera.js'
 import { pickSleeve } from './sleeves.js'
 import { station } from './station.js'
 import { localClimate } from './weather.js'
+import { tokyo } from './tokyo.js'
+import { weatherFeed } from './weather-feed.js'
+import { viewSettings } from './visibility.js'
 import { weatherTypes, seasons, japanCalendar } from './climate.js'
 import { japanTime, strikes, DayCycle, periods } from './daycycle.js'
 import { nearbySeat, occupied, sitDown, stepSeat } from './seating.js'
@@ -69,6 +72,8 @@ const core = town(kit, ground, outside),
   danceFloor = club(kit, ground, outside, embeddedSpeaker)
 kit.finish()
 const climate = localClimate(outside, kit, sky)
+const forecast = weatherFeed(climate)
+const view = viewSettings()
 const player = actor('ゲスト', 0, 0, 13)
 const music = new Music()
 music.proximity = 0
@@ -77,7 +82,7 @@ radio.proximity = 0
 const broadcast = station(music, toast)
 const greet = createGreetings()
 const actors = [player, ...npcs],
-  visuals = actors.map((p) => makeVisual(p, scene))
+  visuals = actors.map((p) => makeVisual(p, scene, view))
 let time = 0,
   playing = false,
   wavesEnabled = false,
@@ -109,9 +114,9 @@ const {
 } = aiPanel(
   () => ({
     place: $('where').textContent,
-    weather: climate.settings.weather,
+    weather: climate.weather,
     timeOfDay: period(),
-    period: period() + '・ゲーム内は' + climate.season + 'の' + climate.settings.weather,
+    period: period() + '・ゲーム内は' + climate.season + 'の' + climate.weather,
     track:
       music.inside && music.playing
         ? music.track.label
@@ -156,6 +161,7 @@ function liveDestination(v) {
   return v.door ? world.doors.find((door) => door.name === v.door) : places.find((p) => p.id === v.id)
 }
 const onlineChat = townChat(player, scene, returnToArrival, {
+  view,
   context: () => music.ctx,
   distanceTo(v) {
     const from = entrance || player, to = liveDestination(v)
@@ -378,7 +384,11 @@ $('options').onclick = () => {
       (fountainEnabled ? 'checked' : '') +
       '></label><label>広場で時計塔の鐘を鳴らす<input type="checkbox" id="bells" ' +
       (bells ? 'checked' : '') +
-      '></label><label>街の時間<select id="clockMode"><option value="japan">日本時間に合わせる</option><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。<br>時計塔は常に日本時間です。<time id="towerTime"></time></small><label>天気<select id="weather"></select></label><label>季節<select id="season"></select></label><label>雨・雪・花びらの量<select id="density"></select></label><section id="aiBox"></section><label>高精細表示<input type="checkbox" id="detail" ' +
+      '></label><label>街の時間<select id="clockMode"><option value="japan">日本時間に合わせる</option><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。<br>時計塔は常に日本時間です。<time id="towerTime"></time></small>' +
+      '<h3>天気と季節</h3><small id="weatherDetail"></small>' +
+      '<label>天気<select id="weather"></select></label>' +
+      '<small>東京駅付近の気象データを15分ごとに更新。手動は自分の画面だけに反映します。<br>出典 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）を街の表示用に加工</small>' +
+      '<label>季節<select id="season"></select></label><label>雨・雪・花びらの量<select id="density"></select></label><section id="viewSettings"></section><section id="aiBox"></section><label>高精細表示<input type="checkbox" id="detail" ' +
       (quality > 1 ? 'checked' : '') +
       '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
       ($('tips').hidden ? '' : 'checked') +
@@ -390,10 +400,11 @@ $('options').onclick = () => {
     $('leaveTown').onclick = () => onlineChat.requestExit()
   }
   onlineChat.bindLive($('settingAuto'))
+  view.mount($('viewSettings'))
   showTowerTime()
   mountAI()
   for (const [id, choices] of Object.entries({
-    weather: Object.keys(weatherTypes),
+    weather: [tokyo, ...Object.keys(weatherTypes)],
     season: [japanCalendar, ...seasons, '暦'],
     density: ['オフ', '標準', '多め'],
   })) {
@@ -404,8 +415,12 @@ $('options').onclick = () => {
       ),
     )
     field.value = String(climate.settings[id])
-    field.onchange = () => climate.change({ [id]: id === 'density' ? Number(field.value) : field.value })
+    field.onchange = () => {
+      climate.change({ [id]: id === 'density' ? Number(field.value) : field.value })
+      forecast.changed()
+    }
   }
+  forecast.render()
   $('clockMode').value = clock.mode
   $('clockMode').onchange = (e) => {
     clock.select(e.target.value, Date.now())
@@ -954,7 +969,7 @@ function updateResidents(dt) {
           player,
           npcs,
           period(),
-          climate.settings.weather,
+          climate.weather,
         )
     } else {
       if (life) {
@@ -994,11 +1009,12 @@ function loop(now) {
   if (playing) music.ambience?.update(player, mode === 0, wavesEnabled, fountainEnabled)
   const beat = music.beat,
     labels = []
+  if (playing && !document.hidden) view.update(elapsed)
   actors.forEach((p, i) => visuals[i].update(camera, time, beat, labels, ground, playing, player))
   if (playing) onlineChat.frame(now, elapsed, camera, time, beat, labels, ground)
   showNames(labels, innerWidth)
+  if (climate.tick(time, player, renderer.getPixelRatio())) renderer.shadowMap.needsUpdate = true
   if (sky.tick(time, camera, elapsed, !!inside)) renderer.shadowMap.needsUpdate = true
-  climate.tick(time, player, renderer.getPixelRatio())
   const minute = towerTime.minute
   if (playing && bells && strikes(lastMinute, minute))
     music.ambience?.chime(player, mode === 0, climate.season)

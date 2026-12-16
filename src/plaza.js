@@ -82,14 +82,14 @@ export function town(k, g, scene) {
   house(k, g, 9.16, 10.01, 7.6, -half, 'ラムネ', '#12707c', 1, 2)
   house(k, g, 9.16, 16.96, 5.93, -half, '海風荘', '#aa483f', 0, 2)
   streetscape(k, g)
-  for (const [x, z, s, pink, crown] of [
+  for (const [x, z, s, pink, crown, species] of [
     [-6.42, -0.14, 0.92, 1],
     [6.7, -2.3, 0.92, 0],
     [-7.48, 21.42, 0.96, 0, 0.59],
     [7.51, 21.44, 0.92, 1, 0.59],
-    [-11.7, -22.04, 0.98, 0],
+    [-11.7, -22.04, 0.98, 0, 0.69, 'pine'],
     [-4.21, -23.68, 0.91, 1, 0.55],
-    [6.86, -23.26, 0.97, 0],
+    [6.86, -23.26, 0.97, 0, 0.69, 'cedar'],
     [8.74, -26.36, 0.93, 1],
     [8.21, -6.1, 1.03, 0],
     [-9.6, -3.66, 1, 1],
@@ -99,7 +99,7 @@ export function town(k, g, scene) {
     k.cyl(x, 0.398, z, 0.9, 0.123, cream, 12)
     k.cyl(x, 0.465, z, 0.774, 0.03, '#415e40', 12)
     g.round(x, z, 0.9, 0.5)
-    tree(k, g, x, 0.48, z, s, pink, crown)
+    tree(k, g, x, 0.48, z, s, pink, crown, species)
   }
   const { north, south } = plazaLampX
   for (const [x, z] of [

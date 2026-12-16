@@ -14,7 +14,7 @@ test('the first opaque head pixel scales with the source and is measured once', 
 test('names stay on their anchors, with priority for the player and active speakers', () => {
   const make = (x, distance, me = false, talking = false) => ({
     x, y: 200, me, talking, distance,
-    nam: { textContent: 'すず' },
+    nam: { textContent: 'すず', style: {} },
     tag: { style: {}, hidden: true, classList: { contains: () => !me } },
     bubble: { style: {}, hidden: true },
   })

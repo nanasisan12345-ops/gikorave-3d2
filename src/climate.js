@@ -1,6 +1,7 @@
 import { japanTime } from './daycycle.js'
+import { tokyo } from './tokyo.js'
 
-// The weather is set locally, independent of real-world weather searches.
+// Local previews retain the original six presets.
 export const weatherTypes = {
   晴れ: { cloud: 0, haze: 0, wind: 0.12 },
   曇り: { cloud: 0.77, haze: 0.009, wind: 0.27 },
@@ -22,10 +23,25 @@ export function currentSeason(choice, now) {
 export function preferences(raw) {
   const { weather, season, density } = raw ?? {}
   return {
-    weather: typeof weather === 'string' && Object.hasOwn(weatherTypes, weather) ? weather : '晴れ',
+    weather: typeof weather === 'string' && Object.hasOwn(weatherTypes, weather) ? weather : tokyo,
     season: seasons.includes(season) || season === '暦' ? season : japanCalendar,
     density: [0, 1, 2].includes(density) ? density : 1,
   }
+}
+export function leafAmount(season, choice, now) {
+  if (season === '冬') return 0
+  if (season === '夏') return 1
+  const local = choice === '暦'
+  if (!local && choice !== japanCalendar) return season === '春' ? 0.93 : 0.87
+  const date = new Date(now + (local ? 0 : 9 * 3600000))
+  const month = local ? date.getMonth() : date.getUTCMonth()
+  const day = local ? date.getDate() : date.getUTCDate()
+  if (season === '春') return Math.min(1, 0.42 + (month - 2 + day / 31) * 0.46)
+  return Math.max(0.1, 1 - Math.max(0, month - 9 + day / 31) ** 2 * 0.225)
+}
+export function ease(from, to, seconds, duration) {
+  const next = to + (from - to) * Math.exp(-seconds * 5 / duration)
+  return Math.abs(next - to) < 0.0001 ? to : next
 }
 export function particles(weather, season, density) {
   const effect =

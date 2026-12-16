@@ -3,6 +3,7 @@ import { moves } from '../src/steps.js'
 import { DurableObject } from 'cloudflare:workers'
 
 import { RoomLive } from './live.js'
+import { TokyoCache } from './weather.js'
 import { roomAt } from '../src/town.js'
 
 function clean(value, limit) {
@@ -23,7 +24,11 @@ const person = ({ id, name }) => ({ id, name })
 export class Town extends DurableObject {
   live = new RoomLive(this)
 
-  async fetch() {
+  async fetch(request) {
+    if (new URL(request.url).pathname === '/weather') {
+      this.weather ??= new TokyoCache(this.ctx.storage)
+      return this.weather.response()
+    }
     const [client, ws] = Object.values(new WebSocketPair())
     if (this.clients().length >= 32) {
       ws.accept()

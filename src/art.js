@@ -103,6 +103,12 @@ export class Kit {
     this.frame = new T.Matrix4()
     this.batches = new Map()
     this.trees = Array.from({ length: 10 }, () => new T.MeshLambertMaterial({ flatShading: true }))
+    this.needles = ['#20594f', '#397459', '#58934f'].map(color => new T.MeshLambertMaterial({ color, flatShading: true }))
+    this.bark = new T.MeshLambertMaterial({ color: '#663d33', flatShading: true })
+    this.leafAmount = { value: 1 }
+    this.canopies = []
+    this.snow = { value: 0 }
+    this.lanterns = flat(0xffffff, { vertexColors: true })
     this.flowers = ['#ffd769', '#ff8792', '#ffb053'].map(
       (color) => new T.MeshLambertMaterial({ color, flatShading: true }),
     )
@@ -134,6 +140,13 @@ export class Kit {
     const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ'))
     m.scale(new T.Vector3(w, h, d)).setPosition(x, y, z)
     g.applyMatrix4(m.premultiply(this.frame))
+    if (this.trees.includes(mat)) {
+      const [cx, cy, cz] = new T.Vector3().setFromMatrixPosition(m).toArray()
+      const pivot = new T.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4)
+      const order = Math.abs(Math.sin(cx * 17.3 + cy * 7 + cz * 13))
+      for (let i = 0; i < pivot.count; i++) pivot.setXYZW(i, cx, cy, cz, order)
+      g.setAttribute('pivot', pivot)
+    }
     if (!mat?.isMaterial) {
       const glow = typeof mat === 'string' && mat[0] === '!'
       const c = new T.Color(glow ? mat.slice(1) : mat),
@@ -141,6 +154,13 @@ export class Kit {
       for (let i = 0; i < a.length; i += 3) c.toArray(a, i)
       g.setAttribute('color', new T.BufferAttribute(a, 3))
       mat = glow ? this.unlit : this.solid
+      if (this.lanternHook) {
+        mat = this.lanterns
+        const pos = g.attributes.position
+        const swing = new T.BufferAttribute(new Float32Array(pos.count), 1)
+        for (let i = 0; i < pos.count; i++) swing.setX(i, this.lanternHook - pos.getY(i))
+        g.setAttribute('swing', swing)
+      }
     }
     if (!this.batches.has(mat)) this.batches.set(mat, [])
     this.batches.get(mat).push(g)
@@ -279,26 +299,45 @@ export class Kit {
   }
   finish() {
     for (const [mat, list] of this.batches) {
-      const flag = mat === this.flag
-      if (this.trees.includes(mat) || flag) {
-        mat.customProgramCacheKey = () => (flag ? 'flag' : 'canopy')
-        mat.onBeforeCompile = (shader) => {
-          shader.uniforms.breeze = this.wind
-          shader.uniforms.windClock = this.windTime
-          shader.vertexShader =
-            (flag ? 'attribute float flutter;' : '') +
-            'uniform float breeze,windClock;\n' +
-            shader.vertexShader.replace(
-              '#include <begin_vertex>',
-              flag
-                ? '#include <begin_vertex>\ntransformed.x+=flutter*breeze*.16*sin(position.z*6.+windClock*6.);'
-                : '#include <begin_vertex>\ntransformed.x+=breeze*(.18*sin(position.z*.46+windClock*2.1)+.07*sin(position.y*1.4+windClock*3.8));',
-            )
+      const obj = new T.Mesh(mergeGeometries(list), mat)
+      const deciduous = this.trees.includes(mat)
+      const evergreen = this.needles.includes(mat)
+      const frost = deciduous || evergreen || mat === this.bark
+      const flag = mat === this.flag, lantern = mat === this.lanterns
+      if (flag || lantern || frost) {
+        const key = flag ? 'flag' : lantern ? 'lantern' : deciduous ? 'canopy' : evergreen ? 'needle' : 'bark'
+        const deform = (shader) => {
+          Object.assign(shader.uniforms, { breeze: this.wind, windClock: this.windTime, leafAmount: this.leafAmount })
+          const head = flag ? 'attribute float flutter;' : lantern ? 'attribute float swing;' :
+            deciduous ? 'attribute vec4 pivot;' : ''
+          const motion = flag ? 'transformed.x+=flutter*breeze*.16*sin(position.z*6.+windClock*6.);' :
+            lantern ? 'transformed.x+=swing*breeze*.24*sin(position.z*.4+position.x*.4+windClock*3.);' :
+            mat === this.bark ? '' : `
+              ${deciduous ? 'transformed=mix(pivot.xyz,position,smoothstep(pivot.w*.52,1.,leafAmount));' : ''}
+              transformed.x+=breeze*(.18*sin(transformed.z*.46+windClock*2.1)+.07*sin(transformed.y*1.4+windClock*3.8));`
+          shader.vertexShader = head + 'uniform float breeze,windClock,leafAmount;\n' +
+            shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + motion)
+        }
+        mat.customProgramCacheKey = () => key
+        mat.onBeforeCompile = shader => {
+          deform(shader)
+          if (!frost) return
+          shader.uniforms.snowCover = this.snow
+          shader.vertexShader = 'varying float topFace;\n' + shader.vertexShader.replace(
+            '#include <begin_vertex>', '#include <begin_vertex>\ntopFace=normal.y;')
+          shader.fragmentShader = 'varying float topFace;uniform float snowCover;\n' +
+            shader.fragmentShader.replace('#include <color_fragment>',
+              '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.92,1.),snowCover*smoothstep(.18,.78,topFace));')
+        }
+        if (deciduous) {
+          obj.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking })
+          obj.customDepthMaterial.onBeforeCompile = deform
+          obj.customDepthMaterial.customProgramCacheKey = () => 'canopyDepth'
+          this.canopies.push(obj)
         }
       }
-      const obj = new T.Mesh(mergeGeometries(list), mat)
       obj.receiveShadow = !!mat.isMeshLambertMaterial
-      obj.castShadow = mat === this.solid || this.trees.includes(mat)
+      obj.castShadow = mat === this.solid || frost
       this.root.add(obj)
       for (const g of list) g.dispose()
     }

@@ -3,7 +3,7 @@ import { makeVisual } from './avatar.js'
 import { seated } from './seating.js'
 
 const round = (n) => Math.round(n * 100) / 100
-export function visitors(scene, player, peers, muted, send) {
+export function visitors(scene, player, peers, muted, send, view) {
   const others = new Map()
   let self,
     room = 'street',
@@ -21,7 +21,7 @@ export function visitors(scene, player, peers, muted, send) {
     let other = others.get(m.id)
     if (!other) {
       const person = actor(peers.get(m.id), m.avatar, m.x, m.z, { remote: true })
-      other = { person, visual: makeVisual(person, scene) }
+      other = { person, visual: makeVisual(person, scene, view) }
       others.set(m.id, other)
     }
     other.target = m

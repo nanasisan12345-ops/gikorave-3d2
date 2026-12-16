@@ -13,6 +13,7 @@ export function atmosphere(scene, k) {
     time: { value: 0 },
     cloudiness: { value: 0 },
     wind: { value: 0.12 },
+    travel: { value: 0 },
     haze: { value: 0 },
     hazeTint: { value: new T.Color() },
     top: { value: null },
@@ -31,7 +32,7 @@ export function atmosphere(scene, k) {
       uniforms,
       vertexShader,
       fragmentShader: `
- uniform float cloudiness,wind,haze;uniform vec3 hazeTint;varying vec3 v;uniform vec3 top,low,mid,disc;uniform float night,time,dusk;
+ uniform float cloudiness,wind,haze,travel;uniform vec3 hazeTint;varying vec3 v;uniform vec3 top,low,mid,disc;uniform float night,time,dusk;
  ${noise}
  void main(){
   vec3 dir=normalize(v-cameraPosition);float h=max(dir.y,0.);
@@ -42,7 +43,7 @@ export function atmosphere(scene, k) {
   vec3 light=mix(vec3(1.,.55,.2),vec3(.45,.67,1.),night);
   col+=light*(.16*exp(-r*5.)+.37*exp(-r*17.));
   vec2 q=dir.xz/(h+.045);
-  float cloud=noise(q*vec2(.49,1.84)+time*(.0022+wind*.04))*.71+noise(q*vec2(.97,3.68))*.29;
+  float cloud=noise(q*vec2(.49,1.84)+time*.0022+travel*.04)*.71+noise(q*vec2(.97,3.68))*.29;
   float streak=smoothstep(.53,.73,cloud)*smoothstep(.02,.08,h)*(1.-smoothstep(.22,.55,h));
   col=mix(col,mix(low,vec3(1.,.84,.79),.24),streak*(.38-.26*night));
   col=mix(col,vec3(1.,.968,.79),1.-smoothstep(radius-.0015,radius,r));
@@ -74,10 +75,10 @@ export function atmosphere(scene, k) {
       uniforms,
       vertexShader,
       fragmentShader: `
-  uniform float cloudiness,wind,haze;uniform vec3 hazeTint;varying vec3 v;uniform vec3 water,low,disc;uniform float time,night,dusk;
+  uniform float cloudiness,wind,haze,travel;uniform vec3 hazeTint;varying vec3 v;uniform vec3 water,low,disc;uniform float time,night,dusk;
   ${noise}
   void main(){
-   vec2 p=v.xz; float t=time*(.88+wind);
+   vec2 p=v.xz; float t=time*.88+travel;
    if(p.x>23.97&&((p.x<44.04&&abs(p.y-23.)<2.39)||(p.x>37.98&&p.x<44.04&&abs(p.y-23.)<5.34)))discard;
    float edge=p.x-25.45+.23*sin(p.y*.84+t*.6)+.26*sin(p.y*1.42+t*.44)+.33*sin(t*1.27);
    float n=noise(p*vec2(3.1,.48)+vec2(t*.81,t*.1));
@@ -363,6 +364,7 @@ export function atmosphere(scene, k) {
     },
     tick: (t, camera, elapsed, indoors) => {
       uniforms.time.value = t
+      uniforms.travel.value += Math.min(elapsed, 1) * profile.wind
       sky.position.copy(camera.position)
       const changed = daylight(elapsed)
       const cloud = indoors ? 0 : profile.cloud

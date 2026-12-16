@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { plazaLampX } from './town.js'
-import { currentSeason, weatherTypes, preferences, particles } from './climate.js'
+import { currentSeason, weatherTypes, preferences, particles, leafAmount, ease } from './climate.js'
+import { tokyo } from './tokyo.js'
 
 // Circular, camera-local field, with world-space motion. One draw call for
 // precipitation; the camera never drags nearby flakes along with it.
@@ -13,6 +14,7 @@ function falling() {
     origin: { value: new T.Vector2() },
     t: { value: 0 },
     speed: { value: 0 },
+    travel: { value: 0 },
     kind: { value: 0 },
     scale: { value: 1 },
     tint: { value: new T.Color() },
@@ -24,7 +26,7 @@ function falling() {
     depthWrite: false,
     vertexShader: `
    uniform vec2 origin;
-   uniform float t,speed,kind,scale;
+   uniform float t,speed,kind,scale,travel;
    varying float alpha,spin;
    void main(){
      float rain=1.-step(.5,kind);
@@ -32,7 +34,7 @@ function falling() {
      float phase=position.y*62.;
      float rate=(1.4+rain*13.-leaf*.48)*(.77+position.z*.45);
      float y=mod(position.y*17.-t*rate,17.)-1.;
-     vec2 drift=vec2(-speed*3.2*t,t*speed*1.3);
+     vec2 drift=vec2(-travel*3.2,travel*1.3);
      drift+=vec2(sin(t+phase),cos(t*.66+phase))*(1.-rain)*(.39+.61*leaf);
      vec2 xz=mod(position.xz*28.+drift-origin+14.,28.)-14.;
      alpha=(1.-smoothstep(9.,14.,length(xz)))*smoothstep(-.7,.16,y);
@@ -46,12 +48,12 @@ function falling() {
      spin=phase+t*(1.+position.x);
    }`,
     fragmentShader: `
-   uniform float kind,opacity;
+   uniform float kind,opacity,speed;
    uniform vec3 tint;
    varying float alpha,spin;
    void main(){
      vec2 p=gl_PointCoord-.5;
-     if(kind<.5)p.x=(p.x+p.y*.14)*10.;
+     if(kind<.5)p.x=(p.x+p.y*(.05+.4*speed))*10.;
      else if(kind>1.5){
        p=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*p;
        p.x*=1.35+1.2*abs(cos(spin));
@@ -156,86 +158,106 @@ const foliage = {
     '#912039',
     '#f48034',
   ],
-  冬: [
-    '#355765',
-    '#507278',
-    '#71959a',
-    '#31445d',
-    '#acc2c2',
-    '#6b8090',
-    '#8ba1b5',
-    '#aec5cd',
-    '#53647a',
-    '#d6e1e6',
-  ],
 }
-const key = 'gikorave.climate.v1'
+
+const key = 'gikorave.climate.v2'
+const flowers = {
+  春: ['#ffd769', '#ff8792', '#ffb053'], 夏: ['#fff779', '#e0495b', '#92cdff'],
+  秋: ['#eb8038', '#fdcf46', '#ffac69'], 冬: ['#ec3648', '#edfbff', '#a5dce8'],
+}
+const preset = weather => ({ ...weatherTypes[weather], weather, rain: +(weather === '雨'), snow: +(weather === '雪') })
+
 export function localClimate(root, kit, sky) {
   let saved
   try {
     saved = JSON.parse(localStorage.getItem(key))
+    if (!saved) {
+      const legacy = JSON.parse(localStorage.getItem('gikorave.climate.v1'))
+      saved = { density: legacy?.density, season: legacy?.season }
+    }
   } catch {}
   const settings = preferences(saved)
-  const { field, uniforms } = falling()
-  root.add(field)
   const surface = { value: new T.Vector3() }
-  root.traverse((o) => {
-    if (o.material?.userData?.pavement) pavement(o.material, surface)
+  root.traverse(o => { if (o.material?.userData?.pavement) pavement(o.material, surface) })
+  const layers = ['雨', '雪', '強風'].map((type, i) => {
+    const { field, uniforms } = falling()
+    uniforms.kind.value = i
+    uniforms.tint.value.set(i === 0 ? '#b4d8ff' : '#ffffff')
+    root.add(field)
+    return { field, uniforms, type }
   })
-  let season
-  function apply(next = currentSeason(settings.season, Date.now())) {
-    season = next
-    const { weather, density } = settings
-    const profile = weatherTypes[weather]
-    const { effect, count } = particles(weather, season, density)
-    sky.weather(profile, season)
-    const flowers = {
-      春: ['#ffd769', '#ff8792', '#ffb053'],
-      夏: ['#fff779', '#e0495b', '#92cdff'],
-      秋: ['#eb8038', '#fdcf46', '#ffac69'],
-      冬: ['#ec3648', '#edfbff', '#a5dce8'],
+  let observation = preset('晴れ'), target, current, season, growth, colors, lastTime, lastShadow = 0
+  let duration = 4, travel = 0, leaf = 0, leafTarget = 0
+  function apply(now, instant = false) {
+    target = settings.weather === tokyo ? observation : preset(settings.weather)
+    if (instant) current = { ...target }
+    const next = currentSeason(settings.season, now)
+    growth = leafAmount(next, settings.season, now)
+    leafTarget = target.weather === '強風' ? 175 : next === '春' || next === '秋' ? 43 : 0
+    if (season !== next) {
+      season = next
+      colors = [...(foliage[season] || foliage.秋), ...flowers[season]].map(c => new T.Color(c))
+      layers[2].uniforms.tint.value.set({ 春: '#ffaaca', 夏: '#a6d765', 秋: '#ff903b', 冬: '#cd9961' }[season])
     }
-    kit.flowers.forEach((m, i) => m.color.set(flowers[season][i]))
-    kit.trees.forEach((m, i) => m.color.set(foliage[season][i]))
-    kit.wind.value = profile.wind
-    field.visible = count > 0
-    field.geometry.setDrawRange(0, count)
-    uniforms.speed.value = profile.wind
-    uniforms.kind.value = effect === 'rain' ? 0 : effect === 'snow' ? 1 : 2
-    uniforms.tint.value.set(
-      effect === 'rain'
-        ? '#b4d8ff'
-        : effect === 'snow'
-          ? '#ffffff'
-          : { 春: '#ffaaca', 夏: '#a6d765', 秋: '#ff903b', 冬: '#c5d6df' }[season],
-    )
-    uniforms.opacity.value = effect === 'rain' ? 0.46 : 0.88
-    surface.value.set(weather === '雨' ? 1 : 0, weather === '雪' ? 1 : 0, 1)
+    if (instant) {
+      kit.leafAmount.value = growth
+      leaf = leafTarget
+    }
   }
-  apply()
+  apply(Date.now(), true)
+  const materials = [...kit.trees, ...kit.flowers]
+  materials.forEach((m,i) => m.color.copy(colors[i]))
   return {
     settings,
-    get season() {
-      return season
+    get weather() { return target.weather },
+    get season() { return season },
+    observe(profile) {
+      observation = profile
+      if (settings.weather !== tokyo) return
+      duration = lastTime === undefined ? 4 : 32
+      apply(Date.now())
     },
     change(values) {
       Object.assign(settings, preferences({ ...settings, ...values }))
-      try {
-        localStorage.setItem(key, JSON.stringify(settings))
-      } catch {}
-      apply()
+      try { localStorage.setItem(key, JSON.stringify(settings)) } catch {}
+      if (values.weather) duration = 4
+      apply(Date.now())
     },
-    syncCalendar(now) {
-      const next = currentSeason(settings.season, now)
-      if (season !== next) apply(next)
-    },
+    syncCalendar(now) { apply(now) },
     tick(time, player, scale) {
+      const dt = Math.max(0, time - (lastTime ?? time))
+      lastTime = time
+      for (const k of ['cloud','wind','haze','rain','snow']) current[k] = ease(current[k], target[k], dt, duration)
+      sky.weather(current, season)
       kit.windTime.value = time
-      surface.value.z = 1 - 0.68 * sky.night
-      if (!field.visible) return
-      uniforms.origin.value.set(player.x, player.z)
-      uniforms.scale.value = scale
-      uniforms.t.value = time
+      kit.wind.value = current.wind
+      kit.snow.value = Math.sqrt(current.snow) * 0.85
+      const before = kit.leafAmount.value
+      kit.leafAmount.value = ease(before, growth, dt, 5)
+      for (const mesh of kit.canopies) mesh.visible = kit.leafAmount.value > 0
+      const blend = 1 - Math.exp(-dt * 1.24)
+      materials.forEach((m,i) => m.color.lerp(colors[i], blend))
+      surface.value.set(current.rain, current.snow, 1 - 0.68 * sky.night)
+      travel += current.wind * dt
+      leaf = ease(leaf, leafTarget, dt, duration)
+      const strength = [current.rain, current.snow, Math.max(0, 1 - current.rain - current.snow) * leaf / 175]
+      layers.forEach(({ field, uniforms: u, type }, i) => {
+        const count = Math.round(particles(type, season, settings.density).count * strength[i])
+        field.visible = count > 0
+        if (!count) return
+        field.geometry.setDrawRange(0, count)
+        u.speed.value = current.wind
+        u.travel.value = travel
+        u.opacity.value = i === 0 ? 0.46 : 0.88
+        u.origin.value.set(player.x, player.z)
+        u.scale.value = scale
+        u.t.value = time
+      })
+      if (before !== kit.leafAmount.value && (time - lastShadow >= 0.25 || kit.leafAmount.value === growth)) {
+        lastShadow = time
+        return true
+      }
+      return false
     },
   }
 }

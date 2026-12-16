@@ -81,7 +81,7 @@ export function coast(k, g, scene, viewer) {
   board(k, g, 14.51, 4.5, 6.82, half, ['← 開発局通り', '高 台'])
   const radio = lookout(k, g, viewer)
   tree(k, g, 14.94, 4.5, -0.08, 0.49, true)
-  tree(k, g, 16.02, 4.5, 7.12, 0.49)
+  tree(k, g, 16.02, 4.5, 7.12, 0.49, false, 0.69, 'pine')
   for (const [x, z] of [
     [18.5, -22.4],
     [18.76, -6.3],
@@ -165,9 +165,9 @@ export function coast(k, g, scene, viewer) {
       for (let i = 0; i < 10; i++)
         k.group(0, 3.7, 0, (TAU * i) / 10, () => {
           k.frame.scale(new T.Vector3(0.72, 0.8, 0.72))
-          k.beam([0, 0, 0], [0.96, 0.52, 0], 0.151, '#3d7459')
-          k.box(1.22, 0.453, 0, 1.04, 0.096, 0.56, i % 2 ? '#519448' : '#448851', 0, 0, -0.25)
-          k.box(1.903, 0.137, 0, 0.646, 0.069, 0.29, '#609c4d', 0, 0, -0.688)
+          k.beam([0, 0, 0], [0.96, 0.52, 0], 0.151, k.needles[0])
+          k.box(1.22, 0.453, 0, 1.04, 0.096, 0.56, k.needles[1 + i % 2], 0, 0, -0.25)
+          k.box(1.903, 0.137, 0, 0.646, 0.069, 0.29, k.needles[2], 0, 0, -0.688)
         })
     })
     g.round(x, z, 0.17, 4)
