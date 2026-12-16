@@ -143,6 +143,30 @@ test('cats yield to pedestrians, follow briefly or stay by the club and sit besi
   assert.equal(distance(sleeper,sleeper.home),0)
   assert.equal(g.solids.length,solids)
 })
+test('DJ stays on the console centre line, faces the floor and remains reachable behind the barrier', () => {
+  const dj = { ...npcs.find(p => p.dj) }
+  const desk = g.sight.find(b => b.x === -18.92 && b.base === .58)
+  const guest = actor('ゲスト', 0, -14.48, -14)
+  assert.equal(dj.z,desk.z)
+  assert.equal(dj.z,guest.z)
+  assert.ok(dj.x < desk.x-desk.w)
+  assert.equal(dj.dir,Math.atan2(guest.x-dj.x,guest.z-dj.z))
+  const visit = visitPoint(dj,g,npcs)
+  assert.ok(visit && g.can(visit.x,visit.z) && visit.id === 'club')
+  assert.equal(g.route(guest,visit).at(-1),visit)
+  for (let i=0;i<100;i++) stride(guest,.04,g,-1,0,false)
+  assert.ok(guest.x > desk.x+desk.w && guest.x < -17.8)
+  assert.ok(!g.can(dj.x,dj.z) && g.can(guest.x,guest.z))
+  const life = createLife(dj,profiles.get(dj.name))
+  guest.z -= 1.25
+  for (let i=0;i<1000;i++) {
+    if (i===300) dj.wait = 17
+    life.tick(.04,i*.04,g,guest,npcs,'夜','晴れ')
+    assert.deepEqual([dj.x,dj.z,dj.dir],[-19.71, desk.z, Math.PI / 2])
+  }
+  life.stop()
+})
+
 test('club lights handle track and time changes without blocking the dance floor', () => {
   assert.ok(speaker.length >= 4 && speaker.reduce((n, p) => n + p.indices.length / 3, 0) < 3000)
   for (const beat of [0, 24.5, 64, 130.1, 256]) {

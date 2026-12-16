@@ -1,6 +1,6 @@
 import { moves } from './steps.js'
 import { avatarIndex } from './characters.js'
-import { roomAt } from './town.js'
+import { clubStage, roomAt } from './town.js'
 export function actor(name, avatar, x, z, extra = {}) {
   return { name, avatar, x, z, room: roomAt(x, z), dir: 0, action: 'idle', move: 0, phase: 0, ...extra }
 }
@@ -16,7 +16,7 @@ const residents = [
   ['ユズ', 'fox', -16.56, -15.49],
   ['リズ', 'hook', -17.4, -12.36],
   ['ミント', 'frog', -15.88, -10.79],
-  ['DJ モコ', 'dj', -19.71, -15.6],
+  ['DJ モコ', 'dj', clubStage.x - 1.71, clubStage.z],
   ['紺', 'lens', -29, -16, -29, 5, 'この道はぐるっと一周できるよ。'],
   ['いと', 'moon', -8, 23, -23, 22, '桟橋で海を眺めるのが好き。'],
   ['ちどり', 'sparrow', -16, -25, 2, -26, 'クラブの音楽、聞いていく？'],
@@ -37,7 +37,8 @@ export const npcs = residents.map(([name, type, x, z, tx, tz, line], i) =>
     move: i % moves.length,
     action: line ? 'idle' : 'dance',
     line: line || '一緒に踊ろう！　Space でスタート。',
-    dj: name.startsWith('DJ'),
+    dj: type === 'dj',
+    dir: type === 'dj' ? clubStage.dir : 0,
   }),
 )
 // A familiar face follows the resident when they visit a different shop.

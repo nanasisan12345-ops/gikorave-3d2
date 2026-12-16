@@ -1,5 +1,5 @@
 import { seatAt, occupied as seatOccupied, seated } from '../seating.js'
-import { height, roomAt } from '../town.js'
+import { clubStage, height, roomAt } from '../town.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const direction = (a, b) => Math.atan2(b.x - a.x, b.z - a.z)
@@ -8,7 +8,8 @@ const direction = (a, b) => Math.atan2(b.x - a.x, b.z - a.z)
 // inside scenery, on a different floor, or across a room boundary.
 export function visitPoint(person, terrain, peers) {
   const start = person.room === 'club' ? Math.PI / 2 : person.room === 'sea' ? -Math.PI / 2 : 0
-  const target = { x: person.x, z: person.z, y: height(person.x, person.z) + (person.dj ? 2.2 : 1.6) }
+  const floor = person.dj ? clubStage.djHeight : height(person.x, person.z)
+  const target = { x: person.x, z: person.z, y: floor + 1.6 }
   for (const radius of [3.55, 2.6, 1.7]) {
     for (let i = 0; i < 16; i++) {
       const a = start + (Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI) / 8
@@ -381,7 +382,7 @@ function createNeighbor(npc, p, random) {
     if (npc.wait > time || life.inConversation) {
       if (npc.action === 'walk') npc.action = 'idle'
       if (life.seat) poseOnBench(life, next, dt, 1)
-      if (!life.inConversation && npc.action === 'idle' && player.room === npc.room)
+      if (!npc.dj && !life.inConversation && npc.action === 'idle' && player.room === npc.room)
         npc.dir = direction(npc, player)
       return
     }
@@ -408,7 +409,7 @@ function createNeighbor(npc, p, random) {
       rest = (next.move != null ? 10 : next.bench ? 7 : 4) + random() * 6
       npc.move = next.move ?? initialMove
       npc.action = next.bench ? 'sit' : next.move != null ? 'dance' : 'idle'
-      if (next.station) npc.dir = npc.dj ? Math.PI / 2 : (random() - 0.5) * 1.3
+      if (next.station) npc.dir = npc.dj ? clubStage.dir : (random() - 0.5) * 1.3
       else if (next.dir != null) npc.dir = next.dir
       else if (npc.visitor) npc.dir = Math.PI
       else if (npc.room === 'club') npc.dir = -Math.PI / 2

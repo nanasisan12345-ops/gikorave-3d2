@@ -839,7 +839,7 @@ function express(id) {
   }
   if (!['wave', 'bow', 'clap', 'peace'].includes(id)) return
   const distance = n => Math.hypot(player.x-n.x,player.z-n.z)
-  const p = npcs.filter(n => !n.hidden && !n.outing && n.room === player.room &&
+  const p = npcs.filter(n => !n.dj && !n.hidden && !n.outing && n.room === player.room &&
     ['idle','walk'].includes(n.action) && !spectators.has(n) && !n.life?.inConversation &&
     distance(n) < (id === 'peace' ? 6 : 4.5)).sort((a,b) => distance(a)-distance(b))[0]
   if (p && (id === 'peace' || Math.random() < (p.name === 'しずく' ? .25 : .7)) && !(time < p.nextGesture)) {
@@ -1084,7 +1084,7 @@ function updateResidents(dt) {
   visitor.hidden = !inside || !ai.enabled || muted.has(visitor.name)
   if (spectators.size || player.room === 'club') {
     const players = playing && player.room === 'club' ? [player, ...onlineChat.nearby()] : []
-    spectators.step(dt, time, players, music.channel.song.start, modal.open)
+    spectators.step(dt, time, players, modal.open)
   }
   if (playing && !modal.open) routines(dt, time, climate.weather === '雨', period())
   for (const p of npcs) {

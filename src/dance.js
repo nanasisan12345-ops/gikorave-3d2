@@ -1,6 +1,7 @@
 import { neonStage, sodaCart } from './neon.js'
 import { T, TAU, half, label, flat, rand } from './art.js'
 import { iron } from './props.js'
+import { clubStage } from './town.js'
 
 export { moves } from './steps.js'
 const para = [14, 15, 3, 16, 17, 16, 11, 3, 17, 16, 3, 15, 14, 15, 11, 7]
@@ -77,16 +78,18 @@ export function pose(kind, beat, phase = 0) {
 export function club(k, g, scene, speaker) {
   const root = new T.Group()
   scene.add(root)
-  root.position.set(-18, 0, -14)
-  root.rotation.y = half
+  root.position.set(clubStage.x, 0, clubStage.z)
+  root.rotation.y = clubStage.dir
   sodaCart(k, g)
   const bars = []
   let stage
-  k.group(-18, 0, -14, half, () => {
+  k.group(clubStage.x, 0, clubStage.z, clubStage.dir, () => {
     stage = neonStage(k, root)
     k.box(0, 2.79, -2.995, 11.96, 5.67, 0.33, '#202039')
     k.box(0, 0.044, 0.555, 10.66, 0.084, 7.5, '#282444')
     k.box(0, 0.29, -1.776, 10.81, 0.58, 2.584, '#242038')
+    // The riser is wholly inside the existing stage barrier, behind the desk.
+    k.box(0, (clubStage.djHeight + .58) / 2, -1.98, 2.24, clubStage.djHeight - .58, 1.2, '#242038')
     k.box(0, 0.376, -0.472, 10.69, 0.055, 0.08, '!#37eeeb')
     k.box(0, 5.525, -0.76, 11.88, 0.24, 5.08, iron)
     k.box(0, 5.39, 1.764, 11.66, 0.07, 0.07, '!#cf75ff')
@@ -131,8 +134,8 @@ export function club(k, g, scene, speaker) {
   })
   // The DJ stands on the low platform. The desk and speakers obstruct different
   // lines of sight, with a clear view of the DJ over the mixing console.
-  g.block(-19.69, -14, 2.56, 10.9, 0.58)
-  g.overhead(-18.92, -14, 1.04, 3.47, 1.08, 0.58)
+  g.block(-19.69, clubStage.z, 2.56, 10.9, 0.58)
+  g.overhead(-18.92, clubStage.z, 1.04, 3.47, 1.08, 0.58)
   for (const s of [-1, 1]) g.overhead(-19, -14 + s * 4.34, 1.43, 1.59, 3.1, 0.59)
   g.overhead(-18.76, -14, 5.08, 11.88, 0.24, 5.405)
   g.block(-21, -14, 0.4, 11.77, 5.69)

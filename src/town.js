@@ -9,6 +9,8 @@ export const places = [
   ['arcade', '西の商店街', -32.96, -12.91, Math.PI / 2, 'ラヂヲ局の入口・レコードと音楽の通り'],
 ].map(([id, name, x, z, yaw, hint]) => ({ id, name, x, z, yaw, hint }))
 export const ramps = [-14, 23]
+// The mixing desk, stage and resident DJ share one centre line facing the floor.
+export const clubStage = { x: -18, z: -14, dir: Math.PI / 2, djHeight: 1.1 }
 export const plazaLampX = { north: 8.92, south: 6.12 }
 export function roomAt(x, z) {
   if (z < -80) return 'inside'

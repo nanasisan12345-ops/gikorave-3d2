@@ -4,7 +4,7 @@ import { drawCan, isDrink } from './drinks.js'
 import { fadeRange, viewDistance } from './visibility.js'
 import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
-import { height, footHeight } from './town.js'
+import { clubStage, height, footHeight } from './town.js'
 import { pose } from './dance.js'
 import { characters } from './characters.js'
 import { aaHead } from './aa.js'
@@ -389,7 +389,7 @@ export function makeVisual(person, scene, visibility) {
       const { x, z } = shot?.visitor || seat || person
       const y =
         (seat?.y || 0) +
-        (person.dj ? 0.6 : footHeight(x, z)) +
+        (person.dj ? clubStage.djHeight : footHeight(x, z)) +
         (person.clerk ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
       const me = person === player
@@ -479,7 +479,7 @@ export function makeVisual(person, scene, visibility) {
         ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
         : portrait(person.avatar, side, back, person.npc || distant ? 1 : 2)
       const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride + (motion.gesture?.lean || 0)
-      const slide = (move?.slide || 0) * motion.dancing
+      const slide = person.dj ? 0 : (move?.slide || 0) * motion.dancing
       const breath = 0.007 * (1 + Math.sin(time * 2.6 + person.phase))
       const lift =
         (motion.gesture?.lift || 0) +
@@ -533,6 +533,7 @@ export function makeVisual(person, scene, visibility) {
         v.set(offset, 1.59 * (0.5 - row / 224) + Math.abs(Math.sin(lean)) * 0.31, 0)
       }
       mesh.localToWorld(v)
+      if (person.dj) v.set(x, v.y, z)
       if (!me && ground.obstruct(camera.position, v, 0.02) < 0.985) return
       v.project(camera)
       if (Math.abs(v.z) > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return

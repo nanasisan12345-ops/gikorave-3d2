@@ -77,12 +77,14 @@ test('only available NPCs pose, with at most one local walk-in and no patrol cha
   const player = {x:0,z:13}
   const friends = [-3,4,5].map(x=>({ x,z:12, npc:true, action:'idle', photo:{} }))
   const remote = {x:1,z:13,action:'idle',photo:{}}
-  photoFriends([player,...friends,remote],player,new Ground(),0,()=>0)
+  const dj = {x:0,z:10,npc:true,dj:true,action:'idle',photo:{}}
+  photoFriends([player,...friends,remote,dj],player,new Ground(),0,()=>0)
   assert.equal(friends[0].photo.pose,'peace')
   assert.equal(friends[1].photo.pose,'wave')
   assert.equal(friends.filter(p=>p.photo.visitor).length,1)
   assert.equal(friends[0].x,-3)
   assert.deepEqual(remote.photo,{})
+  assert.deepEqual(dj.photo,{})
   assert.deepEqual(friends[2].photo,{})
 })
 

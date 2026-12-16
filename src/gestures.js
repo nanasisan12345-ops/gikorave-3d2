@@ -84,7 +84,7 @@ export function gestureArms(p, r, side, back) {
 // original patrol, and the walk-in vanishes when the photo session ends.
 export function photoFriends(people, player, ground, yaw, random = Math.random) {
   const d = (a,b) => Math.hypot(a.x-b.x,a.z-b.z)
-  const friends = people.filter(p => p.npc && !p.hidden && !p.outing && !p.applause &&
+  const friends = people.filter(p => p.npc && !p.dj && !p.hidden && !p.outing && !p.applause &&
     !p.clerk && !p.life?.seat && !p.life?.inConversation && ['idle','walk'].includes(p.action) &&
     d(p,player) < 7).sort((a,b) => d(a,player)-d(b,player)).slice(0,2)
   for (const [i,p] of friends.entries()) {

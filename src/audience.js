@@ -14,13 +14,13 @@ const free = (q, people, except) => people.every(p => p === except || p.hidden |
 
 export function audience(ground, residents) {
   const group = new Map()
-  let performance = false, song, nextLine = 0, count = 0, solo, since
+  let performance = false, nextLine = 0, count = 0, solo, since
   function back(p, entry) {
     entry.mode = 'return'
     p.applause = null
     entry.path = ground.route(p, entry.origin)
   }
-  function step(dt, time, players, track, paused = false) {
+  function step(dt, time, players, paused = false) {
     const dancers = players.filter(p => p.room === 'club' && p.action === 'dance' && !p.hidden)
     const people = residents.concat(players)
     if (!dancers.length) performance = false
@@ -28,7 +28,6 @@ export function audience(ground, residents) {
       performance = true
       solo = null
       since = time
-      song = track
       const lead = dancers[0]
       const available = sidelines.filter(q => ground.can(q.x, q.z) && free(q, people))
       const candidates = residents.filter(p => !p.hidden && !p.clerk && !p.visitor && !p.dj &&
@@ -54,7 +53,8 @@ export function audience(ground, residents) {
         group.delete(p)
         continue
       }
-      if (entry.mode !== 'return' && entry.mode !== 'finish' && (!dancers.length || track !== song)) {
+      // The performance spans song changes, including a manual skip or clock correction.
+      if (entry.mode !== 'return' && entry.mode !== 'finish' && !dancers.length) {
         p.action = 'idle'
         p.applause = 'clap'
         entry.mode = 'finish'
