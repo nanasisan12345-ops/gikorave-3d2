@@ -6,7 +6,7 @@ export const wood = '#783e30',
   tile = '#354660',
   stone = '#9c9395'
 export function lamp(k, g, x, y, z, shorten = 0) {
-  g.round(x, z, 0.22, 3.8 - shorten, y)
+  g.round(x, z, 0.19, 3.8 - shorten, y)
   g.overhead(x, z, 0.81, 0.81, 1.08, y + 3 - shorten)
   k.group(x, y, z, 0, () => {
     k.shade(0, 0, 0, 1.6)
@@ -105,7 +105,7 @@ export function tree(k, g, x, y, z, s = 1, pink = false, crown = 0.69, species =
 export function pot(k, x, y, z, s = 1, ground) {
   if (ground) {
     const pos = new T.Vector3(x, y, z).applyMatrix4(k.frame)
-    ground.round(pos.x, pos.z, 0.38 * s, s, pos.y)
+    ground.round(pos.x, pos.z, 0.33 * s, s, pos.y)
   }
   k.shade(x, y, z, 1.5 * s)
   k.cyl(x, y + 0.23 * s, z, 0.245 * s, 0.46 * s, '#a85439', 9, 0.34 * s)
@@ -119,7 +119,8 @@ export function pot(k, x, y, z, s = 1, ground) {
   }
 }
 export function board(k, g, x, y, z, yaw, lines) {
-  g.round(x, z, 0.22, 2.98, y)
+  g.round(x, z, 0.17, 2.98, y)
+  g.signs.push({ x, z, yaw })
   const w = 2.46, d = 0.16, cos = Math.abs(Math.cos(yaw)), sin = Math.abs(Math.sin(yaw))
   g.overhead(x, z, w * cos + d * sin, w * sin + d * cos, 1.13, y + 1.97)
   k.group(x, y, z, yaw, () => {

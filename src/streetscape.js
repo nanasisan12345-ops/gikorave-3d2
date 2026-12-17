@@ -38,7 +38,8 @@ export function streetscape(k, g) {
   row(-8.63, 35.81, 2, half, 'カステラ 古書店', 6.08)
   row(9.16, 29.56, 2, -half, '海の家 和菓子', 6.17)
   row(-17.65, 29.62, 2, -half, '珈琲豆 星見座', 6.16)
-  row(6.46, 44.12, 6, Math.PI, '青果店 風見亭 時計堂 たこ焼き はなや 夕映え', 7.5)
+  // Set these shopfronts one metre back from the service wall opposite.
+  row(6.46, 45.12, 6, Math.PI, '青果店 風見亭 時計堂 たこ焼き はなや 夕映え', 7.5)
   row(-16.67, -3.54, 1, half, 'レコード', 7.03)
   // The two rows meet along a service wall. No inaccessible alleys or gaps.
   for (const [z, d] of [
@@ -78,26 +79,29 @@ export function streetscape(k, g) {
       const z = -28 + j * 8.22
       // Align the west-side furniture to the gaps between shop entrances.
       const gap = -23.59 + j * 7.12
-      const eastLamp = j === 4 ? 6.16 : j === 7 ? 31.11 : z
+      const eastLamp = { 3: -5.48, 4: 6.16, 7: 31.11 }[j] ?? z
       lamp(k, g, x, 0, x === west ? gap + 1.84 : eastLamp)
       if (j % 2 === 0 && x === west) strand(k, x, 3.12, gap + 1.84, -22.85, 3.12, eastLamp, 0.47, 11)
       if (j === 6) continue
-      if (j % 2 === 0)
+      if (j === 8 && x !== west)
+        tree(k, g, -24.52, 0, 37.74, 0.83, true, 0.6)
+      else if (j % 2 === 0)
         tree(k, g, x === west ? -32.1 : -22.37, 0, x === west ? gap : z + 3.22, 0.83, j === 4 || j === 8, 0.6)
       else if (x === west) bench(k, g, -33.43, 0, gap, half)
       else bench(k, g, -22.37, 0, j === 5 ? 17.72 : z + 3.21, -half)
     }
   }
   for (const x of [-24, -14.25, 1.94]) lamp(k, g, x, 0, -27.87)
-  for (const x of [-24, -13, 3.56]) lamp(k, g, x, 0, 26.44)
+  for (const x of [-24, -13]) lamp(k, g, x, 0, 26.44)
+  lamp(k, g, 3.56, 0, 27.6)
   for (let x of [-4.02, 4.38]) {
     lamp(k, g, x, 0, 31.71)
     tree(k, g, x, 0, 34.02, 0.97, x > 0, 0.56)
-    lamp(k, g, x, 0, 39)
+    lamp(k, g, x, 0, 38.38)
   }
-  board(k, g, 4.3, 0, 19.79, Math.PI, ['← 海岸・桟橋', '商店街 →'])
+  board(k, g, 3.94, 0, 19.79, Math.PI, ['← 海岸・桟橋', '商店街 →'])
   board(k, g, -24.4, 0, 19.81, -0.42, ['↑ Neon Club', '海岸・桟橋 →'])
-  board(k, g, -21.3, 0, -22.41, 2.68, ['← 噴水広場', '商店街 ↑'])
+  board(k, g, -21.96, 0, -22.41, 2.68, ['← 噴水広場', '商店街 ↑'])
   board(k, g, -12.03, 0, -27.72, 0, ['海岸 →', '← 商店街'])
   for (const [x, z, a] of [
     [-4.64, 11.44, half],
@@ -109,9 +113,11 @@ export function streetscape(k, g) {
     vending(k, g, x, z, a)
   }
   // Cables run down one side of the street. Curves sampled from a hanging chain.
-  for (const x of [-4.92, -30.95]) {
-    const start = x === -4.92 ? -0.64 : -28.37
+  for (const lineX of [-4.92, -30.95]) {
+    const start = lineX === -4.92 ? -0.64 : -28.37
     for (let z = start; z < 40; z += 13.15) {
+      // Leave the photo studio entrance clear. Meet the original next pole.
+      const x = z === -28.37 ? -29.82 : lineX
       g.block(x, z, 0.23, 0.23, 7.36)
       k.cyl(x, 3.66, z, 0.126, 7.32, '#565566', 9, 0.093)
       k.box(x, 6.81, z, 1.89, 0.106, 0.13, iron)
@@ -121,7 +127,7 @@ export function streetscape(k, g) {
         const xx = x + 0.72 * i
         k.cyl(xx, 6.98, z, 0.076, 0.29, cream, 8)
         if (z + 13.15 >= 40) continue
-        const p = (t) => [xx, 7.09 - (2.7 + 0.4 * i) * t * (1 - t), z + 13.15 * t]
+        const p = (t) => [xx + (lineX - x) * t, 7.09 - (2.7 + 0.4 * i) * t * (1 - t), z + 13.15 * t]
         for (let j = 0; j < 10; j++) k.beam(p(j * 0.1), p((j + 1) * 0.1), 0.026, iron)
       }
     }

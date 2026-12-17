@@ -2,7 +2,7 @@ import { Kit, T } from './art.js'
 import { opening } from './reversi.js'
 export { opening }
 
-export const table = { x: 3.4, z: 8.52, top: .623 }
+export const table = { x: 3.4, z: 7.38, top: .623 }
 export const cell = .14
 const flipTime = .29, delay = .068
 export const flipDuration = flips => flips.length ? flipTime + (flips.length - 1) * delay : 0

@@ -182,9 +182,19 @@ export function house(k, g, x, z, w, yaw, name, color, style = 0, floors = 2) {
       // Two adjacent windows share a recessed vending machine between them.
       const besideMachine = (name === '喫茶☆銀河' && sign === 1) || (name === '宵待' && sign === -1)
       const edge = sign * (w / 2 - (besideMachine ? 1.22 : 0.68))
-      lantern(k, edge, 2.1, f + 0.66, 1, style !== 1)
-      overhead(edge, 1.75, f + 0.66, 0.51, 0.75, 0.51)
-      pot(k, edge, 0.012, f + 0.64, 0.86, g)
+      if (yaw === Math.PI) {
+        // Along the narrow south alley, hang just one lantern per shop.
+        // The smaller planter sits on the doorstep, outside the walking lane.
+        if (sign === 1) {
+          lantern(k, edge, 2.26, f + .39, .82, style !== 1)
+          overhead(edge, 1.98, f + .39, .41, .65, .41)
+          pot(k, edge, .27, f + .26, .62, g)
+        }
+      } else {
+        lantern(k, edge, 2.1, f + 0.66, 1, style !== 1)
+        overhead(edge, 1.75, f + 0.66, 0.51, 0.75, 0.51)
+        pot(k, edge, 0.012, f + 0.64, 0.86, g)
+      }
     }
     k.light(0, 0, f + 0.4, w * 1.73, 6.4, 0xff9135, 0.62)
     k.glow(0, 1.55, f + 0.41, 4.12, 0xffb456, 0.31)
@@ -249,16 +259,16 @@ export function office(k, g) {
     }
   })
   g.block(table.x, table.z, 1.36, 1.34, 0.7)
-  for (let z of [7.38, 9.66]) {
-    g.block(3.4, z, 0.52, 0.52, 0.5)
+  for (const z of [table.z - 1.14, table.z + 1.14]) {
+    g.block(table.x, z, 0.52, 0.52, 0.5)
     g.seat({
-      x: 3.4,
+      x: table.x,
       z,
-      dir: z < 8.52 ? 0 : Math.PI,
+      dir: z < table.z ? 0 : Math.PI,
       kind: '対局席',
       height: 0.53,
       forward: 0,
-      side: z < 8.52 ? -0.72 : 0.72,
+      side: z < table.z ? -0.72 : 0.72,
     })
   }
 }

@@ -78,10 +78,10 @@ export function coast(k, g, scene, viewer) {
   for (const z of [0.3, 6.7]) lamp(k, g, 21.1, 4.5, z, 0.98)
   bench(k, g, 17.85, 4.5, 6.47, Math.PI)
   bench(k, g, 16.33, 4.5, 0.92)
-  board(k, g, 14.51, 4.5, 6.82, half, ['← 開発局通り', '高 台'])
+  board(k, g, 14.51, 4.5, 5.96, half + 0.28, ['← 開発局通り', '高 台'])
   const radio = lookout(k, g, viewer)
   tree(k, g, 14.94, 4.5, -0.08, 0.49, true)
-  tree(k, g, 16.02, 4.5, 7.12, 0.49, false, 0.69, 'pine')
+  tree(k, g, 16.22, 4.5, 7.12, 0.49, false, 0.52, 'pine')
   for (const [x, z] of [
     [18.5, -22.4],
     [18.76, -6.3],

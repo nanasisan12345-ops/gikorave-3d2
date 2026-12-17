@@ -38,6 +38,7 @@ export function footHeight(x, z) {
 }
 export class Ground {
   doors = []
+  signs = []
   vendors = []
   solids = []
   sight = []
@@ -95,6 +96,19 @@ export class Ground {
       })
     }
   }
+  doorAt(p) {
+    let nearest, best = 2.36
+    for (const door of this.doors) {
+      const x = p.x-door.x, z = p.z-door.z
+      if (Math.abs(x)>best || Math.abs(z)>best) continue
+      const d = Math.hypot(x,z)
+      if (d >= best || x*Math.sin(door.yaw)+z*Math.cos(door.yaw)<-.94) continue
+      if (this.obstruct({x:p.x,z:p.z,y:1.12},{x:door.x,z:door.z,y:1.12},.04,true)<1) continue
+      nearest = door
+      best = d
+    }
+    return nearest
+  }
   can(x, z, r = 0.32) {
     const blocked = (b) =>
       Math.abs(x - b.x) < b.w + r &&
@@ -102,7 +116,7 @@ export class Ground {
       (!b.radius || (x - b.x) ** 2 + (z - b.z) ** 2 < (b.radius + r) ** 2)
     if (z < -80)
       return Math.abs(x) < 6.4 - r && Math.abs(z + 90) < 5.97 - r && !this.solids.some(blocked)
-    const town = x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 41 - r
+    const town = x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 42 - r
     const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
     const lookout = x >= 14 && x < 21.85 - r && z > -0.38 + r && z < 7.35 - r
     const beach =
@@ -119,8 +133,28 @@ export class Ground {
     return !this.solids.some(blocked)
   }
   advance(p, dx, dz, r = 0.32) {
-    let ox = p.x,
-      oz = p.z
+    const ox = p.x, oz = p.z
+    const nx = ox + dx, nz = oz + dz
+    if (this.can(nx,nz,r) && Math.abs(height(nx,nz)-height(ox,oz)) < .23) {
+      p.x = nx
+      p.z = nz
+      return Math.hypot(dx,dz)
+    }
+    // Remove just the inward component at a round post or pot. Test the
+    // tangent as well so it cannot slide through a neighbouring wall.
+    for (const b of this.solids) {
+      if (!b.radius || Math.abs(nx-b.x)>r+b.radius || Math.abs(nz-b.z)>r+b.radius) continue
+      if ((nx-b.x)**2+(nz-b.z)**2 >= (r+b.radius)**2) continue
+      const x = ox-b.x, z = oz-b.z
+      const inward = (dx*x+dz*z)/(x*x+z*z)
+      if (!(inward < 0)) continue
+      const tx = nx-x*inward, tz = nz-z*inward
+      if (this.can(tx,tz,r) && Math.abs(height(tx,tz)-height(ox,oz)) < .23) {
+        p.x = tx
+        p.z = tz
+        return Math.hypot(tx-ox,tz-oz)
+      }
+    }
     if (this.can(p.x + dx, p.z, r) && Math.abs(height(p.x + dx, p.z) - height(p.x, p.z)) < 0.23) p.x += dx
     if (this.can(p.x, p.z + dz, r) && Math.abs(height(p.x, p.z + dz) - height(p.x, p.z)) < 0.23) p.z += dz
     return Math.hypot(p.x - ox, p.z - oz)
@@ -150,6 +184,18 @@ export class Ground {
   }
   // Eight connected grid with corner checks. Built on the first click.
   route(from, to) {
+    // Keep taps down an open lane on that line. The grid is still used for
+    // detours, including when the target itself is obstructed.
+    const dx = to.x-from.x, dz = to.z-from.z
+    const steps = Math.ceil(Math.hypot(dx,dz)/.12)
+    if (!Number.isFinite(steps)) return []
+    let y = height(from.x,from.z)
+    for (let i=1;i<=steps;i++) {
+      const x=from.x+dx*i/steps, z=from.z+dz*i/steps
+      if (!this.can(x,z,.34) || Math.abs(height(x,z)-y)>.2) break
+      if (i===steps) return [to]
+      y=height(x,z)
+    }
     const key = (x, z) => x * 256 + z,
       g = (this.grid ??= new Map())
     const indoor = from.z < -80

@@ -215,9 +215,10 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   },
 })
 const street = streetMenu(player, npcs, onlineChat, panel, toast, () => time)
+const canTalkTo = (p) => p.room === player.room && Math.hypot(p.x - player.x, p.z - player.z) <= 12
 function chooseNPC(p) {
   if (!playing || p.hidden) return
-  if (p.room !== player.room || Math.hypot(p.x - player.x, p.z - player.z) > 12) {
+  if (!canTalkTo(p)) {
     toast('同じ場所でもう少し近づいてください')
     return
   }
@@ -287,8 +288,16 @@ const matches = matchUI({
   },
 })
 $('close').onclick = () => modal.close()
+// Tapping a street object opens its dialog on pointerup. The synthetic click
+// from that same tap can land on the new backdrop, outside a narrow panel.
+let backdropPress = false
+modal.onpointerdown = e => {
+  backdropPress = e.target === modal
+}
 modal.onclick = (e) => {
-  if (e.target === modal) {
+  const dismiss = backdropPress && e.target === modal
+  backdropPress = false
+  if (dismiss) {
     const b = modal.getBoundingClientRect()
     if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) modal.close()
   }
@@ -782,7 +791,7 @@ function updateSound(elapsed) {
 }
 const petCat = { label: '猫をなでる', use: () => express('pet') }
 function locateDoor() {
-  const d = inside ? entrance : world.doors.find((d) => Math.hypot(player.x - d.x, player.z - d.z) < 2.08)
+  const d = inside ? entrance : world.doorAt(player)
     || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby()
   if (d === nearest) return
   nearest = d
@@ -979,7 +988,8 @@ function clickWalk(x, y) {
     .find((a) => a.uv.x > 0.12 && a.uv.x < 0.88)
   if (clicked && clicked.distance < Math.min(radioDistance, seat?.distance ?? Infinity)) {
     const p = actors[visuals.findIndex((v) => v.mesh === clicked.object)]
-    if (ground.obstruct(camera.position, clicked.point, 0.01) > 0.94) {
+    // A distant resident in a narrow street must not swallow a tap on the path beyond.
+    if (!p.hidden && canTalkTo(p) && ground.obstruct(camera.position, clicked.point, 0.01) > 0.94) {
       chooseNPC(p)
       return
     }

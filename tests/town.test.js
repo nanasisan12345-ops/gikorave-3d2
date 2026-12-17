@@ -167,6 +167,72 @@ test('all five vending machines have a reachable approach within interaction ran
   }
 })
 
+function frontPoint({x,z,yaw}, offset, distance) {
+  const c=Math.cos(yaw), s=Math.sin(yaw)
+  return { x:x+offset*c+distance*s, z:z-offset*s+distance*c }
+}
+
+test('shop doors, vending controls and double-sided signs have usable standing room', () => {
+  for (const d of g.doors) {
+    for (const x of [-.75,0,.75]) for (const depth of [0,.6,1.25]) {
+      const p = frontPoint(d,x,depth)
+      assert.ok(g.can(p.x,p.z),d.name)
+      assert.equal(g.doorAt(p),d,d.name)
+    }
+  }
+  for (const v of g.vendors) {
+    const yaw=Math.atan2(v.front.x-v.x,v.front.z-v.z)
+    for (const across of [-.7,0,.7]) for (const depth of [1,1.4,1.8,2.2,2.6,3]) {
+      const p=frontPoint({...v,yaw},across,depth)
+      assert.ok(g.can(p.x,p.z),JSON.stringify([v.x,v.z,p]))
+    }
+    assert.equal(g.doorAt(v.front),undefined)
+  }
+  assert.ok(g.signs.length>=10)
+  for (const sign of g.signs) {
+    const others = new Ground()
+    others.sight = g.sight.filter(b => b.x!==sign.x || b.z!==sign.z)
+    assert.ok([1,-1].some(side=>[-.45,0,.45].every(x=>{
+      const p=frontPoint(sign,x,side*1.42)
+      if (!g.can(p.x,p.z)) return false
+      const eye=height(p.x,p.z)+1.37
+      const edge=frontPoint(sign,x,0)
+      return others.obstruct({...p,y:eye},{...edge,y:eye+.93},.03)===1
+    })),JSON.stringify(sign))
+  }
+})
+
+test('clear passage through the south shopping alley and angled approaches to all three doors',()=>{
+  for (const z of [39.92,40.45,41.05]) {
+    const a={x:-26,z},b={x:.2,z}
+    for (const [from,to] of [[a,b],[b,a]]) {
+      assert.deepEqual(g.route(from,to),[to])
+      assert.ok(walk(g,from,to))
+    }
+  }
+  for (const name of ['はなや','たこ焼き','時計堂']) {
+    const d=g.doors.find(d=>d.name===name)
+    for (const x of [-2.02,2.02]) {
+      const p=frontPoint(d,x,.93)
+      assert.equal(g.doorAt(p),d)
+      assert.ok(walk(g,p,d))
+    }
+  }
+})
+
+test('a glancing step follows the tangent of a post and slides along a wall without crossing it',()=>{
+  const ground=new Ground()
+  ground.round(0,8,.19,3)
+  const p={x:-.42,z:8.3}
+  ground.advance(p,.12,0)
+  assert.ok(p.z>8.3 && p.x>-.42 && ground.can(p.x,p.z))
+  ground.block(3,8,1,5)
+  const q={x:2.17,z:8}
+  ground.advance(q,.13,.1)
+  assert.equal(q.x,2.17)
+  assert.ok(q.z>8 && ground.can(q.x,q.z))
+})
+
 test('children head home, night visitors reach three gathering places and everyone returns at dawn', () => {
   const people = npcs.map(p => ({ ...p }))
   const run = outings(g,people,new Set(),new Set())
@@ -450,7 +516,7 @@ test('every place to sit is reachable, faces its furniture and has a safe exit',
       assert.equal(p.dir, slot.dir)
       assert.ok(Math.abs(p.seat.y + 0.07 - slot.height) < 0.001)
       assert.ok(Math.hypot(p.seat.x - slot.center.x, p.seat.z - slot.center.z) < 0.001)
-      if (slot.kind === '対局席') assert.ok((8.52 - z) * Math.cos(p.dir) > 0)
+      if (slot.kind === '対局席') assert.ok((table.z - z) * Math.cos(p.dir) > 0)
       if (slot.kind === '丸椅子') assert.ok(Math.cos(p.dir) < -0.99)
       if (['椅子', 'ソファ'].includes(slot.kind)) assert.ok((-87.67 - z) * Math.cos(p.dir) > 0)
       p.action = 'dance'
@@ -536,7 +602,7 @@ test('a blocked patrol turns back promptly and the fountain excludes the entire 
     const angle = i * Math.PI / 32
     assert.equal(g.can(2.95 * Math.sin(angle), -14 + 2.95 * Math.cos(angle)), false)
   }
-  const pots = g.solids.filter((b) => Math.abs(b.radius - 0.38 * 0.86) < 0.001)
+  const pots = g.solids.filter((b) => Math.abs(b.radius - 0.33 * 0.86) < 0.001)
   assert.ok(pots.length >= 20)
   for (const pot of pots) assert.equal(g.can(pot.x, pot.z), false)
 })
