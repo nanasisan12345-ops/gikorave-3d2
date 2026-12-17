@@ -6,7 +6,7 @@ import { venues } from '../src/live-rooms.js'
 import { npcs, actor, stride, tickNPC } from '../src/actors.js'
 import { pickSeat, seatRoute } from '../src/seat-click.js'
 import { createOrbit } from '../src/camera.js'
-import { nearbySeat, sitDown, stepSeat } from '../src/seating.js'
+import { nearbySeat, seatAt, sitDown, stepSeat } from '../src/seating.js'
 import { createLife, visitPoint, resumePatrol } from '../src/ai/life.js'
 import { profiles, visits } from '../src/ai/neighbors.js'
 import { streetCats, outings } from '../src/outings.js'
@@ -316,6 +316,14 @@ test('DJ stays on the console centre line, faces the floor and remains reachable
   const visit = visitPoint(dj,g,npcs)
   assert.ok(visit && g.can(visit.x,visit.z) && visit.id === 'club')
   assert.equal(g.route(guest,visit).at(-1),visit)
+  const crowd = [
+    { x: -17.54, z: -14.84 }, { x: -16.12, z: -16.61 },
+    { x: -17.41, z: -12.39 }, { x: -16.03, z: -14.88 },
+  ]
+  const clear = visitPoint(dj, g, crowd)
+  assert.ok(clear && clear.id === 'club' && g.can(clear.x, clear.z))
+  assert.ok(crowd.every(p => Math.hypot(clear.x - p.x, clear.z - p.z) >= 1.15))
+  assert.ok(walk(g, guest, clear))
   for (let i=0;i<100;i++) stride(guest,.04,g,-1,0,false)
   assert.ok(guest.x > desk.x+desk.w && guest.x < -17.8)
   assert.ok(!g.can(dj.x,dj.z) && g.can(guest.x,guest.z))
@@ -362,6 +370,33 @@ function walk(g, from, to) {
   }
   return Math.hypot(p.x - to.x, p.z - to.z) < 0.22
 }
+test('the plaza ramp leaves passing room from both sides all the way to the sand', () => {
+  for (const z of [-15.35, -14, -12.65]) {
+    const plaza = { x: 3.8, z }, sand = { x: 19.4, z }
+    for (const [from, to] of [[plaza, sand], [sand, plaza]]) {
+      assert.deepEqual(g.route(from, to), [to])
+      assert.ok(walk(g, from, to))
+    }
+  }
+})
+
+test('residents still find both sea-facing benches and leave room for a companion', () => {
+  const plaza = { x: 4.2, z: -14 }
+  for (const [name, side] of [['しずく', 1], ['こはく', -1]]) {
+    const stop = profiles.get(name).stops.find(s => s.bench)
+    const slot = seatAt(g, stop, plaza, [])
+    assert.ok(slot && (slot.anchor.z + 14) * side > 3)
+    assert.equal(slot.dir, Math.PI / 2)
+    assert.ok(walk(g, plaza, slot))
+    const visitor = { life: { seat: { slot } } }
+    const { route } = seatRoute(g, slot, plaza, [visitor])
+    const other = route.at(-1).sit
+    assert.equal(other.anchor, slot.anchor)
+    assert.notEqual(other, slot)
+    assert.ok(walk(g, plaza, other))
+  }
+})
+
 test('the study vending machine keeps its cabinet solid and the front accessible', () => {
   assert.equal(g.can(-4.64, 11.44), false)
   assert.equal(g.can(-3.42, 11.44), true)

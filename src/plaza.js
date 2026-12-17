@@ -1,6 +1,6 @@
 import { mast } from './studio.js'
 import { trial, studyFountain } from './studies.js'
-import { plazaLampX } from './town.js'
+import { plazaLampX, shoreBenches } from './town.js'
 import { square } from './landmarks.js'
 import { T, rand, TAU, half, tiled, label, flat, worldPlane, canvas } from './art.js'
 import { bench, tree, board, lamp, rail, pot, wood, iron, stone, brass, cream, strand } from './props.js'
@@ -112,6 +112,10 @@ export function town(k, g, scene) {
     tree(k, g, x, 0.48, z, s, pink, crown, species)
   }
   const { north, south } = plazaLampX
+  const rampLamps = [
+    [north, -20.66, shoreBenches.north - 1.55],
+    [south, -7.34, shoreBenches.south + 1.55],
+  ]
   for (const [x, z] of [
     [-4.44, 1.08],
     [4.75, 12.64],
@@ -121,8 +125,6 @@ export function town(k, g, scene) {
     [south, -7.34],
     [north, -20.66],
     [-north, -20.66],
-    [9.44, -11.6],
-    [9.44, -16.4],
     [-11.4, -9.9],
     [-11.4, -18.1],
   ])
@@ -130,8 +132,8 @@ export function town(k, g, scene) {
   for (const [x, z, a] of [
     [-3.62, -21.82, 0],
     [3.62, -21.82, 0],
-    [7.6, -15.72, -half],
-    [7.6, -12.1, -half],
+    [shoreBenches.x, shoreBenches.north, half],
+    [shoreBenches.x, shoreBenches.south, half],
     [-8.45, -6.39, Math.PI],
     [4.66, 14.54, -half],
     [-12.25, -7.12, Math.PI],
@@ -142,7 +144,11 @@ export function town(k, g, scene) {
   board(k, g, 5.44, 0, -10.68, -0.53, ['海 岸  →', '←  噴水広場'])
   board(k, g, -4.15, 0, -3.28, 0.39, ['← Neon Club', '開発局通り ↓'])
   for (let z of [5.5, 12.94, 18.2, 32, 38]) strand(k, -5.95, 5.36, z, 6.46, 5.62, z - 1.79, 1.14, 16)
-  strand(k, south, 3.09, -7.34, north, 3.09, -20.66, 0.68, 13)
+  // Frame the shortcut instead of hanging bulbs across the walking camera.
+  for (const [x, z, end] of rampLamps) {
+    lamp(k, g, 9.44, 0, end)
+    strand(k, x, 3.09, z, 9.44, 3.09, end, 0.3, 5)
+  }
   // Frame the stage with two strings between the plaza lamps, leaving the sightline clear.
   for (const s of [-1, 1]) strand(k, s < 0 ? -north : -south, 3.09, -14 + s * 6.66, -11.4, 3.09, -14 + s * 4.1, 0.42, 7)
   // Raised planting beds divide the town from the lower shore.

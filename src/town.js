@@ -9,6 +9,14 @@ export const places = [
   ['arcade', '西の商店街', -32.96, -12.91, Math.PI / 2, 'ラヂヲ局の入口・レコードと音楽の通り'],
 ].map(([id, name, x, z, yaw, hint]) => ({ id, name, x, z, yaw, hint }))
 export const ramps = [-14, 23]
+const seatOffset = 0.77
+// Both benches face the sea (+X). Residents approach the centre from the ramp side.
+export const shoreBenches = {
+  x: 7.4,
+  north: ramps[0] - 3.05,
+  south: ramps[0] + 3.05,
+  get approachX() { return this.x + seatOffset },
+}
 // The mixing desk, stage and resident DJ share one centre line facing the floor.
 export const clubStage = { x: -18, z: -14, dir: Math.PI / 2, djHeight: 1.1 }
 export const plazaLampX = { north: 8.92, south: 6.12 }
@@ -68,7 +76,7 @@ export class Ground {
     kind,
     height,
     capacity = 1,
-    forward = 0.77,
+    forward = seatOffset,
     side = 0,
     spacing = 1.1,
     recline = false,

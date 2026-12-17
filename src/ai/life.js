@@ -10,7 +10,10 @@ export function visitPoint(person, terrain, peers) {
   const start = person.room === 'club' ? Math.PI / 2 : person.room === 'sea' ? -Math.PI / 2 : 0
   const floor = person.dj ? clubStage.djHeight : height(person.x, person.z)
   const target = { x: person.x, z: person.z, y: floor + 1.6 }
-  for (const radius of [3.55, 2.6, 1.7]) {
+  // The booth blocks the rear half of each ring. If dancers fill the front,
+  // try one more row on the floor without moving the DJ or crowding a guest.
+  const radii = person.dj ? [3.55, 2.6, 1.7, 4.6] : [3.55, 2.6, 1.7]
+  for (const radius of radii) {
     for (let i = 0; i < 16; i++) {
       const a = start + (Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI) / 8
       const x = person.x + radius * Math.sin(a),

@@ -1,4 +1,5 @@
 import { akari } from './profile.js'
+import { shoreBenches } from '../town.js'
 
 // Each outing describes a real stop and what the resident intends to do there.
 // The first three are preferred during the day, at dusk and at night respectively.
@@ -27,7 +28,7 @@ person('つき', ['むぎ', 'なぎ'], ['高台', '望遠鏡の前'], 1.12, [
 
 person('しずく', ['あかり', 'すず', 'こはく'], ['噴水広場', '東のベンチ'], 1.05, [
   at(-3.96, -11.5, '噴水の涼しい側で休む', 'ぼんやり'),
-  sit(6.83, -12.1, '水面に映る窓の色を見る', '穏やか'),
+  sit(shoreBenches.approachX, shoreBenches.south, '水面に映る窓の色を見る', '穏やか'),
   at(1.63, -9.53, '噴水がいちばん高く上がるのを待つ', 'うとうと'),
   at(2.65, -17.8, 'すずの写真を見せてもらう', '少し楽しみ'),
 ])
@@ -36,7 +37,7 @@ person('こはく', ['しずく', 'すず', 'ちどり'], ['噴水広場', 'ク�
   at(4.49, -13.65, '東側の自販機を見に行く', '喉からから'),
   at(-8.4, -25.1, 'クラブの裏道を探検する', '好奇心でいっぱい'),
   at(2.86, -16.6, '広場で次の寄り道を決める', '行き先に迷い中'),
-  sit(6.83, -15.72, '買ったばかりのジュースを試す', '期待半分'),
+  sit(shoreBenches.approachX, shoreBenches.north, '買ったばかりのジュースを試す', '期待半分'),
 ])
 
 person(
