@@ -14,7 +14,7 @@ import { createLife, resumePatrol, visitPoint } from './ai/life.js'
 import { profiles, visits } from './ai/neighbors.js'
 import { room, category } from './inside.js'
 import { T, Kit, half } from './art.js'
-import { places, Ground, roomAt, height } from './town.js'
+import { places, destinations, destinationOf, harbor, Ground, roomAt, height } from './town.js'
 import { atmosphere } from './sky.js'
 import { town } from './plaza.js'
 import { boardView } from './board-view.js'
@@ -149,7 +149,7 @@ const {
     people: npcs,
     nearest: inside ? clerk : npcs.find((p) => !p.hidden && p.room === player.room),
     neighborhood: (p) =>
-      p.room === 'inside' ? entrance?.name : places.find((place) => place.id === p.room)?.name,
+      p.room === 'inside' ? entrance?.name : destinationOf(p)?.name,
   }),
   panel,
   (talk, resident) => {
@@ -374,6 +374,10 @@ function go(dest) {
       stairs: 7.7,
       street: 9.3,
     }[dest.id] ?? 7.75
+  if (dest === harbor) {
+    pitch = 0.255
+    zoom = 6.88
+  }
   if (!playing) enter()
   keyboard.clear()
   modal.close()
@@ -385,7 +389,7 @@ $('rooms').onclick = () => {
     'ルーラ',
     (playing ? '<button id="townPlans">街の伝言板</button><button id="tableLink">オセロ</button><div id="liveDirectory"></div>' :
       '<small>移動すると入室します。近くの配信を自動受信する設定では、直接接続で相手にIPアドレスが伝わる場合があります。入室前に設定を変更できます。</small>') +
-    places
+    destinations
       .map(
         (p) =>
           '<button class="dest"><div><strong>' +
@@ -400,20 +404,20 @@ $('rooms').onclick = () => {
               ? '　高台ラヂヲ'
               : '') +
           '</small></div><em>' +
-          (p.id === player.room
+          (p === destinationOf(player)
             ? '現在地'
-            : npcs.filter((n) => n.room === p.id && !n.hidden).length + ' NPC　→') +
+            : npcs.filter((n) => destinationOf(n) === p && !n.hidden).length + ' NPC　→') +
           '</em></button>',
       )
       .join('') +
       '<p><small>屋外の' +
-      places.length +
+      destinations.length +
       '地点。歩いて移動することもできます。</small></p>',
   )
   onlineChat.directory()
   notices.directory()
   matches.directory()
-  document.querySelectorAll('.dest').forEach((b, i) => (b.onclick = () => go(places[i])))
+  document.querySelectorAll('.dest').forEach((b, i) => (b.onclick = () => go(destinations[i])))
 }
 $('time').onclick = () => {
   if (clock.mode !== 'manual') toast('時刻を手動に切り替えました')
@@ -763,7 +767,7 @@ function updateZone() {
   if (playing && zone && zone !== r) chat.clear()
   zone = r
   onlineChat.move(entrance ? 'door' + world.doors.indexOf(entrance) : r)
-  $('where').textContent = entrance?.name ?? places.find((p) => p.id === r).name
+  $('where').textContent = entrance?.name ?? destinationOf(player).name
   broadcast.visit(playing && !!inside?.screen)
   $('radio').hidden = !playing || (r !== 'hill' && !inside?.screen)
   $('sleeveTip').hidden = true
@@ -1108,6 +1112,10 @@ function walk(dt) {
     path = []
   }
   if (zone !== player.room) updateZone()
+  else if (player.room === 'sea') {
+    const name = destinationOf(player).name
+    if ($('where').textContent !== name) $('where').textContent = name
+  }
   ring.visible = path.length > 0
 }
 const eye = new T.Vector3(),
@@ -1229,6 +1237,7 @@ function loop(now) {
     music.ambience?.chime(player, mode === 0, climate.season)
   lastMinute = minute
   core.tick(time, towerTime.second, climate, sky.night)
+  if (!inside) shore.tick(time, camera.position, sky.night)
   inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'

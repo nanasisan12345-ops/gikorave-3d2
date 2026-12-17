@@ -4,11 +4,30 @@ export const places = [
   ['plaza', '噴水広場', -0.63, -6.4, 0.07, '時計塔と噴水を囲む待ち合わせ場所'],
   ['stairs', '高台の階段', 5.8, 3.25, -Math.PI / 2, '石段と海風の小径'],
   ['hill', '高台', 18.23, 3.32, -1.285, '展望台と望遠鏡'],
-  ['sea', '海岸', 18.8, -13.2, -1.49, '波打ち際と木の桟橋'],
+  ['sea', '海岸', 18.8, -13.2, -1.49, '浜を南へ歩くと潮見漁港、その先に木の桟橋'],
   ['club', 'Neon Club', -14.48, -14, 1.57, '広場の西のダンスフロア'],
   ['arcade', '西の商店街', -32.96, -12.91, Math.PI / 2, 'ラヂヲ局の入口・レコードと音楽の通り'],
 ].map(([id, name, x, z, yaw, hint]) => ({ id, name, x, z, yaw, hint }))
 export const ramps = [-14, 23]
+// A second landing on the same coast. Keep the existing sea chat, sound and
+// network room as people cross the gangway. The old pier is farther south.
+export const harbor = {
+  id: 'sea', name: '潮見漁港', x: 34.08, z: 11.16, yaw: -Math.PI / 2,
+  hint: '漁船の並ぶ船着き場・海岸と同じチャット',
+}
+export const destinations = [...places, harbor]
+export const wharf = {
+  start: 24, joint: 30, end: 42, z: 11, throat: 2.2, span: 5, level: -0.47,
+}
+export function onWharf(x, z, margin = 0) {
+  const distance = Math.abs(z - wharf.z)
+  return x >= wharf.start && x <= wharf.end - margin &&
+    (distance < wharf.throat - margin || (x > wharf.joint + margin && distance < wharf.span - margin))
+}
+export function destinationOf(p) {
+  if (p.room === 'sea' && onWharf(p.x, p.z)) return harbor
+  return places.find(place => place.id === p.room)
+}
 const seatOffset = 0.77
 // Both benches face the sea (+X). Residents approach the centre from the ramp side.
 export const shoreBenches = {
@@ -33,6 +52,7 @@ export function height(x, z) {
   const id = roomAt(x, z)
   if (id === 'hill') return 4.5
   if (id === 'stairs') return (x - 5) * 0.5
+  if (id === 'sea' && onWharf(x, z)) return wharf.level
   if (x > 10) return -0.6 * Math.min(1, (x - 10) / 4)
   return 0
 }
@@ -135,6 +155,7 @@ export class Ground {
         z < 41 - r &&
         (z < -0.67 - r || z > 7.63 + r || x > 22.15 + r)) ||
       (x > 24 && x <= 44 - r && Math.abs(z - 23) < 2.35 - r) ||
+      onWharf(x, z, r) ||
       (x > 38 + r && x <= 44 - r && Math.abs(z - 23) < 5.3 - r)
     if (x > 4.98 && x < 14 && z > -0.68 && z < 6.25 && !path) return false
     if (!(town || path || lookout || beach)) return false

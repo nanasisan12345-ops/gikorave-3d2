@@ -347,8 +347,8 @@ export function atmosphere(scene, k) {
     k.glow(0, 10, 0, 10)
   })
   for (const [x, z] of [
-    [40, 2.5],
-    [44, 9],
+    [48, 0.5],
+    [56, 5],
     [65, -5],
     [56, 18],
   ]) {

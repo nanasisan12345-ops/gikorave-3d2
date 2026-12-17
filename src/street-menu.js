@@ -1,6 +1,6 @@
 import { drinks, hand, finishCan, sip, closeEnough, isDrink } from './drinks.js'
 import { errands, stampBook } from './errands.js'
-import { places } from './town.js'
+import { destinationOf } from './town.js'
 
 const $ = id => document.getElementById(id)
 const distance = (p,q) => Math.hypot(p.x-q.x,p.z-q.z)
@@ -81,7 +81,7 @@ export function streetMenu(player, residents, online, panel, toast, clock) {
     const locate = name => {
       const person = residents.find(n => n.name === name)
       if (!person || person.hidden) return name+'（今はお休み）'
-      const place = places.find(r => r.id === person.room)?.name || '町'
+      const place = destinationOf(person)?.name || '町'
       return name+' ・ '+place+(player.room === 'inside' ? '' : '　約'+Math.round(distance(person,player))+'m')
     }
     panel('小さなお願い','')

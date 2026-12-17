@@ -2,6 +2,7 @@ import { promenade, lookout } from './lookout.js'
 import { T, half, rand, TAU, tiled, worldPlane, flat } from './art.js'
 import { wood, stone, iron, brass, cream, board, tree, lamp, bench, rail, pot, strand } from './props.js'
 import { ramps } from './town.js'
+import { fishingPort } from './harbor.js'
 export function coast(k, g, scene, viewer) {
   const sand = worldPlane(scene, 17, 79, tiled('sand', 3, 14), 19, -0.601, 5)
   const slopes = ramps.map((z) => {
@@ -85,7 +86,8 @@ export function coast(k, g, scene, viewer) {
   for (const [x, z] of [
     [18.5, -22.4],
     [18.76, -6.3],
-    [19.04, 11.68],
+    // Keep the two loungers clear of the line from the beach to the port.
+    [19.62, 15.46],
     [17.4, 31.1],
     [21, 35.6],
   ]) {
@@ -198,5 +200,6 @@ export function coast(k, g, scene, viewer) {
   rail(k, 44, 17.7, 44, 28.3, -0.59, 7)
   for (let j = 0; j < 11; j++)
     for (const x of [22.6, 24.9]) k.ball(x, -0.61, j * 0.61 + (j % 2 ? 35 : -33), 1.2, 1, 1.1, '#736872')
-  return { floors: [sand, ...slopes, platform, stairs, planks, dock], radio }
+  const port = fishingPort(k, g, scene)
+  return { floors: [sand, ...slopes, platform, stairs, planks, dock, ...port.floors], radio, tick: port.tick }
 }

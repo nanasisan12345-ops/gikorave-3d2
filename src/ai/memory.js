@@ -1,7 +1,7 @@
 import { statement } from './response.js'
 import { moves } from '../steps.js'
 import { tracks } from '../music.js'
-import { places } from '../town.js'
+import { destinations } from '../town.js'
 import { profiles } from './neighbors.js'
 
 // Store only validated game vocabulary. Storage is local to this browser.
@@ -16,7 +16,7 @@ const vocabulary = new Set([
 const fields = {
   like: vocabulary,
   collection: vocabulary,
-  place: new Set(places.map((p) => p.name).concat('お店の中')),
+  place: new Set(destinations.map((p) => p.name).concat('お店の中')),
   dance: new Set(moves),
   track: new Set(tracks.map((t) => t.label)),
   topic: new Set(['ダンス', 'アバター', '音楽', 'ゲーム', 'スクショ', '海辺', '操作']),

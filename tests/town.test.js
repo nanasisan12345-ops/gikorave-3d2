@@ -1,7 +1,7 @@
 import { loadModel } from '../tools/model.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Ground, places, roomAt, footHeight, height } from '../src/town.js'
+import { Ground, places, destinations, destinationOf, harbor, wharf, roomAt, footHeight, height } from '../src/town.js'
 import { venues } from '../src/live-rooms.js'
 import { npcs, actor, stride, tickNPC } from '../src/actors.js'
 import { pickSeat, seatRoute } from '../src/seat-click.js'
@@ -137,7 +137,7 @@ test('a blocked studio socket allows leaving, returning from the board and retry
   }
   assert.equal(attempts,2)
 })
-const { radio } = coast(kit, g, scene, viewer)
+const { radio, tick: tide, floors: shoreFloors } = coast(kit, g, scene, viewer)
 test('radio picking follows the rotated dial and sign and leaves deck clicks alone', () => {
   const origin = new T.Vector3(13.3, 6.65, 4.8)
   const pick = (x, y, z) =>
@@ -404,10 +404,11 @@ test('the study vending machine keeps its cabinet solid and the front accessible
 })
 test('stage spawns and all directed pairs are reachable', () => {
   const bad = []
-  for (const start of places) {
+  for (const start of destinations) {
     assert.ok(g.can(start.x, start.z), start.name)
     assert.equal(roomAt(start.x, start.z), start.id)
-    for (const dest of places) if (start !== dest && !walk(g, start, dest)) bad.push([start.name, dest.name])
+    assert.equal(destinationOf({ ...start, room: start.id }), start)
+    for (const dest of destinations) if (start !== dest && !walk(g, start, dest)) bad.push([start.name, dest.name])
   }
   assert.deepEqual(bad, [])
 })
@@ -420,6 +421,55 @@ test('all shop entrances reachable from the guest spawn', () => {
   assert.deepEqual(bad, [])
 })
 test('cross street leads to the end of the pier', () => assert.ok(walk(g, places[0], { x: 42, z: 23 })))
+test('the fishing port connects to the sand, with three clear lanes and no shortcut across the water', () => {
+  scene.updateMatrixWorld(true)
+  const pier = { x: 42, z: 23, room: 'sea' }
+  assert.equal(destinationOf(pier).name, '海岸')
+  assert.equal(harbor.id, 'sea')
+  for (const z of [9.75, 11, 12.25]) {
+    const sand = { x: 18, z }, berth = { x: 41, z }
+    for (const [a, b] of [[sand, berth], [berth, sand]]) {
+      assert.deepEqual(g.route(a, b), [b])
+      assert.ok(walk(g, a, b))
+    }
+    for (const x of [24.3, 27, 30.1, 33, 40]) {
+      assert.equal(roomAt(x, z), 'sea')
+      assert.equal(footHeight(x, z), wharf.level)
+      const ray = new T.Raycaster(new T.Vector3(x, 8, z), new T.Vector3(0, -1, 0))
+      const hit = ray.intersectObjects(shoreFloors, false)[0]
+      assert.ok(hit && Math.abs(hit.point.y - wharf.level) < .02)
+    }
+  }
+  for (const [x, z] of [[27, 8], [30, 15], [36, 5.98], [42.2, 11], [40, 17], [32.3, 15]]) {
+    assert.equal(g.can(x, z), false)
+  }
+  for (const [a, b] of [[harbor, pier], [pier, harbor]]) {
+    assert.ok(g.route(a, b).some(p => p.x < 25.8))
+    assert.ok(walk(g, a, b))
+  }
+  assert.equal(g.seats.filter(s => s.recline).length, 10)
+  assert.equal(g.seats.filter(s => destinationOf({ ...s, room: 'sea' }) === harbor).length, 4)
+})
+
+test('both moored boats rock within their berths without adding walkable surfaces', () => {
+  const count = scene.children.length
+  const boats = ['汐風丸', '朝凪丸'].map(name => scene.getObjectByName(name))
+  const start = boats.map(b => b.position.clone())
+  const moved = [false, false]
+  for (let i = 0; i < 24; i++) {
+    tide(i / 3, harbor, i / 24)
+    for (const [j, b] of boats.entries()) {
+      const { x, y, z } = b.position
+      assert.equal(x, start[j].x)
+      assert.equal(z, start[j].z)
+      assert.ok(Math.abs(y - start[j].y) < .05 && Math.abs(b.rotation.z) < .03)
+      assert.equal(g.can(x, z), false)
+      if (Math.abs(y - start[j].y) > .03) moved[j] = true
+    }
+  }
+  assert.deepEqual(moved, [true, true])
+  assert.equal(scene.children.length, count)
+})
 test('indoor entrances and counters', () => {
   const types = new Set(g.doors.map((d) => category(d.name)))
   assert.equal(types.size, 6)
@@ -561,7 +611,7 @@ test('every place to sit is reachable, faces its furniture and has a safe exit',
       assert.ok(walk(terrain, p, start), label + ' exit')
     }
   }
-  check(g, places[0], 64)
+  check(g, places[0], 68)
   for (const style of ['cafe', 'bar', 'office', 'shop', 'vinyl']) {
     check(room(scene, style).ground, { x: 0, z: -86.45 }, ['cafe', 'bar'].includes(style) ? 13 : 4)
   }
@@ -644,7 +694,7 @@ test('a blocked patrol turns back promptly and the fountain excludes the entire 
 
 test('the camera stays clear on both sides of every doorway and under nearby trees', () => {
   const doors = g.doors.map((d) => ({ x: d.x, z: d.z }))
-  const points = [...doors, ...places, { x: -4.21, z: -22.4 }, { x: 7.4, z: -6.7 }]
+  const points = [...doors, ...destinations, { x: -4.21, z: -22.4 }, { x: 7.4, z: -6.7 }]
   for (const { x, z } of points) {
     const orbit = createOrbit()
     const center = new T.Vector3(x, height(x, z) + 1.1, z)
