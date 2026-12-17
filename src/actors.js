@@ -24,6 +24,7 @@ const residents = [
   ['まめ', 'apple', 1, 28, -1, 36, '噴水までまっすぐだよ。'],
   ['こなつ', 'noel', -30, 23, -28, 37, 'この辺はお店がいっぱいだよ。'],
   ['ミオ', 'white', 23, 30, 24, 37, '今日は波が穏やかだね。'],
+  ['灯台守', 'bear', 53.68, -23, 56.32, -22.7, '汐風丸の船着き場はこっちだよ。'],
 ]
 export const npcs = residents.map(([name, type, x, z, tx, tz, line], i) =>
   actor(name, avatarIndex(type), x, z, {

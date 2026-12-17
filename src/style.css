@@ -265,6 +265,12 @@ main small {
   max-width: 100%;
   white-space: normal;
 }
+#door.boat {
+  min-height: 46px;
+  background: #123449;
+  border-color: #81d8d3;
+  color: #fff0c8;
+}
 #door:hover {
   background: #303d59;
 }

@@ -4,7 +4,7 @@ import { makeVisual } from './avatar.js'
 import { seated } from './seating.js'
 
 const round = (n) => Math.round(n * 100) / 100
-export function visitors(scene, player, peers, muted, send, view) {
+export function visitors(scene, player, peers, muted, send, view, cruise) {
   const others = new Map()
   let self,
     room = 'street',
@@ -29,8 +29,8 @@ export function visitors(scene, player, peers, muted, send, view) {
       other.person.gesture = null
     other.target = m
   }
-  function sync(now, ground) {
-    if (!self || now < next) return
+  function sync(now, ground, force = false) {
+    if (!self || player.ticket || (!force && now < next)) return
     if (spawn && player.action === 'idle' && room === 'street' && player.x === 0 && player.z === 13) {
       const occupied = (x) =>
         [...others.values()].some(
@@ -63,7 +63,7 @@ export function visitors(scene, player, peers, muted, send, view) {
     next = now + Math.max(270, peers.size * 83)
   }
   return {
-    receive,
+    receive, sync,
     connect(id) {
       self = id
       last = ''
@@ -95,6 +95,7 @@ export function visitors(scene, player, peers, muted, send, view) {
     find: (id) => others.get(id)?.target.room === room ? others.get(id).person : null,
     position(id) {
       const pose = others.get(id)?.target
+      if (pose?.ticket && others.get(id).person.seat?.slot.deck) return
       if (pose?.room === room) return { ...pose, room: room.startsWith('door') ? 'inside' : room }
     },
     nearby: () => [...others.values()].filter((o) => o.target.room === room).map((o) => o.person),
@@ -105,7 +106,7 @@ export function visitors(scene, player, peers, muted, send, view) {
         p.hidden =
           muted.has(t.id) || (room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
         const dist = Math.hypot(t.x - p.x, t.z - p.z)
-        const mix = dist > 4 || p.hidden ? 1 : Math.min(1, dt * Math.min(14, 6 / Math.max(dist, 0.01)))
+        const mix = dist > 4 || p.hidden || p.seat?.slot.deck ? 1 : Math.min(1, dt * Math.min(14, 6 / Math.max(dist, 0.01)))
         p.x += (t.x - p.x) * mix
         p.z += (t.z - p.z) * mix
         p.dir = t.dir
@@ -118,7 +119,7 @@ export function visitors(scene, player, peers, muted, send, view) {
         p.drink = t.drink
         p.sips = t.sips
         const slot = !p.hidden && t.room === room && ground.seats[t.seat]
-        p.seat = slot ? seated(slot, 1) : null
+        if (!t.ticket || !cruise?.position(p, t.ticket)) p.seat = slot ? seated(slot, 1) : null
         visual.update(camera, time, beat, occupied, ground, true, player)
       }
     },

@@ -7,6 +7,8 @@ import { moves } from '../src/steps.js'
 import { DurableObject } from 'cloudflare:workers'
 
 import { RoomLive } from './live.js'
+import { ferry } from './ferry.js'
+import { aboard } from '../src/cruise.js'
 import { TokyoCache } from './weather.js'
 import { NoticeWall } from './notices.js'
 import { Matches } from './matches.js'
@@ -35,6 +37,7 @@ export class Town extends DurableObject {
 
   constructor(ctx, env) {
     super(ctx, env)
+    this.departure = ctx.storage.kv.get('departure') ?? 0
     this.wall = new NoticeWall(ctx.storage)
     ctx.blockConcurrencyWhile(async () => {
       await this.wall.load()
@@ -45,10 +48,14 @@ export class Town extends DurableObject {
       }
     })
   }
+  startVoyage(departure) {
+    this.ctx.storage.kv.put('departure', departure)
+    this.departure = departure
+  }
   musicState(sent) {
     const now = Date.now()
     return {
-      now, sent: Number.isSafeInteger(sent) ? sent : undefined,
+      now, departure: this.departure, sent: Number.isSafeInteger(sent) ? sent : undefined,
       programs: {
         hill: snapshot('hill', now, this.programs.hill),
         club: snapshot('club', now, this.programs.club),
@@ -179,10 +186,13 @@ export class Town extends DurableObject {
       ws.serializeAttachment(state)
       return share(ws, state, msg, now, this.members(), notice)
     }
+    if (state.id && msg?.type === 'cruise' && raw.length <= 96)
+      return ferry(this, ws, state, msg.op, now)
     if (state.id && msg?.type === 'pose') {
       if (++state.poses > 46) return this.remove(ws, 1008)
       ws.serializeAttachment(state)
       const { x, z, dir, action, avatar, move, seat, outfit } = msg
+      if (aboard(state.pose?.ticket, this.departure, now)) return
       if (raw.length > 256 || (outfit !== undefined && !validOutfit(outfit))) return
       if (
         !state.room ||
@@ -216,6 +226,7 @@ export class Town extends DurableObject {
       return
     }
     if (state.id && msg?.type === 'live') {
+      if (msg.op === 'room' && msg.room !== state.room && aboard(state.pose?.ticket, this.departure, now)) return
       if (++state.signals > (state.casting ? 360 : 64)) {
         ws.serializeAttachment(state)
         return

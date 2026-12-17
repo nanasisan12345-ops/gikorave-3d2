@@ -171,7 +171,7 @@ export function square(k, g) {
 // additional scene light is needed for a beam over the open water.
 export function lighthouse(root) {
   const group = new T.Group()
-  group.position.set(55, 9.96, -26.4)
+  group.position.set(55, .18 + 9.96 * 1.12, -26.4)
   root.add(group)
   const beam = new T.Mesh(
     new T.CylinderGeometry(0.32, 3.8, 32, 32, 1, true),

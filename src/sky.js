@@ -115,6 +115,10 @@ export function atmosphere(scene, k) {
    float path=exp(-16.*ref)*smoothstep(.3,.95,dir.x);
    vec3 glint=mix(vec3(1.,.66,.27),vec3(.57,.8,1.),night);
    col+=glint*path*(.23+.29*dusk+smoothstep(.46,.88,n)*1.33);
+   vec2 offset=p-vec2(55.,-26.4);
+   float dist=length(offset);
+   float ray=max(0.,dot(offset/max(.1,dist),vec2(cos(time*.5712),-sin(time*.5712))));
+   col+=vec3(1.,.84,.48)*pow(ray,128.)*(1.-smoothstep(8.,34.,dist))*(.14+n*.45)*max(night,dusk);
    col+=vec3(.39,.61,.65)*smoothstep(.93,1.,swell)*smoothstep(.56,.83,n)*(.76-.52*night);
    if(edge<-.65)discard;
    col=mix(col,vec3(.81,.96,1.),.79*(1.-smoothstep(-.50,-.18,edge+n*.38)));
@@ -313,24 +317,11 @@ export function atmosphere(scene, k) {
         }
     })
   }
-  // Lighthouse, rocky islet, sails.
-  k.group(55, 0, -26.4, 0, () => {
-    for (let n = 0; n < 25; n++)
-      k.ball(rand() * 9 - 4.5, -0.7, rand() * 7 - 3.5, 2, rand() * 2 + 0.5, 2, '#526073')
-    for (let i = 0; i < 5; i++)
-      k.cyl(0, 1.4 + 1.7 * i, 0, 1.5 - i * 0.14, 1.71, i % 2 ? '#c84941' : '#fff1cf', 16, 1.36 - i * 0.14)
-    // Pine silhouettes, a keeper's cottage and lantern gallery.
-    for (let i = 0; i < 13; i++) {
-      const z = (i < 6 ? -1 : 1) * (2.3 + (i % 7) * 0.82)
-      const h = 1.7 + 1.4 * Math.abs(Math.sin(i * 3.74))
-      k.ball(0, -0.7, z, 3, 2, 2, '#475464')
-      k.cyl(0.4, 1.05 + h / 2, z, 0.92, h, i % 2 ? '#244452' : '#37615e', 7, 0.05)
-    }
-    k.box(-2.1, 2, 3.6, 2.4, 2.2, 3.25, '#f9c5a5')
-    for (const sign of [-1, 1]) {
-      k.box(-2.1 + sign * 0.78, 3.33, 3.6, 1.89, 0.2, 3.73, '#913841', 0, 0, -sign * 0.5)
-      k.box(-3.32, 2.12, 3.6 + sign * 0.72, 0.1, 0.68, 0.61, '!#ffbc5b')
-    }
+  // The ground floor and landing are part of the walkable coastline.
+  k.group(55, .18, -26.4, 0, () => {
+    k.frame.scale(new T.Vector3(1.1, 1.12, 1.1))
+    for (let i = 1; i < 5; i++)
+      k.cyl(0, 1.4 + 1.7 * i, 0, 1.5 - i * .14, 1.71, i % 2 ? '#c84941' : '#fff1cf', 16, 1.36 - i * .14)
     for (const h of [3.4, 6.8]) k.box(-1.06, h, 0, 0.46, 0.68, 0.43, '#26364a')
     for (let i = 0; i < 10; i++)
       k.group(0, 0, 0, (i * TAU) / 10, () => {
@@ -346,10 +337,10 @@ export function atmosphere(scene, k) {
     k.glow(0, 10, 0, 10)
   })
   for (const [x, z] of [
-    [48, 0.5],
-    [56, 5],
-    [65, -5],
-    [56, 18],
+    [39, -8],
+    [55, 3],
+    [78, -5],
+    [53, 26],
   ]) {
     k.group(x, 0, z, -half, () => {
       k.cyl(0, -0.43, 0, 0.77, 0.54, '#ab5041', 6, 1.15)
@@ -378,6 +369,9 @@ export function atmosphere(scene, k) {
     set,
     get night() {
       return state.night
+    },
+    get lamps() {
+      return state.lamps
     },
     weather(value, currentSeason, rainbow = 0, meteor = -1) {
       uniforms.summer.value = currentSeason === '夏' ? (1 - state.night) * (1 - value.cloud) : 0

@@ -124,7 +124,7 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     }
   }
   function reset() {
-    focus = null
+    focus = player.ticket ? player : null
     center.copy(initial.center)
     yaw = initial.yaw
     pitch = initial.pitch

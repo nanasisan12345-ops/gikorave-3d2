@@ -14,7 +14,8 @@ import { createLife, resumePatrol, visitPoint } from './ai/life.js'
 import { profiles, visits } from './ai/neighbors.js'
 import { room, category } from './inside.js'
 import { T, Kit, half } from './art.js'
-import { places, destinations, destinationOf, harbor, Ground, roomAt, height } from './town.js'
+import { places, destinations, destinationOf, harbor, island, Ground, roomAt, height } from './town.js'
+import { passengers } from './passengers.js'
 import { atmosphere } from './sky.js'
 import { town } from './plaza.js'
 import { boardView } from './board-view.js'
@@ -154,6 +155,8 @@ const {
   panel,
   (talk, resident) => {
     if (!resident || resident.hidden) return
+    if (cruise.busy) return toast('先に船を降りてください')
+    if (resident.room === 'island' && player.room !== 'island') return guideToShip()
     const dest = visitPoint(resident, resident.room === 'inside' ? ground : world, npcs)
     if (!dest) {
       toast('今は近くに立てる場所がありません')
@@ -178,11 +181,37 @@ const {
   },
 )
 const chat = localChat(player, npcs, () => time, ai)
+const keeper = npcs.find(n => n.name === '灯台守')
+function guideToShip() {
+  go(harbor)
+  toast('錨の印の先から船に乗り、灯台で降りてください')
+}
 function liveDestination(v) {
+  if (v.id === 'island') return island
   return v.door ? world.doors.find((door) => door.name === v.door) : places.find((p) => p.id === v.id)
 }
+const cruise = passengers(player, {
+  now: () => programs.now(), send: op => onlineChat.cruise(op, world),
+  place: shore.place, toast, talk: chooseNPC, returnHome: () => go(harbor),
+  changed() {
+    path = []
+    ring.visible = false
+    keyboard.clear()
+    drag = null
+    photo.close()
+    chat.select(null)
+    const riding = !!player.ticket
+    for (const id of ['sit', 'dance', 'style']) $(id).disabled = riding
+    yaw = riding ? -.49 : player.room === 'island' ? 0 : -half
+    pitch = riding ? .29 : player.room === 'island' ? .27 : .21
+    zoom = riding ? 8.8 : 7.4
+    updateZone()
+    if (player.room === 'island' && $('liveBody').hidden) toast('灯台に到着。桟橋から乗船、ルーラでも帰港できます')
+  },
+})
 const notices = noticeBoard(player, panel, data=>onlineChat.note(data))
 const onlineChat = townChat(player, scene, returnToArrival, {
+  cruise,
   notices,
   match: (...args) => matches.receive(...args),
   matchError: text => matches.failure(text),
@@ -197,6 +226,8 @@ const onlineChat = townChat(player, scene, returnToArrival, {
     return Math.hypot(from.x - to.x, from.z - to.z)
   },
   go(id, host) {
+    if (cruise.busy) return toast('先に船を降りてください')
+    if (id === 'island' && player.room !== 'island') return guideToShip()
     const v = venue(id)
     const dest = liveDestination(v)
     modal.close()
@@ -355,6 +386,7 @@ function returnToArrival(rename) {
 }
 $('leaveTop').onclick = () => onlineChat.requestExit()
 function go(dest) {
+  if (cruise.busy) return toast('先に船を降りてください')
   player.seat = null
   if (inside) leaveShop()
 
@@ -364,7 +396,7 @@ function go(dest) {
   yaw = dest.yaw - (portraitHill ? 0.062 : 0)
   pitch = { hill: 0.107, stairs: 0.137, club: 0.139, plaza: 0.061, arcade: 0.165, sea: 0.107, street: 0.21 }[
     dest.id
-  ]
+  ] ?? .21
   zoom =
     {
       hill: portraitHill ? 6.95 : 5.19,
@@ -601,6 +633,7 @@ $('fold').onclick = () => {
 let restAngle = 0
 const sitButton = $('sit')
 function seatHint() {
+  if (player.ticket) return
   const sitting = player.action === 'sit'
   const { slot, full } = sitting ? {} : nearbySeat(ground, player, npcs.concat(onlineChat.nearby()))
   const label = sitting
@@ -767,7 +800,7 @@ function updateZone() {
   if (playing && zone && zone !== r) chat.clear()
   zone = r
   onlineChat.move(entrance ? 'door' + world.doors.indexOf(entrance) : r)
-  $('where').textContent = entrance?.name ?? destinationOf(player).name
+  $('where').textContent = player.ticket ? '遊覧船' : entrance?.name ?? destinationOf(player).name
   broadcast.visit(playing && !!inside?.screen)
   $('radio').hidden = !playing || (r !== 'hill' && !inside?.screen)
   $('sleeveTip').hidden = true
@@ -795,13 +828,14 @@ function updateSound(elapsed) {
 }
 const petCat = { label: '猫をなでる', use: () => express('pet') }
 function locateDoor() {
-  const d = inside ? entrance : world.doorAt(player)
+  const d = inside ? entrance : cruise.context(keeper) || world.doorAt(player)
     || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby()
   if (d === nearest) return
   nearest = d
   $('door').hidden = !d
+  $('door').classList.toggle('boat', !!d?.boat)
   $('door').classList.toggle('exit', !!inside)
-  if (d) $('door').textContent = (inside ? '外に出る' : d.label || d.name + ' に入る') + '　E'
+  if (d) $('door').textContent = (inside ? '外に出る' : d.label || d.name + ' に入る') + (d.boat ? '' : '　E')
 }
 function moveDoor(x, z, dir, where) {
   player.gesture = null
@@ -976,7 +1010,7 @@ function aim(x, y) {
   return player.room === 'hill' ? shore.radio.hitDistance(ray.ray) : Infinity
 }
 function clickWalk(x, y) {
-  if (matches.active()) return
+  if (matches.active() || cruise.busy) return
   const radioDistance = aim(x, y)
   let seat = pickSeat(ground, ray.ray)
   // A distant bench silhouette can cover the whole tip of the pier on a phone.
@@ -1091,6 +1125,7 @@ canvas.onwheel = (e) => {
 const held = (a, b) => Number(keyboard.has(a) || keyboard.has(b))
 function walk(dt) {
   yaw += (held('KeyQ') - held('KeyR')) * dt * 1.95
+  if (cruise.busy) return
   let right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
     back = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp')
   let x = right * Math.cos(yaw) + back * Math.sin(yaw),
@@ -1129,9 +1164,11 @@ function follow(dt) {
   const y = height(x, z) + (player.seat?.y || 0)
   const rest = player.seat?.slot.recline ? player.seat.weight : 0
   // Keep the player under the canopy in frame while preserving manual orbit and zoom.
-  const viewZoom = zoom + (Math.max(3.6, zoom * 0.57) - zoom) * rest
-  const viewPitch = pitch + (0.31 - 0.3 * pitch) * rest
-  const angle = yaw + restAngle * rest
+  // Ease toward the beacon on approach. Manual orbit and zoom remain additive.
+  const approach = player.ticket ? 1 - T.MathUtils.smoothstep(z, -10, 7) : 0
+  const viewZoom = zoom + (Math.max(3.6, zoom * 0.57) - zoom) * rest + 3.9 * approach
+  const viewPitch = pitch + (0.31 - 0.3 * pitch) * rest - .2 * approach
+  const angle = yaw + restAngle * rest + .5 * approach
   const cos = Math.cos(angle),
     sin = Math.sin(angle)
   look.set(x, y + (inside ? 1.2 : playing ? 1.59 - 1.05 * rest : 1.98), z)
@@ -1198,9 +1235,11 @@ let last = performance.now()
 function loop(now) {
   const elapsed = Math.max(0.0001, (now - last) / 1000)
   last = now
+  if (!inside) shore.tick(time, camera.position, sky.lamps, programs.now(), cruise.departure)
+  if (playing) cruise.tick()
   if (playing && !modal.open && !matches.active()) {
     if (!photo.active()) walk(Math.min(0.04, elapsed))
-    stepSeat(player, Math.min(0.08, elapsed))
+    if (!player.ticket) stepSeat(player, Math.min(0.08, elapsed))
     if (!photo.active()) street.tick(time)
     seatHint()
     locateDoor()
@@ -1240,7 +1279,6 @@ function loop(now) {
     music.ambience?.chime(player, mode === 0, climate.season)
   lastMinute = minute
   core.tick(time, towerTime.second, climate, sky.night)
-  if (!inside) shore.tick(time, camera.position, sky.night)
   inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'

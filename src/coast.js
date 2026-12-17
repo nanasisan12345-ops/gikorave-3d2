@@ -3,6 +3,7 @@ import { T, half, rand, TAU, tiled, worldPlane, flat } from './art.js'
 import { wood, stone, iron, brass, cream, board, tree, lamp, bench, rail, pot, strand } from './props.js'
 import { ramps } from './town.js'
 import { fishingPort } from './harbor.js'
+import { lighthouseIsland } from './island.js'
 export function coast(k, g, scene, viewer) {
   const sand = worldPlane(scene, 17, 79, tiled('sand', 3, 14), 19, -0.601, 5)
   const slopes = ramps.map((z) => {
@@ -189,5 +190,6 @@ export function coast(k, g, scene, viewer) {
   for (let j = 0; j < 11; j++)
     for (const x of [22.6, 24.9]) k.ball(x, -0.61, j * 0.61 + (j % 2 ? 35 : -33), 1.2, 1, 1.1, '#736872')
   const port = fishingPort(k, g, scene)
-  return { floors: [sand, ...slopes, platform, stairs, ...port.floors], radio, tick: port.tick }
+  return { floors: [sand, ...slopes, platform, stairs, ...port.floors, ...lighthouseIsland(k, g, scene)],
+    radio, tick: port.tick, place: port.place }
 }

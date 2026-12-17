@@ -1,6 +1,7 @@
 import { T, Kit, half, TAU, canvas, flat, label, worldPlane } from './art.js'
 import { brass, cream, iron, wood, bench, lantern, lamp } from './props.js'
-import { wharf } from './town.js'
+import { wharf, footHeight } from './town.js'
+import { sail, seats } from './cruise.js'
 
 const white = '#fff3d9', hullBlue = '#164564', rope = '#d4ae7c', red = '#e3472d'
 const water = -0.56
@@ -55,6 +56,51 @@ function lifebuoy(k, x, y, z, yaw) {
       k.box(0, .31 * s, 0, .148, .18, .17, white)
     }
   })
+}
+
+function launch(scene, glass) {
+  const boat = new T.Group(), k = new Kit(boat)
+  boat.name = '汐風丸'
+  boat.position.set(44.32, water, 11)
+  boat.rotation.order = 'YXZ'
+  boat.scale.setScalar(1.2)
+  scene.add(boat)
+  const teal = '#17898d'
+  hull(k, teal)
+  // The wheelhouse sits aft of the open passenger deck.
+  k.box(0, 1.21, -2.46, 1.74, .73, 1.36, white)
+  k.box(0, 1.86, -2.46, 1.69, .63, 1.33, glass)
+  k.box(0, 2.2, -2.46, 2, .13, 1.63, white)
+  k.box(0, 2.31, -2.46, 2.09, .11, 1.71, teal)
+  k.cyl(0, 2.85, -2.56, .049, 1.21, iron, 8)
+  k.cyl(0, 3.5, -2.56, .112, .22, lampGlass, 8)
+  k.box(0, 3.13, -2.89, .038, .34, .66, red)
+  k.box(0, 3.13, -2.97, .044, .34, .095, white)
+  for (const s of [-1, 1]) {
+    for (const i of [-1, 0, 1]) {
+      k.box(s * .846, 1.84, -2.46 + .65 * i, .08, .64, .067, white)
+      k.box(.82 * i, 1.84, -2.46 + s * .66, .068, .64, .074, white)
+    }
+    k.cyl(s * .86, 2.47, -2, .076, .17, s < 0 ? '!#ff4026' : '!#2af4ac', 8)
+    lifebuoy(k, s * .91, 1.27, -2.44, s * half)
+    k.plane(s * 1.28, .585, 0, 1.2, .31, label(boat.name, hullBlue, white), s * half)
+    for (const at of [-1.49, 1.34]) ring(k, s * 1.26, .5, at, .2, half, '#253343')
+    const rail = [[s * 1.19,1.29,-1.75],[s * 1.2,1.29,.9],[s * 1,1.4,2.07],[s * .12,1.69,3.58]]
+    for (const [i, p] of rail.entries()) {
+      k.cyl(p[0], p[1] - .22, p[2], .025, .46, white, 6)
+      if (i) k.beam(rail[i - 1], p, .055, brass)
+    }
+  }
+  for (const [x,z] of seats) {
+    k.box(x, 1.04, z, .75, .33, .57, white)
+    k.box(x, 1.25, z, .82, .106, .61, teal)
+    k.box(x, 1.43, z - .34, .79, .56, .09, teal)
+    k.box(x, 1.71, z - .34, .81, .06, .11, white)
+  }
+  k.light(0, 0, -2.46, 7.5, 3.2, 0xffbf75, .58)
+  k.finish()
+  for (const mesh of boat.children) mesh.castShadow = false
+  return { ship: boat, light: strength => k.outdoorLights(strength) }
 }
 
 function fishingBoat(scene, glass, name, trim, x, z, yaw, scale) {
@@ -244,6 +290,13 @@ export function fishingPort(k, g, scene) {
     ropeRail(k, x, south, x, tip, 7)
   }
   ropeRail(k, end, north, end, south, 5, true)
+  k.group(end - .1, level, 8.84, -half, () => {
+    k.box(0, .71, 0, .11, 1.42, .11, wood)
+    k.box(0, 1.38, 0, 1.89, .68, .1, brass)
+    k.plane(0, 1.38, .06, 1.8, .59, label('灯台行き', white, hullBlue, 96))
+  })
+  g.block(end - .1, 8.84, .11, 1.86, 1.72, level)
+  for (const at of [6.4, 17.35, 27.6]) k.light(42.6, water, at, 5.3, 2.3, 0xffc275, .4)
   ropeRail(k, turn, tip, end, tip, 4)
   for (const x of [turn + .4, end - .4]) lamp(k, g, x, level, tip - .4, .42)
   // Preserve seat indices for online players.
@@ -263,17 +316,21 @@ export function fishingPort(k, g, scene) {
   }
   const dayGlass = new T.Color('#1e4359'), litGlass = new T.Color('#ffc26a')
   const glass = flat(dayGlass)
+  const { ship, light } = launch(scene, glass)
   const boats = [
-    fishingBoat(scene, glass, '汐風丸', '#188b97', 44.54, z, 0, 1),
+    ship,
     fishingBoat(scene, glass, '朝凪丸', '#cb492c', 36, 4.36, -half, .86),
   ]
-  // Keep the camera on the quay side of the hull and wheelhouse.
-  for (const [i, boat] of boats.entries()) {
-    const { x, z } = boat.position
-    const size = boat.scale.x
-    g.overhead(x, z, (i ? 7.3 : 2.6) * size, (i ? 2.6 : 7.3) * size, 1.36, water)
-    g.overhead(x + (i ? .36 : 0), z - (i ? 0 : .41), 2.1 * size, 2.22 * size, 3.58 * size, water)
+  g.overhead(36.36, 4.36, 1.81, 1.91, 3.08, water)
+  const foam = new T.Group(), spray = new Kit(foam)
+  for (const s of [-1,1]) {
+    for (let i = 0; i < 10; i++) {
+      const x = s * (1.21 + i * .184)
+      spray.ball(x, 0, -3.76 - .55 * i, .28 - i * .017, .038, .4, '#d1f3f9')
+    }
   }
+  spray.finish()
+  scene.add(foam)
   // Each line is fixed to the quay at one end. The other follows the hull.
   const ends = new Float32Array(4 * 6)
   const lines = new T.BufferGeometry()
@@ -283,17 +340,31 @@ export function fishingPort(k, g, scene) {
   ropes.frustumCulled = false
   scene.add(ropes)
   const cleat = new T.Vector3()
-  function tick(t, camera, night) {
-    glass.color.lerpColors(dayGlass, litGlass, T.MathUtils.smoothstep(night, .42, .86))
+  function tick(t, camera, lamps, now = t * 1000, departure = 0) {
+    const { x, z: at, yaw, speed } = sail(departure, now)
+    ship.position.set(x, water, at)
+    ship.rotation.y = yaw
+    foam.visible = speed > .05
+    if (foam.visible) {
+      foam.position.set(x, water + .018, at)
+      foam.rotation.y = yaw
+      foam.scale.z = .68 + speed * .32 + .048 * Math.sin(t * 4)
+    }
+    const tied = x === 44.32 && at === 11 && speed === 0
+    lines.setDrawRange(tied ? 0 : 4, tied ? 8 : 4)
+    const strength = T.MathUtils.smoothstep(lamps, .4, .9)
+    glass.color.lerpColors(dayGlass, litGlass, strength)
+    light(strength)
     const near = Math.hypot(camera.x - 39, camera.z - 10) < 55
     ropes.visible = near
-    if (!near) return
+
     for (const [i, boat] of boats.entries()) {
-      const phase = 1.46 * t + 2.7 * i
+      const phase = 1.46 * (i ? t : now / 1000) + 2.7 * i
       boat.position.y = water + .048 * Math.sin(phase)
       boat.rotation.z = .027 * Math.sin(phase + .6)
       boat.rotation.x = .012 * Math.cos(phase * .74)
       boat.updateMatrix()
+      if (!near || (!i && !tied)) continue
       for (const s of [-1, 1]) {
         const first = i * 4 + s + 1
         const anchor = i ? [36 - 2.75 * s, 6.21] : [41.8, z + 3.22 * s]
@@ -304,5 +375,18 @@ export function fishingPort(k, g, scene) {
     }
     vertices.needsUpdate = true
   }
-  return { floors, tick }
+  const point = new T.Vector3()
+  function place(p, index) {
+    const [x,z] = seats[index]
+    point.set(x, 1.3, z).applyMatrix4(ship.matrix)
+    p.x = point.x
+    p.z = point.z
+    p.dir = ship.rotation.y
+    p.action = 'sit'
+    if (!p.seat?.slot.deck) p.seat = { slot: { deck: true, center: {} }, progress: 1, weight: 1 }
+    Object.assign(p.seat, { x: p.x, z: p.z, y: point.y - footHeight(p.x, p.z) })
+    Object.assign(p.seat.slot.center, { x: p.x, z: p.z })
+    p.seat.slot.dir = p.dir
+  }
+  return { floors, tick, place }
 }

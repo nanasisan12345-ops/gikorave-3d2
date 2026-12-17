@@ -12,7 +12,12 @@ export const ramps = [-14, 23]
 // The landing and lookout share the sea chat and sound.
 export const harbor = {
   id: 'sea', name: '潮見漁港', x: 34.08, z: 11.16, yaw: -Math.PI / 2,
-  hint: '船着き場と展望ベンチ・海岸と同じチャット',
+  hint: '錨の印を直進して遊覧船で灯台へ・展望ベンチ',
+}
+export const island = { id: 'island', name: '灯台', x: 55, z: -22, yaw: 0 }
+export function onIsland(x, z, r = 0) {
+  return (x - 55) ** 2 + (z + 26.4) ** 2 < (7.25 - r) ** 2 ||
+    (Math.abs(x - 55) < 2 - r && z >= -21 && z < -13.6 - r)
 }
 export const destinations = [...places, harbor]
 export const wharf = {
@@ -25,6 +30,7 @@ export function onWharf(x, z, margin = 0) {
       (x > wharf.turn + margin && z >= wharf.z && z < wharf.tip - margin))
 }
 export function destinationOf(p) {
+  if (p.room === 'island') return island
   if (p.room === 'sea' && onWharf(p.x, p.z)) return harbor
   return places.find(place => place.id === p.room)
 }
@@ -40,6 +46,7 @@ export const shoreBenches = {
 export const clubStage = { x: -18, z: -14, dir: Math.PI / 2, djHeight: 1.1 }
 export const plazaLampX = { north: 8.92, south: 6.12 }
 export function roomAt(x, z) {
+  if (x > 47 && onIsland(x, z)) return 'island'
   if (z < -80) return 'inside'
   if (x < -22.5) return 'arcade'
   if (z > 1.35 && z < 5.15 && x >= 5 && x < 14) return 'stairs'
@@ -50,6 +57,7 @@ export function roomAt(x, z) {
 }
 export function height(x, z) {
   const id = roomAt(x, z)
+  if (id === 'island') return .18 - .65 * Math.min(1, Math.max(0, (z + 19.15) / 2.55))
   if (id === 'hill') return 4.5
   if (id === 'stairs') return (x - 5) * 0.5
   if (id === 'sea' && onWharf(x, z)) return wharf.level
@@ -141,6 +149,7 @@ export class Ground {
       Math.abs(x - b.x) < b.w + r &&
       Math.abs(z - b.z) < b.d + r &&
       (!b.radius || (x - b.x) ** 2 + (z - b.z) ** 2 < (b.radius + r) ** 2)
+    if (x > 47) return onIsland(x, z, r) && !this.solids.some(blocked)
     if (z < -80)
       return Math.abs(x) < 6.4 - r && Math.abs(z + 90) < 5.97 - r && !this.solids.some(blocked)
     const town = x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 42 - r
@@ -210,6 +219,8 @@ export class Ground {
   }
   // Eight connected grid with corner checks. Built on the first click.
   route(from, to) {
+    const islet = onIsland(from.x, from.z)
+    if (islet !== onIsland(to.x, to.z)) return []
     // Keep taps down an open lane on that line. The grid is still used for
     // detours, including when the target itself is obstructed.
     const dx = to.x-from.x, dz = to.z-from.z
@@ -223,11 +234,11 @@ export class Ground {
       y=height(x,z)
     }
     const key = (x, z) => x * 256 + z,
-      g = (this.grid ??= new Map())
+      g = islet ? (this.islandGrid ??= new Map()) : (this.grid ??= new Map())
     const indoor = from.z < -80
     if (!g.size)
-      for (let i = indoor ? -13 : -71; i <= (indoor ? 13 : 89); i++)
-        for (let j = indoor ? -192 : -63; j <= (indoor ? -168 : 83); j++) {
+      for (let i = islet ? 95 : indoor ? -13 : -71; i <= (islet ? 125 : indoor ? 13 : 89); i++)
+        for (let j = islet ? -68 : indoor ? -192 : -63; j <= (islet ? -27 : indoor ? -168 : 83); j++) {
           const x = i * 0.5,
             z = j * 0.5
           if (this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })

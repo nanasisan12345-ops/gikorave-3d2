@@ -244,7 +244,8 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
       const b = button('', () => go(c.room, c.host))
       const label = document.createElement('strong'), info = document.createElement('small')
       label.textContent = title(c)
-      info.textContent = caption(c) + (c.host === self ? '　配信中' : '　移動 →')
+      info.textContent = caption(c) + (c.host === self ? '　配信中' :
+        c.room === 'island' && room !== 'island' ? '　潮見漁港から船で →' : '　移動 →')
       b.append(label, info)
       b.disabled = c.host === self
       root.append(b)
@@ -277,7 +278,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
       targets.dataset.room = room
       targets.replaceChildren()
       if (!place) for (const v of [...venues].sort((a,b) => distanceTo(a) - distanceTo(b)).slice(0,2))
-        targets.append(button(v.name + ' →', () => go(v.id)))
+        targets.append(button(v.id === 'island' ? '灯台（港から船で）→' : v.name + ' →', () => go(v.id)))
     }
     if (selector.dataset.key !== free.join()) {
       const previous = +selector.value
@@ -362,7 +363,11 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
     }
     links.get(m.token)?.peer.receive(m)
   }
-  toggle.onclick = () => { body.hidden = !body.hidden; render() }
+  toggle.onclick = () => {
+    body.hidden = !body.hidden
+    if (!body.hidden) $('toast').hidden = true
+    render()
+  }
   $('cast').onclick = () => start(false)
   $('cameraCast').onclick = () => start(true)
   $('endCast').onclick = () => end('配信を終了しました')

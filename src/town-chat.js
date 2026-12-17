@@ -20,7 +20,7 @@ export function townChat(player, scene, onExit, options) {
     pulse,
     retries = 0,
     active = false
-  const guests = visitors(scene, player, peers, muted, send, options.view)
+  const guests = visitors(scene, player, peers, muted, send, options.view, options.cruise)
   const live = roomBroadcast(send, peers, { player, find: guests.find, ...options })
   function select(town) {
     if ($('log').hidden) $('fold').click()
@@ -113,7 +113,9 @@ export function townChat(player, scene, onExit, options) {
     live.disconnect()
     if (options.music) options.music.shared = false
     const old = socket
+    const wasOnline = !!self
     socket = self = null
+    if (wasOnline) options.cruise?.disconnect()
     old?.close()
     peers.clear()
     muted.clear()
@@ -172,12 +174,16 @@ export function townChat(player, scene, onExit, options) {
         options.match?.(m.match,self.id)
         live.connect(self.id)
         options.music?.receive(m)
+        options.cruise?.connect(m.departure)
         info.textContent = self.name + ' で参加中'
         log.replaceChildren()
         roster(false)
         line('街全体に届きます。発言者名から通報できます。')
         pulse = setInterval(() => send({ type: 'ping', sent: Date.now() }), 25000)
         timeout(65000)
+      } else if (m.type === 'cruise') {
+        options.cruise?.receive(m, self.id)
+        if (m.pose && m.pose.id !== self.id) guests.receive(m.pose)
       } else if (m.type === 'match') {
         options.match?.(m.match, self?.id, m.reason)
       } else if (m.type === 'matchError') {
@@ -197,6 +203,7 @@ export function townChat(player, scene, onExit, options) {
         options.music?.receive(m)
       } else if (m.type === 'pong') {
         options.music?.receive(m)
+        options.cruise?.schedule(m.departure)
         retries = 0
         timeout(65000)
       } else if (m.type === 'joined') {
@@ -244,6 +251,12 @@ export function townChat(player, scene, onExit, options) {
   })
   return {
     requestExit,
+    cruise(op, ground) {
+      if (!self || socket?.readyState !== 1) return false
+      guests.sync(performance.now(), ground, true)
+      send({ type: 'cruise', op })
+      return true
+    },
     opponents: () => [...peers].filter(([id])=>id!==self?.id && !muted.has(id)),
     match(payload) {
       if (!self || socket?.readyState!==1) return false

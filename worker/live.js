@@ -122,7 +122,7 @@ export class RoomLive {
   handle(ws, m, msg, now) {
     const { op, token } = msg
     if (op === 'room') {
-      if (typeof msg.room !== 'string' || !/^(street|plaza|stairs|hill|sea|club|arcade|door[0-9]{1,2})$/.test(msg.room))
+      if (typeof msg.room !== 'string' || !/^(street|plaza|stairs|hill|sea|island|club|arcade|door[0-9]{1,2})$/.test(msg.room))
         return fail(ws, 'room')
       if (m.room !== msg.room) {
         this.close(ws, m)

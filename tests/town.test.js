@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Ground, places, destinations, destinationOf, harbor, wharf, roomAt, footHeight, height } from '../src/town.js'
 import { venues } from '../src/live-rooms.js'
+import { landing, seats, crossing, duration, sail } from '../src/cruise.js'
 import { npcs, actor, stride, tickNPC } from '../src/actors.js'
 import { pickSeat, seatRoute } from '../src/seat-click.js'
 import { createOrbit } from '../src/camera.js'
@@ -103,7 +104,7 @@ test('each captured stone lifts and flips in order before resting on its new sid
 test('every indoor broadcast id points to the named entrance and no other shop', () => {
   for (const v of venues) {
     if (v.door) assert.equal(g.doors[Number(v.id.slice(4))].name, v.door)
-    else assert.equal(places.find((p) => p.id === v.id).name, v.name)
+    else assert.equal(destinationOf({ room: v.id }).name, v.name)
   }
 })
 const viewer = await loadModel('lookout')
@@ -137,7 +138,7 @@ test('a blocked studio socket allows leaving, returning from the board and retry
   }
   assert.equal(attempts,2)
 })
-const { radio, tick: tide, floors: shoreFloors } = coast(kit, g, scene, viewer)
+const { radio, tick: tide, place, floors: shoreFloors } = coast(kit, g, scene, viewer)
 test('radio picking follows the rotated dial and sign and leaves deck clicks alone', () => {
   const origin = new T.Vector3(13.3, 6.65, 4.8)
   const pick = (x, y, z) =>
@@ -476,6 +477,43 @@ test('both moored boats rock within their berths without adding walkable surface
   }
   assert.deepEqual(moved, [true, true])
   assert.equal(scene.children.length, count)
+})
+test('every passenger can walk to the keeper, lighthouse, cottage and far coast, never over water', () => {
+  const keeper = npcs.find(p => p.name === '灯台守')
+  assert.equal(keeper.room, 'island')
+  assert.match(reply({ ...keeper }, '船で帰るには？', {}, 0), /潮見漁港/)
+  const stops = [keeper, { x: 55, z: -26.2 }, { x: 50.86, z: -26.5 }, { x: 54.5, z: -32 }]
+  for (const i of seats.keys()) {
+    const pier = landing(i, true), quay = landing(i, false)
+    assert.equal(roomAt(pier.x, pier.z), 'island')
+    assert.equal(roomAt(quay.x, quay.z), 'sea')
+    assert.ok(walk(g, harbor, quay))
+    for (const p of stops) {
+      assert.ok(walk(g, pier, p) && walk(g, p, pier), JSON.stringify([pier,p]))
+    }
+    assert.deepEqual(g.route(quay, pier), [])
+    assert.deepEqual(g.route(pier, quay), [])
+  }
+  for (const [x,z] of [[55,-13],[52,-16],[58,-18],[55,-34],[63,-26]]) assert.equal(g.can(x,z), false)
+})
+test('all four seats follow the ship matrix across the complete route and remain over water', () => {
+  const dep = 1000000, ship = scene.getObjectByName('汐風丸')
+  const riders = seats.map(() => actor('test', 0, 0, 0))
+  for (let t = -1000; t <= duration; t += 500) {
+    const { x, z } = sail(dep, dep + t)
+    tide(0, { x: -30, z: 0 }, 0, dep + t, dep)
+    assert.ok(!g.can(x,z) && x === ship.position.x && z === ship.position.z)
+    for (const [i, p] of riders.entries()) {
+      place(p,i)
+      const point = new T.Vector3(seats[i][0], 1.3, seats[i][1]).applyMatrix4(ship.matrix)
+      assert.equal(p.action, 'sit')
+      assert.equal(p.dir, ship.rotation.y)
+      assert.ok(Math.hypot(p.x-point.x,p.z-point.z,p.seat.y+height(p.x,p.z)-point.y) < .00001)
+      assert.equal(g.can(p.x,p.z),false)
+      if (t === crossing) assert.ok(p.z < -10)
+      for (const q of riders.slice(0,i)) assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>1.3)
+    }
+  }
 })
 test('indoor entrances and counters', () => {
   const types = new Set(g.doors.map((d) => category(d.name)))
