@@ -1,6 +1,7 @@
 import { headRow } from './nameplates.js'
 import { reaction, gestureArms } from './gestures.js'
 import { drawCan, isDrink } from './drinks.js'
+import { rainGrip, holdUmbrella, rainModel, attachUmbrella } from './umbrella.js'
 import { fadeRange, nameDistance, viewDistance } from './visibility.js'
 import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
@@ -99,6 +100,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     p[4] = side ? 141 : 44 + lift * (back ? -8 : 43)
     p[5] = 153 - lift * (back ? 34 : 44)
   }
+  if (motion?.grip) holdUmbrella(p, motion.grip, side)
   if (gesture?.face) expression = gesture.face
   if (rest) {
     // Elbows out, hands tucked behind the head, ankles crossed.
@@ -205,6 +207,12 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   c.restore()
   clothes?.head()
   c.restore()
+  if (motion?.grip) {
+    const { x, y, sign } = motion.grip
+    oval(x, y, 13, 12, ink)
+    oval(x, y, 9.6, 8.6, fur)
+    oval(x + 3 * sign, y + 4, 4.5, 2.5, cool)
+  }
   if (motion?.drink) drawCan(c,motion.drink,p[4],p[5],motion.sip * (side ? -.6 : .6))
   if (gesture?.mark) {
     c.save()
@@ -309,7 +317,7 @@ function animatedPortrait(person, distant = false) {
         : motion.sitting === 1
           ? 'sit'
           : null
-    const id = [person.avatar, frame, side, talk, back, resting, motion.still, person.outfit, person.photo?.face].join('-')
+    const id = [person.avatar, frame, side, talk, back, resting, motion.still, motion.grip?.arm, person.outfit, person.photo?.face].join('-')
     // Breathing is handled by the mesh. Reuse the still pose between expressions.
     if ((resting || motion.still) && view === id) return tex
     if (!tex) {
@@ -332,7 +340,7 @@ export function makeVisual(person, scene, visibility) {
   const motionAt = createMotion(person),
     animated = animatedPortrait(person), farPortrait = animatedPortrait(person, true)
   const bodyRange = { alpha: 0 }, nameRange = { alpha: 0 }, bubbleRange = { alpha: 0 }
-  let previous, farMesh, distant = false
+  let previous, farMesh, umbrella, distant = false
   let lastDance
   const mat = new T.MeshBasicMaterial({
     map: portrait(person.avatar, false, false, person.npc ? 1 : 2),
@@ -375,6 +383,7 @@ export function makeVisual(person, scene, visibility) {
       tag.remove()
       scene.remove(mesh, shade)
       upright.dispose()
+      umbrella?.material.dispose()
       farMesh?.dispose()
       reclined?.(0, 0, 0, false).dispose()
       shade.geometry.dispose()
@@ -463,6 +472,14 @@ export function makeVisual(person, scene, visibility) {
       motion.groove = motion.dancing * Math.sin(beat * 2 * Math.PI + person.phase) * 0.88
       const back = rest ? behind : move ? turn < 0 : playing && facing < -0.62
       const side = !rest && playing && !move && Math.abs(facing) < 0.72 && !back
+      const carrying = person.umbrella && !person.applause && !rest && !dance && !distant && !camera.table
+      if (umbrella) umbrella.visible = !!carrying
+      if (carrying) {
+        if (!umbrella) mesh.add(umbrella = rainModel())
+        motion.grip = rainGrip(side, back)
+        if (!motion.grip.arm) motion.drink = null
+        attachUmbrella(umbrella, motion.grip, characters[person.avatar].size, motion.sitting, mat.opacity)
+      }
       const speech = !back && talking && !shot && Math.sin(time * 13) > 0.25
       const active =
         rest ||
@@ -475,7 +492,7 @@ export function makeVisual(person, scene, visibility) {
         speech ||
         frame !== 0
       motion.still = !active
-      mat.map = active || person.outfit || shot?.face
+      mat.map = active || motion.grip || person.outfit || shot?.face
         ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
         : portrait(person.avatar, side, back, person.npc || distant ? 1 : 2)
       const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride + (motion.gesture?.lean || 0)
@@ -538,6 +555,10 @@ export function makeVisual(person, scene, visibility) {
       } else {
         const offset = side ? 4 / 192 * 1.364 : 0
         v.set(offset, 1.59 * (0.5 - row / 224) + Math.abs(Math.sin(lean)) * 0.31, 0)
+      }
+      if (carrying) {
+        // Put the name and speech above the canopy, still centred on the avatar.
+        v.set(0, umbrella.position.y + 1.45 * umbrella.scale.y, 0)
       }
       mesh.localToWorld(v)
       if (person.dj) v.set(x, v.y, z)

@@ -117,7 +117,7 @@ const lives = new Map()
 const muted = new Set()
 const routines = outings(world, npcs, spectators, muted)
 const cats = streetCats(world)
-const drawStreet = streetView(outside, cats.cats, npcs)
+const drawStreet = streetView(outside, cats.cats)
 const trail = seasonalWalk(outside)
 const clockKey = 'gikorave.clock.v1'
 let savedMode

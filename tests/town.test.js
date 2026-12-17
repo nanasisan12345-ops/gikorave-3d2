@@ -27,6 +27,32 @@ globalThis.document = {
   }),
 }
 const { T, Kit } = await import('../src/art.js')
+const { rainGrip, holdUmbrella, rainModel, attachUmbrella } = await import('../src/umbrella.js')
+test('the umbrella follows the drawn wrist through turns, mirrored steps and sitting', () => {
+  const model = rainModel()
+  const other = rainModel()
+  assert.equal(model.geometry,other.geometry)
+  assert.notEqual(model.material,other.material)
+  const figure = new T.Group()
+  figure.add(model)
+  for (const [side,back,flip] of [[false,false,1],[true,false,1],[true,false,-1],[false,true,1]]) {
+    const grip = rainGrip(side,back)
+    const pose = Array(16).fill(0)
+    holdUmbrella(pose,grip,side)
+    const [x,y] = pose.slice(grip.arm+4,grip.arm+6)
+    assert.ok(y < pose[grip.arm+1])
+    for (const size of [.88,.93,1,1.04]) for (const sitting of [0,.5,1]) {
+      figure.position.set(3,1.04+sitting,-7)
+      figure.scale.x=flip
+      figure.rotation.set(-.21,1.14,.027,'YXZ')
+      attachUmbrella(model,grip,size,sitting,.72)
+      const wrist = new T.Vector3((x-96)*size*1.364/192,(112-211+(211-y-17*sitting)*size)*1.59/224,0)
+      const actual = model.getWorldPosition(new T.Vector3())
+      assert.ok(Math.abs(actual.distanceTo(figure.localToWorld(wrist))-.055)<1e-6)
+      assert.equal(model.material.opacity,.72)
+    }
+  }
+})
 const { town } = await import('../src/plaza.js')
 const { coast } = await import('../src/coast.js')
 const { club, moves, pose } = await import('../src/dance.js')

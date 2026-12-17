@@ -32,17 +32,9 @@ function kitten(k, coat, asleep) {
   k.ball(.32,.48,-.29,.054,.072,.054,bib)
 }
 
-function umbrella(k) {
-  k.cyl(.26,1.37,0,.018,1.12,'#423653',6)
-  k.cyl(.12,1.635,0,.72,.098,'#ffead2',10,.62)
-  k.cyl(.12,1.75,0,.69,.242,'#3295af',10,.154)
-  k.ball(.12,1.887,0,.071,.087,.071,'#ffbd5e')
-}
-
-export function streetView(scene, cats, residents) {
+export function streetView(scene, cats) {
   const coats = ['#e78947','#868499','#f3dcc6','#6c5761']
   const kittens = cats.map((cat,i) => model(scene,k => kitten(k,coats[i],cat.kind === 'sleep')))
-  const umbrellas = []
   return (time, player) => {
     for (const [i, cat] of cats.entries()) {
       const m = kittens[i]
@@ -55,16 +47,5 @@ export function streetView(scene, cats, residents) {
       m.scale.y = (asleep ? .55 : 1) + Math.sin(time*3)*.022
       m.rotation.set(happy ? -.13 : 0, cat.dir, happy ? .24*Math.sin(time*9) : .086*step,'YXZ')
     }
-    let count = 0
-    for (const p of residents) {
-      if (!p.umbrella || p.hidden || p.applause || p.action === 'dance' ||
-          Math.hypot(p.x-player.x,p.z-player.z) > 19) continue
-      const m = umbrellas[count++] ??= model(scene, umbrella)
-      const at = p.life?.seat || p
-      m.visible = true
-      m.position.set(at.x,footHeight(at.x,at.z)+(at.y || 0),at.z)
-      m.rotation.set(0,p.dir,-.09,'YXZ')
-    }
-    while (count < umbrellas.length) umbrellas[count++].visible = false
   }
 }
