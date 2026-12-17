@@ -2,6 +2,7 @@ import { actor } from './actors.js'
 import { validGesture } from './gestures.js'
 import { makeVisual } from './avatar.js'
 import { seated } from './seating.js'
+import { galleryPoint } from './town.js'
 
 const round = (n) => Math.round(n * 100) / 100
 export function visitors(scene, player, peers, muted, send, view, cruise) {
@@ -54,6 +55,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise) {
       outfit: player.outfit,
       seat: seat ? ground.seats.indexOf(seat.slot) : -1,
     }
+    if (player.gallery) pose.gallery = true
     if (player.drink) Object.assign(pose, { drink: player.drink, sips: player.sips })
     const key = JSON.stringify(pose)
     if (key === last) return
@@ -106,10 +108,18 @@ export function visitors(scene, player, peers, muted, send, view, cruise) {
         p.hidden =
           muted.has(t.id) || (room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
         const dist = Math.hypot(t.x - p.x, t.z - p.z)
-        const mix = dist > 4 || p.hidden || p.seat?.slot.deck ? 1 : Math.min(1, dt * Math.min(14, 6 / Math.max(dist, 0.01)))
-        p.x += (t.x - p.x) * mix
-        p.z += (t.z - p.z) * mix
-        p.dir = t.dir
+        const mix = dist > 4 || p.hidden || p.seat?.slot.deck || !!p.gallery !== !!t.gallery ?
+          1 : Math.min(1, dt * Math.min(14, 6 / Math.max(dist, 0.01)))
+        p.gallery = !!t.gallery
+        if (p.gallery) {
+          // Interpolate along the circular railing, never through the lantern.
+          const delta = t.dir - p.dir
+          Object.assign(p, galleryPoint(p.dir + mix * Math.atan2(Math.sin(delta), Math.cos(delta))))
+        } else {
+          p.x += (t.x - p.x) * mix
+          p.z += (t.z - p.z) * mix
+          p.dir = t.dir
+        }
         p.room = t.room.startsWith('door') ? 'inside' : t.room
         p.action = t.action
         p.move = t.move

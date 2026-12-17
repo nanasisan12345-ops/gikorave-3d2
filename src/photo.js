@@ -1,5 +1,5 @@
 import { T } from './art.js'
-import { clubStage, footHeight } from './town.js'
+import { clubStage, footHeight, lighthouseDeck } from './town.js'
 import { photoFriends } from './gestures.js'
 import { walk } from './ai/life.js'
 import { outputSize, photoDate, photoFilename } from './photo-layout.js'
@@ -9,7 +9,7 @@ const clamp = T.MathUtils.clamp
 const subject = person => {
   const seat = person.seat || person.life?.seat
   const { x, z } = person.photo?.visitor || seat || person
-  const floor = person.dj ? clubStage.djHeight : footHeight(x,z)
+  const floor = person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : footHeight(x,z)
   return new T.Vector3(x, floor + (seat?.y || 0) + 0.86, z)
 }
 
@@ -134,6 +134,7 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
   }
   function open() {
     if (active()) return
+    if (player.gallery) return save()
     cancelInput()
     const direction = camera.getWorldDirection(new T.Vector3())
     const distance = camera.position.distanceTo(subject(player))

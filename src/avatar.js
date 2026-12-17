@@ -5,7 +5,7 @@ import { rainGrip, holdUmbrella, rainModel, attachUmbrella } from './umbrella.js
 import { fadeRange, nameDistance, viewDistance } from './visibility.js'
 import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
-import { clubStage, height, footHeight } from './town.js'
+import { clubStage, height, footHeight, lighthouseDeck } from './town.js'
 import { pose } from './dance.js'
 import { characters } from './characters.js'
 import { aaHead } from './aa.js'
@@ -398,7 +398,7 @@ export function makeVisual(person, scene, visibility) {
       const { x, z } = shot?.visitor || seat || person
       const y =
         (seat?.y || 0) +
-        (person.dj ? clubStage.djHeight : footHeight(x, z)) +
+        (person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : footHeight(x, z)) +
         (person.clerk ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
       const me = person === player
@@ -410,7 +410,8 @@ export function makeVisual(person, scene, visibility) {
       const alpha = me ? 1 : excluded ? 0 :
         fadeRange(bodyRange, distance, viewDistance(range, person, player, visibility.scale), dt)
       if (excluded) bodyRange.alpha = 0
-      mesh.visible = camera.table ? !!person.tablePiece && !camera.compact : alpha > 0 && (me || distance > (shot ? 0.9 : 2.2))
+      mesh.visible = camera.table ? !!person.tablePiece && !camera.compact :
+        alpha > 0 && (me ? !person.gallery : distance > (shot ? 0.9 : 2.2))
       distant = !me && distance > (distant ? 19 : 21) && !seat?.slot.recline
       shade.visible = mesh.visible && alpha > 0.6 && !distant && !seat
       tag.hidden = true

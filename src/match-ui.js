@@ -74,6 +74,7 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
     b.onclick = lobby
   }
   function lobby() {
+    if (player.gallery) return toast('先に展望台から降りてください')
     if (player.ticket) return toast('先に船を降りてください')
     panel('開発局通りのオセロ','<section id="matchLobby"></section>')
     const box = $('matchLobby')

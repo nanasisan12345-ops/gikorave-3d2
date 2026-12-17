@@ -12,7 +12,7 @@ import { aboard } from '../src/cruise.js'
 import { TokyoCache } from './weather.js'
 import { NoticeWall } from './notices.js'
 import { Matches } from './matches.js'
-import { roomAt } from '../src/town.js'
+import { roomAt, galleryPoint } from '../src/town.js'
 import { canChoose, programAt, snapshot } from '../src/venue-program.js'
 
 function clean(value, limit) {
@@ -215,6 +215,12 @@ export class Town extends DurableObject {
       )
         return
       const pose = { type: 'pose', id: state.id, room: state.room, x, z, dir, action, avatar, move, seat, outfit }
+      if (msg.gallery === true) {
+        const point = galleryPoint(dir)
+        if (state.room !== 'island' || action !== 'idle' || seat !== -1 ||
+          Math.hypot(point.x-x, point.z-z) > .03) return
+        pose.gallery = true
+      }
       if (isDrink(msg.drink)) {
         pose.drink = msg.drink
         pose.sips = [1,2,3].includes(msg.sips) ? msg.sips : 0

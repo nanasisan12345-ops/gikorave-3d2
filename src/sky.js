@@ -1,4 +1,5 @@
 import { lighthouse } from './landmarks.js'
+import { lighthouseDeck } from './town.js'
 import { windowLights } from './houses.js'
 import { T, rand, half, TAU, flat, worldPlane } from './art.js'
 const noise = `
@@ -294,6 +295,14 @@ export function atmosphere(scene, k) {
     sun.shadow.needsUpdate = true
     return true
   }
+  // The higher viewpoint can see beyond the walkable town at both ends.
+  for (const side of [-1, 1]) {
+    const z = side < 0 ? -38 : 48
+    for (let i = 0; i < 6; i++) {
+      k.ball(14 - i * 7, -3.65, z + side * 6, 13, 5.55 + i % 3, 12, '#334858')
+      k.ball(18 - i * 2, -2.55, z + side * (i * 4), 8, 3.92, 7.5, '#536272')
+    }
+  }
   // Distant silhouettes and individually lit windows. Clear the entire sea horizon.
   for (let i = 0; i < 56; i++) {
     let a = (TAU * i) / 56
@@ -318,20 +327,25 @@ export function atmosphere(scene, k) {
     })
   }
   // The ground floor and landing are part of the walkable coastline.
-  k.group(55, .18, -26.4, 0, () => {
+  k.group(lighthouseDeck.x, .18, lighthouseDeck.z, 0, () => {
     k.frame.scale(new T.Vector3(1.1, 1.12, 1.1))
     for (let i = 1; i < 5; i++)
       k.cyl(0, 1.4 + 1.7 * i, 0, 1.5 - i * .14, 1.71, i % 2 ? '#c84941' : '#fff1cf', 16, 1.36 - i * .14)
     for (const h of [3.4, 6.8]) k.box(-1.06, h, 0, 0.46, 0.68, 0.43, '#26364a')
-    for (let i = 0; i < 10; i++)
-      k.group(0, 0, 0, (i * TAU) / 10, () => {
-        k.box(1.39, 9.61, 0, 0.07, 0.72, 0.07, '#293946')
-        k.box(1.39, 9.97, 0, 0.08, 0.07, 0.94, '#293946')
-        if (i % 2 === 0) k.box(0.82, 9.98, 0, 0.083, 1.51, 0.083, '#293946')
+    for (let i = 0; i < 20; i++)
+      k.group(0, 0, 0, (i * TAU) / 20, () => {
+        k.box(2.48, 9.72, 0, .049, .88, .049, '#293946')
+        if (i % 4 === 0) k.box(.82, 9.98, 0, .083, 1.51, .083, '#293946')
+        if (i % 2 === 0) k.beam([1.05,8.4,0],[2.34,9.1,0],.105,'#384455')
+        k.group(0, 0, 0, TAU/40, () => {
+          k.box(2.45, 9.73, 0, .041, .043, .79, '#435266')
+          k.box(2.45, 10.16, 0, .081, .067, .8, '#d4a260')
+        })
       })
     k.cyl(0, 11.8, 0, 0.064, 1.24, '#203341')
     k.ball(0, 12.45, 0, 0.13, 0.13, 0.13, '!#ffc069')
-    k.cyl(0, 9.15, 0, 1.44, 0.3, '#384455')
+    k.cyl(0, 9.17, 0, 2.57, .22, '#384455', 40)
+    k.cyl(0, 9.275, 0, 2.55, .05, '#bd8c58', 40)
     k.cyl(0, 9.96, 0, 0.82, 1.35, '!#fff69c')
     k.cyl(0, 11, 0, 1.45, 0.9, '#982e30', 12, 0.1)
     k.glow(0, 10, 0, 10)
@@ -383,7 +397,7 @@ export function atmosphere(scene, k) {
       uniforms.wind.value = value.wind
       uniforms.haze.value = Math.min(1, value.haze * 15)
     },
-    tick: (t, camera, elapsed, indoors) => {
+    tick: (t, camera, elapsed, indoors, gallery = false) => {
       uniforms.time.value = t
       uniforms.travel.value += Math.min(elapsed, 1) * profile.wind
       sky.position.copy(camera.position)
@@ -391,11 +405,12 @@ export function atmosphere(scene, k) {
       const cloud = indoors ? 0 : profile.cloud
       tint.copy(overcast).lerp(dark, state.night)
       scene.fog.color.copy(state.fog).lerp(tint, cloud)
-      scene.fog.density = state.density + (indoors ? 0 : profile.haze)
+      scene.fog.density = gallery ? state.density * .38 + profile.haze * .7 :
+        state.density + (indoors ? 0 : profile.haze)
       uniforms.hazeTint.value.copy(scene.fog.color).convertLinearToSRGB()
       sun.intensity = state.key * (1 - 0.74 * cloud) * (season === '夏' ? 1.12 : season === '冬' ? 0.87 : 1)
       hemi.intensity = state.fill * (1 - 0.11 * cloud)
-      sweep(t, camera, state.lamps, profile.haze)
+      sweep(t, camera, gallery ? 0 : state.lamps, profile.haze)
       flight(t, profile.haze >= 0.02 ? 1 : state.night)
       return changed
     },

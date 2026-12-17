@@ -15,6 +15,18 @@ export const harbor = {
   hint: '錨の印を直進して遊覧船で灯台へ・展望ベンチ',
 }
 export const island = { id: 'island', name: '灯台', x: 55, z: -22, yaw: 0 }
+// The gallery shares the island's chat and broadcast area. Its floor is
+// above the walkable ground floor, never part of the ground route grid.
+export const lighthouseDeck = { x: 55, z: -26.4, y: .18 + 9.3 * 1.12, radius: 1.89 }
+export function atLighthouseDoor(p) {
+  if (p.room !== 'island' || p.gallery || p.ticket) return false
+  const x = Math.abs(p.x - lighthouseDeck.x), z = p.z - lighthouseDeck.z
+  return (x*x + z*z < 1.45**2) || (x < 1.04 && z > 0 && z <= 2.9)
+}
+export function galleryPoint(dir) {
+  const { x, z, radius } = lighthouseDeck
+  return { x: x + Math.sin(dir) * radius, z: z + Math.cos(dir) * radius, dir }
+}
 export function onIsland(x, z, r = 0) {
   return (x - 55) ** 2 + (z + 26.4) ** 2 < (7.25 - r) ** 2 ||
     (Math.abs(x - 55) < 2 - r && z >= -21 && z < -13.6 - r)

@@ -277,6 +277,31 @@ main small {
 #controls {
   grid-area: 2 / 2;
 }
+#galleryControls, .gallery #controls > button:not(#photo) {
+  display: none;
+}
+.gallery #galleryControls {
+  display: flex;
+  align-items: center;
+}
+#game.gallery #controls button {
+  min-height: 44px;
+  min-width: 42px;
+  padding-inline: clamp(6px, 1.8vw, 12px);
+  color: #fff2d0;
+}
+#game.gallery #controls :is(#wider, #closer) {
+  color: #89e3dc;
+  font-size: 18px;
+}
+#game.gallery #controls #photo {
+  background: var(--gold);
+  color: #142238;
+}
+#game.gallery #door {
+  max-width: 100%;
+  justify-self: center;
+}
 #controls #style {
   color: var(--gold);
   font-size: 13px;

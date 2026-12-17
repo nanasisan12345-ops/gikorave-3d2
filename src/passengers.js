@@ -37,7 +37,7 @@ export function passengers(player, { now, send, place, changed, toast, returnHom
     if (current?.label !== label) current = { boat: true, label, use: typeof op === 'function' ? op : () => request(op) }
     return current
   }
-  function context(keeper) {
+  function context(keeper, tower) {
     const island = player.room === 'island'
     const pier = atPier(player)
     if (!player.ticket && !island && !pier) return
@@ -60,6 +60,7 @@ export function passengers(player, { now, send, place, changed, toast, returnHom
     const info = phase === 'port' ? '桟橋で迎えを呼べます' :
       phase === 'back' ? '迎えを呼べるまで' + wait :
         phase === 'island' ? '出航まで' + wait : '到着まで' + seconds(departure + crossing - t)
+    if (tower) return action(tower.label + '・' + info, tower.use)
     if (keeper && !pier && Math.hypot(keeper.x-player.x, keeper.z-player.z) < 4)
       return action('灯台守と話す・' + info, () => talk(keeper))
     return action('すぐ港へ戻る・' + info, returnHome)
