@@ -185,21 +185,9 @@ export function coast(k, g, scene, viewer) {
           k.glow(10 + j, y + 0.79, z, 1.6)
         }
       }
-  board(k, g, 15.2, -0.6, 26.62, -half, ['開発局通り →', '← 桟橋'])
-  const planks = worldPlane(scene, 20, 4.7, flat(wood), 34, -0.596, 23)
-  const dock = worldPlane(scene, 6, 10.6, flat(wood), 41, -0.595, 23)
-  for (let j = 0; j < 80; j++)
-    k.box(24.125 + j * 0.25, -0.616, 23, 0.236, 0.086, j < 56 ? 4.69 : 10.6, j % 3 ? '#b47751' : '#b3805d')
-  for (const s of [-1, 1]) {
-    rail(k, 25, 23 + s * 2.35, 38, 23 + s * 2.35, -0.59, 7)
-    rail(k, 38, 23 + s * 2.35, 38, 23 + s * 5.3, -0.59, 2)
-    rail(k, 38, 23 + s * 5.3, 44, 23 + s * 5.3, -0.59, 4)
-    for (let x of [26, 31, 36, 43]) lamp(k, g, x, -0.59, 23 + s * (x > 38 ? 4.93 : 2.25))
-    bench(k, g, 40.43, -0.59, 23 + s * 4.36, s === 1 ? Math.PI : 0)
-  }
-  rail(k, 44, 17.7, 44, 28.3, -0.59, 7)
+  board(k, g, 15.2, -0.6, 26.62, -half, ['開発局通り →', '← 潮見漁港'])
   for (let j = 0; j < 11; j++)
     for (const x of [22.6, 24.9]) k.ball(x, -0.61, j * 0.61 + (j % 2 ? 35 : -33), 1.2, 1, 1.1, '#736872')
   const port = fishingPort(k, g, scene)
-  return { floors: [sand, ...slopes, platform, stairs, planks, dock, ...port.floors], radio, tick: port.tick }
+  return { floors: [sand, ...slopes, platform, stairs, ...port.floors], radio, tick: port.tick }
 }

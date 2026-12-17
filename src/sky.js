@@ -104,7 +104,6 @@ export function atmosphere(scene, k) {
   ${noise}
   void main(){
    vec2 p=v.xz; float t=time*.88+travel;
-   if(p.x>23.97&&((p.x<44.04&&abs(p.y-23.)<2.39)||(p.x>37.98&&p.x<44.04&&abs(p.y-23.)<5.34)))discard;
    float edge=p.x-25.45+.23*sin(p.y*.84+t*.6)+.26*sin(p.y*1.42+t*.44)+.33*sin(t*1.27);
    float n=noise(p*vec2(3.1,.48)+vec2(t*.81,t*.1));
    float swell=sin(edge*5.+n*3.+t*1.7);

@@ -978,7 +978,10 @@ function aim(x, y) {
 function clickWalk(x, y) {
   if (matches.active()) return
   const radioDistance = aim(x, y)
-  const seat = pickSeat(ground, ray.ray)
+  let seat = pickSeat(ground, ray.ray)
+  // A distant bench silhouette can cover the whole tip of the pier on a phone.
+  if (seat && player.room === 'sea' &&
+    Math.hypot(player.x - seat.slot.center.x, player.z - seat.slot.center.z) > 18) seat = null
   if (!inside && matches.click(ray.ray, Math.min(radioDistance,seat?.distance ?? Infinity))) return
   if (!inside && notices.click(ray.ray, ground, Math.min(radioDistance,seat?.distance ?? Infinity))) return
   const clicked = ray

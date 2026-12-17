@@ -207,15 +207,19 @@ function dockMark(k, x, y, z) {
 }
 
 export function fishingPort(k, g, scene) {
-  const { start, joint, end, z, throat, span, level } = wharf
+  const { start, joint, end, z, throat, span, level, turn, tip } = wharf
   const north = z - span, south = z + span
+  const boards = ['#b97e55', '#c28b60', '#bc845f', '#cd976a']
   const floors = [[start, joint, throat], [joint, end, span]].map(([a, b, radius]) => {
     const count = (b - a) * 3
     for (let i = 0; i < count; i++) {
       k.box(a + (i + .5) / 3, level - .092, z, .324, .184, radius * 2,
-        ['#b97e55', '#c28b60', '#bc845f', '#cd976a'][i % 4])
+        boards[i % 4])
     }
-    for (const s of [-1, 1]) k.box((a + b) / 2, level - .07, z + s * radius, b - a, .22, .13, wood)
+    for (const s of [-1, 1]) {
+      const to = s > 0 && b === end ? turn : b
+      k.box((a + to) / 2, level - .07, z + s * radius, to - a, .22, .13, wood)
+    }
     return worldPlane(scene, b - a, radius * 2, flat(wood), (a + b) / 2, level - .01, z)
   })
   landing(k, g)
@@ -226,19 +230,31 @@ export function fishingPort(k, g, scene) {
     // On the sand the terrain alone cannot stop a walker crossing the rail.
     g.block(25.5, lane, 1.1, .13, 1.12, level)
     ropeRail(k, joint, lane, joint, edge, 2)
-    ropeRail(k, joint, edge, end, edge, 7, s < 0)
+    ropeRail(k, joint, edge, s < 0 ? end : turn, edge, s < 0 ? 7 : 4, s < 0)
     lamp(k, g, 30.46, level, z + s * 2.74, .42)
-    lamp(k, g, 41.55, level, z + s * 4.57, .49)
+    lamp(k, g, 41.55, level, s < 0 ? 6.43 : 17.35, .49)
     lifebuoy(k, 30.6, level + 1.21, z + s * 2.74, half)
   }
+  const mid = (turn + end) / 2, length = tip - south
+  floors.push(worldPlane(scene, end - turn, length, flat(wood), mid, level - .01, south + length / 2))
+  for (let i = 0; i < length * 3; i++)
+    k.box(mid, level - .092, south + (i + .5) / 3, end - turn, .184, .324, boards[i % 4])
+  for (const x of [turn, end]) {
+    k.box(x, level - .07, south + length / 2, .13, .22, length, wood)
+    ropeRail(k, x, south, x, tip, 7)
+  }
   ropeRail(k, end, north, end, south, 5, true)
+  ropeRail(k, turn, tip, end, tip, 4)
+  for (const x of [turn + .4, end - .4]) lamp(k, g, x, level, tip - .4, .42)
+  // Preserve seat indices for online players.
+  for (const at of [20, 25]) bench(k, g, turn + .7, level, at, half)
   dockMark(k, 36.46, level, z)
   for (let i = -5; i <= 5; i++) {
     k.box(end - .49, level + .004, z + i * .82, .092, .008, .54, cream)
     k.box(36 + i * .82, level + .004, north + .49, .54, .008, .092, cream)
   }
   bench(k, g, 31.28, level, 7.78, half)
-  bench(k, g, 37.32, level, 15.15, Math.PI)
+  bench(k, g, 34.52, level, 15.15, Math.PI)
   fishCrates(k, g, 32.31, 15.08)
   for (const [x, at] of [[41.8, 7.78], [41.8, 14.22], [33.25, 6.21], [38.75, 6.21]]) {
     k.cyl(x, level + .16, at, .149, .32, iron, 8)

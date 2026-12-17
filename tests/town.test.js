@@ -420,11 +420,11 @@ test('all shop entrances reachable from the guest spawn', () => {
       bad.push([dest.name, dest.x, dest.z, g.can(dest.x, dest.z)])
   assert.deepEqual(bad, [])
 })
-test('cross street leads to the end of the pier', () => assert.ok(walk(g, places[0], { x: 42, z: 23 })))
+test('cross street leads to the end of the pier', () => assert.ok(walk(g, places[0], { x: 39, z: 27 })))
 test('the fishing port connects to the sand, with three clear lanes and no shortcut across the water', () => {
   scene.updateMatrixWorld(true)
-  const pier = { x: 42, z: 23, room: 'sea' }
-  assert.equal(destinationOf(pier).name, '海岸')
+  const pier = { x: 39, z: 27, room: 'sea' }
+  assert.equal(destinationOf(pier), harbor)
   assert.equal(harbor.id, 'sea')
   for (const z of [9.75, 11, 12.25]) {
     const sand = { x: 18, z }, berth = { x: 41, z }
@@ -440,15 +440,22 @@ test('the fishing port connects to the sand, with three clear lanes and no short
       assert.ok(hit && Math.abs(hit.point.y - wharf.level) < .02)
     }
   }
-  for (const [x, z] of [[27, 8], [30, 15], [36, 5.98], [42.2, 11], [40, 17], [32.3, 15]]) {
+  for (const [x, z] of [[27, 8], [30, 15], [36, 5.98], [42.2, 11], [35, 17], [31, 23], [32.3, 15]]) {
     assert.equal(g.can(x, z), false)
   }
   for (const [a, b] of [[harbor, pier], [pier, harbor]]) {
-    assert.ok(g.route(a, b).some(p => p.x < 25.8))
+    assert.ok(g.route(a, b).every(p => p.x > 30 && footHeight(p.x, p.z) === wharf.level))
     assert.ok(walk(g, a, b))
   }
   assert.equal(g.seats.filter(s => s.recline).length, 10)
-  assert.equal(g.seats.filter(s => destinationOf({ ...s, room: 'sea' }) === harbor).length, 4)
+  assert.equal(g.seats.filter(s => destinationOf({ ...s, room: 'sea' }) === harbor).length, 8)
+  for (const x of [38, 39, 40, 40.8]) {
+    const a = { x, z: 11 }, b = { x, z: 27 }
+    assert.deepEqual(g.route(a,b), [b])
+    assert.ok(walk(g,a,b) && walk(g,b,a))
+  }
+  const beach = { x: 19, z: 11 }
+  assert.ok(walk(g, beach, pier) && walk(g, pier, beach))
 })
 
 test('both moored boats rock within their berths without adding walkable surfaces', () => {
@@ -662,7 +669,7 @@ test('feet follow the tread tops, both ramps, the stage and pier', () => {
   for (let i = 0; i < 24; i++) assert.equal(footHeight(5 + 0.375 * (i + 0.5), 3.25), 0.1875 * (i + 1))
   for (const z of [-14, 23]) assert.equal(footHeight(12, z), -0.3)
   assert.equal(footHeight(16, 3), 4.5)
-  assert.equal(footHeight(41, 23), -0.573)
+  assert.equal(footHeight(41, 23), wharf.level)
   assert.equal(footHeight(-17, -14), 0.118)
 })
 
