@@ -472,6 +472,12 @@ export function makeVisual(person, scene, visibility) {
       motion.groove = motion.dancing * Math.sin(beat * 2 * Math.PI + person.phase) * 0.88
       const back = rest ? behind : move ? turn < 0 : playing && facing < -0.62
       const side = !rest && playing && !move && Math.abs(facing) < 0.72 && !back
+      if (motion.gesture?.id === 'pet') {
+        const pet = motion.gesture
+        pet.direction = !side && Math.sin(dir - yaw) < 0 ? -1 : 1
+        pet.dx = pet.direction * pet.dy * .57
+        pet.tilt *= pet.direction
+      }
       const carrying = person.umbrella && !person.applause && !rest && !dance && !distant && !camera.table
       if (umbrella) umbrella.visible = !!carrying
       if (carrying) {

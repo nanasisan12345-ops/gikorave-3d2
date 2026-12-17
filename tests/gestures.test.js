@@ -4,6 +4,33 @@ import { gestures, perform, reaction, gestureArms, validGesture } from '../src/g
 import { audience, sidelines } from '../src/audience.js'
 import { Ground, roomAt } from '../src/town.js'
 import { npcs } from '../src/actors.js'
+import { projectPose } from '../src/motion.js'
+
+test('petting a cat keeps the paw close to its shoulder in profile, from the front and from behind', () => {
+  const neutral = [66,126,58,143,54,157,121,126,128,144,131,155,71,199,121,199]
+  for (const [side,back] of [[true,false],[false,false],[false,true]]) {
+    for (const direction of [-1,1]) for (const sitting of [0,.5,1]) {
+      const actor = { action: sitting ? 'sit' : 'idle' }
+      assert.ok(perform(actor,'pet',0))
+      const base = projectPose({ phase:0, stride:0, walking:0, amplitude:0, dancing:0, sitting },
+        side, back, neutral, neutral).p
+      const i = side || direction < 0 ? 0 : 6, other = 6 - i
+      for (let frame = 0; frame < 89; frame++) {
+        const p = base.slice(), pose = reaction(actor,frame/60,0)
+        pose.direction = direction
+        gestureArms(p,pose,side,back)
+        const reach = Math.hypot(p[i+4]-p[i],p[i+5]-p[i+1])
+        assert.ok(reach <= Math.max(32,Math.hypot(base[i+4]-base[i],base[i+5]-base[i+1])) + 1e-6)
+        if (pose.weight === 1) {
+          assert.ok((p[i+4]-p[i]) * (side ? 1 : direction) > 12)
+          for (const j of [i,i+2]) assert.ok(Math.abs(Math.hypot(p[j+2]-p[j],p[j+3]-p[j+1])-16)<1e-6)
+        }
+        assert.deepEqual(p.slice(other,other+6),base.slice(other,other+6))
+        assert.deepEqual(p.slice(12),base.slice(12))
+      }
+    }
+  }
+})
 
 test('the same gestures work in all orientations, respect cooldown and cancel on movement', () => {
   for (const id of ['wave','bow','clap','cheer','hop','laugh','surprise','nod','shake','sleepy','heart','good']) {

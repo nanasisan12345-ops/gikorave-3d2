@@ -276,6 +276,21 @@ test('rain routes use real awnings off the entrance, then resume the old patrol 
   })
 })
 
+test('a friendly cat approaches a petting hand, keeps clear of others and yields on movement', () => {
+  const { cats, step } = streetCats(g)
+  const cat = cats[0], player = actor('guest', 0, cat.x + 1.6, cat.z)
+  const bystander = actor('other', 0, cat.x + 1.05, cat.z)
+  player.gesture = { id: 'pet', start: 0 }
+  cat.happy = 2.2
+  const gap = p => Math.hypot(p.x-cat.x,p.z-cat.z)
+  step(.1,player,[player,bystander])
+  assert.ok(gap(bystander) >= .85)
+  for (let i=2; i<11; i++) step(.1*i,player,[player])
+  assert.ok(gap(player) >= .69 && gap(player) < .78)
+  player.action = 'walk'
+  step(1.1,player,[player])
+  assert.ok(gap(player) >= .85)
+})
 test('cats yield to pedestrians, follow briefly or stay by the club and sit beside a bench', () => {
   const { cats, nearby, step } = streetCats(g)
   const [friendly, shy, follower, sleeper] = cats

@@ -503,6 +503,10 @@ input[type='range'] {
   background: #191a30f0;
   z-index: 12;
 }
+#toast.above {
+  top: 23%;
+  bottom: auto;
+}
 dialog {
   color: inherit;
   width: min(418px, 90vw);

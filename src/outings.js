@@ -88,12 +88,21 @@ export function streetCats(world) {
       const near = all.filter(p => p !== cat && distance(p, cat) < 2)
       let target = cat.home, speed = 1.25
       const shy = cat.kind === 'shy'
-      const away = near.find(p => distance(p,cat) < .85) || (shy && d < 1.85 && player)
+      // A willing cat takes the last step to the hand. Keep normal
+      // clearance for everyone else, and yield as soon as the player moves.
+      const petting = !shy && cat.happy > time && player.gesture?.id === 'pet' &&
+        player.action === 'idle' && d < 2.1
+      const clearance = p => petting && p === player ? .69 : .85
+      const away = near.find(p => distance(p,cat) < clearance(p)) || (shy && d < 1.85 && player)
       if (away) {
         target = { x: cat.x*2-away.x, z: cat.z*2-away.z }
         if (distance(target,cat) < .01) target.x++
         cat.last = time
         speed = 3.8
+      } else if (petting && d > 0) {
+        const ratio = .7 / d
+        target = { x: player.x + (cat.x-player.x)*ratio, z: player.z + (cat.z-player.z)*ratio }
+        speed = 2.05
       } else if (time - cat.last < 2 || cat.happy > time) target = cat
       else if (cat.kind === 'follow' && d < 7) {
         if (d < 2.2 && (!cat.follow || time > cat.follow + 18)) cat.follow = time + 9
@@ -111,7 +120,7 @@ export function streetCats(world) {
         for (const offset of [0,.72,-.72,1.45,-1.45]) {
           const x = cat.x + Math.sin(dir+offset)*Math.min(len,dt*speed)
           const z = cat.z + Math.cos(dir+offset)*Math.min(len,dt*speed)
-          if (!world.can(x,z,.24) || near.some(p => Math.hypot(p.x-x,p.z-z) < Math.min(.85,distance(p,cat)))) continue
+          if (!world.can(x,z,.24) || near.some(p => Math.hypot(p.x-x,p.z-z) < Math.min(clearance(p),distance(p,cat)))) continue
           Object.assign(cat, { x, z, dir: dir+offset, walking: true })
           break
         }

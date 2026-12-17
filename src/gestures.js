@@ -34,7 +34,7 @@ export function reaction(p, time, beat) {
   const r = { id, weight, wave, pulse, lift: 0, lean: 0, tilt: 0, dx: 0, dy: 0 }
   if (p.applause) r.lean = .046 * wave
   switch (id) {
-    case 'pet': r.dy = arc * 20; r.tilt = arc * .16; r.face = 'smile'; break
+    case 'pet': r.dy = arc * 14; r.tilt = arc * .14; r.face = 'smile'; break
     case 'peace': r.face = 'smile'; r.tilt = -.1 * weight; r.mark = '✌'; break
     case 'bow': r.dy = arc * 23; r.tilt = arc * .13; r.face = 'eyes'; break
     case 'cheer': r.lean = wave * .08 * weight; r.lift = .055 * pulse; break
@@ -73,7 +73,15 @@ export function gestureArms(p, r, side, back) {
     bend(0, 27, 132, 19, y)
     bend(6, 164, 132, 172, y)
   } else if (id === 'pet') {
-    bend(side ? 0 : 6, 138, 156, 154 + 10 * wave, 186 - pulse * 9)
+    // The profile is mirrored by the mesh. Roll the visible shoulder
+    // forward, then rotate two short segments relative to that shoulder.
+    const sign = side ? 1 : r.direction || 1
+    const i = side || sign < 0 ? 0 : 6
+    if (side) p[i] += (113 - p[i]) * weight
+    p[i + 1] += 6 * weight
+    const a = .8 + .17 * wave, b = 1.57 + .23 * wave
+    const ex = p[i] + sign * 16 * Math.sin(a), ey = p[i + 1] + 16 * Math.cos(a)
+    bend(i, ex, ey, ex + sign * 16 * Math.sin(b), ey + 16 * Math.cos(b))
   } else if (id === 'bow') {
     bend(0, 48, 156, 84, 160)
     bend(6, 142, 156, 108, 160)

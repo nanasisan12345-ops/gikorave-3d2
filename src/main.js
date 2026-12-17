@@ -263,8 +263,9 @@ visuals.forEach((v, i) => {
   if (i) v.nam.onclick = () => chooseNPC(actors[i])
 })
 let toastHandle
-function toast(text) {
+function toast(text, above = false) {
   clearTimeout(toastHandle)
+  $('toast').classList.toggle('above', above === true)
   $('toast').textContent = text
   $('toast').hidden = false
   toastHandle = setTimeout(() => ($('toast').hidden = true), 2450)
@@ -925,7 +926,7 @@ function express(id) {
     if (cat) {
       cat.happy = time + 2.2
       player.dir = Math.atan2(cat.x-player.x, cat.z-player.z)
-      toast('ごろごろ… ♪')
+      toast('ごろごろ… ♪', true)
     }
     return
   }
