@@ -1,3 +1,4 @@
+import { samples } from '../src/piano-pieces.js'
 import { imageType } from './covers.mjs'
 import { records } from '../src/catalog.js'
 import { createServer } from 'node:http'
@@ -10,6 +11,7 @@ const files = new Map([
   ['/npc-worker.js', 'npc-worker.js'],
   ['/webllm-LICENSE.txt', 'webllm-LICENSE.txt'],
 ])
+for(const name of [...samples.map(n=>n+'.mp3'),'CREDITS.txt']) files.set('/piano/'+name,'piano/'+name)
 for (const { src, cover } of records) {
   files.set('/' + encodeURI(src), src)
   if (cover) files.set('/' + encodeURI(cover), cover)

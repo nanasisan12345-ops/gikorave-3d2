@@ -170,6 +170,7 @@ export function townChat(player, scene, onExit, options) {
         self = m.self
         for (const p of [self, ...m.peers]) peers.set(p.id, p.name)
         options.seaside?.reset()
+        options.seaside?.reserveUntil(m.pianoUntil)
         guests.connect(self.id)
         options.notices?.receive(m.notes,self.id)
         options.match?.(m.match,self.id)
@@ -255,10 +256,10 @@ export function townChat(player, scene, onExit, options) {
   })
   return {
     requestExit,
-    attraction(op, ground) {
+    attraction(op, ground, track) {
       if (!self || socket?.readyState !== 1) return false
       guests.sync(performance.now(),ground,true)
-      send({type:'attraction',op})
+      send({type:'attraction',op,track})
       return true
     },
     cruise(op, ground) {

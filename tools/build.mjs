@@ -1,3 +1,4 @@
+import { samples } from '../src/piano-pieces.js'
 import { publishMusic } from './music.mjs'
 import { loadModel, waterfrontModels } from './model.mjs'
 import { build } from 'esbuild'
@@ -49,3 +50,6 @@ await build({
 })
 await writeFile('dist/webllm-LICENSE.txt', await readFile('node_modules/@mlc-ai/web-llm/LICENSE'))
 await publishMusic()
+await mkdir('dist/piano', {recursive:true})
+for(const name of [...samples.map(n=>n+'.mp3'),'CREDITS.txt'])
+  await copyFile('assets/piano/'+name,'dist/piano/'+name)

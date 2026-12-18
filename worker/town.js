@@ -189,7 +189,7 @@ export class Town extends DurableObject {
       return share(ws, state, msg, now, this.members(), notice)
     }
     if (state.id && msg?.type === 'attraction' && raw.length <= 96)
-      return attraction(this, ws, state, msg.op, now)
+      return attraction(this, ws, state, msg.op, now, msg.track)
     if (state.id && msg?.type === 'cruise' && raw.length <= 96)
       return ferry(this, ws, state, msg.op, now)
     if (state.id && msg?.type === 'pose') {
@@ -280,7 +280,7 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, notes:this.wall.snapshot(now),
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
         match:this.matches.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose

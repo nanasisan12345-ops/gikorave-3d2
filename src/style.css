@@ -261,7 +261,9 @@ main small {
   text-align:right;
   max-width:100%;
 }
-#voyageStatus { font-size:12px; padding:6px 12px; width:max-content; max-width:100%; margin:0 0 5px auto; color:#fff5d3 }
+#pianoStatus, #voyageStatus { font-size:12px; padding:6px 12px; width:max-content; max-width:100%; margin:0 0 5px auto; color:#fff5d3 }
+#pianoStatus { white-space:pre-line; text-align:center; line-height:1.55; color:#caeee6; pointer-events:none }
+#pianoStatus::first-line { font-size:14px; font-weight:bold; color:#ffebc3 }
 #nearActions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:end }
 #returnNow { min-height:44px; padding-inline:10px; color:#cce4ec; font-size:12px }
 #door {
@@ -1790,7 +1792,7 @@ h2 {
 #viewSettings label:has(output) { margin: 8px 0 0; padding-bottom: 2px; }
 #viewSettings #defaultView { background: #ffffff14; color: var(--gold); }
 @media (max-width:700px) {
-  #voyageStatus { margin-inline:auto }
+  #pianoStatus, #voyageStatus { margin-inline:auto }
   #nearActions { justify-content:center }
   #nearActions button { min-height:44px }
 }

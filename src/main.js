@@ -1,3 +1,4 @@
+import { trackFor } from './piano-pieces.js'
 import { piano, gate, wheel } from './attractions.js'
 import { streetPiano } from './street-piano.js'
 import { seasideVisit } from './seaside-visit.js'
@@ -212,7 +213,7 @@ const cruise = passengers(player, {
     chat.select(null)
     const riding = !!player.ticket
     for (const id of ['sit', 'dance', 'style']) $(id).disabled = riding
-    yaw = riding ? -.49 : player.room === 'island' ? 0 : -half
+    yaw = riding ? .78 : player.room === 'island' ? 0 : -half
     pitch = riding ? .29 : player.room === 'island' ? .27 : .21
     zoom = riding ? 8.8 : 7.4
     updateZone()
@@ -220,7 +221,8 @@ const cruise = passengers(player, {
   },
 })
 const seaside = seasideVisit(player,{
-  now:()=>programs.now(),send:op=>onlineChat.attraction(op,world),toast,
+  now:()=>programs.now(),track:()=>trackFor(mode),
+  send:(op,track)=>onlineChat.attraction(op,world,track),toast,
   changed(kind){
     keyboard.clear()
     path=[]
@@ -229,9 +231,9 @@ const seaside = seasideVisit(player,{
     photo.close()
     chat.select(null)
     for (const id of ['sit','dance','style']) $(id).disabled=!!kind
-    yaw=kind==='wheel'?1.06:kind==='piano'?-.57:-half
-    pitch=kind==='wheel' ? .21 : kind==='piano' ? .33 : .24
-    zoom=kind==='wheel'?5.6:6.8
+    yaw=kind==='wheel' ? .09:kind==='piano'?-.48:-half
+    pitch=kind==='wheel' ? .085 : kind==='piano' ? .33 : .24
+    zoom=kind==='wheel'?6.7:6.8
     updateZone()
     if(kind==='wheel') toast('ドラッグで海や街を見渡せます',true)
   }
@@ -542,7 +544,7 @@ $('options').onclick = () => {
       Math.round(music.volume * 100) +
       '"></label><label>環境音の音量<input type="range" id="ambient" value="' +
       Math.round(music.ambientVolume * 100) +
-      '"></label><label>海岸で波音を流す<input type="checkbox" id="waves" ' +
+      '"></label><small>ピアノ音源 <a href="piano/CREDITS.txt" target="_blank" rel="noopener">Salamander Grand Piano</a> ／ Alexander Holm（<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>）</small><label>海岸で波音を流す<input type="checkbox" id="waves" ' +
       (wavesEnabled ? 'checked' : '') +
       '></label><label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound" ' +
       (fountainEnabled ? 'checked' : '') +
@@ -631,7 +633,7 @@ $('help').onclick = () =>
     '操作方法',
     [
       ['移動', 'WASD / 矢印 / クリック'],
-      ['話しかける', 'NPCか名前をクリック'],
+      ['話しかける', '海辺では名前、街ではNPCか名前をクリック'],
       ['建物を出入り', '扉の前で E'],
       ['早歩き', 'Shift ＋ 移動'],
       ['視点を回す', 'ドラッグ / Q・R'],
@@ -900,7 +902,7 @@ function locateDoor() {
   const d = inside ? entrance : cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
     || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby()
   const status=inside?'':cruise.status()
-  $('facility').hidden=!d && !status
+  $('facility').hidden=!d && !status && $('pianoStatus').hidden
   if ($('voyageStatus').textContent!==status) $('voyageStatus').textContent=status
   $('voyageStatus').hidden=!status
   $('returnNow').hidden=player.room!=='island' || !d || d.label==='すぐ港へ戻る'
@@ -1286,12 +1288,15 @@ function follow(dt) {
   const approach = player.ticket ? 1 - T.MathUtils.smoothstep(z, -10, 7) : 0
   const viewZoom = zoom + (Math.max(3.6, zoom * 0.57) - zoom) * rest + 3.9 * approach
   const viewPitch = pitch + (0.31 - 0.3 * pitch) * rest - .2 * approach
-  const angle = yaw + restAngle * rest + .5 * approach
+  // Orbit relative to the bow. The tall aft cabin would otherwise hide
+  // passengers halfway through the turn. Manual orbit remains additive.
+  const angle = yaw + restAngle * rest + (player.ticket ? player.dir + .54 * approach : 0)
   const cos = Math.cos(angle),
     sin = Math.sin(angle)
-  look.set(x, y + (inside ? 1.2 : playing ? 1.59 - 1.05 * rest : 1.98), z)
+  const seatedInCabin=player.activity?.kind==='wheel' && player.seat
+  look.set(seatedInCabin ? wheel.x : x, y + (seatedInCabin ? 1.02 : inside ? 1.2 : playing ? 1.59 - 1.05 * rest : 1.98), z)
   const d = viewZoom * Math.cos(viewPitch)
-  eye.set(x + sin * d, look.y + viewZoom * Math.sin(viewPitch), z + cos * d)
+  eye.set(look.x + sin * d, look.y + viewZoom * Math.sin(viewPitch), z + cos * d)
   // From uphill, keep a clear view of the feet over the nearest riser.
   if (z > 1.35 && z < 5.15 && x > 3 && x < 14) {
     const weight = T.MathUtils.smoothstep(x, 3, 5) * (1 - T.MathUtils.smoothstep(x, 12.5, 14))
@@ -1389,7 +1394,12 @@ function loop(now) {
   const lens = matches.active() ? matches.camera : camera
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
   if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground)
-  playPiano(sharedTime,playing?player:null,playing?onlineChat.nearby():[])
+  const recital=playPiano(sharedTime,playing?player:null,playing?onlineChat.nearby():[],seaside.pianoUntil)
+  if($('pianoStatus').textContent!==recital) {
+    $('pianoStatus').textContent=recital
+    $('pianoStatus').hidden=!recital
+    locateDoor()
+  }
   showNames(labels, innerWidth, !inside && playing ? signBounds(lens,kit.signs,innerWidth,innerHeight) : [])
   if (playing && !inside) {
     if (!modal.open) cats.step(time, player, actors, onlineChat.nearby)

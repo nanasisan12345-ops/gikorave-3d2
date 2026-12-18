@@ -1,22 +1,31 @@
 # ギコシーサイド｜2026-12-18 の修正
 
 ## 1. 目的と現在の段階
-第2区切り。景観と船を追加反映、全体は未完成。第1区切り 43fd535 はPages成功、公開HTMLとビルドの一致を確認。
+遊歩道、観覧車、灯台航路、海辺の景観、ストリートピアノの修正。実装とローカル確認は完了。前の2区切り（43fd535・5d698a9）はいずれも GitHub Pages の公開HTMLがビルドと一致した。
 
 ## 2. 完了したこと
 観覧車を陸寄りの柵内に移動し乗り場とゴンドラを改修。モニュメント脇・裏通り・店前を拡張し、水面の切り抜きと階段の重なりを修正。カメラ付近の遮蔽物・プレート・目的地表示を調整。灯台の案内・会話・帰港・時刻を分離。 Blenderで汐風丸・ヨット、町の外縁の和風家屋、集合住宅、ビルを制作。遠景モデルと近景モデルを切り替え、足元の地面・道と海岸の丘を接続。カモメ3羽、両桟橋で停泊中だけ出るタラップを追加。
+ピアノの蓋を鍵盤と反対側に開く形に変更し、椅子・演奏姿勢・音符を調整。昼80秒、夕凪80秒、夜96秒の楽譜を追加した。録音されたピアノ単音のみを鳴らし、音源はサイト内に置いた。開始時の曲IDと開始時刻を共有し、途中参加でも進行に合わせて再生。演奏中は曲名、残り時間、音の届く半径14mを表示する。乗船時の視点は船首に追従し、船が曲がるときにも客室で乗客が隠れないようにした。既存の無料Workerを更新。プラン、決済設定、旧版は変更なし。
 
 ## 3. 変更したファイル
-第1区切りに加え、src/{harbor,sky,skyline,seaside,main}.js、tools/model.mjs、tools/blender/{scenery,skyline,seaside,waterfront}.py、assets直下のblend・glb、tests/town.test.js、docs/preview/harbor、本書。
+- 動線・描画・操作は src/{actors,ai/neighbors,art,attractions,avatar,camera,coast,harbor,island,main,nameplates,passengers,seaside,sky,skyline,town,wheel}.js、src/index.html、src/style.css。
+- モデルは tools/blender/{scenery,skyline,seaside,waterfront}.py、tools/model.mjs、assets 直下の blend・glb。
+- 演奏と同期は src/{gestures,piano-pieces,piano-score,seaside-visit,street-piano,town-chat}.js、worker/{attractions,town}.js、assets/piano、tools/{build,serve}.mjs。
+- tests/{town,piano}.test.js、README.md、docs/preview/harbor、本書。
 
 ## 4. 実行したテストと結果
-Blender 5.3.1で再生成。pnpm test 212件、pnpm build、git diff --check 成功。Edge PC・スマホ相当で時刻を早送りし、新しい船で灯台に往復。会話、展望台、撮影、迎えの船を確認。出航瞬間のタラップ表示は停泊判定に変更して再テスト済み。
+- Blender 5.3.1 でモデルを生成。pnpm test 219件成功、pnpm build、git diff --check 成功。
+- Edge の PC と縦画面（390×844）で昼、夕方、夜、霧のスクリーンショットを確認。砂浜からモニュメント脇、カフェ、ピアノ、観覧車、階段広場、船着き場をつなぐ13地点をマウスとタッチで連続移動。
+- 一人用では時刻を早送りして観覧車一周と途中下車、船で灯台に上陸、灯台守との会話、展望台、写真保存、迎えの船で帰港。ローカルWorkerで2人乗船と途中参加、乗船中のチャット、ジェスチャー、写真、灯台での下船・再乗船から2人の帰港までを確認。
+- ローカルWorkerで同じゴンドラの別席と高度を3画面、演奏の排他・開始時刻・曲IDを途中参加含む4画面、展望台の2人を途中参加者から確認。全13単音をデコードし、OfflineAudioContextで全曲を書き出して冒頭を試聴。距離による減衰、消音、手動停止、自動終了を確認。
 
 ## 5. 未完了のことと次にやる順番
-Pages反映確認。次にピアノ3曲・同期・総合確認。
+実装の残りなし。このコミットの push 後、Pages のデプロイ結果、HTMLと音源の一致、公開版への入室を確認する。
 
 ## 6. 詰まっている点・判断が必要な点
-船の参考WebP 2点は指定先に存在せず、文章の仕様を使う。
+汐風丸の指定参考WebP 2点は作業環境で見つからなかったため、白い船体・ガラス張りのキャビン・展望デッキ等の文章指定に沿って制作。スマホは実機ではなくEdgeの画面・タッチエミュレーション。
 
 ## 7. 未コミットの変更
-本区切りの変更はコミット。次の区切り用のピアノ単音13個が assets/piano に未コミット（Salamander Grand Piano、Alexander Holm、CC BY 3.0。ライセンス表示とともに追加予定）。
+このまとめと同じコミットで残りの変更をすべて記録。持ち越しなし。
+
+完了

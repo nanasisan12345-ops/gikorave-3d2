@@ -1,0 +1,10 @@
+Salamander Grand Piano — Yamaha C5
+Original recordings by Alexander Holm, licensed under CC BY 3.0
+https://creativecommons.org/licenses/by/3.0/
+Source recordings and licence notice
+https://github.com/Tonejs/audio/tree/master/salamander
+https://raw.githubusercontent.com/Tonejs/audio/master/salamander/README
+
+Thirteen unmodified MP3 samples from A2 to A5. The game trims the tails in
+memory and transposes individual notes at playback. No accompaniment tracks.
+The three GIKO SEASIDE scores are original to this project.

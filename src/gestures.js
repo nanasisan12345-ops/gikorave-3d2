@@ -33,6 +33,7 @@ export function reaction(p, time, beat) {
   const arc = Math.sin(age * Math.PI / 1.48) * weight
   const r = { id, weight, wave, pulse, lift: 0, lean: 0, tilt: 0, dx: 0, dy: 0 }
   if (id === 'piano') {
+    r.mark=Math.sin(time*4)>0?'♪':'♫'
     r.wave=Math.sin(time*12.566)
     r.tilt=.038*Math.sin(time*6.283)
     r.dy=1.6*r.wave
@@ -65,8 +66,8 @@ export function gestureArms(p, r, side, back) {
     for (let j = 0; j < 4; j++) p[i+j+2] += weight * (dest[j] - p[i+j+2])
   }
   if (id === 'piano') {
-    bend(0,side?109:49,151,side?144:62,141+6*wave)
-    bend(6,138,152,side?157:128,141-6*wave)
+    bend(0,side?109:49,151,side?151:62,136+4*wave)
+    bend(6,138,152,side?162:128,136-4*wave)
   } else if (id === 'wave' || id === 'good' || id === 'peace') {
     bend(0, 28, 132, 23 + (id === 'wave' ? 8 * wave : 0), id === 'good' ? 112 : 89)
   } else if (id === 'clap' || id === 'heart' || id === 'laugh') {

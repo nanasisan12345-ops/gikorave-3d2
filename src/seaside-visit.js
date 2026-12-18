@@ -24,7 +24,7 @@ export function placeGuest(person,activity,now) {
   return true
 }
 
-export function seasideVisit(player,{now,send,changed,toast}) {
+export function seasideVisit(player,{now,send,changed,toast,track}) {
   let pending=0, button
   function finish(){
     const a=player.activity
@@ -42,12 +42,13 @@ export function seasideVisit(player,{now,send,changed,toast}) {
   }
   function request(op){
     if(pending>now()) return
-    if(send(op)) {
+    const piece=op==='piano'?track():undefined
+    if(send(op,piece)) {
       pending=now()+4500
       return
     }
     if(op==='leave') return finish()
-    const a=reserve(player,op,now(),[])
+    const a=reserve(player,op,now(),[],piece)
     if(a) begin(a)
   }
   function control(label,op) {
@@ -57,8 +58,11 @@ export function seasideVisit(player,{now,send,changed,toast}) {
   return {
     get busy(){return !!player.activity || pending>now()},
     reset:finish,
+    pianoUntil:0,
+    reserveUntil(t){ if(Number.isFinite(t)) this.pianoUntil=t },
     receive(m,self){
       if(m.error) {pending=0;toast(m.error);return}
+      this.reserveUntil(m.pianoUntil)
       if(m.pose.id!==self) return
       if(m.pose.activity) begin(m.pose.activity)
       else finish()

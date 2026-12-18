@@ -72,10 +72,12 @@ pnpm dev
 - [開発局通り](docs/preview/street.jpg)から北へ進むと[噴水広場](docs/preview/plaza.jpg)。西の商店街と南の交差点を通る周回路がある。右手の[石段](docs/preview/steps.jpg)を上ると[高台](docs/preview/hill.jpg)。[展望台の変更前後と昼・夕方・夜の比較](docs/LOOKOUT.md)も参照。広場と交差点から坂道で[海岸](docs/preview/sea.jpg)へ行ける。
 - [Neon Club のステージと変更前後の比較](docs/NEON-CLUB.md)。広場からネオン塔を目印に近づくと音楽が聞こえてくる。フロアでは2ジャンルの選曲と8種類のダンスが楽しめる。ブラウザが自動再生を制限した場合は右上の再生ボタンを押す。
 - 海岸の砂浜を南へ歩き、L字の桟橋に出ると[ギコシーサイド](docs/preview/harbor/pier.jpg)。ルーラからも直接移動できる。海岸と港は同じチャットを使う。船着き場から南側に曲がると展望ベンチがある。
-- 北側の遊歩道には[記念撮影スポット](docs/preview/harbor/seaside.jpg)、赤レンガの波音カフェ・港の雑貨店、階段席、ストリートピアノと[観覧車](docs/preview/harbor/wheel.jpg)がある。乗り場で「観覧車に乗る」を選ぶと、2人乗りのゴンドラで約64秒かけて一周する。ピアノの近くで「ピアノを弾く」を押すと12秒の曲が流れる。音量は環境音設定に従う。海岸の配信枠は1つ。[高台からの夜景](docs/preview/harbor/hill-night.jpg)も楽しめる。
-- 錨の先で「船に乗る」を押すと、4人乗りの[汐風丸](docs/preview/harbor/cruise.jpg)で[灯台の島](docs/preview/harbor/island.jpg)へ。最初の乗船から14秒後に出航。片道56秒、島で36秒停泊し、港に着くと自動で降りる。乗船中も街チャット、ジェスチャー、写真を使える。航行中に降りると港の桟橋に戻る。
+- 北側の遊歩道には[記念撮影スポット](docs/preview/harbor/monument-day.jpg)、赤レンガの波音カフェ・港の雑貨店、階段席、ストリートピアノと[観覧車](docs/preview/harbor/wheel-pair.jpg)がある。乗り場で「観覧車に乗る」を選ぶと、2人乗りのゴンドラで約64秒かけて一周する。海岸の配信枠は1つ。[高台からの夜景](docs/preview/harbor/hill-night.jpg)も楽しめる。
+- [ストリートピアノ](docs/preview/harbor/piano-dusk.jpg)の椅子に近づき「ピアノを弾く」を押すと、昼と早朝は「昼のギコシーサイド」（80秒）、夕方は「夕凪のギコシーサイド」（80秒）、夜は「夜のギコシーサイド」（96秒）を演奏する。近くの人にも同じ曲が同じ位置から聞こえる。半径14mで音が消え、音量は設定の「環境音の音量」で調整できる。演奏中は曲名と残り時間を表示し、途中で「演奏を終える」を押してもよい。
+- [楽譜](src/piano-score.js)は8分音符単位で、ハイフンは前の音を伸ばし、ピリオドは休符。[グランドピアノの単音](assets/piano/CREDITS.txt)は Alexander Holm の [Salamander Grand Piano](https://github.com/Tonejs/audio/tree/master/salamander)（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)）。音源はサイト内から読み込み、必要な高さと長さで鳴らす。
+- 錨の先で「船に乗る」を押すと、4人乗りの[汐風丸](docs/preview/harbor/shiokaze.jpg)で[灯台の島](docs/preview/harbor/island.jpg)へ。最初の乗船から14秒後に出航。片道56秒、島で36秒停泊し、港に着くと自動で降りる。乗船中も街チャット、ジェスチャー、写真を使える。航行中に降りると港の桟橋に戻る。
 - 灯台に停泊中は「船を降りる（灯台）」で上陸できる。灯台1階や小屋を散策し、[灯台守と会話](docs/preview/harbor/keeper.jpg)したり、ライブ配信をしたりできる。島の桟橋で「船に乗る・港行き」を押すと帰りの船に乗れる。乗り遅れたら、船の帰港後に桟橋から「迎えの船を呼ぶ」。すぐに戻るにはルーラの「ギコシーサイド」を選ぶ。
-- 灯台の入口か1階で「展望台へ上がる」を押すと、[街並みを一望](docs/preview/harbor/lookout.jpg)できる。ドラッグ・矢印キーで周囲を見渡し、「街並み」「港」で向きを切り替える。＋／−で拡大・縮小し、カメラボタンで写真モードを開いて撮影。「1階へ降りる」か Esc で元の場所に戻る。
+- 灯台の入口か1階で「展望台へ上がる」を押すと、[街並みを一望](docs/preview/harbor/skyline.jpg)できる。ドラッグ・矢印キーで周囲を見渡し、「街並み」「港」で向きを切り替える。＋／−で拡大・縮小し、カメラボタンで写真モードを開いて撮影。「1階へ降りる」か Esc で元の場所に戻る。
 - 現段階は屋外8地点、建物入口35か所、内装6パターン、アバター24種。室内は用途ごとに共用。[歩行・着席の変更と町の点検記録](docs/WALK-SEATS.md)に比較画像を掲載。高台ラヂヲと Neon Club は会場ごとに曲と再生位置を同期する。全54地点の完成、管理者機能は今後の段階。
 - [旧Unityの調査と判断](docs/audit/README.md) ・ [参照ステージの調査表](docs/audit/STAGES.md) ・ [画面集](docs/preview/)
 

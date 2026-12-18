@@ -124,16 +124,19 @@ for x,z in [(-.82,.31),(.82,.31),(-.42,-1.01)]:
     box('Collar',x,.63,z,.158,.135,.158,blue)
 outline=[(-.96,-.43),(-.96,.79),(-.88,1.06),(-.61,1.27),(-.28,1.29),(.03,1.2),
          (.32,.88),(.57,.69),(.9,.61),(.96,.55),(.96,-.43)]
-for name,h,d,paint,tilt in [('Case',.794,.259,blue,0),('Soundboard',.934,.023,gold,0),('Lid',1.509,.067,ink,.588)]:
+for name,h,d,paint,tilt in [('Case',.794,.259,blue,0),('Soundboard',.934,.023,gold,0),('Lid',.994+.96*sin(.535),.067,ink,-.535)]:
     obj=extrude(name,outline[::-1],0,d,paint)
+    # Negative X rotation puts the curved tail behind the keys. Pivot
+    # the lid on its long straight edge, clear of the player's head.
     obj.location.z=h
-    obj.rotation_euler=(pi/2,tilt,0)
-beam('Lid prop',(-.66,.91,.1),(-.66,1.95,.1),.038,gold)
-box('Keyboard',0,.728,.567,1.96,.109,.427,ink)
+    obj.location.x=.96*(cos(tilt)-1)
+    obj.rotation_euler=(-pi/2,tilt,0)
+beam('Lid prop',(.72,.94,-.12),(.53,.994+1.49*sin(.535)/cos(.535),-.12),.038,gold)
+box('Keyboard',0,.728,.617,1.96,.109,.523,ink)
 for i in range(35):
     x=(i-17)*.051
-    box('Ivory key',x,.803,.571,.048,.052,.355,'fff9ed')
-    if i%7 not in [2,6]: box('Ebony key',x+.026,.852,.476,.036,.069,.18,iron)
+    box('Ivory key',x,.803,.649,.048,.052,.43,'fff9ed')
+    if i%7 not in [2,6]: box('Ebony key',x+.026,.852,.538,.036,.069,.18,iron)
 for i in range(16):
     box('Strings',(i-8)*.09,.95,-.056,.009,.014,.79,cream)
 box('Music desk',0,1.11,.275,.726,.34,.06,blue)
