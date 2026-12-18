@@ -340,6 +340,7 @@ export function makeVisual(person, scene, visibility) {
   const motionAt = createMotion(person),
     animated = animatedPortrait(person), farPortrait = animatedPortrait(person, true)
   const bodyRange = { alpha: 0 }, nameRange = { alpha: 0 }, bubbleRange = { alpha: 0 }
+  let occlusion=1
   let previous, farMesh, umbrella, distant = false
   let lastDance
   const mat = new T.MeshBasicMaterial({
@@ -446,6 +447,7 @@ export function makeVisual(person, scene, visibility) {
           dz = z - player.z
         const across = Math.abs(dx * (camera.position.z - z) - dz * (camera.position.x - x)) / distance
         mat.opacity = camera.table ? 1 : alpha * (near && !shot ? T.MathUtils.smoothstep(across, 0.16, 0.98) * 0.88 + 0.12 : 1)
+        if (!shot && !camera.table) mat.opacity *= T.MathUtils.smoothstep(distance,2.2,3.9)
         mat.depthWrite = mat.opacity > 0.95
       }
       const dance = action === 'dance'
@@ -550,7 +552,7 @@ export function makeVisual(person, scene, visibility) {
       const labelDistance = nameDistance(camera.position, person, player, distance)
       const nameAlpha = me ? 1 : fadeRange(nameRange, labelDistance, range.name * visibility.scale, dt) * alpha
       const bubbleAlpha = me ? 1 : fadeRange(bubbleRange, distance, range.bubble * visibility.scale, dt) * alpha
-      if (!playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.1) return
+      if (!playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.34 || (!me && alpha<.22)) return
       const type = person.avatar
       const row = Math.min(person.outfit?.[0] ? 3 : 224, headRow(type, portrait(type, false, false).image)) +
         characters[type].size * (17 * motion.sitting + (frame === 8 ? 7 : frame === 11 ? 3 : 0))
@@ -569,7 +571,12 @@ export function makeVisual(person, scene, visibility) {
       }
       mesh.localToWorld(v)
       if (person.dj) v.set(x, v.y, z)
-      if (!me && ground.obstruct(camera.position, v, 0.02) < 0.985) return
+      if (!me) {
+        const blocked=ground.obstruct(camera.position,v,.045)<.984 ||
+          ground.obstruct(camera.position,{x,y:y+1.02,z},.04)<.984
+        occlusion=T.MathUtils.lerp(occlusion,blocked?0:1,1-Math.exp(-dt*24))
+        if(occlusion<.12 || (blocked && distance>10)) return
+      }
       v.project(camera)
       if (Math.abs(v.z) > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return
       if (nam.textContent !== person.name) nam.textContent = person.name
@@ -579,7 +586,8 @@ export function makeVisual(person, scene, visibility) {
       const px = Math.round((0.5 + 0.5 * v.x) * innerWidth)
       const py = Math.round((0.5 - 0.5 * v.y) * innerHeight) - 6
       occupied.push({ tag, bubble, nam, x: px, y: py, me, talking: talking && bubbleAlpha > 0, distance,
-        nameAlpha, bubbleAlpha })
+        head:Math.min(110,innerHeight*.31/Math.max(1,distance)),
+        nameAlpha:nameAlpha*occlusion, bubbleAlpha:bubbleAlpha*occlusion })
     },
   }
 }

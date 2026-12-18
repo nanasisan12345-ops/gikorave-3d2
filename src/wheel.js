@@ -1,14 +1,31 @@
 import { T, Kit, half, TAU, label } from './art.js'
+import { railing } from './seaside.js'
 import { wheel, cabin, wheelTurn } from './attractions.js'
-import { brass } from './props.js'
+import { brass, iron } from './props.js'
 import { wharf } from './town.js'
 
-export function observationWheel(k,scene) {
+export function observationWheel(k,scene,g) {
   const {x,y,z,radius, cabins}=wheel
   const pearl='#fff4e0', teal='#185569', gold='!#ffda88'
   const base=wharf.level
-  k.box(x,base-.12,z,5.3,.24,6.56,teal)
-  k.box(x,base+.05,z,5.28,.14,6.5,'#cc976c')
+  // The entire swept volume is fenced. Only the ride can enter it.
+  g.block(x,z,4.87,9.5,y+radius+.4,base)
+  k.box(x,base+.062,z,4.86,.124,9.5,teal)
+  k.box(x,base+.139,z,4.78,.045,9.41,'#ca9469')
+  for (const s of [-1,1]) {
+    railing(k,x-2.42,z+4.73*s,x+2.42,z+4.73*s,4)
+    railing(k,x-2.42,z+4.73*s,x-2.42,z+1.08*s,3)
+  }
+  railing(k,x+2.42,z-4.73,x+2.42,z+4.73,7)
+  k.group(x-2.44,base,z,-half,()=>{
+    for(const s of [-1,1]) k.box(1.1*s,1.38,0,.103,2.76,.112,teal)
+    k.box(0,2.54,0,2.82,.694,.189,brass)
+    k.plane(0,2.54,.105,2.74,.62,label('観覧車 のりば',pearl,teal,104))
+    k.box(0,2.95,0,2.99,.11,.43,teal)
+    k.light(0,0,1.13,4.8,3.34)
+    for (let i=0;i<2;i++) for(const s of [-1,1])
+      k.beam([0,.022,.55+i*.51],[s*.41,.022,.83+i*.51],.073,gold)
+  })
   const legs=new T.Group(), supports=new Kit(legs)
   scene.add(legs)
   supports.cyl(x,y,z,.32,4.5,brass,16,.32,0,half)
@@ -46,15 +63,24 @@ export function observationWheel(k,scene) {
       }
     }
     const car=new T.Group(), c=new Kit(car), paint=colors[i%4]
-    c.box(0,-2.44,0,2.23,.34,1.28,paint)
-    c.box(0,-2.26,0,2.29,.075,1.32,gold)
-    c.box(0,-2.15,0,2.08,.188,.84,teal)
-    c.box(0,-.12,0,2.36,.135,1.48,paint)
-    c.box(0,-.21,0,2.32,.052,1.44,gold)
+    // Suspension, curved roof, open windows, guard rails and recessed bench.
+    c.cyl(0,0,0,.135,2.65,brass,12,.135,0,half)
+    c.box(0,-2.615,0,2.28,.16,1.41,paint)
+    c.box(0,-2.52,0,2.26,.045,1.42,gold)
+    c.box(0,-2.15,-.095,2.06,.18,.79,teal)
+    c.box(0,-1.945,-.497,2.09,.62,.102,teal)
+    c.box(0,-.355,0,1.68,.106,1.44,paint)
+    c.box(0,-.481,0,2.36,.054,1.47,gold)
     for(const s of [-1,1]){
-      for(const f of [-1,1]) c.box(1.062*s,-1.24,.56*f,.056,2.2,.056,pearl)
-      c.box(0,-2.08,s*.62,2.23,.061,.063,pearl)
-      c.box(s*1.095,-2.03,0,.061,.09,1.2,pearl)
+      c.beam([.28*s,0,0],[.85*s,-.366,0],.081,iron)
+      c.beam([.805*s,-.35,0],[1.18*s,-.449,0],.1,paint)
+      c.box(.978*s,-.4,0,.412,.105,1.44,paint,0,0,-.265*s)
+      for(const f of [-1,1]) c.box(1.076*s,-1.43,.607*f,.062,1.93,.065,pearl)
+      c.box(0,-2.32,s*.646,2.23,.385,.073,paint)
+      c.box(s*1.093,-2.32,0,.071,.385,1.32,paint)
+      c.box(0,-1.929,s*.648,2.26,.061,.067,pearl)
+      c.box(s*1.092,-1.925,0,.065,.062,1.31,pearl)
+      c.box(.84*s,-2.346,.699,.213,.085,.047,gold)
     }
     c.finish()
     car.name='ゴンドラ'+(i+1)

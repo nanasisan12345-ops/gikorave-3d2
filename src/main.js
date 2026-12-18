@@ -1,3 +1,4 @@
+import { piano, gate, wheel } from './attractions.js'
 import { streetPiano } from './street-piano.js'
 import { seasideVisit } from './seaside-visit.js'
 import { createOrbit } from './camera.js'
@@ -39,7 +40,7 @@ import { streetMenu } from './street-menu.js'
 import { seasonalWalk } from './season-walk.js'
 import { audience } from './audience.js'
 import { makeVisual } from './avatar.js'
-import { showNames } from './nameplates.js'
+import { showNames, signBounds } from './nameplates.js'
 import { venue } from './live-rooms.js'
 import { avatarPicker } from './picker.js'
 import { closet } from './closet.js'
@@ -103,7 +104,7 @@ radio.proximity = 0
 const broadcast = station(music, toast)
 const greet = createGreetings()
 const spectators = audience(world, npcs)
-const pianist = actor('奏',indoorAvatar('ほたる'),34.8,-4.43,{npc:true,hidden:true})
+const pianist = actor('奏',indoorAvatar('ほたる'),piano.x,piano.z,{npc:true,hidden:true})
 const playPiano=streetPiano(music,pianist)
 const actors = [player, ...npcs, pianist],
   visuals = actors.map((p) => makeVisual(p, scene, view))
@@ -278,6 +279,7 @@ const street = streetMenu(player, npcs, onlineChat, panel, toast, () => time)
 const canTalkTo = (p) => p.room === player.room && Math.hypot(p.x - player.x, p.z - player.z) <= 12
 function chooseNPC(p) {
   if (!playing || p.hidden) return
+  if (p===pianist) return toast('奏がピアノを演奏中です♪')
   if (!canTalkTo(p)) {
     toast('同じ場所でもう少し近づいてください')
     return
@@ -892,10 +894,16 @@ $('townView').onclick = () => gallery.aim('town')
 $('portView').onclick = () => gallery.aim('port')
 $('closer').onclick = () => gallery.zoom(.78)
 $('wider').onclick = () => gallery.zoom(1/.78)
+$('returnNow').onclick=()=>go(harbor)
 function locateDoor() {
   const tower = player.gallery ? downstairs : atLighthouseDoor(player) ? upstairs : null
   const d = inside ? entrance : cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
     || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby()
+  const status=inside?'':cruise.status()
+  $('facility').hidden=!d && !status
+  if ($('voyageStatus').textContent!==status) $('voyageStatus').textContent=status
+  $('voyageStatus').hidden=!status
+  $('returnNow').hidden=player.room!=='island' || !d || d.label==='すぐ港へ戻る'
   if (d === nearest) return
   nearest = d
   $('door').hidden = !d
@@ -1068,7 +1076,7 @@ window.addEventListener('blur', () => {
 })
 const ray = new T.Raycaster()
 const ring = new T.Mesh(
-  new T.RingGeometry(0.237, 0.284, 32),
+  new T.RingGeometry(0.257, 0.337, 32),
   new T.MeshBasicMaterial({ color: 0xffdb8c, side: T.DoubleSide }),
 )
 ring.rotation.x = -half
@@ -1098,6 +1106,13 @@ function clickWalk(x, y) {
   if (clicked && clicked.distance < Math.min(radioDistance, seat?.distance ?? Infinity)) {
     const p = actors[visuals.findIndex((v) => v.mesh === clicked.object)]
     // A distant resident in a narrow street must not swallow a tap on the path beyond.
+    if (!p.hidden && p.room==='sea' && p.room===player.room && !seat) {
+      const goal=p.seat || p.life?.seat || p
+      const approach=ground.route(player,goal)
+      if(approach.length) { setPath(approach);toast('名前を押すと話せます',true) }
+      else toast('ここへは移動できません')
+      return
+    }
     if (!p.hidden && canTalkTo(p) && ground.obstruct(camera.position, clicked.point, 0.01) > 0.94) {
       chooseNPC(p)
       return
@@ -1135,10 +1150,30 @@ function clickWalk(x, y) {
     return
   }
   const hit = ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
-  if (!hit) return
-  setPath(ground.route(player, hit.point))
+  if (!hit) return toast('歩ける場所を選んでください',true)
+  if (!inside && hit.point.x>22 && hit.point.x<47) {
+    const end=hit.point
+    const front=ground.doors.find(d=>d.radius && Math.abs(end.z-d.z)<2.7 &&
+      end.x>d.x-4.7 && end.x<d.x-.87 && player.x>=d.x-1)
+    if(front) return setPath(ground.route(player,front))
+    const through=ground.obstruct(camera.position,end,.015,true)
+    const target=through<.94?camera.position.clone().lerp(end,Math.max(0,through-.05)):end
+    const destination=through<.94?{x:target.x,z:target.z}:end
+    if (Math.abs(end.x-wheel.x)<2.5 && Math.abs(end.z-wheel.z)<4.8 && player.x<gate.x+.55) return setPath(ground.route(player,gate))
+    const route=ground.route(player,destination)
+    const last=route.at(-1)
+    if (!last || Math.hypot(last.x-destination.x,last.z-destination.z)>1.45)
+      return toast('そこへは進めません。通路を選んでください',true)
+    let length=0, prev=player
+    for(const point of route) { length+=Math.hypot(point.x-prev.x,point.z-prev.z);prev=point }
+    if(length>Math.hypot(end.x-player.x,end.z-player.z)+7 && through<.94)
+      return toast('建物の手前の道を選んでください',true)
+    return setPath(route)
+  }
+  setPath(ground.route(player,hit.point))
 }
 function setPath(route) {
+  if(!route.length) return toast('そこへは移動できません',true)
   path = route
   if (path.length) {
     const end = path.at(-1)
@@ -1236,6 +1271,7 @@ function walk(dt) {
     const name = destinationOf(player).name
     if ($('where').textContent !== name) $('where').textContent = name
   }
+  ring.scale.setScalar(1+.14*Math.sin(time*6))
   ring.visible = path.length > 0
 }
 const eye = new T.Vector3(),
@@ -1354,7 +1390,7 @@ function loop(now) {
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
   if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground)
   playPiano(sharedTime,playing?player:null,playing?onlineChat.nearby():[])
-  showNames(labels, innerWidth)
+  showNames(labels, innerWidth, !inside && playing ? signBounds(lens,kit.signs,innerWidth,innerHeight) : [])
   if (playing && !inside) {
     if (!modal.open) cats.step(time, player, actors, onlineChat.nearby)
     drawStreet(time, player)

@@ -133,7 +133,10 @@
  </section>
  </div>
  <div id="dock">
- <button id="door" class="glass" hidden></button>
+ <div id="facility" hidden>
+   <div class="glass" id="voyageStatus" hidden></div>
+   <div id="nearActions"><button id="door" class="glass" hidden></button><button id="returnNow" class="glass" hidden>すぐ港へ戻る</button></div>
+ </div>
  <section id="chat" class="glass">
   <div id="logtop"><button id="localTab" aria-pressed="true">NPC</button><button id="townTab" aria-pressed="false">街チャット</button><button id="aiButton" aria-label="NPC AIの設定">NPC AI　無効</button><button id="fold" data-icon="down" aria-label="チャットを折りたたむ" aria-expanded="true" title="チャットを折りたたむ"></button></div>
   <div id="townPanel" hidden>

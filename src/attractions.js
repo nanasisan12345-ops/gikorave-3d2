@@ -1,8 +1,8 @@
 // Every cabin dwells at the pier for three seconds. Use the same phase for
 // the model and its passengers, including when joining an occupied town.
-export const wheel = {x:38.62, y:6.25, z:0, radius:4.12, cabins:8, interval:8000, dwell:3000}
-export const gate = {x:35.12,z:0}
-export const piano = {x:34.8,z:-4.43}
+export const wheel = {x:37.73, y:6.12, z:-1, radius:3.65, cabins:8, interval:8000, dwell:3000}
+export const gate = {x:34.85,z:-1}
+export const piano = {x:36.15,z:-9.12}
 export const lap = wheel.interval*wheel.cabins
 export const songLength = 12000
 export function wheelTurn(now) {
@@ -21,7 +21,7 @@ export function nextCabin(now) {
 export function nearFacility(p,kind) {
   if (p?.room!=='sea' || p.ticket || p.gallery) return false
   const target=kind==='wheel'?gate:piano
-  return Math.hypot(p.x-target.x,p.z-target.z)<(kind==='wheel'?1.88:1.84)
+  return Math.hypot(p.x-target.x,p.z-target.z)<(kind==='wheel'?2.45:1.83)
 }
 export function active(a,now) {
   return !!a && now<a.start+(a.kind==='wheel'?lap:songLength)
@@ -36,13 +36,13 @@ export function reserve(p,kind,now,others) {
 }
 export function exitPoint(a) {
   return a.kind==='piano' ? {x:piano.x-1.02,z:piano.z+.95,dir:-Math.PI/2} :
-    {x:gate.x-.35,z:a.seat ? .68:-.68,dir:-Math.PI/2}
+    {x:gate.x-.35,z:gate.z+(a.seat ? .68:-.68),dir:-Math.PI/2}
 }
 export function spot(a,now) {
-  if (a.kind==='piano') return {x:piano.x,y:.016,z:piano.z,dir:Math.PI/2}
+  if (a.kind==='piano') return {x:piano.x,y:.044,z:piano.z,dir:Math.PI/2}
   if (now<a.start) return null
   const center=cabin(now,a.index)
-  return {x:center.x+(a.seat ? .55:-.55),y:center.y-2.12,z:center.z,dir:0}
+  return {x:center.x+(a.seat ? .55:-.55),y:center.y-2.06,z:center.z,dir:0}
 }
 export function pianistStart(now) {
   const start = now - now%108000

@@ -109,13 +109,13 @@ function landing(k, g) {
     k.ball(x,y+3.06,wharf.z+s*1.78,.124,.16,.124,lampGlass)
   }
   k.group(x, y, wharf.z, -half, () => {
-    garland(k,-1.99,.17,1.99,.17,3.72)
+    garland(k,-1.99,.17,1.99,.17,3.64)
     k.box(0, 3.58, 0, 4.56, .18, .18, hullBlue)
-    k.box(0, 3.81, 0, 2.98, 1, .21, brass)
+    k.box(0, 3.81, 0, 3.54, 1, .21, brass)
     for (const s of [-1, 1]) {
-      k.plane(0, 3.81, s * .113, 2.86, .89, label('ギコシーサイド', white, hullBlue, 108), s > 0 ? 0 : Math.PI)
+      k.plane(0, 3.81, s * .113, 3.44, .89, label('ギコシーサイド', white, hullBlue, 108), s > 0 ? 0 : Math.PI)
     }
-    k.box(0, 4.34, 0, 3.23, .112, .49, hullBlue)
+    k.box(0, 4.34, 0, 3.82, .112, .49, hullBlue)
   })
   g.overhead(x, wharf.z, .49, 4.58, 1.16, y + 3.28)
 }
@@ -165,13 +165,13 @@ export function harborFront(k,g,scene,models) {
   railing(k,end,south,end,tip,7)
   railing(k,end,north,end,9.6,3,true)
   railing(k,end,12.45,end,south,3,true)
-  railing(k,turn,north,end,north,4)
+
   railing(k,turn,tip,end,tip,4)
-  lamp(k,g,30.46,level,13.74,.42)
-  lifebuoy(k,30.61,level+1.21,13.74,half)
-  for(const at of [6.43,17.35]) lamp(k,g,41.55,level,at,.49)
+  lamp(k,g,30.46,level,14.82,.42)
+  lifebuoy(k,30.61,level+1.21,14.82,half)
+  for(const at of [3.47,17.35]) lamp(k,g,41.55,level,at,.49)
   for(const x of [turn+.4,end-.4]) lamp(k,g,x,level,tip-.4,.42)
-  garland(k,41.55,17.35,41.6,27.6)
+  garland(k,41.55,17.35,41.6,27.6,3.55)
   garland(k,36.4,27.6,41.6,27.6)
   k.group(end-.15,level,8.35,-half,()=>{
     for (const a of [-.84,.84]) k.box(a,.92,0,.08,1.84,.1,hullBlue)
@@ -184,16 +184,18 @@ export function harborFront(k,g,scene,models) {
   for (const at of [6.4,17.35,27.6]) k.light(42.6,water,at,5.3,2.3,0xffc275,.4)
   // Keep the original seat order before adding promenade seats.
   for(const at of [20,25]) bench(k,g,turn+.7,level,at,half)
-  bench(k,g,38.65,level,6.69)
+  bench(k,g,41.34,level,5.73,-half)
   bench(k,g,34.93,level,15.15,Math.PI)
-  const wheel=observationWheel(k,scene)
-  const floors=promenade(k,g,scene,models)
+  const windows=flat(0x879b9c)
+  const wheel=observationWheel(k,scene,g)
+  const floors=promenade(k,g,scene,models,windows)
   dockMark(k,36.46,level,z)
   for(const [x,at] of [[41.8,7.78],[41.8,14.22],[36.15,18.95],[36.15,24.45]]) {
     k.cyl(x,level+.16,at,.149,.32,iron,8)
     k.cyl(x,level+.36,at,.211,.092,brass,8)
     g.round(x,at,.16,.42,level)
   }
+  const clearWindow=new T.Color(0x87a6ac), litWindow=new T.Color(0xffce8b)
   const dayGlass = new T.Color('#1e4359'), litGlass = new T.Color('#ffc26a')
   const glass = flat(dayGlass)
   const { ship, light } = launch(scene, glass, models.hull)
@@ -232,6 +234,7 @@ export function harborFront(k,g,scene,models) {
     lines.setDrawRange(tied ? 0 : 4, tied ? 8 : 4)
     const strength = T.MathUtils.smoothstep(lamps, .4, .9)
     glass.color.lerpColors(dayGlass, litGlass, strength)
+    windows.color.lerpColors(clearWindow,litWindow,strength)
     light(strength)
     const near = Math.hypot(camera.x - 39, camera.z - 10) < 55
     ropes.visible = near

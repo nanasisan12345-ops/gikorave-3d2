@@ -256,8 +256,15 @@ main small {
 #dock > * {
   pointer-events: auto;
 }
-#door {
+#facility {
   grid-area: 1 / 2;
+  text-align:right;
+  max-width:100%;
+}
+#voyageStatus { font-size:12px; padding:6px 12px; width:max-content; max-width:100%; margin:0 0 5px auto; color:#fff5d3 }
+#nearActions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:end }
+#returnNow { min-height:44px; padding-inline:10px; color:#cce4ec; font-size:12px }
+#door {
   color: var(--gold);
   background: #161f34;
   border-color: #ffd18c85;
@@ -401,7 +408,7 @@ main small {
   transform: none;
   font-size: 12px;
 }
-#dock:has(#door:not([hidden])) ~ #tips {
+#dock:has(#facility:not([hidden])) ~ #tips {
   display: none;
 }
 #music,
@@ -749,7 +756,7 @@ h2 {
     grid-template-columns: auto minmax(0, 1fr);
     justify-items: center;
   }
-  #door {
+  #facility {
     grid-area: 1 / 1 / 2 / 3;
   }
   #controls {
@@ -769,9 +776,9 @@ h2 {
   }
   /* On short screens the row above an open chat reaches the avatar's face. */
   @media (max-height: 750px) {
-    #game:not(.folded) #door {
+    #game:not(.folded) #facility {
       justify-self: end;
-      max-width: 36%;
+      max-width: 93%;
       padding-inline: 8px;
     }
   }
@@ -1782,3 +1789,8 @@ h2 {
 #viewSettings input[type=range] { width: 100%; display: block; margin: 0 0 7px; }
 #viewSettings label:has(output) { margin: 8px 0 0; padding-bottom: 2px; }
 #viewSettings #defaultView { background: #ffffff14; color: var(--gold); }
+@media (max-width:700px) {
+  #voyageStatus { margin-inline:auto }
+  #nearActions { justify-content:center }
+  #nearActions button { min-height:44px }
+}

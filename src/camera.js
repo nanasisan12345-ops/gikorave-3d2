@@ -2,7 +2,7 @@ import { Vector3, MathUtils } from 'three'
 import { height } from './town.js'
 
 function clearance(ground, origin, eye) {
-  let fraction = ground.obstruct(origin, eye, 0.22, true)
+  let fraction = ground.obstruct(origin, eye, origin.x>23 && origin.x<43 ? .31 : .22, true)
   // Also stop short of the hillside and the top of the stairs.
   const steps = Math.ceil(eye.distanceTo(origin) / 0.32)
   for (let i = 1; i <= steps * fraction; i++) {

@@ -456,7 +456,7 @@ test('GIKO SEASIDE connects to the sand, with three clear lanes and no shortcut 
       assert.ok(hit && Math.abs(hit.point.y - wharf.level) < .02)
     }
   }
-  for (const [x, z] of [[27, 1], [30, 15], [36.4, 5.6], [42.2, 11], [35, 17], [31, 23], [32.3, 15]]) {
+  for (const [x, z] of [[27, -5], [30, 15], [37.73, -1], [42.2, 11], [35, 17], [31, 23], [32.3, 15]]) {
     assert.equal(g.can(x, z), false)
   }
   for (const [a, b] of [[harbor, pier], [pier, harbor]]) {
@@ -472,6 +472,16 @@ test('GIKO SEASIDE connects to the sand, with three clear lanes and no shortcut 
   }
   const beach = { x: 19, z: 11 }
   assert.ok(walk(g, beach, pier) && walk(g, pier, beach))
+})
+
+test('seaside promenade and the warehouse alley stay connected on both sides of the landmark', () => {
+  const stops=[[19,-19],[26,-19],[27,-23.8],[33,-23.8],[34,-16],[32.24,-10.7],[34.85,-9.12],
+    [33.7,-5],[34.4,-1],[33.4,3.25],[35,7],[39.6,11],[24.5,8],[24.5,-18]]
+  for(const [i,[x,z]] of stops.entries()){
+    const [u,v]=stops.at(i-1)
+    assert.ok(g.can(x,z) && walk(g,{x:u,z:v},{x,z}), 'walk to '+[x,z])
+  }
+  assert.equal(g.doorAt({x:34.4,z:-1,room:'sea'})?.name,undefined)
 })
 
 test('both moored boats rock within their berths without adding walkable surfaces', () => {

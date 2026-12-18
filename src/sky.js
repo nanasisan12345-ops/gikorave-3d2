@@ -105,7 +105,7 @@ export function atmosphere(scene, k) {
   ${noise}
   void main(){
    vec2 p=v.xz; float t=time*.88+travel;
-   float edge=p.x-25.45+.23*sin(p.y*.84+t*.6)+.26*sin(p.y*1.42+t*.44)+.33*sin(t*1.27);
+   float edge=p.x-26.52+.23*sin(p.y*.84+t*.6)+.26*sin(p.y*1.42+t*.44)+.33*sin(t*1.27);
    float n=noise(p*vec2(3.1,.48)+vec2(t*.81,t*.1));
    float swell=sin(edge*5.+n*3.+t*1.7);
    float d=distance(cameraPosition,v);vec3 dir=normalize(v-cameraPosition);
@@ -120,8 +120,8 @@ export function atmosphere(scene, k) {
    if(p.x<53. && abs(p.y-8.)<26.){
      vec2 q=p+vec2((n-.5)*1.12,.16*swell);
      vec2 quay=(q-vec2(42.,11.))*vec2(.28,.21);
-     vec2 shops=(q-vec2(35.8,-5.3))*vec2(.28,.29);
-     vec2 wheel=(q-vec2(38.6,0.))*vec2(.21,.28);
+     vec2 shops=(q-vec2(41.8,-10.7))*vec2(.28,.29);
+     vec2 wheel=(q-vec2(37.73,-1.))*vec2(.21,.28);
      float shimmer=(.23+smoothstep(.48,.88,n)*.8)*max(dusk,night);
      col+=shimmer*(vec3(1.,.61,.24)*(exp(-dot(quay,quay))+exp(-dot(shops,shops)))
        +mix(vec3(.95,.35,.43),vec3(.18,.81,1.),.5+.5*sin(q.y*2.))*exp(-dot(wheel,wheel)));
@@ -131,6 +131,10 @@ export function atmosphere(scene, k) {
    float ray=max(0.,dot(offset/max(.1,dist),vec2(cos(time*.5712),-sin(time*.5712))));
    col+=vec3(1.,.84,.48)*pow(ray,128.)*(1.-smoothstep(8.,34.,dist))*(.14+n*.45)*max(night,dusk);
    col+=vec3(.39,.61,.65)*smoothstep(.93,1.,swell)*smoothstep(.56,.83,n)*(.76-.52*night);
+   // Keep surf seaward of the visible beach. Suppress it under the north
+   // quay, the entrance and the L pier even at grazing camera angles.
+   if (p.x<26.07+.19*sin(p.y*.94+t*.3)+.08*sin(p.y*2.33) || (p.x<=42. && ((p.y>=-25.9 && p.y<=13.2) ||
+       (p.x>=30. && p.y>=13.2 && p.y<=16.) || (p.x>=36. && p.y>=16. && p.y<=28.)))) discard;
    if(edge<-.65)discard;
    col=mix(col,vec3(.81,.96,1.),.79*(1.-smoothstep(-.50,-.18,edge+n*.38)));
    col=mix(col,hazeTint,clamp(.23*cloudiness+smoothstep(5.,32.,d)*haze,0.,1.));

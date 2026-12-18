@@ -30,6 +30,9 @@ function towerBase(k, g) {
   }
   k.box(55, y + 2.23, z + 1.31, 2.28, .18, .48, blue)
   k.plane(55, y + 2.29, z + 1.56, 1.58, .43, label('潮見灯台', ivory, blue, 108))
+  k.box(55,y+2.84,z+1.61,2.42,.49,.1,blue)
+  k.plane(55,y+2.84,z+1.67,2.35,.45,label('↑ 展望台入口',ivory,blue,98))
+  for (const side of [-1,1]) k.beam([55,.223,-23.88],[55+side*.34,.223,-23.48],.062,blue)
   k.box(55, y + .45, z - 1.16, 1.25, .9, .41, wood)
   k.box(55, y + .92, z - 1.16, 1.36, .075, .48, brass)
   g.block(55, z - 1.16, 1.25, .41, 1)
@@ -80,6 +83,9 @@ export function lighthouseIsland(k, g, scene) {
   }
   for (let i = 0; i < 6; i++)
     k.box(55, .181, -19.63 - i * .9, 2.64, .027, .82, i % 2 ? '#caaf8e' : '#dbc19a')
+  k.box(56.97,1.11,-21.89,.09,1.89,.09,blue)
+  k.plane(56.97,1.79,-21.82,2.58,.59,label('灯台展望台 ↑',ivory,blue,88))
+  g.round(56.97,-21.89,.12,1.98)
   towerBase(k, g)
   cottage(k, g)
   const floors = [turf]

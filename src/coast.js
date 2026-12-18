@@ -5,7 +5,7 @@ import { ramps } from './town.js'
 import { harborFront } from './harbor.js'
 import { lighthouseIsland } from './island.js'
 export function coast(k, g, scene, viewer, models) {
-  const sand = worldPlane(scene, 17, 79, tiled('sand', 3, 14), 19, -0.601, 5)
+  const sand = worldPlane(scene, 16.12, 79, tiled('sand', 3, 14), 18.56, -0.601, 5)
   const slopes = ramps.map((z) => {
     const ramp = worldPlane(scene, Math.hypot(4, 0.6), 6.6, tiled('stone', 1.3, 2), 12, -0.3, z)
     ramp.rotation.order = 'ZXY'

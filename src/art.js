@@ -86,7 +86,7 @@ export function label(txt, fg = '#fff4cf', bg = '#292935', size = 70) {
     )
     signs.set(
       key,
-      flat(0xffffff, { map: tex, transparent: bg === 'transparent', depthWrite: bg !== 'transparent' }),
+      flat(0xffffff, { fog:false, map: tex, transparent: bg === 'transparent', depthWrite: bg !== 'transparent' }),
     )
   }
   return signs.get(key)
@@ -97,9 +97,27 @@ function primitive(k, create) {
   if (!source.has(k)) source.set(k, create())
   return source.get(k)
 }
+// A short, dithered cutaway keeps the shared static batches and their depth
+// ordering intact. Farther than an arm's length this compiles down to a branch.
+export function nearCutaway(material) {
+  const prepare=material.onBeforeCompile.bind(material)
+  const key=material.customProgramCacheKey()
+  material.customProgramCacheKey=()=>key+'-close'
+  material.onBeforeCompile=(shader,renderer)=>{
+    prepare(shader,renderer)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+      #include <clipping_planes_fragment>
+      if(gl_FragCoord.w>.63){
+        float coverage=smoothstep(.57,1.58,1./gl_FragCoord.w);
+        if(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>coverage) discard;
+      }`)
+  }
+}
+
 export class Kit {
   constructor(root) {
     this.root = root
+    this.signs=[]
     this.frame = new T.Matrix4()
     this.batches = new Map()
     this.trees = Array.from({ length: 10 }, () => new T.MeshLambertMaterial({ flatShading: true }))
@@ -118,6 +136,8 @@ export class Kit {
     this.solid = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })
     this.unlit = flat(0xffffff, { vertexColors: true })
     this.hot = new Map()
+    nearCutaway(this.solid)
+    nearCutaway(this.unlit)
   }
   group(x, y, z, yaw, fn) {
     const save = this.frame
@@ -227,7 +247,14 @@ export class Kit {
       d,
     )
   }
+  protect(x,y,z,w,h,yaw=0) {
+    const local=new T.Matrix4().makeRotationY(yaw).setPosition(x,y,z).premultiply(this.frame)
+    this.signs.push({parent:this.root,center:new T.Vector3().setFromMatrixPosition(local),
+      normal:new T.Vector3(0,0,1).transformDirection(local),
+      corners:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>new T.Vector3(a*w/2,b*h/2,0).applyMatrix4(local))})
+  }
   plane(x, y, z, w, h, mat, ry = 0, rx = 0, rz = 0) {
+    if(mat?.fog===false && mat.map && !rx && w>1) this.protect(x,y,z,w,h,ry)
     this.add(
       primitive('p', () => new T.PlaneGeometry()),
       mat,

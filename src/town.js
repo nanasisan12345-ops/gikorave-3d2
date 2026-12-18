@@ -21,7 +21,7 @@ export const lighthouseDeck = { x: 55, z: -26.4, y: .18 + 9.3 * 1.12, radius: 1.
 export function atLighthouseDoor(p) {
   if (p.room !== 'island' || p.gallery || p.ticket) return false
   const x = Math.abs(p.x - lighthouseDeck.x), z = p.z - lighthouseDeck.z
-  return (x*x + z*z < 1.45**2) || (x < 1.04 && z > 0 && z <= 2.9)
+  return (x*x + z*z < 1.45**2) || (x < 1.14 && z > 0 && z <= 3.48)
 }
 export function galleryPoint(dir) {
   const { x, z, radius } = lighthouseDeck
@@ -33,12 +33,12 @@ export function onIsland(x, z, r = 0) {
 }
 export const destinations = [...places, harbor]
 export const wharf = {
-  shore: 25, north: -16.2, seaEdge: 36,
+  shore: 23.6, north: -25.9, seaEdge: 42,
   start: 24, joint: 30, end: 42, z: 11, throat: 2.2, span: 5, level: -0.47, turn: 36, tip: 28,
 }
 export function onWharf(x, z, margin = 0) {
   if (x >= wharf.shore && x < wharf.seaEdge - margin &&
-    z > wharf.north + margin && z < wharf.z) return true
+    z > wharf.north + margin && z < wharf.z + (x > wharf.joint + margin ? wharf.span : wharf.throat) - margin) return true
   const distance = Math.abs(z - wharf.z)
   return x >= wharf.start && x <= wharf.end - margin &&
     (distance < wharf.throat - margin || (x > wharf.joint + margin && distance < wharf.span - margin) ||
@@ -152,7 +152,7 @@ export class Ground {
       const x = p.x-door.x, z = p.z-door.z
       if (Math.abs(x)>best || Math.abs(z)>best) continue
       const d = Math.hypot(x,z)
-      if (d >= best || x*Math.sin(door.yaw)+z*Math.cos(door.yaw)<-.94) continue
+      if (d >= (door.radius ?? best) || d >= best || x*Math.sin(door.yaw)+z*Math.cos(door.yaw)<-.94) continue
       if (this.obstruct({x:p.x,z:p.z,y:1.12},{x:door.x,z:door.z,y:1.12},.04,true)<1) continue
       nearest = door
       best = d

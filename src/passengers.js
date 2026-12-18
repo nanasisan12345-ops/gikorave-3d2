@@ -37,36 +37,37 @@ export function passengers(player, { now, send, place, changed, toast, returnHom
     if (current?.label !== label) current = { boat: true, label, use: typeof op === 'function' ? op : () => request(op) }
     return current
   }
+  function status() {
+    const island=player.room==='island'
+    if (!player.ticket && !island && !atPier(player)) return ''
+    const t=now(), {phase,remaining}=timetable(departure,t)
+    if (phase==='port') return island?'桟橋から迎えの船を呼べます':'最初の乗船から14秒後に出航'
+    if (phase==='boarding') return '出航まで '+seconds(remaining)
+    if (phase==='island') return '灯台からの出航まで '+seconds(remaining)
+    if (phase==='out' && (island || player.ticket)) return '灯台到着まで '+seconds(remaining)
+    return (island?'迎えを呼べるまで ':'帰港まで ')+seconds(departure+duration-t)
+  }
   function context(keeper, tower) {
     const island = player.room === 'island'
     const pier = atPier(player)
     if (!player.ticket && !island && !pier) return
     const t = now()
     if (pending > t) return action('船に連絡中…', () => {})
-    const { phase, remaining } = timetable(departure, t)
-    const wait = seconds(remaining)
-    if (player.ticket) {
-      if (phase === 'island') return action('船を降りる（灯台）・出航まで' + wait, 'leave')
-      const to = phase === 'boarding' ? '出航まで' : phase === 'out' ? '灯台まで' : '帰港まで'
-      return action('船を降りる（港へ）・' + to + wait, 'leave')
-    }
+    const {phase}=timetable(departure,t)
+    if (player.ticket) return action(phase==='island'?'船を降りる（灯台）':'船を降りる（港へ）','leave')
     if (!island) {
-      if (phase === 'port' || phase === 'boarding')
-        return action('船に乗る・灯台行き' + (phase === 'boarding' ? ' あと' + wait : ''), 'board')
-      return action('帰港まで' + seconds(departure + duration - t), () => toast('ここで次の船に乗れます'))
+      if (phase==='port' || phase==='boarding') return action('船に乗る・灯台行き','board')
+      return
     }
-    if (pier && phase === 'island') return action('船に乗る・港行き あと' + wait, 'board')
-    if (pier && phase === 'port') return action('迎えの船を呼ぶ', 'call')
-    const info = phase === 'port' ? '桟橋で迎えを呼べます' :
-      phase === 'back' ? '迎えを呼べるまで' + wait :
-        phase === 'island' ? '出航まで' + wait : '到着まで' + seconds(departure + crossing - t)
-    if (tower) return action(tower.label + '・' + info, tower.use)
-    if (keeper && !pier && Math.hypot(keeper.x-player.x, keeper.z-player.z) < 4)
-      return action('灯台守と話す・' + info, () => talk(keeper))
-    return action('すぐ港へ戻る・' + info, returnHome)
+    if (pier && phase==='island') return action('船に乗る・港行き','board')
+    if (pier && phase==='port') return action('迎えの船を呼ぶ','call')
+    if (tower) return action(tower.label,tower.use)
+    if (keeper && !pier && Math.hypot(keeper.x-player.x,keeper.z-player.z)<3.42)
+      return action('灯台守と話す',()=>talk(keeper))
+    return action('すぐ港へ戻る',returnHome)
   }
   return {
-    context, schedule,
+    context, status, schedule,
     get departure() { return departure },
     get busy() { return !!player.ticket || pending > now() },
     connect(dep) {
