@@ -124,7 +124,7 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     }
   }
   function reset() {
-    focus = player.ticket ? player : null
+    focus = player.ticket || player.activity ? player : null
     center.copy(initial.center)
     yaw = initial.yaw
     pitch = initial.pitch
@@ -134,10 +134,10 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
   }
   function open() {
     if (active()) return
-    if (player.gallery) return save()
+    $('fov').min = player.gallery ? 14 : 24
     cancelInput()
     const direction = camera.getWorldDirection(new T.Vector3())
-    const distance = camera.position.distanceTo(subject(player))
+    const distance = player.gallery ? 6 : camera.position.distanceTo(subject(player))
     initial = {
       distance, fov: camera.fov, center: camera.position.clone().addScaledVector(direction, distance),
       yaw: Math.atan2(-direction.x, -direction.z), pitch: Math.asin(-direction.y),
@@ -149,7 +149,7 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
       person.photo = {}
       $('subject').add(new Option((!i ? '自分' : person.remote ? 'プレイヤー' : 'NPC') + '・' + person.name, i))
     }
-    photoFriends(people, player, ground(), initial.yaw)
+    if (!player.gallery && !player.activity) photoFriends(people, player, ground(), initial.yaw)
     select()
     reset()
     $('game').inert = document.querySelector('header').inert = true
@@ -191,7 +191,7 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     eye.setFromSphericalCoords(d, Math.PI / 2 - pitch, yaw).add(target)
     const floor = ground()
     const distance = floor.obstruct(target, eye, 0.12)
-    if (distance < 1 && distance > 0.05) eye.lerpVectors(target, eye, Math.max(0.05, distance - 0.02))
+    if (!player.gallery && distance < 1 && distance > 0.05) eye.lerpVectors(target, eye, Math.max(0.05, distance - 0.02))
     eye.y = Math.max(footHeight(eye.x, eye.z) + 0.25, eye.y)
     camera.position.copy(eye)
     camera.lookAt(target)

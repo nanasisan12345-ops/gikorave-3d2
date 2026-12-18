@@ -1,3 +1,4 @@
+import { piano } from './attractions.js'
 import { T, TAU, half, tiled, label, worldPlane } from './art.js'
 import { brass, iron, cream, lamp, pot } from './props.js'
 import { wharf } from './town.js'
@@ -36,57 +37,78 @@ function steps(k,g) {
     for (const s of [-1,1]) k.box(x,y+h-.03,5.78+1.94*s,.76,.16,.13,ivory)
     g.seat({x,z:5.78+(i-1)*1.24,dir:half,kind:'海辺の階段',height:h,forward:33.28-x})
   }
-  g.block(31.32,5.78,2.2,3.9,1.32,y)
+  for(const side of [-1,1]){
+    k.group(31.28,y,5.78+side*2.05,0,()=>{
+      planter(k,0,0,2.38)
+      k.cyl(1.14,.42,0,.042,.84,iron)
+      k.ball(1.14,.881,0,.112,.112,.112,'!#ffe9b5')
+      k.glow(1.14,.87,0,1.34)
+    })
+  }
+  g.block(31.32,5.78,2.2,4.47,1.32,y)
   k.light(32.5,y,5.78,3.2,5.4,0xffae64,.52)
 }
 
-function warehouse(k,g,brick,z,w,name,accent) {
+function warehouse(k,g,brick,z,w,name,model) {
   const x=27.18, front=1.85
   g.block(x,z,front*2,w,3.89,y)
   g.doors.push({x:x+front+1.04,z,name,yaw:half})
   k.group(x,y,z,half,()=>{
-    // Recessed windows, lintels, striped canvas and a raised parapet.
     k.box(0,1.88,0,w,3.76,3.7,brick)
-    for (const h of [.19,2.99,3.73]) k.box(0,h,0,w+.12,.15,3.83,h>3?navy:stone)
-    k.box(0,3.84,0,w+.19,.09,3.94,'#70403b')
-    for (const s of [-1,1]) {
-      k.box(s*(w/2-.14),1.86,front,.26,3.7,.23,'#9d4b38')
-      k.box(s*.56,1.14,front+.07,.09,2.23,.12,navy)
-      k.box(s*.24,1.16,front+.14,.055,.22,.06,brass)
-      for (const side of [-1,1]) {
-        k.group(s*w*.5,0,side*.85,s*half,()=>windowBay(k,1.22))
-      }
-      k.group(s*w*.284,0,front,0,()=>windowBay(k,w*.288))
+    k.model(model)
+    k.plane(0,3.25,2.084,3.23,.625,label(name,ivory,navy,90))
+    for(const s of [-1,1]){
       pot(k,s*(w*.5-.26),0,2.32,.85,g)
-      k.box(s*(w*.5-.17),2.59,2.23,.12,.13,.8,navy)
-      k.ball(s*(w*.5-.17),2.42,2.56,.125,.18,.125,'!#ffecb2')
-      k.glow(s*(w*.5-.17),2.42,2.56,1.86)
+      k.glow(s*(w/2-.38),3.28,2.39,1.86)
     }
-    k.box(0,1.14,front+.02,1.1,2.26,.08,'!#ffc986')
-    for (const h of [.36,1.65,2.29]) k.box(0,h,front+.08,1.2,.09,.1,navy)
-    k.box(0,1.13,front+.09,.065,2.2,.08,navy)
-    for(let i=0;i<17;i++){
-      const u=(i-8)*(w-.44)/17, color=i%4<3?accent:cream
-      k.box(u,2.53,2.21,(w-.43)/17,.085,.86,color,0,.36)
-      k.box(u,2.33,2.605,(w-.43)/17,.16,.06,color)
-    }
-    k.box(0,3.22,1.99,3.34,.78,.16,brass)
-    k.plane(0,3.22,2.082,3.25,.69,label(name,ivory,navy,90))
     k.light(0,0,2.37,7,4)
-    garland(k,-w/2,2.08,w/2,2.08,3.09)
+    garland(k,-w/2,2.86,w/2,2.86,3.13)
   })
 }
 
-function windowBay(k,w) {
-  k.box(0,1.36,.035,w,1.52,.08,'!#ffdfa1')
-  for (const a of [-.37,-.22,.06,.17,.33]) {
-    const h=.22+.14*Math.sin(a*30)
-    k.box(a*w,.63+h/2,.085,.105,h,.025,'#a4593a')
+function planter(k,x,z,w) {
+  k.box(x,.162,z,w,.32,.47,'#6f6360')
+  for(let i=0;i<w/.22;i++){
+    const at=x-w/2+.12+i*.22
+    k.ball(at,.4,z,.22,.161,.231,i%2?'#377458':'#689543')
+    k.ball(at,.56,z+.045,.061,.064,.06,i%3?'!#fff4ce':'#fa9f98')
+    k.ball(at-.073,.49,z+.196,.043,.042,.042,'!#ffcb73')
   }
-  k.box(0,1.26,.087,w,.045,.03,'#ab5736')
-  for (const f of [-.5,-.18,.18,.5]) k.box(f*w,1.36,.104,.065,1.55,.09,navy)
-  for (const h of [.59,1.69,2.14]) k.box(0,h,.114,w+.11,.08,.09,navy)
-  k.box(0,.54,.15,w+.26,.12,.32,stone)
+}
+
+function monument(k,g,model) {
+  const x=32.12,z=-12.05
+  k.group(x,y,z,-half,()=>{
+    k.box(0,.17,0,7.51,.34,1.1,navy)
+    k.box(0,.37,0,7.62,.12,1.16,brass)
+    k.model(model)
+    for(let i=-5;i<=5;i++) k.ball(i*.329,2.983,-.078,.062,.064,.062,'!#ffdf98')
+    for (let i=-12;i<=12;i++) k.ball(.302*i,.31,.577,.057,.058,.057,'!#ffe599')
+    for(const s of [-1,1]){
+      planter(k,s*3.526,.31,.86)
+      k.light(2*s,0,.66,4.21,3.2)
+      k.glow(2*s,.55,.53,2.1)
+    }
+  })
+  g.block(x,z,1.11,7.62,2.98,y)
+}
+
+function grandPiano(k,g,model) {
+  const x=piano.x+1.235,z=piano.z
+  k.group(x,y,z,-half,()=>{
+    k.model(model)
+    for (const s of [-1,1]) {
+      for(let i=0;i<5;i++){
+        const a=s*(.41+.115*i)
+        k.ball(a,1,.18,.111,.124,.11,'#457756')
+        k.ball(a,1.086,.239,.08,.078,.079,i%2?'#f7959f':'#ffdc77')
+      }
+    }
+    k.light(0,0,.63,3,3)
+  })
+  g.block(x+.15,z,1.85,1.94,1.24,y)
+  g.overhead(x+.14,z-.44,1.78,.98,.95,y+1.16)
+  g.block(piano.x,z,.48,.87,.56,y)
 }
 
 function terrace(k,g,z,sign) {
@@ -112,7 +134,7 @@ function terrace(k,g,z,sign) {
   g.seat({x,z:side,kind:'カフェテラス',height:.55,dir:half})
 }
 
-export function promenade(k,g,scene) {
+export function promenade(k,g,scene,models) {
   const {start,joint,end,z,throat,span,level,turn,tip,shore,north,seaEdge}=wharf
   const paving=tiled('brick',1,1)
   paving.color.set('#e7e5ef')
@@ -132,21 +154,25 @@ export function promenade(k,g,scene) {
   pave(shore,joint,north,z-throat)
   pave(joint,seaEdge,north,z-span)
   railing(k,shore,north,seaEdge,north,7)
-  railing(k,seaEdge,north,seaEdge,-1.65,7)
+  railing(k,seaEdge,north,seaEdge,-6.24,7)
+  railing(k,seaEdge,-2.68,seaEdge,-1.65,1)
+  k.box(36.67,y-.081,piano.z,1.35,.16,3.54,stone)
   railing(k,seaEdge,1.65,seaEdge,6,3)
-  for(const [a,b] of [[25.47,-11.62],[35.57,-11.58],[35.57,5.5],[29.63,7.98],[35.57,-6.8]]) lamp(k,g,a,y,b,.38)
-  for(const [a,b] of [[26,-10.96],[35.3,-10.92],[35.48,4.45],[29.52,6.96],[32.31,15.08],[33.1,15.08],[31.55,15.08]])
+  for(const [a,b] of [[25.47,-15.72],[35.57,-15.68],[35.57,5.5],[29.63,7.98],[35.57,-6.8]]) lamp(k,g,a,y,b,.38)
+  for(const [a,b] of [[26,-14.78],[35.3,-14.72],[35.48,4.45],[29.52,6.96],[32.31,15.08],[33.1,15.08],[31.55,15.08]])
     pot(k,a,y,b,1.15,g)
   steps(k,g)
   const brick=tiled('brick',1.25,1)
   brick.userData.pavement=false
   brick.color.set('#d27a65')
-  warehouse(k,g,brick,-5,5.94,'波音カフェ','#265562')
-  warehouse(k,g,brick,.87,5.32,'港の雑貨店','#a24538')
+  warehouse(k,g,brick,-5,5.94,'波音カフェ',models.cafe)
+  warehouse(k,g,brick,.87,5.32,'港の雑貨店',models.goods)
+  monument(k,g,models.sign)
+  grandPiano(k,g,models.grand)
   terrace(k,g,-6.9,-1)
   terrace(k,g,-3.12,1)
   garland(k,29.63,7.98,35.57,5.5)
-  garland(k,35.57,-6.8,35.57,-11.58)
-  garland(k,35.57,-11.58,25.47,-11.62,3.46)
+  garland(k,35.57,-6.8,35.57,-15.68)
+  garland(k,35.57,-15.68,25.47,-15.72,3.46)
   return floors
 }

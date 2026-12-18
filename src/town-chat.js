@@ -20,7 +20,7 @@ export function townChat(player, scene, onExit, options) {
     pulse,
     retries = 0,
     active = false
-  const guests = visitors(scene, player, peers, muted, send, options.view, options.cruise)
+  const guests = visitors(scene, player, peers, muted, send, options.view, options.cruise, options.seaside)
   const live = roomBroadcast(send, peers, { player, find: guests.find, ...options })
   function select(town) {
     if ($('log').hidden) $('fold').click()
@@ -115,7 +115,7 @@ export function townChat(player, scene, onExit, options) {
     const old = socket
     const wasOnline = !!self
     socket = self = null
-    if (wasOnline) options.cruise?.disconnect()
+    if (wasOnline) { options.cruise?.disconnect(); options.seaside?.reset() }
     old?.close()
     peers.clear()
     muted.clear()
@@ -169,6 +169,7 @@ export function townChat(player, scene, onExit, options) {
       if (m.type === 'welcome') {
         self = m.self
         for (const p of [self, ...m.peers]) peers.set(p.id, p.name)
+        options.seaside?.reset()
         guests.connect(self.id)
         options.notices?.receive(m.notes,self.id)
         options.match?.(m.match,self.id)
@@ -181,6 +182,9 @@ export function townChat(player, scene, onExit, options) {
         line('街全体に届きます。発言者名から通報できます。')
         pulse = setInterval(() => send({ type: 'ping', sent: Date.now() }), 25000)
         timeout(65000)
+      } else if (m.type === 'attraction') {
+        options.seaside?.receive(m,self.id)
+        if (m.pose && m.pose.id !== self.id) guests.receive(m.pose)
       } else if (m.type === 'cruise') {
         options.cruise?.receive(m, self.id)
         if (m.pose && m.pose.id !== self.id) guests.receive(m.pose)
@@ -251,6 +255,12 @@ export function townChat(player, scene, onExit, options) {
   })
   return {
     requestExit,
+    attraction(op, ground) {
+      if (!self || socket?.readyState !== 1) return false
+      guests.sync(performance.now(),ground,true)
+      send({type:'attraction',op})
+      return true
+    },
     cruise(op, ground) {
       if (!self || socket?.readyState !== 1) return false
       guests.sync(performance.now(), ground, true)

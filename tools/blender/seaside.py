@@ -11,6 +11,8 @@ def material(key):
     if key not in bpy.data.materials:
         mat = bpy.data.materials.new(key)
         mat.diffuse_color = [((v / 255 + .055) / 1.055) ** 2.4 for v in bytes.fromhex(key)] + [1]
+        mat.use_nodes=True
+        mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=mat.diffuse_color
     return bpy.data.materials[key]
 
 def mesh(name, verts, faces, colors):

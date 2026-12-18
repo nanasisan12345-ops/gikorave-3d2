@@ -1,3 +1,5 @@
+import { streetPiano } from './street-piano.js'
+import { seasideVisit } from './seaside-visit.js'
 import { createOrbit } from './camera.js'
 import { pickSleeve } from './sleeves.js'
 import { station } from './station.js'
@@ -30,7 +32,7 @@ import { Music, tracks } from './music.js'
 import { VenueSync } from './venue-sync.js'
 import { playbackHint } from './playback-hint.js'
 import { createGreetings } from './nearby.js'
-import { gestureMenu, perform } from './gestures.js'
+import { gestureMenu, gestures, perform } from './gestures.js'
 import { streetCats, outings } from './outings.js'
 import { streetView } from './street-view.js'
 import { streetMenu } from './street-menu.js'
@@ -83,7 +85,7 @@ let ground = world,
 const interiors = new Map()
 const core = town(kit, ground, outside),
   board = boardView(kit, embeddedBoard, embeddedDisc),
-  shore = coast(kit, ground, outside, embeddedViewer, embeddedBoats),
+  shore = coast(kit, ground, outside, embeddedViewer, embeddedWaterfront),
   floors = [...core.floors, ...shore.floors],
   danceFloor = club(kit, ground, outside, embeddedSpeaker)
 wallModels(kit, world)
@@ -101,7 +103,9 @@ radio.proximity = 0
 const broadcast = station(music, toast)
 const greet = createGreetings()
 const spectators = audience(world, npcs)
-const actors = [player, ...npcs],
+const pianist = actor('奏',indoorAvatar('ほたる'),34.8,-4.43,{npc:true,hidden:true})
+const playPiano=streetPiano(music,pianist)
+const actors = [player, ...npcs, pianist],
   visuals = actors.map((p) => makeVisual(p, scene, view))
 let time = 0,
   playing = false,
@@ -157,6 +161,7 @@ const {
   panel,
   (talk, resident) => {
     if (!resident || resident.hidden) return
+    if (seaside.busy) return toast('先に観覧車やピアノの利用を終えてください')
     if (cruise.busy) return toast('先に船を降りてください')
     if (player.gallery) changeFloor(false)
     if (resident.room === 'island' && player.room !== 'island') return guideToShip()
@@ -213,9 +218,27 @@ const cruise = passengers(player, {
     if (player.room === 'island' && $('liveBody').hidden) toast('灯台に到着。桟橋から乗船、ルーラでも帰港できます')
   },
 })
+const seaside = seasideVisit(player,{
+  now:()=>programs.now(),send:op=>onlineChat.attraction(op,world),toast,
+  changed(kind){
+    keyboard.clear()
+    path=[]
+    drag=null
+    ring.visible=false
+    photo.close()
+    chat.select(null)
+    for (const id of ['sit','dance','style']) $(id).disabled=!!kind
+    yaw=kind==='wheel'?1.06:kind==='piano'?-.57:-half
+    pitch=kind==='wheel' ? .21 : kind==='piano' ? .33 : .24
+    zoom=kind==='wheel'?5.6:6.8
+    updateZone()
+    if(kind==='wheel') toast('ドラッグで海や街を見渡せます',true)
+  }
+})
 const notices = noticeBoard(player, panel, data=>onlineChat.note(data))
 const onlineChat = townChat(player, scene, returnToArrival, {
   cruise,
+  seaside,
   notices,
   match: (...args) => matches.receive(...args),
   matchError: text => matches.failure(text),
@@ -230,6 +253,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
     return Math.hypot(from.x - to.x, from.z - to.z)
   },
   go(id, host) {
+    if (seaside.busy) return toast('先に観覧車やピアノの利用を終えてください')
     if (cruise.busy) return toast('先に船を降りてください')
     if (player.gallery) changeFloor(false)
     if (id === 'island' && player.room !== 'island') return guideToShip()
@@ -360,6 +384,7 @@ const enter = () => {
 }
 $('enter').onclick = enter
 function returnToArrival(rename) {
+  seaside.reset()
   matches.stop(false)
   if (player.gallery) changeFloor(false)
   photo.close()
@@ -393,6 +418,7 @@ function returnToArrival(rename) {
 }
 $('leaveTop').onclick = () => onlineChat.requestExit()
 function go(dest) {
+  if (seaside.busy) return toast('先に観覧車やピアノの利用を終えてください')
   if (cruise.busy) return toast('先に船を降りてください')
   if (player.gallery) changeFloor(false)
   player.seat = null
@@ -641,7 +667,7 @@ $('fold').onclick = () => {
 let restAngle = 0
 const sitButton = $('sit')
 function seatHint() {
-  if (player.ticket || player.gallery) return
+  if (player.ticket || seaside.busy || player.gallery) return
   const sitting = player.action === 'sit'
   const { slot, full } = sitting ? {} : nearbySeat(ground, player, npcs.concat(onlineChat.nearby()))
   const label = sitting
@@ -808,7 +834,7 @@ function updateZone() {
   if (playing && zone && zone !== r) chat.clear()
   zone = r
   onlineChat.move(entrance ? 'door' + world.doors.indexOf(entrance) : r)
-  $('where').textContent = player.ticket ? '遊覧船' : entrance?.name ?? destinationOf(player).name
+  $('where').textContent = player.activity?.kind==='wheel' ? '観覧車' : player.ticket ? '遊覧船' : entrance?.name ?? destinationOf(player).name
   broadcast.visit(playing && !!inside?.screen)
   $('radio').hidden = !playing || (r !== 'hill' && !inside?.screen)
   $('sleeveTip').hidden = true
@@ -855,8 +881,8 @@ function changeFloor(up) {
   }
   $('where').textContent = up ? '灯台展望台' : island.name
   $('game').classList.toggle('gallery', up)
-  for (const id of ['gesture','sit','dance','style']) $(id).disabled = up
-  $('photo').title = up ? '景色をPNGで保存（P）' : '写真モード（P）'
+  for (const id of ['sit','dance','style']) $(id).disabled = up
+  $('photo').title = '写真モード（P）'
   $('photo').setAttribute('aria-label', up ? '景色を撮影' : '写真モード')
   if (up) toast('ドラッグで見回す・カメラで撮影', true)
   else $('toast').hidden = true
@@ -868,7 +894,7 @@ $('closer').onclick = () => gallery.zoom(.78)
 $('wider').onclick = () => gallery.zoom(1/.78)
 function locateDoor() {
   const tower = player.gallery ? downstairs : atLighthouseDoor(player) ? upstairs : null
-  const d = inside ? entrance : cruise.context(keeper, tower) || world.doorAt(player)
+  const d = inside ? entrance : cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
     || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby()
   if (d === nearest) return
   nearest = d
@@ -960,6 +986,7 @@ function express(id) {
   if (!perform(player, id, time)) return toast(player.action === 'dance' || player.seat?.slot.recline
     ? '踊りや寝そべりを終えてから使えます' : '少し間を空けてください')
   onlineChat.gesture(id)
+  if (player.gallery) return toast(gestures[id].join('　'),true)
   if (id === 'pet') {
     const cat = cats.nearby(player)
     if (cat) {
@@ -1051,7 +1078,7 @@ function aim(x, y) {
   return player.room === 'hill' ? shore.radio.hitDistance(ray.ray) : Infinity
 }
 function clickWalk(x, y) {
-  if (player.gallery || matches.active() || cruise.busy) return
+  if (player.gallery || matches.active() || seaside.busy || cruise.busy) return
   const radioDistance = aim(x, y)
   let seat = pickSeat(ground, ray.ray)
   // A distant bench silhouette can cover the whole tip of the pier on a phone.
@@ -1180,7 +1207,7 @@ function walk(dt) {
     return
   }
   yaw += (held('KeyQ') - held('KeyR')) * dt * 1.95
-  if (cruise.busy) return
+  if (cruise.busy || seaside.busy) return
   let right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
     back = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp')
   let x = right * Math.cos(yaw) + back * Math.sin(yaw),
@@ -1238,7 +1265,7 @@ function follow(dt) {
   const aimHeight = look.y
   // Cast from below the eaves, and keep the entire figure in a short view.
   look.y = Math.min(aimHeight, y + 1.1)
-  resolveCamera(ground, look, eye, dt)
+  if (player.activity?.kind!=='wheel') resolveCamera(ground, look, eye, dt)
   look.y = T.MathUtils.lerp(look.y, aimHeight, T.MathUtils.smoothstep(eye.distanceTo(look), 3.45, 5.7))
   camera.position.copy(eye)
   camera.lookAt(look)
@@ -1292,11 +1319,13 @@ let last = performance.now()
 function loop(now) {
   const elapsed = Math.max(0.0001, (now - last) / 1000)
   last = now
-  if (!inside) shore.tick(time, camera.position, sky.lamps, programs.now(), cruise.departure)
-  if (playing) cruise.tick()
+  const sharedTime=programs.now()
+  if (!inside) shore.tick(time, camera.position, sky.lamps, sharedTime, cruise.departure,
+    player.activity?.kind==='wheel' && sharedTime>=player.activity.start ? player.activity.index : null)
+  if (playing) { cruise.tick(); seaside.tick() }
   if (playing && !modal.open && !matches.active()) {
     if (!photo.active()) walk(Math.min(0.04, elapsed))
-    if (!player.ticket) stepSeat(player, Math.min(0.08, elapsed))
+    if (!player.ticket && !seaside.busy) stepSeat(player, Math.min(0.08, elapsed))
     if (!photo.active()) street.tick(time)
     seatHint()
     locateDoor()
@@ -1324,6 +1353,7 @@ function loop(now) {
   const lens = matches.active() ? matches.camera : camera
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
   if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground)
+  playPiano(sharedTime,playing?player:null,playing?onlineChat.nearby():[])
   showNames(labels, innerWidth)
   if (playing && !inside) {
     if (!modal.open) cats.step(time, player, actors, onlineChat.nearby)

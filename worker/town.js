@@ -1,3 +1,5 @@
+import { attraction } from './attractions.js'
+import { active } from '../src/attractions.js'
 import { characters } from '../src/characters.js'
 import { validGesture, cooldown } from '../src/gestures.js'
 import { validOutfit } from '../src/outfit.js'
@@ -186,13 +188,15 @@ export class Town extends DurableObject {
       ws.serializeAttachment(state)
       return share(ws, state, msg, now, this.members(), notice)
     }
+    if (state.id && msg?.type === 'attraction' && raw.length <= 96)
+      return attraction(this, ws, state, msg.op, now)
     if (state.id && msg?.type === 'cruise' && raw.length <= 96)
       return ferry(this, ws, state, msg.op, now)
     if (state.id && msg?.type === 'pose') {
       if (++state.poses > 46) return this.remove(ws, 1008)
       ws.serializeAttachment(state)
       const { x, z, dir, action, avatar, move, seat, outfit } = msg
-      if (aboard(state.pose?.ticket, this.departure, now)) return
+      if (aboard(state.pose?.ticket, this.departure, now) || active(state.pose?.activity, now)) return
       if (raw.length > 256 || (outfit !== undefined && !validOutfit(outfit))) return
       if (
         !state.room ||
@@ -232,7 +236,7 @@ export class Town extends DurableObject {
       return
     }
     if (state.id && msg?.type === 'live') {
-      if (msg.op === 'room' && msg.room !== state.room && aboard(state.pose?.ticket, this.departure, now)) return
+      if (msg.op === 'room' && msg.room !== state.room && (aboard(state.pose?.ticket, this.departure, now) || active(state.pose?.activity, now))) return
       if (++state.signals > (state.casting ? 360 : 64)) {
         ws.serializeAttachment(state)
         return

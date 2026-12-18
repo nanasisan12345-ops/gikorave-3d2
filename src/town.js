@@ -33,7 +33,7 @@ export function onIsland(x, z, r = 0) {
 }
 export const destinations = [...places, harbor]
 export const wharf = {
-  shore: 25, north: -12, seaEdge: 36,
+  shore: 25, north: -16.2, seaEdge: 36,
   start: 24, joint: 30, end: 42, z: 11, throat: 2.2, span: 5, level: -0.47, turn: 36, tip: 28,
 }
 export function onWharf(x, z, margin = 0) {

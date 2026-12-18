@@ -23,3 +23,11 @@ export async function loadModel(name) {
   })
   return parts
 }
+
+export async function waterfrontModels() {
+  return {
+    hull: await loadModel('launch'), sails: await loadModel('sails'),
+    cafe: await loadModel('cafe'), goods: await loadModel('goods'),
+    sign: await loadModel('seaside-sign'), grand: await loadModel('grand'),
+  }
+}

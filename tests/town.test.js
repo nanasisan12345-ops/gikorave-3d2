@@ -1,4 +1,4 @@
-import { loadModel } from '../tools/model.mjs'
+import { loadModel, waterfrontModels } from '../tools/model.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Ground, places, destinations, destinationOf, harbor, wharf, roomAt, footHeight, height } from '../src/town.js'
@@ -138,7 +138,7 @@ test('a blocked studio socket allows leaving, returning from the board and retry
   }
   assert.equal(attempts,2)
 })
-const { radio, tick: tide, place, floors: shoreFloors } = coast(kit, g, scene, viewer, {hull:await loadModel("launch"), sails:await loadModel("sails")})
+const { radio, tick: tide, place, floors: shoreFloors } = coast(kit, g, scene, viewer, await waterfrontModels())
 test('radio picking follows the rotated dial and sign and leaves deck clicks alone', () => {
   const origin = new T.Vector3(13.3, 6.65, 4.8)
   const pick = (x, y, z) =>

@@ -5,7 +5,7 @@ import { seated } from './seating.js'
 import { galleryPoint } from './town.js'
 
 const round = (n) => Math.round(n * 100) / 100
-export function visitors(scene, player, peers, muted, send, view, cruise) {
+export function visitors(scene, player, peers, muted, send, view, cruise, seaside) {
   const others = new Map()
   let self,
     room = 'street',
@@ -31,7 +31,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise) {
     other.target = m
   }
   function sync(now, ground, force = false) {
-    if (!self || player.ticket || (!force && now < next)) return
+    if (!self || player.ticket || player.activity || (!force && now < next)) return
     if (spawn && player.action === 'idle' && room === 'street' && player.x === 0 && player.z === 13) {
       const occupied = (x) =>
         [...others.values()].some(
@@ -108,7 +108,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise) {
         p.hidden =
           muted.has(t.id) || (room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
         const dist = Math.hypot(t.x - p.x, t.z - p.z)
-        const mix = dist > 4 || p.hidden || p.seat?.slot.deck || !!p.gallery !== !!t.gallery ?
+        const mix = dist > 4 || p.hidden || p.seat?.slot.deck || p.seat?.slot.ride || !!p.gallery !== !!t.gallery ?
           1 : Math.min(1, dt * Math.min(14, 6 / Math.max(dist, 0.01)))
         p.gallery = !!t.gallery
         if (p.gallery) {
@@ -129,7 +129,12 @@ export function visitors(scene, player, peers, muted, send, view, cruise) {
         p.drink = t.drink
         p.sips = t.sips
         const slot = !p.hidden && t.room === room && ground.seats[t.seat]
-        if (!t.ticket || !cruise?.position(p, t.ticket)) p.seat = slot ? seated(slot, 1) : null
+        p.activity=t.activity
+        if (!(t.activity && seaside?.position(p,t.activity)) &&
+            !(t.ticket && cruise?.position(p,t.ticket))) {
+          p.seat = slot ? seated(slot, 1) : null
+          p.activity=null
+        }
         visual.update(camera, time, beat, occupied, ground, true, player)
       }
     },

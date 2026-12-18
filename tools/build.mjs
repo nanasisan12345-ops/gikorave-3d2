@@ -1,5 +1,5 @@
 import { publishMusic } from './music.mjs'
-import { loadModel } from './model.mjs'
+import { loadModel, waterfrontModels } from './model.mjs'
 import { build } from 'esbuild'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 const {
@@ -7,7 +7,7 @@ const {
 } = await build({
   entryPoints: ['src/main.js'],
   define: {
-    embeddedBoats: JSON.stringify({hull:await loadModel('launch'), sails:await loadModel('sails')}),
+    embeddedWaterfront: JSON.stringify(await waterfrontModels()),
     embeddedViewer: JSON.stringify(await loadModel('lookout')),
     embeddedSpeaker: JSON.stringify(await loadModel('speaker')),
     embeddedBoard: JSON.stringify(await loadModel('reversi')),

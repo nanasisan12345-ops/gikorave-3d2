@@ -23,7 +23,7 @@ export function reaction(p, time, beat) {
     return
   }
   if (p.gesture && time >= p.gesture.start + 1.48) p.gesture = null
-  const id = p.gesture?.id || p.applause
+  const id = p.gesture?.id || (p.activity?.kind === 'piano' ? 'piano' : p.applause)
   if (!id) return
   const age = p.gesture ? time - p.gesture.start : beat / 2
   if (age < 0) return
@@ -32,6 +32,11 @@ export function reaction(p, time, beat) {
   const wave = Math.sin(phase), pulse = (.5 - .5 * Math.cos(phase * 2)) * weight
   const arc = Math.sin(age * Math.PI / 1.48) * weight
   const r = { id, weight, wave, pulse, lift: 0, lean: 0, tilt: 0, dx: 0, dy: 0 }
+  if (id === 'piano') {
+    r.wave=Math.sin(time*12.566)
+    r.tilt=.038*Math.sin(time*6.283)
+    r.dy=1.6*r.wave
+  }
   if (p.applause) r.lean = .046 * wave
   switch (id) {
     case 'pet': r.dy = arc * 14; r.tilt = arc * .14; r.face = 'smile'; break
@@ -59,7 +64,10 @@ export function gestureArms(p, r, side, back) {
     const dest = [elbowX, elbowY, x, y]
     for (let j = 0; j < 4; j++) p[i+j+2] += weight * (dest[j] - p[i+j+2])
   }
-  if (id === 'wave' || id === 'good' || id === 'peace') {
+  if (id === 'piano') {
+    bend(0,side?109:49,151,side?144:62,141+6*wave)
+    bend(6,138,152,side?157:128,141-6*wave)
+  } else if (id === 'wave' || id === 'good' || id === 'peace') {
     bend(0, 28, 132, 23 + (id === 'wave' ? 8 * wave : 0), id === 'good' ? 112 : 89)
   } else if (id === 'clap' || id === 'heart' || id === 'laugh') {
     const gap = id === 'clap' ? 9 + 34 * (1 - pulse) : 11

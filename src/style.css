@@ -277,7 +277,7 @@ main small {
 #controls {
   grid-area: 2 / 2;
 }
-#galleryControls, .gallery #controls > button:not(#photo) {
+#galleryControls, .gallery #controls > button:not(#photo,#gesture) {
   display: none;
 }
 .gallery #galleryControls {
@@ -293,6 +293,10 @@ main small {
 #game.gallery #controls :is(#wider, #closer) {
   color: #89e3dc;
   font-size: 18px;
+}
+@media (max-width: 420px) {
+  #game.gallery #controls button { min-width:36px; padding-inline:4px }
+  #game.gallery #controls { gap:1px }
 }
 #game.gallery #controls #photo {
   background: var(--gold);

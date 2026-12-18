@@ -1,3 +1,4 @@
+import { observationWheel } from './wheel.js'
 import { T, Kit, half, TAU, canvas, flat, label } from './art.js'
 import { brass, iron, bench, lamp } from './props.js'
 import { promenade, garland, railing } from './seaside.js'
@@ -108,6 +109,7 @@ function landing(k, g) {
     k.ball(x,y+3.06,wharf.z+s*1.78,.124,.16,.124,lampGlass)
   }
   k.group(x, y, wharf.z, -half, () => {
+    garland(k,-1.99,.17,1.99,.17,3.72)
     k.box(0, 3.58, 0, 4.56, .18, .18, hullBlue)
     k.box(0, 3.81, 0, 2.98, 1, .21, brass)
     for (const s of [-1, 1]) {
@@ -184,7 +186,8 @@ export function harborFront(k,g,scene,models) {
   for(const at of [20,25]) bench(k,g,turn+.7,level,at,half)
   bench(k,g,38.65,level,6.69)
   bench(k,g,34.93,level,15.15,Math.PI)
-  const floors=promenade(k,g,scene)
+  const wheel=observationWheel(k,scene)
+  const floors=promenade(k,g,scene,models)
   dockMark(k,36.46,level,z)
   for(const [x,at] of [[41.8,7.78],[41.8,14.22],[36.15,18.95],[36.15,24.45]]) {
     k.cyl(x,level+.16,at,.149,.32,iron,8)
@@ -214,7 +217,8 @@ export function harborFront(k,g,scene,models) {
   ropes.frustumCulled = false
   scene.add(ropes)
   const cleat = new T.Vector3()
-  function tick(t, camera, lamps, now = t * 1000, departure = 0) {
+  function tick(t, camera, lamps, now = t * 1000, departure = 0, riding) {
+    wheel(now,riding)
     const { x, z: at, yaw, speed } = sail(departure, now)
     ship.position.set(x, water, at)
     ship.rotation.y = yaw
