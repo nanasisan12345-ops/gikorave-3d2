@@ -1,22 +1,22 @@
-# gikorave-3d2 引き継ぎ｜灯台展望台・潮見ハーバー
+# ギコシーサイド｜引き継ぎ
 
 ## 1. 目的と現在の段階
-灯台から街を眺められるようにし、港を町サイズの遊歩道に改装する。展望台は実装済み。港の改装は未完成。[前回までの記録](https://github.com/nanasisan12345-ops/gikorave-3d2/blob/48b5640/HANDOVER_FUWA.md)。
+海岸沿いに小規模な港を作る。階段広場とカフェテラスまで実装。全体は未完成。[展望台の作業記録](https://github.com/nanasisan12345-ops/gikorave-3d2/blob/d1f1d94/HANDOVER_FUWA.md)。
 
 ## 2. 完了したこと
-1階と展望台を往復できる。街・港の向き、ドラッグ、ズーム、撮影、島の会話・配信エリア維持と他プレイヤーへの高さ同期を追加した。既存の Worker を更新済み。
+灯台展望台 d1f1d94 の公開版は HTTP 200、ビルド一致。砂浜とL字桟橋を維持し、北側を舗装して2店舗、階段3席、テラス2席、待合、イルミネーション、案内役、海岸の配信1枠を追加。Blender 5.3で船体・帆を作成。乗船時は配信終了。
 
 ## 3. 変更したファイル
-src/gallery.js、town.js、main.js、sky.js、avatar.js、visitors.js、passengers.js、match-ui.js、live-mix.js、photo.js、index.html、style.css、worker/town.js、tests/gallery.test.js、README.md、docs/preview/harbor/lookout.jpg、本書。
+src/seaside.js、harbor.js、coast.js、town.js、main.js、sky.js、weather.js、inside.js、actors.js、ai/neighbors.js、dialogue.js、live-rooms.js、room-broadcast.js、worker/{live,ferry}.js、tools/{blender/seaside.py,build.mjs}、assets/{launch.glb,sails.glb,seaside.blend}、tests/{town,live,cruise}.test.js、README.md、本書。
 
 ## 4. 実行したテストと結果
-pnpm test 209件成功、pnpm build・差分検査成功。Edge 1080×690／390×844で展望・写真保存・降りた時の位置と画角を確認。ローカル Worker で他者と途中入室者に展望台の座標を送信し降りた後も確認した。
+pnpm test 210件成功、pnpm build と差分検査成功。PCとスマホ縦画面でWebGL表示を確認。舗装のシェーダー重複を修正。全73席の経路・着席・退出と2店舗の入口を検査。
 
 ## 5. 未完了のことと次にやる順番
-公開を確認してから港の店舗、舗装、船、遠景、歩行と乗船を確認。最後に公開版を再確認する。
+観覧車、モニュメント、ストリートピアノ、灯台展望台のジェスチャー、複数人と途中入室、撮影・公開確認。
 
 ## 6. 詰まっている点・判断が必要な点
-なし。旧版は変更しない。今回の港の目標は参考画像に沿った小規模なもの。
+指定された追加WebPは手元になく、添付画像と文章を使用。名称はギコシーサイドに決定済み。
 
 ## 7. 未コミットの変更
-この区切りの実装と本書を一緒にコミット。対象外の変更なし。
+この区切りの分は本書と同時にコミット。対象外の変更なし。

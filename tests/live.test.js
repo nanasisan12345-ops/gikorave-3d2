@@ -6,9 +6,9 @@ import { acoustics, venue, viewerLimit, listenRadius, leaveRadius } from '../src
 import { selectedPair, quality } from '../src/live-peer.js'
 
 test('broadcast slots are opt-in and do not extend into adjacent streets or unrelated bars', () => {
-  for (const room of ['street', 'stairs', 'club', 'sea', 'arcade', 'door8', 'door18', 'door99', '__proto__'])
+  for (const room of ['street', 'stairs', 'club', 'arcade', 'door8', 'door18', 'door99', '__proto__'])
     assert.equal(venue(room), undefined)
-  assert.deepEqual(['hill','plaza','door0','door17','island'].map((id) => venue(id).channels), [2,3,3,2,1])
+  assert.deepEqual(['hill','plaza','door0','door17','island','sea'].map((id) => venue(id).channels), [2,3,3,2,1,1])
   assert.equal(viewerLimit(true), 5)
   assert.equal(viewerLimit(false), 20)
 })

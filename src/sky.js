@@ -116,6 +116,16 @@ export function atmosphere(scene, k) {
    float path=exp(-16.*ref)*smoothstep(.3,.95,dir.x);
    vec3 glint=mix(vec3(1.,.66,.27),vec3(.57,.8,1.),night);
    col+=glint*path*(.23+.29*dusk+smoothstep(.46,.88,n)*1.33);
+   // Ripple the reflections under the shopfronts, ferry landing and wheel.
+   if(p.x<53. && abs(p.y-8.)<26.){
+     vec2 q=p+vec2((n-.5)*1.12,.16*swell);
+     vec2 quay=(q-vec2(42.,11.))*vec2(.28,.21);
+     vec2 shops=(q-vec2(35.8,-5.3))*vec2(.28,.29);
+     vec2 wheel=(q-vec2(38.6,0.))*vec2(.21,.28);
+     float shimmer=(.23+smoothstep(.48,.88,n)*.8)*max(dusk,night);
+     col+=shimmer*(vec3(1.,.61,.24)*(exp(-dot(quay,quay))+exp(-dot(shops,shops)))
+       +mix(vec3(.95,.35,.43),vec3(.18,.81,1.),.5+.5*sin(q.y*2.))*exp(-dot(wheel,wheel)));
+   }
    vec2 offset=p-vec2(55.,-26.4);
    float dist=length(offset);
    float ray=max(0.,dot(offset/max(.1,dist),vec2(cos(time*.5712),-sin(time*.5712))));
@@ -351,7 +361,7 @@ export function atmosphere(scene, k) {
     k.glow(0, 10, 0, 10)
   })
   for (const [x, z] of [
-    [39, -8],
+    [64, -47],
     [55, 3],
     [78, -5],
     [53, 26],

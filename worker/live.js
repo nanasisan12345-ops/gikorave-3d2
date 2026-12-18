@@ -150,7 +150,7 @@ export class RoomLive {
     if (!place) return fail(ws, 'room', msg.host)
     const members = this.members().filter(([, h]) => h.room === m.room)
     if (op === 'start' || op === 'watch') {
-      if (!m.pose) return fail(ws, 'position', msg.host)
+      if (!m.pose || m.pose.ticket) return fail(ws, 'position', msg.host)
       if (!m.attemptAt || now - m.attemptAt >= 60000) {
         m.attemptAt = now
         m.attempts = 0

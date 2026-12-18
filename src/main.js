@@ -83,7 +83,7 @@ let ground = world,
 const interiors = new Map()
 const core = town(kit, ground, outside),
   board = boardView(kit, embeddedBoard, embeddedDisc),
-  shore = coast(kit, ground, outside, embeddedViewer),
+  shore = coast(kit, ground, outside, embeddedViewer, embeddedBoats),
   floors = [...core.floors, ...shore.floors],
   danceFloor = club(kit, ground, outside, embeddedSpeaker)
 wallModels(kit, world)
@@ -191,6 +191,7 @@ function guideToShip() {
 }
 function liveDestination(v) {
   if (v.id === 'island') return island
+  if (v.id === 'sea') return harbor
   return v.door ? world.doors.find((door) => door.name === v.door) : places.find((p) => p.id === v.id)
 }
 const cruise = passengers(player, {
@@ -1255,7 +1256,9 @@ function updateResidents(dt) {
   for (const p of npcs) {
     if (spectators.has(p) || p.outing || p.photo?.responding) continue
     let life = lives.get(p)
-    if (ai.enabled && ((!p.clerk && !p.visitor) || inside)) {
+    // Seat visits only need local routes, even with language models off.
+    const shoreWalk = p.name === 'ラムネ' || p.name === 'なぎ'
+    if (shoreWalk || (ai.enabled && ((!p.clerk && !p.visitor) || inside))) {
       if (!life) {
         life = createLife(p, profiles.get(p.name))
         lives.set(p, life)
@@ -1267,7 +1270,7 @@ function updateResidents(dt) {
           time,
           p.room === 'inside' ? ground : world,
           player,
-          npcs,
+          shoreWalk ? npcs.concat(onlineChat.nearby()) : npcs,
           period(),
           climate.weather,
         )

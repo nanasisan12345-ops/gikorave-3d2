@@ -7,6 +7,7 @@ const {
 } = await build({
   entryPoints: ['src/main.js'],
   define: {
+    embeddedBoats: JSON.stringify({hull:await loadModel('launch'), sails:await loadModel('sails')}),
     embeddedViewer: JSON.stringify(await loadModel('lookout')),
     embeddedSpeaker: JSON.stringify(await loadModel('speaker')),
     embeddedBoard: JSON.stringify(await loadModel('reversi')),

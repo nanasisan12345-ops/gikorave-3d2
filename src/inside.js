@@ -8,7 +8,7 @@ export function category(name) {
   if (name === 'ラヂヲ局') return 'studio'
   if (/局|交番/.test(name)) return 'office'
   if (/宵待|夜ふかし/.test(name)) return 'bar'
-  if (/喫茶|茶房|珈琲|洋食|うどん|たこ焼き|風見|夕月|菓子|カステラ|海の家/.test(name)) return 'cafe'
+  if (/カフェ|喫茶|茶房|珈琲|洋食|うどん|たこ焼き|風見|夕月|菓子|カステラ|海の家/.test(name)) return 'cafe'
   if (/レコード|音楽/.test(name)) return 'vinyl'
   return 'shop'
 }

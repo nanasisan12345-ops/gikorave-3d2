@@ -4,15 +4,15 @@ export const places = [
   ['plaza', '噴水広場', -0.63, -6.4, 0.07, '時計塔と噴水を囲む待ち合わせ場所'],
   ['stairs', '高台の階段', 5.8, 3.25, -Math.PI / 2, '石段と海風の小径'],
   ['hill', '高台', 18.23, 3.32, -1.285, '展望台と望遠鏡'],
-  ['sea', '海岸', 18.8, -13.2, -1.49, '浜を南へ歩くと潮見漁港の桟橋'],
+  ['sea', '海岸', 18.8, -13.2, -1.49, '浜を南へ歩くとギコシーサイドの桟橋'],
   ['club', 'Neon Club', -14.48, -14, 1.57, '広場の西のダンスフロア'],
   ['arcade', '西の商店街', -32.96, -12.91, Math.PI / 2, 'ラヂヲ局の入口・レコードと音楽の通り'],
 ].map(([id, name, x, z, yaw, hint]) => ({ id, name, x, z, yaw, hint }))
 export const ramps = [-14, 23]
 // The landing and lookout share the sea chat and sound.
 export const harbor = {
-  id: 'sea', name: '潮見漁港', x: 34.08, z: 11.16, yaw: -Math.PI / 2,
-  hint: '錨の印を直進して遊覧船で灯台へ・展望ベンチ',
+  id: 'sea', name: 'ギコシーサイド', x: 34.08, z: 11.16, yaw: -Math.PI / 2,
+  hint: '錨の先から灯台へ・海辺の階段と赤レンガの店',
 }
 export const island = { id: 'island', name: '灯台', x: 55, z: -22, yaw: 0 }
 // The gallery shares the island's chat and broadcast area. Its floor is
@@ -33,9 +33,12 @@ export function onIsland(x, z, r = 0) {
 }
 export const destinations = [...places, harbor]
 export const wharf = {
+  shore: 25, north: -12, seaEdge: 36,
   start: 24, joint: 30, end: 42, z: 11, throat: 2.2, span: 5, level: -0.47, turn: 36, tip: 28,
 }
 export function onWharf(x, z, margin = 0) {
+  if (x >= wharf.shore && x < wharf.seaEdge - margin &&
+    z > wharf.north + margin && z < wharf.z) return true
   const distance = Math.abs(z - wharf.z)
   return x >= wharf.start && x <= wharf.end - margin &&
     (distance < wharf.throat - margin || (x > wharf.joint + margin && distance < wharf.span - margin) ||

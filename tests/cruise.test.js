@@ -134,3 +134,14 @@ test('offline ride follows the clock, manual early exit and lost connections alw
   assert.equal(player.ticket, null)
   assert.ok(player.x < 42 && player.x > 38)
 })
+
+test('the seaside has a single broadcast channel and boarding releases it', () => {
+  const { join } = fixture()
+  const host = join('steps', {room:'sea', x:33.28, z:5.78})
+  host.live('start', {channel:1})
+  assert.equal(host.state.casting,1)
+  host.state.pose = landing(0,false)
+  host.request('board',start)
+  assert.ok(!host.state.casting)
+  assert.ok(host.state.pose.ticket)
+})

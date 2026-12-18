@@ -35,6 +35,7 @@ export function ferry(town, ws, member, op, now) {
     // The permanent pose is also the safe fallback on return to port.
     Object.assign(pose, landing(seat, false), { ticket: { dep: town.departure, seat } })
   }
+  if (pose.ticket && member.casting) town.live.handle(ws, member, { op: 'stop' }, now)
   if (member.room !== pose.room) town.live.handle(ws, member, { op: 'room', room: pose.room }, now)
   member.pose = pose
   ws.serializeAttachment(member)

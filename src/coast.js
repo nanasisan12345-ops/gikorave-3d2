@@ -2,9 +2,9 @@ import { promenade, lookout } from './lookout.js'
 import { T, half, rand, TAU, tiled, worldPlane, flat } from './art.js'
 import { wood, stone, iron, brass, cream, board, tree, lamp, bench, rail, pot, strand } from './props.js'
 import { ramps } from './town.js'
-import { fishingPort } from './harbor.js'
+import { harborFront } from './harbor.js'
 import { lighthouseIsland } from './island.js'
-export function coast(k, g, scene, viewer) {
+export function coast(k, g, scene, viewer, models) {
   const sand = worldPlane(scene, 17, 79, tiled('sand', 3, 14), 19, -0.601, 5)
   const slopes = ramps.map((z) => {
     const ramp = worldPlane(scene, Math.hypot(4, 0.6), 6.6, tiled('stone', 1.3, 2), 12, -0.3, z)
@@ -186,10 +186,10 @@ export function coast(k, g, scene, viewer) {
           k.glow(10 + j, y + 0.79, z, 1.6)
         }
       }
-  board(k, g, 15.2, -0.6, 26.62, -half, ['開発局通り →', '← 潮見漁港'])
+  board(k, g, 15.2, -0.6, 26.62, -half, ['開発局通り →', '← ギコシーサイド'])
   for (let j = 0; j < 11; j++)
     for (const x of [22.6, 24.9]) k.ball(x, -0.61, j * 0.61 + (j % 2 ? 35 : -33), 1.2, 1, 1.1, '#736872')
-  const port = fishingPort(k, g, scene)
+  const port = harborFront(k, g, scene, models)
   return { floors: [sand, ...slopes, platform, stairs, ...port.floors, ...lighthouseIsland(k, g, scene)],
     radio, tick: port.tick, place: port.place }
 }

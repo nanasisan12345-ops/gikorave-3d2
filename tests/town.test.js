@@ -104,7 +104,7 @@ test('each captured stone lifts and flips in order before resting on its new sid
 test('every indoor broadcast id points to the named entrance and no other shop', () => {
   for (const v of venues) {
     if (v.door) assert.equal(g.doors[Number(v.id.slice(4))].name, v.door)
-    else assert.equal(destinationOf({ room: v.id }).name, v.name)
+    else assert.equal(destinationOf({ room: v.id, x:harbor.x, z:harbor.z }).name, v.name)
   }
 })
 const viewer = await loadModel('lookout')
@@ -138,7 +138,7 @@ test('a blocked studio socket allows leaving, returning from the board and retry
   }
   assert.equal(attempts,2)
 })
-const { radio, tick: tide, place, floors: shoreFloors } = coast(kit, g, scene, viewer)
+const { radio, tick: tide, place, floors: shoreFloors } = coast(kit, g, scene, viewer, {hull:await loadModel("launch"), sails:await loadModel("sails")})
 test('radio picking follows the rotated dial and sign and leaves deck clicks alone', () => {
   const origin = new T.Vector3(13.3, 6.65, 4.8)
   const pick = (x, y, z) =>
@@ -437,7 +437,7 @@ test('all shop entrances reachable from the guest spawn', () => {
   assert.deepEqual(bad, [])
 })
 test('cross street leads to the end of the pier', () => assert.ok(walk(g, places[0], { x: 39, z: 27 })))
-test('the fishing port connects to the sand, with three clear lanes and no shortcut across the water', () => {
+test('GIKO SEASIDE connects to the sand, with three clear lanes and no shortcut across the water', () => {
   scene.updateMatrixWorld(true)
   const pier = { x: 39, z: 27, room: 'sea' }
   assert.equal(destinationOf(pier), harbor)
@@ -456,7 +456,7 @@ test('the fishing port connects to the sand, with three clear lanes and no short
       assert.ok(hit && Math.abs(hit.point.y - wharf.level) < .02)
     }
   }
-  for (const [x, z] of [[27, 8], [30, 15], [36, 5.98], [42.2, 11], [35, 17], [31, 23], [32.3, 15]]) {
+  for (const [x, z] of [[27, 1], [30, 15], [36.4, 5.6], [42.2, 11], [35, 17], [31, 23], [32.3, 15]]) {
     assert.equal(g.can(x, z), false)
   }
   for (const [a, b] of [[harbor, pier], [pier, harbor]]) {
@@ -464,7 +464,7 @@ test('the fishing port connects to the sand, with three clear lanes and no short
     assert.ok(walk(g, a, b))
   }
   assert.equal(g.seats.filter(s => s.recline).length, 10)
-  assert.equal(g.seats.filter(s => destinationOf({ ...s, room: 'sea' }) === harbor).length, 8)
+  assert.equal(g.seats.filter(s => destinationOf({ ...s, room: 'sea' }) === harbor).length, 13)
   for (const x of [38, 39, 40, 40.8]) {
     const a = { x, z: 11 }, b = { x, z: 27 }
     assert.deepEqual(g.route(a,b), [b])
@@ -496,7 +496,7 @@ test('both moored boats rock within their berths without adding walkable surface
 test('every passenger can walk to the keeper, lighthouse, cottage and far coast, never over water', () => {
   const keeper = npcs.find(p => p.name === '灯台守')
   assert.equal(keeper.room, 'island')
-  assert.match(reply({ ...keeper }, '船で帰るには？', {}, 0), /潮見漁港/)
+  assert.match(reply({ ...keeper }, '船で帰るには？', {}, 0), /ギコシーサイド/)
   const stops = [keeper, { x: 55, z: -26.2 }, { x: 50.86, z: -26.5 }, { x: 54.5, z: -32 }]
   for (const i of seats.keys()) {
     const pier = landing(i, true), quay = landing(i, false)
@@ -671,7 +671,7 @@ test('every place to sit is reachable, faces its furniture and has a safe exit',
       assert.ok(walk(terrain, p, start), label + ' exit')
     }
   }
-  check(g, places[0], 68)
+  check(g, places[0], 73)
   for (const style of ['cafe', 'bar', 'office', 'shop', 'vinyl']) {
     check(room(scene, style).ground, { x: 0, z: -86.45 }, ['cafe', 'bar'].includes(style) ? 13 : 4)
   }

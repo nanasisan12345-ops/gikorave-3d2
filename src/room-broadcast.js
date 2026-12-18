@@ -245,7 +245,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
       const label = document.createElement('strong'), info = document.createElement('small')
       label.textContent = title(c)
       info.textContent = caption(c) + (c.host === self ? '　配信中' :
-        c.room === 'island' && room !== 'island' ? '　潮見漁港から船で →' : '　移動 →')
+        c.room === 'island' && room !== 'island' ? '　ギコシーサイドから船で →' : '　移動 →')
       b.append(label, info)
       b.disabled = c.host === self
       root.append(b)

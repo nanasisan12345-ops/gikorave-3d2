@@ -178,7 +178,10 @@ export function localClimate(root, kit, sky) {
   } catch {}
   const settings = preferences(saved)
   const surface = { value: new T.Vector3() }
-  root.traverse(o => { if (o.material?.userData?.pavement) pavement(o.material, surface) })
+  // Several adjoining quays can share one paving material and shader.
+  const paving = new Set()
+  root.traverse(o => { if (o.material?.userData?.pavement) paving.add(o.material) })
+  for (const material of paving) pavement(material, surface)
   const layers = ['雨', '雪', '強風'].map((type, i) => {
     const { field, uniforms } = falling()
     uniforms.kind.value = i
