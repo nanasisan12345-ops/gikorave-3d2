@@ -77,7 +77,7 @@ window.addEventListener('resize', resize)
 const outside = new T.Group(),
   world = new Ground(),
   kit = new Kit(outside),
-  sky = atmosphere(scene, kit)
+  sky = atmosphere(scene, kit, embeddedWaterfront.skyline)
 scene.add(outside)
 let ground = world,
   inside = null,

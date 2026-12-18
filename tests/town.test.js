@@ -503,6 +503,25 @@ test('both moored boats rock within their berths without adding walkable surface
   assert.deepEqual(moved, [true, true])
   assert.equal(scene.children.length, count)
 })
+test('gangway follows the two berths and offshore yachts stay beyond the ferry route', () => {
+  const ramp=scene.getObjectByName('乗船タラップ')
+  const fleet=scene.children.filter(b=>b.name==='沖のヨット')
+  assert.equal(fleet.length,3)
+  const dep=100000
+  for(let t=0;t<=148000;t+=500){
+    const {x,z}=sail(dep,dep+t)
+    for(const b of fleet) {
+      assert.ok(Math.hypot(x-b.position.x,z-b.position.z)>8)
+      assert.ok(Math.hypot(55-b.position.x,-26.4-b.position.z)>12)
+    }
+  }
+  for(const [t,visible,x] of [[-1,true,41.06],[10000,false],[56000,true,55],[92000,false],[148000,true,41.06]]) {
+    tide(1,harbor,1,dep+t,dep)
+    assert.equal(ramp.visible,visible)
+    if(visible) assert.equal(ramp.position.x,x)
+  }
+})
+
 test('every passenger can walk to the keeper, lighthouse, cottage and far coast, never over water', () => {
   const keeper = npcs.find(p => p.name === '灯台守')
   assert.equal(keeper.room, 'island')

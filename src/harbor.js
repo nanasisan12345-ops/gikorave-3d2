@@ -3,7 +3,7 @@ import { T, Kit, half, TAU, canvas, flat, label } from './art.js'
 import { brass, iron, bench, lamp } from './props.js'
 import { promenade, garland, railing } from './seaside.js'
 import { wharf, footHeight } from './town.js'
-import { sail, seats } from './cruise.js'
+import { sail, seats, timetable } from './cruise.js'
 
 const white = '#fff3d9', hullBlue = '#164564', rope = '#d4ae7c', red = '#e3472d'
 const water = -0.56
@@ -25,77 +25,69 @@ function lifebuoy(k, x, y, z, yaw) {
   })
 }
 
-function launch(scene, glass, hull) {
+function glazing(model,glass) {
+  return model.map(p=>p.color==='!#305a71'?{...p,color:glass}:p)
+}
+
+function launch(scene, glass, hull, signs) {
   const boat = new T.Group(), k = new Kit(boat)
   boat.name = '汐風丸'
   boat.position.set(44.32, water, 11)
   boat.rotation.order = 'YXZ'
   boat.scale.setScalar(1.2)
   scene.add(boat)
-  const teal = '#17898d'
-  k.model(hull)
-  // The wheelhouse sits aft of the open passenger deck.
-  k.box(0, 1.21, -2.46, 1.74, .73, 1.36, white)
-  k.box(0, 1.86, -2.46, 1.69, .63, 1.33, glass)
-  k.box(0, 2.2, -2.46, 2, .13, 1.63, white)
-  k.box(0, 2.31, -2.46, 2.09, .11, 1.71, teal)
-  k.cyl(0, 2.85, -2.56, .049, 1.21, iron, 8)
-  k.cyl(0, 3.5, -2.56, .112, .22, lampGlass, 8)
-  k.box(0, 3.13, -2.89, .038, .34, .66, red)
-  k.box(0, 3.13, -2.97, .044, .34, .095, white)
-  for (const s of [-1, 1]) {
-    for (const i of [-1, 0, 1]) {
-      k.box(s * .846, 1.84, -2.46 + .65 * i, .08, .64, .067, white)
-      k.box(.82 * i, 1.84, -2.46 + s * .66, .068, .64, .074, white)
-    }
-    k.cyl(s * .86, 2.47, -2, .076, .17, s < 0 ? '!#ff4026' : '!#2af4ac', 8)
-    lifebuoy(k, s * .91, 1.27, -2.44, s * half)
-    k.plane(s * 1.28, .585, 0, 1.2, .31, label(boat.name, hullBlue, white), s * half)
-    for (const at of [-1.49, 1.34]) ring(k, s * 1.26, .5, at, .2, half, '#253343')
-    const rail = [[s * 1.19,1.29,-1.75],[s * 1.2,1.29,.9],[s * 1,1.4,2.07],[s * .12,1.69,3.58]]
-    for (const [i, p] of rail.entries()) {
-      k.cyl(p[0], p[1] - .22, p[2], .025, .46, white, 6)
-      if (i) k.beam(rail[i - 1], p, .055, brass)
-    }
+  k.model(glazing(hull,glass))
+  for (const s of [-1,1]) {
+    lifebuoy(k,s*1.04,1.12,-2.38,half*s)
+    k.plane(s*1.215,1.153,1.472,1.46,.372,label(boat.name,white,hullBlue,110),s*(half-.15))
   }
-  for (const [x,z] of seats) {
-    k.box(x, 1.04, z, .75, .33, .57, white)
-    k.box(x, 1.25, z, .82, .106, .61, teal)
-    k.box(x, 1.43, z - .34, .79, .56, .09, teal)
-    k.box(x, 1.71, z - .34, .81, .06, .11, white)
-  }
+  k.plane(0,1.124,-1.251,1.53,.387,label(boat.name,white,hullBlue,110))
+  k.plane(0,1.124,-3.232,1.53,.387,label(boat.name,white,hullBlue,110),Math.PI)
+  signs.push(...k.signs)
   k.light(0, 0, -2.46, 7.5, 3.2, 0xffbf75, .58)
   k.finish()
   for (const mesh of boat.children) mesh.castShadow = false
   return { ship: boat, light: strength => k.outdoorLights(strength) }
 }
 
-function yacht(scene, glass, sails, hull) {
+function yacht(scene, glass, sails) {
   const group = new T.Group(), k = new Kit(group)
   group.name = '朝凪丸'
   group.position.set(34.52, water, 21.7)
   group.scale.setScalar(.86)
   group.rotation.order = 'YXZ'
   scene.add(group)
-  k.model(hull)
-  k.model(sails)
-  k.box(0,1.08,-.38,1.66,.46,2.66,white)
-  k.box(0,1.39,-.38,1.53,.26,2.38,glass)
-  k.box(0,1.55,-.38,1.73,.095,2.55,white)
-  k.cyl(0,3.76,.38,.043,5.9,white,8)
-  k.cyl(0,6.77,.38,.088,.13,lampGlass)
-  k.beam([0,2.05,.39],[0,2.26,-2.94],.067,white)
-  k.beam([0,6.6,.38],[0,1.12,3.45],.025,rope)
-  k.box(0,6.46,.02,.03,.25,.72,red)
-  for(const s of [-1,1]) {
-    k.beam([0,6.6,.38],[s,.95,-2.62],.025,rope)
-    k.box(s*.77,1.39,-.46,.04,.28,.11,white)
-    k.plane(s*1.271,.52,0,1.26,.32,label(group.name,hullBlue,white),s*half)
-    for(const z of [-1.66,1.24]) ring(k,s*1.237,.49,z,.178,half,hullBlue)
-  }
+  k.model(glazing(sails,glass))
+  for(const s of [-1,1]) k.plane(s*1.29,.52,0,1.26,.32,label(group.name,hullBlue,white),s*half)
   k.finish()
   for (const mesh of group.children) mesh.castShadow = false
   return group
+}
+
+// The quay end is fixed. The inboard end rises with the port gunwale.
+function gangway(scene,ship) {
+  const root=new T.Group(), ramp=new T.Group(), k=new Kit(ramp)
+  scene.add(root)
+  root.add(ramp)
+  root.name='乗船タラップ'
+  k.box(1,-.056,0,2,.11,1.12,'#af8156')
+  for(let i=0;i<10;i++) k.box(.1+.2*i,.008,0,.042,.024,1.04,'#ead0a2')
+  for(const s of [-1,1]) {
+    k.box(1,0,s*.56,2,.16,.061,white)
+    for(const x of [.03,1,1.97]) k.box(x,.375,s*.56,.045,.75,.045,hullBlue)
+    k.box(1,.76,s*.56,2,.06,.06,brass)
+  }
+  k.finish()
+  const end=new T.Vector3()
+  return (port,island)=>{
+    root.visible=port||island
+    if(!root.visible) return
+    root.position.set(port?41.06:55,wharf.level+.04,port?11:-14.56)
+    root.rotation.y=port?0:-half
+    end.set(-1.19,.9,0).applyMatrix4(ship.matrix).sub(root.position)
+    ramp.rotation.z=Math.atan2(end.y,Math.hypot(end.x,end.z))
+    ramp.scale.x=end.length()/2
+  }
 }
 
 function landing(k, g) {
@@ -198,8 +190,20 @@ export function harborFront(k,g,scene,models) {
   const clearWindow=new T.Color(0x87a6ac), litWindow=new T.Color(0xffce8b)
   const dayGlass = new T.Color('#1e4359'), litGlass = new T.Color('#ffc26a')
   const glass = flat(dayGlass)
-  const { ship, light } = launch(scene, glass, models.hull)
-  const boats = [ship,yacht(scene,glass,models.sails,models.hull)]
+  const { ship, light } = launch(scene,glass,models.hull,k.signs)
+  const bridge=gangway(scene,ship)
+  const moored=yacht(scene,glass,models.sails)
+  const boats=[ship,moored]
+  // Shared hull/rig geometry beyond the island and the excursion route.
+  for(const [x,z,yaw,size] of [[59,35,1.03,.67],[79,-27,-1.27,.83],[85,10,.76,.61]]) {
+    const boat=moored.clone()
+    boat.name='沖のヨット'
+    boat.position.set(x,water,z)
+    boat.rotation.y=yaw
+    boat.scale.setScalar(size)
+    scene.add(boat)
+    boats.push(boat)
+  }
   g.overhead(34.52,21.7,1.8,2.06,5.92,water)
   const foam = new T.Group(), spray = new Kit(foam)
   for (const s of [-1,1]) {
@@ -230,7 +234,8 @@ export function harborFront(k,g,scene,models) {
       foam.rotation.y = yaw
       foam.scale.z = .68 + speed * .32 + .048 * Math.sin(t * 4)
     }
-    const tied = x === 44.32 && at === 11 && speed === 0
+    const {phase:stop}=timetable(departure,now)
+    const tied=stop==='port'||stop==='boarding'
     lines.setDrawRange(tied ? 0 : 4, tied ? 8 : 4)
     const strength = T.MathUtils.smoothstep(lamps, .4, .9)
     glass.color.lerpColors(dayGlass, litGlass, strength)
@@ -245,7 +250,7 @@ export function harborFront(k,g,scene,models) {
       boat.rotation.z = .027 * Math.sin(phase + .6)
       boat.rotation.x = .012 * Math.cos(phase * .74)
       boat.updateMatrix()
-      if (!near || (!i && !tied)) continue
+      if (i>1 || !near || (!i && !tied)) continue
       for (const s of [-1, 1]) {
         const first = i * 4 + s + 1
         const anchor = i ? [36.15, 21.7 + 2.75 * s] : [41.8, z + 3.22 * s]
@@ -254,6 +259,7 @@ export function harborFront(k,g,scene,models) {
         vertices.setXYZ(first + 1, cleat.x, cleat.y, cleat.z)
       }
     }
+    bridge(tied,stop==='island')
     vertices.needsUpdate = true
   }
   const point = new T.Vector3()

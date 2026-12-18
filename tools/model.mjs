@@ -26,6 +26,7 @@ export async function loadModel(name) {
 
 export async function waterfrontModels() {
   return {
+    skyline: await Promise.all(['machiya','mansion','tower'].map(name=>Promise.all([loadModel(name),loadModel(name+'-low')]))),
     hull: await loadModel('launch'), sails: await loadModel('sails'),
     cafe: await loadModel('cafe'), goods: await loadModel('goods'),
     sign: await loadModel('seaside-sign'), grand: await loadModel('grand'),

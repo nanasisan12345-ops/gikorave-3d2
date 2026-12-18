@@ -92,6 +92,9 @@ function monument(k,g,model) {
   k.group(x,y,z,-half,()=>{
     k.box(0,.17,0,7.51,.34,1.1,navy)
     k.box(0,.37,0,7.62,.12,1.16,brass)
+    // Read from the observation deck without mirrored lettering.
+    k.plane(0,2.315,-.235,3.65,1.24,label('GIKO',ivory,'#206275',105),Math.PI)
+    k.plane(0,.989,-.235,6.12,1.23,label('SEASIDE',ivory,'#206275',108),Math.PI)
     k.protect(0,1.69,.31,6.06,2.44)
     k.model(model.map(p=>p.color==='!#cefbff'?{...p,color:flat('#fff6cf',{fog:false})}:p))
     for(let i=-5;i<=5;i++) k.ball(i*.329,2.983,-.078,.062,.064,.062,'!#ffdf98')

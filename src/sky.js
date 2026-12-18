@@ -1,7 +1,8 @@
+import { skyline } from './skyline.js'
 import { lighthouse } from './landmarks.js'
 import { lighthouseDeck } from './town.js'
 import { windowLights } from './houses.js'
-import { T, rand, half, TAU, flat, worldPlane } from './art.js'
+import { T, Kit, TAU, flat, worldPlane } from './art.js'
 const noise = `
  float hash(vec2 p){return fract(sin(dot(p,vec2(51.23,64.29)))*4392.113);}
  float noise(vec2 p){
@@ -9,7 +10,7 @@ const noise = `
   return mix(mix(hash(a),hash(a+vec2(1,0)),b.x),mix(hash(a+vec2(0,1)),hash(a+vec2(1,1)),b.x),b.y);
  }`
 const vertexShader = `varying vec3 v;void main(){vec4 w=modelMatrix*vec4(position,1.);v=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`
-export function atmosphere(scene, k) {
+export function atmosphere(scene, k, models) {
   const uniforms = {
     time: { value: 0 },
     cloudiness: { value: 0 },
@@ -309,37 +310,7 @@ export function atmosphere(scene, k) {
     sun.shadow.needsUpdate = true
     return true
   }
-  // The higher viewpoint can see beyond the walkable town at both ends.
-  for (const side of [-1, 1]) {
-    const z = side < 0 ? -38 : 48
-    for (let i = 0; i < 6; i++) {
-      k.ball(14 - i * 7, -3.65, z + side * 6, 13, 5.55 + i % 3, 12, '#334858')
-      k.ball(18 - i * 2, -2.55, z + side * (i * 4), 8, 3.92, 7.5, '#536272')
-    }
-  }
-  // Distant silhouettes and individually lit windows. Clear the entire sea horizon.
-  for (let i = 0; i < 56; i++) {
-    let a = (TAU * i) / 56
-    const x = Math.sin(a) * (75 + rand() * 19),
-      z = Math.cos(a) * (75 + rand() * 20)
-    if (x < 32 || Math.abs(z) > 44) k.ball(x, -5, z, 13 + rand() * 14, 6 + rand() * 6, 14, '#415376')
-  }
-  for (let i = 0; i < 64; i++) {
-    const a = (TAU * i) / 64,
-      dist = 67 + rand() * 19,
-      x = Math.sin(a) * dist,
-      z = Math.cos(a) * dist
-    if (x > 17) continue
-    k.group(x, -1, z, a + Math.PI, () => {
-      const h = 5 + rand() * 10
-      k.box(0, h / 2, 0, 4.6, h, 4.4, '#44516b')
-      k.box(0, h + 0.43, 0, 2, 0.8, 1.5, '#36425d')
-      for (let f = 1; f < h - 0.4; f += 1.18)
-        for (let j = -1; j <= 1; j++) {
-          if (rand() > 0.5) k.box(j * 1.22, f, 2.23, 0.68, 0.46, 0.02, rand() < 0.7 ? '!#ffc882' : '!#83b8d4')
-        }
-    })
-  }
+  const outskirts=skyline(k,models)
   // The ground floor and landing are part of the walkable coastline.
   k.group(lighthouseDeck.x, .18, lighthouseDeck.z, 0, () => {
     k.frame.scale(new T.Vector3(1.1, 1.12, 1.1))
@@ -364,28 +335,6 @@ export function atmosphere(scene, k) {
     k.cyl(0, 11, 0, 1.45, 0.9, '#982e30', 12, 0.1)
     k.glow(0, 10, 0, 10)
   })
-  for (const [x, z] of [
-    [64, -47],
-    [55, 3],
-    [78, -5],
-    [53, 26],
-  ]) {
-    k.group(x, 0, z, -half, () => {
-      k.cyl(0, -0.43, 0, 0.77, 0.54, '#ab5041', 6, 1.15)
-      k.box(0, 1, 0, 0.055, 3, 0.055, '#554442')
-      k.box(0, 2.4, 0, 0.024, 1.9, 0.024, '#493c40')
-      k.box(0.24, 3.24, 0, 0.46, 0.21, 0.025, k.flag)
-      for (const side of [-1, 1]) {
-        const shape = new T.Shape()
-        shape.moveTo(0.065 * side, -0.06)
-        shape.lineTo(1.26 * side, -0.06)
-        shape.quadraticCurveTo(0.63 * side, 0.82, 0.065 * side, side > 0 ? 3.02 : 2.29)
-        const geo = new T.ShapeGeometry(shape)
-        // ShapeGeometry faces +Z. The viewer is on the west shore.
-        k.add(geo, side > 0 ? '#fff3d8' : '#ffb066', 0, 0, 0, 1, 1, 1)
-      }
-    })
-  }
   const sweep = lighthouse(k.root)
   const flight = gulls(scene)
   const overcast = new T.Color(0xb2c2cf),
@@ -425,58 +374,66 @@ export function atmosphere(scene, k) {
       sun.intensity = state.key * (1 - 0.74 * cloud) * (season === '夏' ? 1.12 : season === '冬' ? 0.87 : 1)
       hemi.intensity = state.fill * (1 - 0.11 * cloud)
       sweep(t, camera, gallery ? 0 : state.lamps, profile.haze)
+      outskirts(camera.position,state.lamps)
       flight(t, profile.haze >= 0.02 ? 1 : state.night)
       return changed
     },
   }
 }
 
-// A single dynamic mesh for three distant gulls. The outer wing trails the
-// shoulder on a downstroke. Most of the orbit is a shallow banking glide.
+// Three gulls share one body mesh. Only their wingtips and elbows deform.
 function gulls(scene) {
-  const geometry = new T.BufferGeometry()
-  const points = new T.BufferAttribute(new Float32Array(3 * 2 * 3 * 3 * 3), 3)
-  points.setUsage(T.DynamicDrawUsage)
-  geometry.setAttribute('position', points)
-  geometry.boundingSphere = new T.Sphere(new T.Vector3(49, 14, -14), 20)
-  const flock = new T.Mesh(geometry, flat('#3b324a', { side: T.DoubleSide }))
-  scene.add(flock)
-  return (t, night) => {
-    flock.visible = night < 1
-    if (!flock.visible) return
-    let index = 0
-    for (let i = 0; i < 3; i++) {
-      const phase = t * 0.175 - i * 0.23 - 0.52
-      const x = 49 + 14 * Math.sin(phase)
-      const y = 13 + Math.sin(phase * 2) + [0, 1.1, -0.46][i]
-      const z = -15 + 9 * Math.cos(phase) + i * 1.8
-      const bearing = Math.atan2(-9 * Math.sin(phase), 14 * Math.cos(phase))
-      const ux = Math.cos(bearing),
-        uz = Math.sin(bearing)
-      const flap = Math.max(0, Math.cos(phase * 3.1)) ** 4
-      const beat = t * 6.1 + i
-      for (const side of [-1, 1]) {
-        const bank = 0.14 * side * Math.sin(phase)
-        const elbow = 0.26 + flap * 0.24 * Math.sin(beat) + bank
-        const tip = 0.06 + flap * 0.54 * Math.sin(beat - 0.55) + bank * 2
-        const vertex = (forward, up, span) =>
-          points.setXYZ(
-            index++,
-            x + ux * forward - uz * side * span,
-            y + up,
-            z + uz * forward + ux * side * span,
-          )
-        vertex(0.24, 0, 0)
-        vertex(-0.24, 0, 0)
-        vertex(0.09, elbow, 0.42)
-        vertex(-0.24, 0, 0)
-        vertex(-0.14, elbow, 0.42)
-        vertex(0.09, elbow, 0.42)
-        vertex(-0.14, elbow, 0.42)
-        vertex(0.09, elbow, 0.42)
-        vertex(-0.26, tip, 1.06)
+  const body=new T.Group(), k=new Kit(body)
+  k.ball(0,0,0,.136,.137,.344,'#edf1f4')
+  k.ball(0,.019,-.065,.145,.117,.244,'#acbccd')
+  k.ball(0,.089,.25,.123,.123,.132,'#fffdf4')
+  k.beam([0,.066,.34],[0,.047,.486],.052,'#ffaf3e')
+  for(const s of [-1,1]) {
+    k.ball(.102*s,.104,.301,.025,.025,.027,'#273749')
+    k.box(.048*s,.031,-.361,.122,.029,.265,'#fff9f2',0,-s*.27)
+  }
+  k.finish()
+  const birds=[body,body.clone(),body.clone()]
+  for(const b of birds) {b.children.forEach(m=>m.castShadow=false);scene.add(b)}
+  const geometry=new T.BufferGeometry()
+  const points=new T.BufferAttribute(new Float32Array(3*2*8*3),3).setUsage(T.DynamicDrawUsage)
+  const colors=[], indices=[]
+  for(let wing=0;wing<6;wing++) {
+    for(const c of [0xf4f7ff,0xffffff,0xb5c8d7,0xf5f7fc,0xd7e3ee,0xc2d2e1,0x293b55,0x314260])
+      colors.push(...new T.Color(c).toArray())
+    for(let i=0;i<6;i+=2){
+      const j=wing*8+i
+      indices.push(j,j+1,j+2,j+2,j+1,j+3)
+    }
+  }
+  geometry.setAttribute('position',points)
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  geometry.setIndex(indices)
+  const wings=new T.Mesh(geometry,flat(0xffffff,{vertexColors:true,side:T.DoubleSide}))
+  wings.frustumCulled=false
+  scene.add(wings)
+  return (t,night)=>{
+    wings.visible=night<1
+    let j=0
+    for(const [i,bird] of birds.entries()){
+      bird.visible=wings.visible
+      if(!bird.visible) continue
+      const a=t*.175-i*.26-.52
+      bird.position.set(49+14*Math.sin(a),11.5+2*Math.sin(a*2)+[0,1.1,-.46][i],-15+10*Math.cos(a)+i*1.8)
+      bird.rotation.set(-.13*Math.cos(2*a),Math.atan2(14*Math.cos(a),-10*Math.sin(a)),.21*Math.sin(a),'YXZ')
+      bird.updateMatrix()
+      const flap=Math.max(0,Math.cos(3.1*a))**3, beat=t*9+i
+      const elbow=.16+flap*.25*Math.sin(beat),tip=.043+flap*.59*Math.sin(beat-.55)
+      const e=bird.matrix.elements
+      for(const s of [-1,1]){
+        const edge=(x,y,z)=>points.setXYZ(j++,e[12]+e[0]*s*x+e[4]*y+e[8]*z,
+          e[13]+e[1]*s*x+e[5]*y+e[9]*z,e[14]+e[2]*s*x+e[6]*y+e[10]*z)
+        edge(.077,.045,.117);edge(.077,.042,-.224)
+        edge(.43,elbow,.143);edge(.43,elbow,-.149)
+        edge(.79,.36*elbow+.64*tip,-.04);edge(.79,.36*elbow+.64*tip,-.215)
+        edge(1.064,tip,-.25);edge(1.026,tip,-.288)
       }
     }
-    points.needsUpdate = true
+    points.needsUpdate=true
   }
 }
