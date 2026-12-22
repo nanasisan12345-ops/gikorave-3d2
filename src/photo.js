@@ -1,3 +1,4 @@
+import { swimY } from './swimming.js'
 import { T } from './art.js'
 import { clubStage, footHeight, lighthouseDeck } from './town.js'
 import { photoFriends } from './gestures.js'
@@ -9,7 +10,7 @@ const clamp = T.MathUtils.clamp
 const subject = person => {
   const seat = person.seat || person.life?.seat
   const { x, z } = person.photo?.visitor || seat || person
-  const floor = person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : footHeight(x,z)
+  const floor = person.swim ? swimY(person.swim) : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : footHeight(x,z)
   return new T.Vector3(x, floor + (seat?.y || 0) + 0.86, z)
 }
 
@@ -124,7 +125,7 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     }
   }
   function reset() {
-    focus = player.ticket || player.activity ? player : null
+    focus = player.swim || player.ticket || player.activity ? player : null
     center.copy(initial.center)
     yaw = initial.yaw
     pitch = initial.pitch
@@ -157,7 +158,8 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     document.body.classList.add('shooting')
     $('printNames').onchange()
     $('showHud').onchange()
-    $('photoTabs').firstElementChild.click()
+    const souvenir=Math.hypot(player.x-28,player.z+18.96)<2.55
+    $('photoTabs').children[souvenir?1:0].click()
     displaySettings(true)
     measure()
     update()
@@ -192,7 +194,7 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     const floor = ground()
     const distance = floor.obstruct(target, eye, 0.12)
     if (!player.gallery && distance < 1 && distance > 0.05) eye.lerpVectors(target, eye, Math.max(0.05, distance - 0.02))
-    eye.y = Math.max(footHeight(eye.x, eye.z) + 0.25, eye.y)
+    eye.y = player.swim===2 ? T.MathUtils.clamp(eye.y,-6.4,-1.05) : Math.max(footHeight(eye.x, eye.z) + 0.25, eye.y)
     camera.position.copy(eye)
     camera.lookAt(target)
     camera.fov = Number($('fov').value)

@@ -1,3 +1,7 @@
+import { display, beachAudience } from './fireworks.js'
+import { burst } from './almanac.js'
+import { reef } from './reef.js'
+import { landings, lagoon, swimPoint, swimY, embark } from './swimming.js'
 import { rooms, subway } from './room-list.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
@@ -96,6 +100,7 @@ const core = town(kit, ground, outside),
   danceFloor = club(kit, ground, outside, embeddedSpeaker)
 // Append after the warehouses so previous door ids remain stable.
 world.doors.push({x:-15.12,z:-21.38,yaw:Math.PI/2,name:'レモンソーダ',radius:1.46})
+const reefTick=reef(outside,kit)
 metroGate(kit,world)
 wallModels(kit, world)
 kit.finish()
@@ -114,7 +119,8 @@ const greet = createGreetings()
 const spectators = audience(world, npcs)
 const pianist = actor('奏',indoorAvatar('ほたる'),piano.x,piano.z,{npc:true,hidden:true})
 const playPiano=streetPiano(music,pianist)
-const actors = [player, ...npcs, pianist],
+const showFireworks=display(outside,sky), watchers=beachAudience(world)
+const actors = [player, ...npcs, pianist,...watchers.guests],
   visuals = actors.map((p) => makeVisual(p, scene, view))
 let time = 0,
   playing = false,
@@ -134,6 +140,9 @@ const muted = new Set()
 const routines = outings(world, npcs, spectators, muted)
 const cats = streetCats(world)
 const drawStreet = streetView(outside, cats.cats)
+function seatNeighbors(){
+  return npcs.concat(watchers.guests.filter(p=>!p.hidden),onlineChat.nearby())
+}
 const trail = seasonalWalk(outside)
 const clockKey = 'gikorave.clock.v1'
 let savedMode
@@ -184,6 +193,8 @@ const {
       chat.select(null)
       path = []
       keyboard.clear()
+      stopScope()
+      player.swim=undefined
       Object.assign(player, { x: dest.x, z: dest.z, action: 'idle' })
     }
     player.seat = null
@@ -217,6 +228,7 @@ const cruise = passengers(player, {
     keyboard.clear()
     drag = null
     photo.close()
+    stopScope()
     chat.select(null)
     const riding = !!player.ticket
     for (const id of ['sit', 'dance', 'style']) $(id).disabled = riding
@@ -236,6 +248,7 @@ const seaside = seasideVisit(player,{
     drag=null
     ring.visible=false
     photo.close()
+    stopScope()
     chat.select(null)
     for (const id of ['sit','dance','style']) $(id).disabled=!!kind
     yaw=kind==='wheel' ? .09:kind==='piano'?-.48:-half
@@ -333,6 +346,7 @@ const matches = matchUI({
   world, scene, board, player, npcs, online: onlineChat, view, panel, toast,
   prepare() {
     photo.close()
+    stopScope()
     keyboard.clear()
     path = []
     drag = null
@@ -395,6 +409,7 @@ const enter = () => {
 }
 $('enter').onclick = enter
 function returnToArrival(rename) {
+  stopScope()
   seaside.reset()
   matches.stop(false)
   if (player.gallery) changeFloor(false)
@@ -429,13 +444,14 @@ function returnToArrival(rename) {
 }
 $('leaveTop').onclick = () => onlineChat.requestExit()
 function go(dest) {
+  stopScope()
   if (seaside.busy) return toast('先に観覧車やピアノの利用を終えてください')
   if (cruise.busy) return toast('先に船を降りてください')
   if (player.gallery) changeFloor(false)
   player.seat = null
   if (inside) leaveShop()
 
-  Object.assign(player, { x: dest.x, z: dest.z, dir: dest.yaw, room: dest.id, action: 'idle' })
+  Object.assign(player, { x: dest.x, z: dest.z, dir: dest.yaw, room: dest.id, action: 'idle', swim:undefined })
   path = []
   const portraitHill = dest.id === 'hill' && camera.aspect < 0.8
   yaw = dest.yaw - (portraitHill ? 0.062 : 0)
@@ -685,7 +701,7 @@ const sitButton = $('sit')
 function seatHint() {
   if (player.ticket || seaside.busy || player.gallery) return
   const sitting = player.action === 'sit'
-  const { slot, full } = sitting ? {} : nearbySeat(ground, player, npcs.concat(onlineChat.nearby()))
+  const { slot, full } = sitting ? {} : nearbySeat(ground, player, seatNeighbors())
   const label = sitting
     ? player.seat?.slot.recline
       ? '起きる'
@@ -705,7 +721,7 @@ function seatHint() {
   sitButton.title = label + '（C）'
 }
 function sit(slot) {
-  if (slot && occupied(slot, player, npcs.concat(onlineChat.nearby()))) {
+  if (slot && occupied(slot, player, seatNeighbors())) {
     toast('この席は使用中です')
     return
   }
@@ -717,11 +733,12 @@ function sit(slot) {
   sitDown(player, slot)
 }
 sitButton.onclick = () => {
+  if(player.swim)return toast('泳いでいる間は座れません')
   path = []
   keyboard.clear()
   if (player.action === 'sit') player.action = 'idle'
   else {
-    const { slot, full } = nearbySeat(ground, player, npcs.concat(onlineChat.nearby()))
+    const { slot, full } = nearbySeat(ground, player, seatNeighbors())
     if (full) {
       toast('この席は使われています')
       return
@@ -913,6 +930,8 @@ function visitRoom(index){
   if(seaside.busy||cruise.busy)return toast('先に乗り物や演奏を終えてください')
   modal.close()
   if(player.gallery)changeFloor(false)
+  if(player.swim)dryLand()
+  stopScope()
   const previous = entrance || {x:player.x,z:player.z,yaw}
   if(inside) leaveShop()
   if(index<0)return
@@ -939,12 +958,81 @@ function visitRoom(index){
 }
 const metroAction={label:'地下街へ降りる',use:()=>visitRoom(28)}
 const neighborhoodAction={label:'地上へ戻る',use:()=>leaveShop()}
+function dryLand(){
+  const a=landings[+(player.x>32 && player.z<30)]
+  moveDoor(a.x,a.z,0,'sea')
+}
+$('dry').onclick=dryLand
+const enterWater={label:'海に入る',use(){
+  const a=embark(player)
+  if(!a)return
+  moveDoor(a.waterX,a===landings[0]?player.z:a.waterZ,a===landings[0]?-Math.PI/2:1.3,'sea')
+  player.swim=1
+  toast('タップ・矢印キーで泳ぐ　Eで潜る',true)
+}}
+const dive={label:'潜る',use(){player.swim=2;$('toast').hidden=true;pitch=.09;path=[];ring.visible=false}}
+const surface={label:'浮上する',use(){player.swim=1;pitch=.19;path=[];ring.visible=false}}
+let scope=null
+function stopScope(){
+  if(!scope)return
+  camera.fov=scope.fov
+  camera.scope=false
+  camera.updateProjectionMatrix()
+  scope=null
+  $('scopeControls').hidden=true
+}
+function aimShow(){
+  if(player.gallery)return gallery.aim('fire')
+  const hill=player.room==='hill'
+  const scale=hill?(camera.aspect<.8?42:31):camera.aspect<.8?66:54 // Degrees of vertical field of view.
+  scope={fov:camera.fov,scale,a:0,e:0}
+  path=[]
+  ring.visible=false
+  $('scopeControls').hidden=false
+}
+function scopeView(){
+  const p=player.seat||player
+  const wheel=player.activity?.kind==='wheel' && p.slot?.ride
+  const steps=p.x>=30 && p.x<34.1 && p.z>=1.24 && p.z<=5.38
+  // Sight along the seaward edge of the gondola, not through its roof.
+  const x=wheel?39.36:player.room==='hill'?Math.max(p.x,21.15):p.x
+  const z=steps?Math.max(4.54,p.z):p.z
+  const y=height(p.x,p.z)+(p.y||0)+(wheel?1.1:1.67)
+  const dx=burst.x-x,dz=burst.z-z
+  const a=Math.atan2(dx,dz)+scope.a
+  const e=T.MathUtils.clamp(Math.atan2(burst.y-y,Math.hypot(dx,dz))+scope.e,-1.36,1.36)
+  camera.scope=true
+  // Widen the view as the ferry passes beneath the launch, keeping manual zoom.
+  const shipScale=player.ticket?2*Math.atan2(9.15,camera.aspect*Math.hypot(dx,dz,burst.y-y))*180/Math.PI:0
+  const fov=Math.min(113,scope.scale+Math.max(0,shipScale-(camera.aspect<.8?66:54)))
+  if(camera.fov!==fov){
+    camera.fov=fov
+    camera.updateProjectionMatrix()
+  }
+  camera.position.set(x,y,z)
+  camera.lookAt(x+Math.sin(a),y+Math.tan(e),z+Math.cos(a))
+  camera.updateMatrixWorld()
+}
+const telescope={label:'望遠鏡をのぞく',use:aimShow}
+$('showAlert').onclick=aimShow
+$('scopeExit').onclick=stopScope
+$('scopeIn').onclick=()=>{if(scope)scope.scale=Math.max(12,scope.scale-6)}
+$('scopeOut').onclick=()=>{if(scope)scope.scale=Math.min(70,scope.scale+6)}
+const poseSpot={label:'記念撮影・ポーズ',use:()=>$('photo').click()}
 function locateDoor() {
   const tower = player.gallery ? downstairs : atLighthouseDoor(player) ? upstairs : null
   const link=inside?.links?.find(s=>Math.hypot(player.x-s.x,player.z-s.z)<1.53)
   const metro=!inside && Math.hypot(player.x-subway.x,player.z-subway.z)<1.64
-  const d = inside ? link || (inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
-    || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby()
+  const swim=player.swim===2?surface:player.swim?dive:embark(player)?enterWater:null
+  $('dry').hidden=!player.swim
+  if(player.swim){
+    const label=player.x>32&&player.z<30?'桟橋へ戻る':'砂浜へ戻る'
+    if($('dry').textContent!==label)$('dry').textContent=label
+  }
+  const hill=player.room==='hill' && [1.69,5.17].some(z=>Math.hypot(player.x-20.69,player.z-z)<1.74)
+  const poseHere=player.room==='sea' && player.x<30 && Math.hypot(player.x-28,player.z+18.96)<2.36
+  const d = hill?telescope:poseHere?poseSpot:swim || (inside ? link || (inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
+    || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby())
   const status=inside?'':cruise.status()
   $('facility').hidden=!d && !status && $('pianoStatus').hidden
   if ($('voyageStatus').textContent!==status) $('voyageStatus').textContent=status
@@ -958,12 +1046,14 @@ function locateDoor() {
   if (d) $('door').textContent = (d.label || (inside ? '外に出る' : d.name + ' に入る')) + (d.boat ? '' : '　E')
 }
 function moveDoor(x, z, dir, where) {
+  stopScope()
   player.gesture = null
   player.seat = null
   path = []
   keyboard.clear()
   nearest = null
   $('door').hidden = true
+  player.swim=undefined
   Object.assign(player, { x, z, dir, room: where, action: 'idle' })
   yaw = dir
   pitch = inside?.screen ? 0.18 : inside?.dispose ? .266 : inside ? 0.216 : 0.21
@@ -1106,6 +1196,11 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return
+  if(scope && (e.code==='Escape'||e.code==='KeyE')){
+    e.preventDefault()
+    if(!e.repeat)stopScope()
+    return
+  }
   if (e.code in actions) {
     if (e.target.tagName === 'BUTTON' && e.code === 'Space' && e.target.matches(':focus-visible')) return
     e.preventDefault()
@@ -1140,8 +1235,14 @@ function aim(x, y) {
   return player.room === 'hill' ? shore.radio.hitDistance(ray.ray) : Infinity
 }
 function clickWalk(x, y) {
+  if(scope)return
   if (player.gallery || matches.active() || seaside.busy || cruise.busy) return
   const radioDistance = aim(x, y)
+  if(player.swim){
+    const dx=x/innerWidth-.5, dz=y/innerHeight-.54
+    const pt=swimPoint(player.x+8*(dx*Math.cos(yaw)+dz*Math.sin(yaw)),player.z+8*(dz*Math.cos(yaw)-dx*Math.sin(yaw)))
+    setPath([pt]);ring.position.y=swimY(player.swim)+.72;return
+  }
   let seat = pickSeat(ground, ray.ray)
   // A distant bench silhouette can cover the whole tip of the pier on a phone.
   if (seat && player.room === 'sea' &&
@@ -1187,7 +1288,7 @@ function clickWalk(x, y) {
   if (seat && seat.distance < radioDistance) {
     path = []
     keyboard.clear()
-    const result = seatRoute(ground, seat.slot, player, npcs.concat(onlineChat.nearby()))
+    const result = seatRoute(ground, seat.slot, player, seatNeighbors())
     if (result.error) return toast(result.error)
     setPath(result.route)
     return
@@ -1265,6 +1366,10 @@ canvas.onpointermove = (e) => {
     dy = e.clientY - drag.y
   if (Math.hypot(dx, dy) > 4) drag.move = true
   if (drag.move) {
+    if(scope){
+      scope.a+=dx*.0018;scope.e=T.MathUtils.clamp(scope.e+dy*.0018,-.87,.9)
+      drag.x=e.clientX;drag.y=e.clientY;return
+    }
     if (player.gallery) {
       const speed = camera.fov * Math.PI / 180 / innerHeight
       gallery.turn(dx * speed, -dy * speed)
@@ -1273,7 +1378,7 @@ canvas.onpointermove = (e) => {
       return
     }
     yaw = drag.yaw - dx * 0.006
-    pitch = T.MathUtils.clamp(drag.pitch + dy * 0.004, 0.06, 0.975)
+    pitch = T.MathUtils.clamp(drag.pitch + dy * 0.004, player.swim===2?-.72:0.06, 0.975)
   }
 }
 canvas.onpointerleave = () => { $('sleeveTip').hidden = true }
@@ -1288,11 +1393,17 @@ canvas.onpointercancel = () => {
 canvas.onwheel = (e) => {
   e.preventDefault()
   if (matches.active()) return
+  if(scope){scope.scale=T.MathUtils.clamp(scope.scale+e.deltaY*.018,12,70);return}
   if (player.gallery) return gallery.zoom(Math.exp(e.deltaY * .0016))
   zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.006, 3.6, 17)
 }
 const held = (a, b) => Number(keyboard.has(a) || keyboard.has(b))
 function walk(dt) {
+  if(scope){
+    scope.a+=(held("KeyA","ArrowLeft")-held("KeyD","ArrowRight"))*dt*.71
+    scope.e=T.MathUtils.clamp(scope.e+(held("KeyW","ArrowUp")-held("KeyS","ArrowDown"))*dt*.57,-.87,.9)
+    return
+  }
   if (player.gallery) {
     const horizontal = held('KeyA','ArrowLeft') - held('KeyD','ArrowRight') + held('KeyQ') - held('KeyR')
     const vertical = held('KeyS','ArrowDown') - held('KeyW','ArrowUp')
@@ -1318,7 +1429,7 @@ function walk(dt) {
   }
   // Limit a click step to the waypoint even at low FPS with Shift held.
   const step = path.length ? Math.min(dt, Math.hypot(x, z) / (fast ? 6.4 : 3.68)) : dt
-  stride(player, step, ground, x, z, fast)
+  stride(player, step, player.swim ? lagoon : ground, x, z, fast)
   if (player.action === 'walk') player.gesture = null
   if (path.length && player.action !== 'walk') {
     if (path.at(-1).sit) toast('席まで進めません。少し近づいてから押してください')
@@ -1336,6 +1447,16 @@ const eye = new T.Vector3(),
   look = new T.Vector3()
 const resolveCamera = createOrbit()
 function follow(dt) {
+  if(player.swim){
+    const deep=player.swim===2
+    const dist=deep?5.75:4.4
+    const y=swimY(player.swim)+.86
+    look.set(player.x,y,player.z)
+    camera.position.set(player.x+dist*Math.sin(yaw),deep?T.MathUtils.clamp(y+pitch*dist,-6.34,-1.14):y+.82+dist*pitch,player.z+dist*Math.cos(yaw))
+    camera.lookAt(look)
+    camera.updateMatrixWorld()
+    return
+  }
   const { x, z } = player.seat || player
   const y = height(x, z) + (player.seat?.y || 0)
   const rest = player.seat?.slot.recline ? player.seat.weight : 0
@@ -1400,7 +1521,7 @@ function updateResidents(dt) {
           time,
           p.room === 'inside' ? ground : world,
           player,
-          shoreWalk ? npcs.concat(onlineChat.nearby()) : npcs,
+          shoreWalk ? seatNeighbors() : npcs,
           period(),
           climate.weather,
         )
@@ -1433,6 +1554,14 @@ function loop(now) {
     seatHint()
     locateDoor()
   }
+  watchers.update(sharedTime,time,()=>[player,...npcs,...onlineChat.nearby()])
+  const event=showFireworks(playing&&!inside&&!matches.active()?sharedTime:NaN,player,camera,music.ambience)
+  const alert=$('showAlert')
+  alert.hidden=!event||!!scope||event.t>6.6||event.t< -25||!['sea','hill','island'].includes(player.room)
+  if(!alert.hidden){
+    const s=event.t<0?'海の花火まで '+Math.ceil(-event.t)+'秒　見る':'海の花火　'+event.pattern+'を見る'
+    if(alert.textContent!==s)alert.textContent=s
+  }
   const realNow = Date.now()
   const second = Math.floor(realNow / 1000)
   if (second !== lastSecond) {
@@ -1444,6 +1573,7 @@ function loop(now) {
   advanceResidents(elapsed, updateResidents)
   if (studyCamera) studyCamera()
   else if (photo.active()) photo.update(elapsed)
+  else if(scope) scopeView()
   else if (player.gallery) gallery.render()
   else if (!matches.active()) follow(elapsed)
   updateSound(elapsed)
@@ -1465,11 +1595,18 @@ function loop(now) {
   showNames(labels, innerWidth, !inside && playing ? signBounds(lens,kit.signs,innerWidth,innerHeight) : [])
   if (playing && !inside) {
     if (!modal.open) cats.step(time, player, actors, onlineChat.nearby)
-    drawStreet(time, player)
+    drawStreet(time, player, sky.lamps, actors, onlineChat.nearby)
   }
   if (playing && !player.gallery) trail(time,player,climate)
   if (climate.tick(time, studyOrigin || player, renderer.getPixelRatio(), programs.now())) renderer.shadowMap.needsUpdate = true
-  if (sky.tick(time, camera, elapsed, !!inside, player.gallery)) renderer.shadowMap.needsUpdate = true
+  if (sky.tick(time, camera, elapsed, !!inside, player.gallery, sharedTime)) renderer.shadowMap.needsUpdate = true
+  if(!inside){
+    reefTick(player,lens.position,sharedTime/1000,elapsed,sky.night)
+    if(player.swim===2 && !matches.active()){
+      scene.fog.color.set('#218bad')
+      scene.fog.density=.078
+    }
+  }
   const minute = towerTime.minute
   if (playing && bells && realNow - lastDusk > 5000 && strikes(lastMinute, minute))
     music.ambience?.chime(player, mode === 0, climate.season)

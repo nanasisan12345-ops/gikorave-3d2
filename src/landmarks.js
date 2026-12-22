@@ -202,7 +202,7 @@ export function lighthouse(root) {
     const power = T.MathUtils.smoothstep(lamps, 0.4, 0.94)
     group.visible = power > 0
     if (!group.visible) return
-    const a = (TAU * time) / 11
+    const a = (TAU * time) / 28
     group.rotation.y = a
     const dx = camera.position.x - group.position.x,
       dz = camera.position.z - group.position.z

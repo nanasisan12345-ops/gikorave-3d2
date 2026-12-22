@@ -56,6 +56,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
       seat: seat ? ground.seats.indexOf(seat.slot) : -1,
     }
     if (player.gallery) pose.gallery = true
+    if (player.swim) pose.swim = player.swim
     if (player.drink) Object.assign(pose, { drink: player.drink, sips: player.sips })
     const key = JSON.stringify(pose)
     if (key === last) return
@@ -110,6 +111,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
         const dist = Math.hypot(t.x - p.x, t.z - p.z)
         const mix = dist > 4 || p.hidden || p.seat?.slot.deck || p.seat?.slot.ride || !!p.gallery !== !!t.gallery ?
           1 : Math.min(1, dt * Math.min(14, 6 / Math.max(dist, 0.01)))
+        p.swim=t.swim
         p.gallery = !!t.gallery
         if (p.gallery) {
           // Interpolate along the circular railing, never through the lantern.

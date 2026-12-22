@@ -4,6 +4,7 @@ import { galleryPoint, lighthouseDeck } from './town.js'
 const { clamp } = MathUtils
 // Bearings from the tower, measured from +Z to match avatar headings.
 export const galleryViews = {
+  fire: { dir:.235,pitch:-.024,fov:41 },
   town: { dir: -1.408, pitch: .144, fov: 44 },
   port: { dir: -.47, pitch: .273, fov: 34 },
 }

@@ -265,7 +265,7 @@ main small {
 #pianoStatus { white-space:pre-line; text-align:center; line-height:1.55; color:#caeee6; pointer-events:none }
 #pianoStatus::first-line { font-size:14px; font-weight:bold; color:#ffebc3 }
 #nearActions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:end }
-#returnNow { min-height:44px; padding-inline:10px; color:#cce4ec; font-size:12px }
+#dry,#returnNow { min-height:44px; padding-inline:10px; color:#cce4ec; font-size:12px }
 #door {
   color: var(--gold);
   background: #161f34;
@@ -1801,3 +1801,15 @@ h2 {
 .roomGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:7px}
 .roomGrid small{color:#8edfd0;white-space:nowrap}
 .roomGrid button:hover{background:#345471}
+#showAlert,#scopeControls {position:fixed;bottom:max(120px,calc(16dvh + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:95vw;pointer-events:auto;color:#ffdea0;border:1px solid #ffd9996b;background:#071a32e8}
+#showAlert,#scopeControls button{min-height:44px;padding-inline:15px}
+#scopeControls:not([hidden]) {display:flex;align-items:center;gap:4px}
+#scopeControls button{background:transparent;display:inline-flex}
+#game:has(#scopeControls:not([hidden])) #audioDock{visibility:hidden}
+#game:has(#scopeControls:not([hidden])) #tips {display:none}
+@media(max-width:700px){
+ #showAlert,#scopeControls{bottom:auto;top:calc(62px + env(safe-area-inset-top))}
+ #game:has(#radio:not([hidden])) #showAlert{top:calc(146px + env(safe-area-inset-top))}
+}
+#game:has(#scopeControls:not([hidden])) #door {display:none}
+.atTable :is(#showAlert,#scopeControls){display:none!important}

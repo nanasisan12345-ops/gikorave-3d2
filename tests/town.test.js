@@ -489,18 +489,26 @@ test('both moored boats rock within their berths without adding walkable surface
   const boats = ['汐風丸', '朝凪丸'].map(name => scene.getObjectByName(name))
   const start = boats.map(b => b.position.clone())
   const moved = [false, false]
+  let drift=false
   for (let i = 0; i < 24; i++) {
     tide(i / 3, harbor, i / 24)
     for (const [j, b] of boats.entries()) {
       const { x, y, z } = b.position
-      assert.equal(x, start[j].x)
-      assert.equal(z, start[j].z)
+      if(j===0){
+        assert.equal(x,start[j].x)
+        assert.equal(z,start[j].z)
+      }else{
+        assert.ok(Math.abs(x-34.52)<=.108 && Math.abs(z-21.7)<=.171)
+        assert.ok(Math.abs(b.rotation.y)<=.046)
+        if(Math.hypot(x-start[j].x,z-start[j].z)>.04)drift=true
+      }
       assert.ok(Math.abs(y - start[j].y) < .05 && Math.abs(b.rotation.z) < .03)
       assert.equal(g.can(x, z), false)
       if (Math.abs(y - start[j].y) > .03) moved[j] = true
     }
   }
   assert.deepEqual(moved, [true, true])
+  assert.equal(drift,true)
   assert.equal(scene.children.length, count)
 })
 test('gangway follows the two berths and offshore yachts stay beyond the ferry route', () => {
@@ -509,6 +517,7 @@ test('gangway follows the two berths and offshore yachts stay beyond the ferry r
   assert.equal(fleet.length,3)
   const dep=100000
   for(let t=0;t<=148000;t+=500){
+    tide(t/1000,harbor,.9,dep+t,dep)
     const {x,z}=sail(dep,dep+t)
     for(const b of fleet) {
       assert.ok(Math.hypot(x-b.position.x,z-b.position.z)>8)

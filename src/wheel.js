@@ -91,7 +91,9 @@ export function observationWheel(k,scene,g) {
   rim.finish()
   for(const mesh of frame.children) mesh.castShadow=false
   k.light(x,base+.13,z,5.3,5.9,0xffbb78,.58)
-  return (now, riding)=>{
+  return (now, riding, lamps=1)=>{
+    const a=now/8300
+    rim.unlit.color.setRGB(1.12+.44*Math.sin(a),.97+.36*Math.sin(a+2),1+.42*Math.cos(a)).multiplyScalar(.74+.51*lamps)
     // Cut away the surrounding truss for riders, preserving the shared cabin.
     frame.visible=legs.visible=riding==null
     frame.rotation.x=wheelTurn(now)

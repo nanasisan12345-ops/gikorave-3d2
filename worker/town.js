@@ -1,3 +1,4 @@
+import { wetPose } from '../src/swimming.js'
 import { boundsFor } from '../src/room-list.js'
 import { attraction } from './attractions.js'
 import { active } from '../src/attractions.js'
@@ -221,6 +222,10 @@ export class Town extends DurableObject {
       )
         return
       const pose = { type: 'pose', id: state.id, room: state.room, x, z, dir, action, avatar, move, seat, outfit }
+      if (msg.swim !== undefined) {
+        pose.swim=msg.swim
+        if (!wetPose(pose))return
+      }
       if (msg.gallery === true) {
         const point = galleryPoint(dir)
         if (state.room !== 'island' || action !== 'idle' || seat !== -1 ||

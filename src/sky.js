@@ -1,3 +1,4 @@
+import { moonAt } from './almanac.js'
 import { skyline } from './skyline.js'
 import { lighthouse } from './landmarks.js'
 import { lighthouseDeck } from './town.js'
@@ -12,7 +13,7 @@ const noise = `
 const vertexShader = `varying vec3 v;void main(){vec4 w=modelMatrix*vec4(position,1.);v=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`
 export function atmosphere(scene, k, models) {
   const uniforms = {
-    time: { value: 0 },
+    time: { value: 0 }, phase:{value:Math.PI}, fire:{value:new T.Vector4()},
     cloudiness: { value: 0 },
     wind: { value: 0.12 },
     travel: { value: 0 },
@@ -38,7 +39,7 @@ export function atmosphere(scene, k, models) {
       vertexShader,
       fragmentShader: `
  uniform float cloudiness,wind,haze,travel;uniform vec3 hazeTint;varying vec3 v;uniform vec3 top,low,mid,disc;uniform float night,time,dusk;
- uniform float rainbow,summer,meteor;
+ uniform float rainbow,summer,meteor,phase;
  ${noise}
  void main(){
   vec3 dir=normalize(v-cameraPosition);float h=max(dir.y,0.);
@@ -47,7 +48,8 @@ export function atmosphere(scene, k, models) {
   float r=distance(dir,disc);
   float radius=.032+.024*dusk;
   vec3 light=mix(vec3(1.,.55,.2),vec3(.45,.67,1.),night);
-  col+=light*(.16*exp(-r*5.)+.37*exp(-r*17.));
+  float moonGlow=.5-.5*cos(phase);
+  col+=light*mix(1.,moonGlow,night)*(.16*exp(-r*5.)+.37*exp(-r*17.));
   vec2 q=dir.xz/(h+.045);
   float cloud=noise(q*vec2(.49,1.84)+time*.0022+travel*.04)*.71+noise(q*vec2(.97,3.68))*.29;
   float streak=smoothstep(.53,.73,cloud)*smoothstep(.02,.08,h)*(1.-smoothstep(.22,.55,h));
@@ -60,7 +62,12 @@ export function atmosphere(scene, k, models) {
     float cloudEdge=1.-smoothstep(-.014,.006,edge+.047*(cloud-.5));
     col=mix(col,mix(vec3(.77,.82,.94),vec3(1.),smoothstep(.02,.16,uv.y+cloud*.055)),cloudEdge*summer);
   }
-  col=mix(col,vec3(1.,.968,.79),1.-smoothstep(radius-.0015,radius,r));
+  float cover=smoothstep(.57,.74,cloud)*smoothstep(.02,.14,h);
+  vec3 tangent=normalize(cross(disc,vec3(0.,1.,0.)));
+  float sunlit=dot(dir-disc,tangent)/radius*sin(phase)-sqrt(max(0.,1.-r*r/(radius*radius)))*cos(phase);
+  float lit=mix(1.,smoothstep(-.04,.04,sunlit),night);
+  float discMask=1.-smoothstep(radius-.0015,radius,r);
+  col=mix(col,vec3(1.,.968,.79),lit*(1.-cover)*discMask);
   // A broken, misty headland below the sun. Keep an opening towards the east.
   if(dir.x>0. && dir.y<.12) {
     float u=dir.z;
@@ -72,7 +79,7 @@ export function atmosphere(scene, k, models) {
   }
   vec2 p=dir.xz/(h+.36)*99.;
   float star=hash(floor(p));
-  col+=smoothstep(.977,1.,star)*(1.-smoothstep(0.,.17,length(fract(p)-.5)))*smoothstep(.04,.23,h)*night;
+  col+=(1.-discMask)*(1.-cover)*smoothstep(.962,1.,star)*(1.-smoothstep(0.,.17,length(fract(p)-.5)))*smoothstep(.04,.23,h)*night;
   col=mix(col,hazeTint*(.74+.47*cloud),cloudiness*.92);
  col=mix(col,hazeTint,haze*(1.-smoothstep(.0,.29,h)));
   if(rainbow>0. && dir.z<0. && h>0.) {
@@ -88,6 +95,8 @@ export function atmosphere(scene, k, models) {
     float head=1.-smoothstep(.001,.009,length(delta));
     col+=vec3(1.,.93,.71)*(head+.9*tail)*night*sin(3.14159*meteor);
   }
+  col=mix(low,col,smoothstep(-.007,.014,dir.y));
+  col=mix(col,hazeTint,haze*(1.-smoothstep(.0,.05,h)));
   gl_FragColor=vec4(col,1.);
  }`,
     }),
@@ -96,27 +105,35 @@ export function atmosphere(scene, k, models) {
   scene.add(sky)
   const sea = worldPlane(
     scene,
-    165,
-    240,
+    740,
+    740,
     new T.ShaderMaterial({
       uniforms,
       vertexShader,
       fragmentShader: `
+  uniform vec4 fire; uniform float phase;
   uniform float cloudiness,wind,haze,travel;uniform vec3 hazeTint;varying vec3 v;uniform vec3 water,low,disc;uniform float time,night,dusk;
   ${noise}
   void main(){
    vec2 p=v.xz; float t=time*.88+travel;
-   float edge=p.x-26.52+.23*sin(p.y*.84+t*.6)+.26*sin(p.y*1.42+t*.44)+.33*sin(t*1.27);
+   float shore=1.-smoothstep(49.,79.,abs(p.y-5.));
+   float edge=mix(21.,p.x-26.52+.23*sin(p.y*.84+t*.6)+.26*sin(p.y*1.42+t*.44)+.33*sin(t*1.27),shore);
    float n=noise(p*vec2(3.1,.48)+vec2(t*.81,t*.1));
    float swell=sin(edge*5.+n*3.+t*1.7);
    float d=distance(cameraPosition,v);vec3 dir=normalize(v-cameraPosition);
-   vec3 col=mix(water,mix(water,low,.54),smoothstep(14.,95.,d));
+   if(cameraPosition.y < -1.){
+     float glow=pow(max(0.,dot(dir,normalize(vec3(.34,1.,.15)))),14.);
+     gl_FragColor=vec4(mix(vec3(.04,.48,.66),vec3(.62,.94,1.),n*.56+.13*swell+.61*glow)*(1.-.55*night),1.);
+     return;
+   }
+   vec3 col=mix(water,vec3(.06,.78,.88)*(1.-night*.68),1.-smoothstep(.5,13.,edge));
    col+=vec3(.05,.11,.14)*(n+(.2+.58*wind)*swell);
-   col+=vec3(.02,.22,.19)*(1.-smoothstep(-1.,5.,edge));
+   col=mix(col,vec3(.68,.91,.85)*(1.-night*.67),.55*(1.-smoothstep(0.,3.,edge)));
+   col*=1.-.33*cloudiness;
    float ref=abs(dir.z-disc.z+(n-.5)*.14);
    float path=exp(-16.*ref)*smoothstep(.3,.95,dir.x);
    vec3 glint=mix(vec3(1.,.66,.27),vec3(.57,.8,1.),night);
-   col+=glint*path*(.23+.29*dusk+smoothstep(.46,.88,n)*1.33);
+   col+=glint*path*mix(1.,.11+.89*(.5-.5*cos(phase)),night)*(.23+.29*dusk+smoothstep(.46,.88,n)*1.33);
    // Ripple the reflections under the shopfronts, ferry landing and wheel.
    if(p.x<53. && abs(p.y-8.)<26.){
      vec2 q=p+vec2((n-.5)*1.12,.16*swell);
@@ -129,23 +146,45 @@ export function atmosphere(scene, k, models) {
    }
    vec2 offset=p-vec2(55.,-26.4);
    float dist=length(offset);
-   float ray=max(0.,dot(offset/max(.1,dist),vec2(cos(time*.5712),-sin(time*.5712))));
+   float ray=max(0.,dot(offset/max(.1,dist),vec2(cos(time*.2244),-sin(time*.2244))));
    col+=vec3(1.,.84,.48)*pow(ray,128.)*(1.-smoothstep(8.,34.,dist))*(.14+n*.45)*max(night,dusk);
    col+=vec3(.39,.61,.65)*smoothstep(.93,1.,swell)*smoothstep(.56,.83,n)*(.76-.52*night);
    // Keep surf seaward of the visible beach. Suppress it under the north
    // quay, the entrance and the L pier even at grazing camera angles.
-   if (p.x<26.07+.19*sin(p.y*.94+t*.3)+.08*sin(p.y*2.33) || (p.x<=42. && ((p.y>=-25.9 && p.y<=13.2) ||
+   if ((shore>.01 && p.x<26.07+.19*sin(p.y*.94+t*.3)+.08*sin(p.y*2.33)) || (p.x<=42. && ((p.y>=-25.9 && p.y<=13.2) ||
        (p.x>=30. && p.y>=13.2 && p.y<=16.) || (p.x>=36. && p.y>=16. && p.y<=28.)))) discard;
    if(edge<-.65)discard;
-   col=mix(col,vec3(.81,.96,1.),.79*(1.-smoothstep(-.50,-.18,edge+n*.38)));
+   float foam=1.-smoothstep(.02,.23,abs(edge+.27+n*.22));
+   col=mix(col,vec3(.85,.97,1.),foam*(.34+.31*n));
+   if(fire.w>0.){
+     vec2 toward=vec2(64.,11.)-cameraPosition.xz;
+     float along=dot(p-cameraPosition.xz,toward)/max(1.,dot(toward,toward));
+     float crossWave=length(p-cameraPosition.xz-toward*along);
+     col+=fire.rgb*fire.w*smoothstep(.21,.79,n)*(1.-smoothstep(.1,3.6,crossWave))*smoothstep(.08,.41,along)*(1.-smoothstep(.8,1.1,along));
+   }
    col=mix(col,hazeTint,clamp(.23*cloudiness+smoothstep(5.,32.,d)*haze,0.,1.));
-   gl_FragColor=vec4(col,1.);
+   float alpha=1.;
+   if(p.y>24.8&&p.y<42. && p.x<39.)alpha=mix(1.,.54,(1.-smoothstep(5.,11.,edge))*smoothstep(24.8,27.,p.y)*(1.-smoothstep(40.,42.,p.y)));
+   col=mix(col,mix(low,hazeTint,haze),smoothstep(48.,182.,d));
+   gl_FragColor=vec4(col,alpha);
   }`,
     }),
-    102,
+    37,
     -0.56,
     0,
   )
+  // The transparent patch is clipped to the sheltered lagoon. The open sea
+  // writes depth and has no refraction or second camera pass.
+  const patch=sea.material.clone()
+  patch.uniforms=uniforms
+  patch.transparent=true
+  patch.depthWrite=false
+  patch.side=T.DoubleSide
+  patch.forceSinglePass=true
+  patch.fragmentShader=patch.fragmentShader.replace('float alpha=1.;','float alpha=1.; if(p.y<24.8 || p.y>42. || p.x>=39.) discard;')
+  sea.material.fragmentShader=sea.material.fragmentShader.replace('float alpha=1.;','float alpha=1.; if(p.y>=24.8 && p.y<=42. && p.x<39.) discard;')
+  const clear=worldPlane(scene,58,57,patch,32,-.56,33.4)
+  clear.renderOrder=2
   const hemi = new T.HemisphereLight(0xb9d7ff, 0xdb9a9d, 1.35)
   const sun = new T.DirectionalLight(0xffc299, 2.2)
   sun.position.set(24, 32, 12)
@@ -160,10 +199,10 @@ export function atmosphere(scene, k, models) {
   // for the custom sky/sea shaders and in linear space for Three's lights.
   const moods = [
     [
-      '#090f38',
-      '#293775',
-      '#866399',
-      '#0e3158',
+      '#050d25',
+      '#152957',
+      '#5c547c',
+      '#082346',
       0x343360,
       0xb6c7ff,
       1.31,
@@ -344,6 +383,7 @@ export function atmosphere(scene, k, models) {
     season = '春'
   return {
     set,
+    fire:uniforms.fire.value,
     get night() {
       return state.night
     },
@@ -360,7 +400,9 @@ export function atmosphere(scene, k, models) {
       uniforms.wind.value = value.wind
       uniforms.haze.value = Math.min(1, value.haze * 15)
     },
-    tick: (t, camera, elapsed, indoors, gallery = false) => {
+    tick: (t, camera, elapsed, indoors, gallery = false, ms=Date.now()) => {
+      const minute=Math.floor(ms/60000)
+      if(uniforms.phase.minute!==minute){uniforms.phase.value=moonAt(ms,uniforms.phase.value);uniforms.phase.minute=minute}
       uniforms.time.value = t
       uniforms.travel.value += Math.min(elapsed, 1) * profile.wind
       sky.position.copy(camera.position)

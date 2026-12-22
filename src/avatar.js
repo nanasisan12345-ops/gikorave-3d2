@@ -1,3 +1,4 @@
+import { swimY } from './swimming.js'
 import { headRow } from './nameplates.js'
 import { reaction, gestureArms } from './gestures.js'
 import { drawCan, isDrink } from './drinks.js'
@@ -201,7 +202,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   }
   c.translate((side ? 4 : 0) + (motion?.stride || 0) * 1.6, frame === 8 ? 7 : frame === 11 ? 3 : 0)
   c.translate(96, 111)
-  c.rotate(sway * 0.056 - rest * 0.06)
+  c.rotate(sway * 0.056 - rest * 0.06 - (motion?.watching && side ? .2 : 0))
   c.translate(-96, -111)
   c.save()
   drawHead()
@@ -213,6 +214,31 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     oval(x, y, 13, 12, ink)
     oval(x, y, 9.6, 8.6, fur)
     oval(x + 3 * sign, y + 4, 4.5, 2.5, cool)
+  }
+  if (motion?.swim===2){
+    if(!back){
+      const mask=character.key==='frog'?'M28 41Q35 22 61 28H135Q165 22 166 45L155 65H37Z':
+        'M42 61Q49 54 148 57Q162 59 155 82Q153 95 115 86L98 80L82 87Q39 94 42 61Z'
+      fill(mask,'#78f4ff44');pen(mask,'#1c384e',4)
+      pen('M99 94Q130 128 149 96L159 48','#26485f',6)
+      oval(99,94,9,8,'#3d5261')
+    }
+    for(let i of [12,14]){
+      const x=p[i],y=Math.min(196,p[i+1])
+      const fin='M'+(x-9)+' '+y+'h18l8 22h-33Z'
+      fill(fin,'#4ac1d2');pen(fin,'#16374a',3)
+    }
+  }
+  if (motion?.bag) {
+    c.save()
+    c.translate(p[4],p[5])
+    c.rotate(-.1*motion.stride)
+    pen('M-8 10Q0 -10 8 10',ink,2.6)
+    const tote='M-13 9H13L16 32H-16Z'
+    fill(tote,'#ffd999')
+    pen(tote,ink,2.7)
+    fill('M-6 19Q0 12 6 19L0 26Z','#cb5550')
+    c.restore()
   }
   if (motion?.drink) drawCan(c,motion.drink,p[4],p[5],motion.sip * (side ? -.6 : .6))
   if (gesture?.mark) {
@@ -318,7 +344,7 @@ function animatedPortrait(person, distant = false) {
         : motion.sitting === 1
           ? 'sit'
           : null
-    const id = [person.avatar, frame, side, talk, back, resting, motion.still, motion.grip?.arm, person.outfit, person.photo?.face].join('-')
+    const id = [person.avatar, frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.grip?.arm, person.outfit, person.photo?.face].join('-')
     // Breathing is handled by the mesh. Reuse the still pose between expressions.
     if ((resting || motion.still) && view === id) return tex
     if (!tex) {
@@ -400,8 +426,8 @@ export function makeVisual(person, scene, visibility) {
       const { x, z } = shot?.visitor || seat || person
       const y =
         (seat?.y || 0) +
-        (person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : footHeight(x, z)) +
-        (person.clerk ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
+        (person.swim ? swimY(person.swim)+.083*Math.sin(time*2) : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : footHeight(x, z)) +
+        (person.clerk && !seat ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
       const me = person === player
       const dt = previous === undefined ? 1 : Math.min(0.1, time - previous)
@@ -413,9 +439,9 @@ export function makeVisual(person, scene, visibility) {
         fadeRange(bodyRange, distance, viewDistance(range, person, player, visibility.scale), dt)
       if (excluded) bodyRange.alpha = 0
       mesh.visible = camera.table ? !!person.tablePiece && !camera.compact :
-        alpha > 0 && (me ? !person.gallery : distance > (shot ? 0.9 : 2.2))
+        alpha > 0 && (me ? !person.gallery && !camera.scope : distance > (shot ? 0.9 : 2.2))
       distant = !me && distance > (distant ? 19 : 21) && !seat?.slot.recline
-      shade.visible = mesh.visible && alpha > 0.6 && !distant && !seat
+      shade.visible = mesh.visible && alpha > 0.6 && !distant && !seat && !person.swim
       tag.hidden = true
       if (!mesh.visible) return
       const motion = motionAt(time, seat)
@@ -502,7 +528,11 @@ export function makeVisual(person, scene, visibility) {
         speech ||
         frame !== 0
       motion.still = !active
-      mat.map = active || motion.grip || person.outfit || shot?.face
+      motion.watching = person.watching
+      motion.bag = person.npc && action==='walk' && !motion.grip && !motion.drink &&
+        !motion.gesture && (person.name==='こなつ'||person.name==='まめ')
+      motion.swim=person.swim
+      mat.map = motion.watching || motion.bag || person.swim || active || motion.grip || person.outfit || shot?.face
         ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
         : portrait(person.avatar, side, back, person.npc || distant ? 1 : 2)
       const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride + (motion.gesture?.lean || 0)
@@ -531,6 +561,10 @@ export function makeVisual(person, scene, visibility) {
           0,
         )
       mesh.scale.set(side && Math.sin(dir - yaw) < 0 ? -1 : 1, 1, 1)
+      if (person.swim) {
+        mesh.rotation.z+=Math.sign(mesh.scale.x)*(-.63-.54*motion.walking+.085*Math.sin(time*3))
+        mesh.rotation.x=0
+      }
       if (camera.table) {
         mesh.scale.multiplyScalar(.39)
         mesh.rotation.x = -1.25
@@ -553,7 +587,7 @@ export function makeVisual(person, scene, visibility) {
       const labelDistance = nameDistance(camera.position, person, player, distance)
       const nameAlpha = me ? 1 : fadeRange(nameRange, labelDistance, range.name * visibility.scale, dt) * alpha
       const bubbleAlpha = me ? 1 : fadeRange(bubbleRange, distance, range.bubble * visibility.scale, dt) * alpha
-      if (!playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.34 || (!me && alpha<.22)) return
+      if ((camera.scope && me) || !playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.34 || (!me && alpha<.22)) return
       const type = person.avatar
       const row = Math.min(person.outfit?.[0] ? 3 : 224, headRow(type, portrait(type, false, false).image)) +
         characters[type].size * (17 * motion.sitting + (frame === 8 ? 7 : frame === 11 ? 3 : 0))

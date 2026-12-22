@@ -142,7 +142,8 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
     const me = match ? side(match) : 1
     const names = match ? match.players.map(p=>p.name) : [player.name,roster[level][0]]
     const { x,z,dir,seat,action,room } = player
-    const saved = {x,z,dir,seat,room,action:action==='walk' ? 'idle' : action}
+    const saved = {x,z,dir,seat,room,swim:player.swim,action:action==='walk' ? 'idle' : action}
+    player.swim = undefined
     player.room = 'street'
     if (me) {
       sitDown(player,seats[me-1])

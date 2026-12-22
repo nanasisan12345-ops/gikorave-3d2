@@ -92,6 +92,10 @@ export function coast(k, g, scene, viewer, models) {
     [17.4, 31.1],
     [21, 35.6],
   ]) {
+    k.cyl(x-.25,-.31,z-.57,.066,.59,wood)
+    k.ball(x-.25,.036,z-.57,.116,.156,.116,'!#ffdf97')
+    k.glow(x-.25,.036,z-.57,1.56)
+    k.light(x,-.59,z-.57,3.16,3.18)
     const angle = 0.31
     const point = (u, v) => ({
       x: x + u * Math.cos(angle) + v * Math.sin(angle),

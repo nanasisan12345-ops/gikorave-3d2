@@ -1,12 +1,45 @@
 import { T, Kit, half } from './art.js'
 
+function facade(k,type,v,far){
+  const h=[4.96,9.48,15.36][type], trim=v===1?'#41636a':'#9c4937'
+  const ink='#3c4355', ivory='#fae7bd'
+  if(type){
+    if(v===1){
+      k.cyl(1.31,h+1.24,.51,.59,.87,ivory,8)
+      k.cyl(1.31,h+1.69,.51,.62,.09,ink,8)
+    }else{
+      k.box(-1,h+1.26,-.45,2.38,.18,2.56,trim)
+      k.box(-2.22,h*.5,2.42,.24,h,.16,trim)
+    }
+  }else if(v===2) k.box(0,h+1.11,0,5.84,.23,.3,ink)
+  for(let i=1;i<[2,4,7][type];i++){
+    const y=1.18+i*[2.42,2.34,2.18][type]
+    const j=(i+v+type)%3
+    k.box((j-1)*1.65,y,2.343,1.23,1.17,.014,(i+j)%3===1?'!#fff3c3':'#3f5365')
+    if(!far&&i%2===v-1){
+      k.box(1.77,y-.34,2.57,.83,.55,.33,ivory)
+      k.cyl(1.92,y-.34,2.74,.21,.036,ink,10,.21,Math.PI/2)
+      k.box(-.65,y+.71,2.65,3.59,.12,.84,trim,0,.17)
+    }
+  }
+  k.box(1.4,2.42,2.51,2.21,.44,.13,trim)
+  if(far)return
+  k.box(.96,2.05,2.84,2.28,.13,1.08,trim,0,.18)
+  for(let j=0;j<4;j++)k.box(.16+j*.53,1.79,3.34,.48,.35,.055,j%2?ivory:trim)
+  for(let j=0;j<v+2;j++)k.box(.76+j*.39,2.42,2.59,.19,.21,.035,'!#ffe8ac')
+  k.box(-1.88,1.27,2.65,.22,2.54,.64,trim)
+}
+
 // Only the outer blocks are scenery. Keep them clear of every playable street.
 export function skyline(k,models) {
-  const plots=[[],[],[]], batches=[], eye=new T.Vector3(Infinity,0,0)
+  const plots=Array.from({length:9},()=>[]), batches=[], eye=new T.Vector3(Infinity,0,0)
   function building(type,x,z,yaw,scale) {
-    const matrix=new T.Matrix4().makeRotationY(yaw).scale(new T.Vector3(.97+.122*Math.sin(x+z),scale,1)).setPosition(x,-.23,z)
+    const variant=Math.abs(Math.round(x*1.72-z*3.13))%3
+    const matrix=new T.Matrix4().makeRotationY(yaw).scale(new T.Vector3(
+      .96+.14*Math.sin(x+z),scale*(.99+.097*Math.sin(z-x)),.96+.06*variant)).setPosition(x,-.23,z)
     const shade=new T.Color([0xffefe6,0xdfecff,0xfdfbf6,0xe0d6c9][Math.abs(Math.round(x+z))%4])
-    plots[type].push({x,z,matrix,shade})
+    const glow=shade.clone().multiplyScalar(.55+.47*Math.abs(Math.sin(x*2-z)))
+    plots[type*3+variant].push({x,z,matrix,shade,glow})
   }
   function verge(x,z,yaw) {
     k.group(x,-.21,z,yaw,()=>{
@@ -49,10 +82,15 @@ export function skyline(k,models) {
     for(let i=0;i<8;i++)
       k.ball(15-i*13,-4,end+s*(39+3*Math.sin(i)),15,10+i%3*2.76,12,'#495c69')
   }
-  for(const [type,list] of plots.entries()){
+  // The Blender shells retain matching silhouettes at both LODs. Vary
+  // shutters, window lights and rooftop equipment in shared batches.
+  for(const [index,list] of plots.entries()){
+    if(!list.length)continue
+    const type=Math.floor(index/3),variant=index%3
     for(const far of [false,true]){
       const prototype=new T.Group(), kit=new Kit(prototype)
       kit.model(models[type][Number(far)])
+      if(variant) facade(kit,type,variant,far)
       kit.finish()
       const meshes=prototype.children.map(({geometry,material})=>{
         const mesh=new T.InstancedMesh(geometry,material,list.length)
@@ -72,10 +110,10 @@ export function skyline(k,models) {
         if(mesh.material.isMeshBasicMaterial) mesh.material.color.setRGB(.24+.76*lamps,.4+.6*lamps,.65+.35*lamps)
         if(!refresh) continue
         let count=0
-        for(const {x,z,matrix,shade} of list) {
+        for(const {x,z,matrix,shade,glow} of list) {
           const d=(camera.x-x)**2+(camera.z-z)**2
           if(d<140**2 && far===(d>39**2)){
-            mesh.setColorAt(count,shade)
+            mesh.setColorAt(count,mesh.material.isMeshBasicMaterial ? glow : shade)
             mesh.setMatrixAt(count++,matrix)
           }
         }

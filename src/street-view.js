@@ -35,7 +35,24 @@ function kitten(k, coat, asleep) {
 export function streetView(scene, cats) {
   const coats = ['#e78947','#868499','#f3dcc6','#6c5761']
   const kittens = cats.map((cat,i) => model(scene,k => kitten(k,coats[i],cat.kind === 'sleep')))
-  return (time, player) => {
+  // Plaza bench and the flat parapet of 月見堂. Yield the bench to seated players.
+  const naps = [[-3.09,.53,-21.82,.53],[-6.02,6.755,16.7,1.15]].map(([x,y,z,dir],i)=>{
+    const m=model(scene,k=>kitten(k,coats[i+1],true))
+    m.position.set(x,y,z)
+    m.rotation.y=dir
+    return m
+  })
+  return (time, player, lamps, actors, nearby) => {
+    for(const [i,m] of naps.entries()){
+      const {x,z}=m.position
+      m.visible=lamps>.52 && Math.hypot(x-player.x,z-player.z)<24
+      if(!m.visible)continue
+      if(!i){
+        const close=p=>p.seat && Math.hypot(p.x-x,p.z-z)<1.24
+        if(actors.some(close)||nearby().some(close))m.visible=false
+      }
+      m.scale.y=.55+.019*Math.sin(time*2)
+    }
     for (const [i, cat] of cats.entries()) {
       const m = kittens[i]
       m.visible = Math.hypot(cat.x-player.x,cat.z-player.z) < 20

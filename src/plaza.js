@@ -47,6 +47,11 @@ function fountain(k, g, scene) {
     k.light(0, 0.05, 0, 9, 9, 0x5cdfff, 0.72)
   })
   const jets = fountainJets(spin)
+  // Small broken reflections, confined to the basin. Share one draw call.
+  const glints = new T.InstancedMesh(new T.PlaneGeometry(1,1),
+    flat(0xffe4a2,{transparent:true,depthWrite:false,blending:T.AdditiveBlending}),36)
+  const streak = new T.Object3D()
+  spin.add(glints)
   const drops = new Float32Array(3 * 170)
   const mesh = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: '#e3fcff', size: 0.052 }))
   mesh.geometry.setAttribute('position', new T.BufferAttribute(drops, 3))
@@ -57,6 +62,21 @@ function fountain(k, g, scene) {
       if (!spin.visible) return
     }
     jets(t, season)
+    glints.visible=night>.04
+    if(glints.visible){
+      glints.material.opacity=.45*night
+      glints.material.color.set({春:0xffb4cd,夏:0xa8ffff,秋:0xffb262,冬:0xffedbe}[season]??0xffedbe)
+      for(let i=0;i<glints.count;i++){
+        const a=(i%6)*TAU/6+.22, phase=t*2.7+i*8.5
+        const r=.83+.181*Math.floor(i/6)+.076*Math.sin(phase)
+        streak.position.set(Math.sin(a)*r,.623,Math.cos(a)*r)
+        streak.rotation.set(-half,a,0,'YXZ')
+        streak.scale.set(.22+.14*Math.cos(phase),.035,1)
+        streak.updateMatrix()
+        glints.setMatrixAt(i,streak.matrix)
+      }
+      glints.instanceMatrix.needsUpdate=true
+    }
     for (let i = 0; i < drops.length; i += 3) {
       const a = i * 2.41,
         f = (t * 1.13 + i * 0.843) % 1,

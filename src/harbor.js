@@ -38,6 +38,8 @@ function launch(scene, glass, hull, signs) {
   scene.add(boat)
   k.model(glazing(hull,glass))
   for (const s of [-1,1]) {
+    k.ball(s*1.05,1.86,-2.28,.073,.073,.073,'!#ffe494')
+    k.glow(s*1.05,1.86,-2.28,1.72)
     lifebuoy(k,s*1.04,1.12,-2.38,half*s)
     k.plane(s*1.215,1.153,1.472,1.46,.372,label(boat.name,white,hullBlue,110),s*(half-.15))
   }
@@ -58,6 +60,7 @@ function yacht(scene, glass, sails) {
   group.rotation.order = 'YXZ'
   scene.add(group)
   k.model(glazing(sails,glass))
+  for(let s of [-1,1])k.ball(s*.85,1.19,1.34,.084,.084,.084,'!#ffdc89')
   for(const s of [-1,1]) k.plane(s*1.29,.52,0,1.26,.32,label(group.name,hullBlue,white),s*half)
   k.finish()
   for (const mesh of group.children) mesh.castShadow = false
@@ -204,6 +207,10 @@ export function harborFront(k,g,scene,models) {
     scene.add(boat)
     boats.push(boat)
   }
+  const berths=boats.map(b=>({x:b.position.x,z:b.position.z,yaw:b.rotation.y}))
+  const passage=moored.clone()
+  passage.scale.setScalar(.63)
+  scene.add(passage)
   g.overhead(34.52,21.7,1.8,2.06,5.92,water)
   const foam = new T.Group(), spray = new Kit(foam)
   for (const s of [-1,1]) {
@@ -224,7 +231,7 @@ export function harborFront(k,g,scene,models) {
   scene.add(ropes)
   const cleat = new T.Vector3()
   function tick(t, camera, lamps, now = t * 1000, departure = 0, riding) {
-    wheel(now,riding)
+    wheel(now,riding,lamps)
     const { x, z: at, yaw, speed } = sail(departure, now)
     ship.position.set(x, water, at)
     ship.rotation.y = yaw
@@ -244,8 +251,17 @@ export function harborFront(k,g,scene,models) {
     const near = Math.hypot(camera.x - 39, camera.z - 10) < 55
     ropes.visible = near
 
+    const sec=now/1000
+    passage.position.set(99+.97*Math.sin(sec*.087),water+.083*Math.sin(sec),sec%180-90)
+    passage.rotation.y=.06*Math.sin(sec*.14)
     for (const [i, boat] of boats.entries()) {
-      const phase = 1.46 * (i ? t : now / 1000) + 2.7 * i
+      if(i){
+        const anchor=berths[i], a=.083*sec+i*2
+        boat.position.x=anchor.x+(i===1?.107:1.49)*Math.sin(a)
+        boat.position.z=anchor.z+(i===1?.17:1.95)*Math.cos(a*.74)
+        boat.rotation.y=anchor.yaw+(i===1?.045:.32)*Math.sin(a*.71)
+      }
+      const phase = 1.46 * sec + 2.7 * i
       boat.position.y = water + .048 * Math.sin(phase)
       boat.rotation.z = .027 * Math.sin(phase + .6)
       boat.rotation.x = .012 * Math.cos(phase * .74)
