@@ -41,11 +41,11 @@ export function painting(theme) {
 }
 
 // One local coordinate system for models, click targets and seating.
-export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window='海',dim=false},build) {
+export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window='海',dim=false,shell,surface},build) {
   const group=new T.Group(),g=new Ground(),k=new Kit(group)
   const X=w/2,Z=d/2
   g.bounds={x:X-.10,z:Z-.03}
-  const floor=worldPlane(group,w,d,tiled('wood',w/5,d/4),0,0,-90)
+  const floor=worldPlane(group,w,d,surface||tiled('wood',w/5,d/4),0,0,-90)
   const box=k.box.bind(k),ball=k.ball.bind(k),cyl=k.cyl.bind(k),plane=k.plane.bind(k),beam=k.beam.bind(k)
   const block=(x,z,a,b,h=1)=>g.block(x,z-90,a,b,h)
   const tag=(text,x,y,z,width,h,bg=trim,fg=paper,dir=0)=>plane(x,y,z,width,h,label(text,fg,bg,78),dir)
@@ -57,6 +57,21 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
     const pad=kind==='座布団'
     k.group(x,0,z,dir,()=>{
       k.shade(0,0,0,1.37,1.18)
+      if(shell){
+        if(pad){
+          box(0,height-.079,0,.83,.14,.81,col)
+          for(let i of [-1,1])box(0,height-.056,i*.412,.8,.016,.014,brass)
+        }else{
+          for(let i of [-1,1])for(let j of [-1,1])box(i*.266,height/2,j*.22,.076,height,.079,walnut)
+          cyl(0,height-.07,0,.415,.14,col,14)
+          cyl(0,height-.126,0,.427,.044,oak,14)
+          if(kind!=='スツール'){
+            for(let i of [-1,0,1])box(i*.284,height+.236,-.31,.058,.62,.072,walnut)
+            box(0,height+.509,-.31,.767,.24,.105,col)
+          }
+        }
+        return
+      }
       if(!pad){
         for(let i of [-1,1])box(i*.29,height*.46,0,.09,height*.92,.56,walnut)
         if(kind!=='スツール')box(0,height+.19,-.3,.77,.63,.12,col)
@@ -70,7 +85,10 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
   function desk(x,z,a=2.36,b=1,h=.76,col=oak){
     box(x,h-.075,z,a,.15,b,col)
     box(x,h-.17,z,a-.1,.06,b-.07,walnut)
-    for(let i of [-1,1])box(x+i*(a/2-.18),h/2-.06,z,.13,h-.12,b*.77,walnut)
+    for(let i of [-1,1]){
+      if(shell)for(let j of [-1,1])box(x+i*(a/2-.16),h/2-.06,z+j*(b/2-.14),.12,h-.12,.115,walnut)
+      else box(x+i*(a/2-.18),h/2-.06,z,.13,h-.12,b*.77,walnut)
+    }
     k.shade(x,0,z,a*1.38,b*1.98)
     block(x,z,a-.12,b-.07,h)
   }
@@ -105,8 +123,9 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
         box(0,y-.05,0,a,.1,.64,oak)
         box(0,y-.055,.33,a,.022,.03,'!#ffce83')
         for(let i=0;i<m;i++){
-          const xx=(i-(m-1)*.5)*a/m,col=hues[(i+j*3)%7]
-          if(stock==='bar')bottle(xx,y,.08,col)
+          const xx=(i-(m-1)*.5)*a/m+(shell?.031*Math.sin(i*33+j):0),col=hues[(i+j*3)%7]
+          if(shell && (i*11+j*7)%17===12)continue
+          if(stock==='bar')bottle(xx,y,.08+(shell?.051*Math.cos(i*j):0),col)
           else if(stock==='books'){box(xx,y+.26,.03,a/m*.83,.52,.34,col);box(xx,y+.17,.204,a/m*.76,.09,.01,paper)}
           else stock(xx,y,.08,col,i,j)
         }
@@ -115,12 +134,23 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
     block(x,z,dir?.56:a,dir?a:.56,3.34)
   }
   function mats(x,z,a,b){
+    if(shell){
+      box(x,.043,z,a,.087,b,walnut)
+      box(x,.088,z,a,.012,b,'#235444')
+      const straw=canvas(128,128,c=>{
+        c.fillStyle='#e7d797';c.fillRect(0,0,128,128)
+        for(let i=0;i<128;i+=3){c.fillStyle='#caba79';c.fillRect(0,i,128,1)}
+      })
+      const mat=new T.MeshLambertMaterial({map:straw})
+      for(let i=-1;i<=1;i++)for(let s of [-1,1])k.ground(x+i*a/3,.098,z+s*b/4,a/3-.081,b/2-.09,mat)
+      return
+    }
     box(x,.004,z,a,.008,b,'#295355')
     const n=Math.round(a/1.6)
     for(let i=0;i<n;i++)box(x-a/2+(i+.5)*a/n,.011,z,a/n-.05,.006,b-.08,'#ddc986')
   }
   const props={X,Z,k,g,box,ball,cyl,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf,mats}
-  const view=window && painting(window)
+  const view=!shell && window && painting(window)
   k.ground(0,-.09,-90,70,70,flat('#291c24'))
   g.overhead(0,-90-Z,w,.08,6,0)
   for(const s of [-1,1])g.overhead(s*X,-90,.08,d,6,0)
@@ -130,6 +160,7 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
       // Extend the apron just outside the single-sided entrance wall.
       k.ground(0,-.012,Z+3,w,6.15,tatami?flat('#ad9259'):floor.material)
     }
+    if(shell){shell(props,group);build(props);return}
     for(let i=0;i<4;i++)k.group(0,0,0,i*half,()=>{
       const a=i%2?d:w,b=i%2?X:Z
       plane(0,3,-b,a,6,flat(wall))
@@ -156,7 +187,7 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
       k.glow(x,4,z,2.24,0xffa95e,.57)
       k.light(x,0,z,6,6,0xffa768,.39)
     }
-    build(props)
+    build(props) // Existing social rooms keep their layout.
   })
   // Prefer the free aisle, including for end seats against walls.
   for (const slot of g.seats) {

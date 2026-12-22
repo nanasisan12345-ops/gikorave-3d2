@@ -896,7 +896,11 @@ test('28 distinct shop signs and playable interiors keep the service aisle clear
     if(name==='ラヂヲ局')continue
     const shop=merchant(scene,name),ground=shop.ground
     assert.ok(walk(ground,{x:0,z:-86.45},{x:0,z:-90}),name)
-    for(const s of ground.seats)assert.ok(ground.can(s.x,s.z),name)
+    assert.ok(ground.can(shop.host.x,shop.host.z),name)
+    for(const s of ground.seats){
+      assert.ok(ground.can(s.x,s.z),name)
+      assert.ok(walk(ground,{x:0,z:-86.45},s),name+' '+s.x+' '+s.z)
+    }
     for(const child of shop.group.children){
       if (!child.isMesh) continue
       child.geometry.computeBoundingBox()

@@ -1108,7 +1108,7 @@ $('door').onclick = () => {
             ? 'マスター'
             : 'ほたる'
   Object.assign(clerk, {
-    x:.69,z:ground.can(.69,-93.29)?-93.29:-90.33,
+    x:inside.host?.x??.69,z:inside.host?.z??(ground.can(.69,-93.29)?-93.29:-90.33),
     name,
     avatar: indoorAvatar(name),
     hidden: muted.has(name),
@@ -1126,6 +1126,7 @@ $('door').onclick = () => {
     wait: 0,
   })
   moveDoor(0, -86.45, 0, 'inside')
+  if(inside.shop){pitch=.34;zoom=camera.aspect<.8?8.75:6.45}
 }
 $('gesture').onclick = () => {
   gestureMenu(panel, express)
@@ -1472,6 +1473,11 @@ function follow(dt) {
     sin = Math.sin(angle)
   const seatedInCabin=player.activity?.kind==='wheel' && player.seat
   look.set(seatedInCabin ? wheel.x : x, y + (seatedInCabin ? 1.02 : inside ? 1.2 : playing ? 1.59 - 1.05 * rest : 1.98), z)
+  if(inside?.shop){
+    const shift=Math.min(1,Math.max(0,(z+89.8)/3.35))*2.62
+    look.z-=shift*cos
+    look.x-=shift*sin
+  }
   if(inside?.plan && z>inside.start.z-2){
     const offset=Math.min(1,(z-inside.start.z+2)*.5)
     look.z-=offset*Math.cos(angle)*1.75
@@ -1612,6 +1618,7 @@ function loop(now) {
     music.ambience?.chime(player, mode === 0, climate.season)
   lastMinute = minute
   core.tick(time, towerTime.second, climate, sky.night)
+  inside?.animate?.(time,sky.night,sky.lamps,climate.weather,player)
   inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'

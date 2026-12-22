@@ -1,3 +1,4 @@
+import { bay } from './shop-fitout.js'
 import { plaque } from './shop-signs.js'
 import { rack } from './sleeves.js'
 import { broadcast } from './studio.js'
@@ -41,12 +42,18 @@ export function room(scene, style) {
   // Leave the single-sided entry wall open to the initial view from behind.
   g.overhead(0, -96, 13, 0.08, 7.8, 0)
   for (const s of [-1, 1]) g.overhead(s * 6.5, -90, 0.08, 12, 7.8, 0)
+  const updates=[]
   let screen
   k.group(0, 0, -90, 0, () => {
     for (let i = 0; i < 4; i++)
       k.group(0, 0, 0, i * half, () => {
         const w = i % 2 ? 12 : 13,
           f = i % 2 ? 6.5 : 6
+        if(studio && i%2){
+          bay({k,plane:k.plane.bind(k)},i,w/2,f,false,true,wall,updates)
+          k.plane(0,6.61,-f,w,2.55,flat(wall))
+          return
+        }
         k.plane(0, 3.9, -f, w, 7.8, flat(wall))
         k.plane(0, 0.6, -f + 0.013, w, 1.19, flat(trim))
         for (let y of [0.12, 1.23, 3.86, 4.16]) k.plane(0, y, -f + 0.03, w, 0.125, flat(wood))
@@ -141,6 +148,16 @@ export function room(scene, style) {
     )
     if (studio) {
       screen = broadcast(k)
+      for(const s of [-1,1]){
+        for(let j=0;j<4;j++){
+          k.box(s*6.41,2.06,-4.78+j*.47,.16,3.6,.34,j%2?'#594552':'#38334f')
+          k.box(s*2.77,5.31+j*.29,-1.44,3.68,.108,.27,'#623738')
+        }
+        k.beam([s*2.8,5.06,-3.2],[s*2.8,5.06,2.6],.069,brass)
+        for(let j=-2;j<=2;j++)k.ball(s*2.8,5.06,j, .079,.079,.079,'!#ffde9a')
+      }
+      k.ground(0,.014,1.62,3.6,3.76,flat('#183b5c'))
+      for(let j=0;j<24;j++)k.box(Math.sin(j*Math.PI/12)*1.17,.03,1.62+Math.cos(j*Math.PI/12)*1.17,.164,.016,.046,brass,j*Math.PI/12)
       k.plane(0,4.83,-5.63,3.76,.89,plaque('ラヂヲ局'))
       for(let s of [-1,1]){
         for(let j=0;j<10;j++)k.box(s*6.37,2.51,-2.91+j*.46,.21,2.87,.34,j%2?'#3a3447':'#514758')
@@ -206,7 +223,7 @@ export function room(scene, style) {
   const light = new T.PointLight(pub ? 0xff8a62 : 0xffd4ab, 22, 13, 1.8)
   light.position.set(0, 3.4, -90)
   group.add(light)
-  return { group, ground: g, floor, kit: k, screen }
+  return { group, ground: g, floor, kit: k, screen, animate:(...args)=>updates.forEach(f=>f(...args)) }
 }
 
 // Two cushions, piping, a recessed wooden plinth and a high upholstered back.

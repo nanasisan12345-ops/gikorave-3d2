@@ -1,3 +1,5 @@
+import { aquarist } from './aquarium.js'
+import { featureShop, retail, sofa, vapour } from './shop-fitout.js'
 import { furnish, hues } from './furnish.js'
 import { plaque, shops, shopKey } from './shop-signs.js'
 import { half, flat } from './art.js'
@@ -5,12 +7,12 @@ import { half, flat } from './art.js'
 const milk='#fff1d4',ink='#242036',oak='#9d5432',gold='#edb356',aqua='#42c4ce',red='#d43736'
 export function merchant(scene,name) {
   name=shopKey(name)
+  if(name==="喫茶☆銀河"||name==="日和湯")return featureShop(scene,name)
   const [, , ,w,t]=shops[name],trim='#'+t,wall='#'+w
   const is=re=>re.test(name)
-  const sky=is(/銀河|天文|夜ふかし|星見/), sun=is(/宵待|夕/)
-  const result=furnish(scene,{wall,trim,sky,window:sky?'月夜':sun?'夕':'海',dim:sky||sun},({
-    k,box,cyl,ball,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf,mats
-  })=>{
+  const sun=is(/宵待|夕/), updates=[]
+  const result=furnish(scene,retail(name,wall,trim,updates),p=>{
+    const {k,box,cyl,ball,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf,mats}=p
     const side=(stock,n=4,m=7,x=-3.98)=>shelf(x,-5.48,3.58,n,m,stock)
     const art=(type,a=3.73,b=1.97)=>poster(type,0,2.47,-5.84,a,b)
     const stand=(x,y,z)=>{for(let a=0;a<6;a+=2)beam([x,y,z],[x+.46*Math.sin(a),0,z+.46*Math.cos(a)],.056,ink)}
@@ -19,6 +21,8 @@ export function merchant(scene,name) {
       box(x,.54,z,a,1.08,1.05,col)
       box(x,1.08,z,a+.15,.13,1.17,oak)
       for(let i of [.12,.95])box(x,i,z+.539,a,.036,.036,gold)
+      for(let j=0;j<Math.ceil(a/.46);j++)box(x-a*.46+j*.46,.54,z+.534,.031,.78,.036,oak)
+      k.shade(x,0,z,a*1.65,2.72)
       block(x,z,a,1.07,1.14)
     }
     const discs=(x,y,z,col)=>{
@@ -47,13 +51,12 @@ export function merchant(scene,name) {
       for(let i=-1;i<2;i++)ball(x+i*.11,y+.18,z,.082,.086,.08,i===1?milk:col)
     }
     function lounger(x,col=trim){
-      desk(x,2.21,2.46,1.01,.7)
-      for(let s of [-1,1]){
-        bench(x+s*.56,3.49,Math.PI,col,'ソファ')
-        cup(x+s*.55,.71,2.24)
-      }
-      box(x,.6,3.81,2.39,.98,.22,col)
-      block(x,3.81,2.39,.22)
+      const z=is(/夜ふかし|波音/)?1.52:2.13
+      desk(x,z,2.46,1.01,.7)
+      sofa(p,x,z+1.21,Math.PI,col)
+      for(let s of [-1,1])cup(x+s*.55,.71,z)
+      if(/カフェ/.test(name))vapour(p,updates,x+.55,.94,z,.36)
+      else bottle(x,.71,z,'#6b356e')
     }
     function parasol(x,z){
       cyl(x,1.38,z,.051,2.76,oak)
@@ -75,13 +78,6 @@ export function merchant(scene,name) {
     function dial(x,y,z,r){
       for(const [s,col,d] of [[1,oak,0],[.87,milk,.04]])cyl(x,y,z+d,r*s,.06,col,24,r*s,half)
       for(const a of [1,-1.28])beam([x,y,z+.09],[x+r*.64*Math.sin(a),y+r*.64*Math.cos(a),z+.09],.034,ink)
-    }
-    function aquarium(x,y,z,col,i){
-      box(x,y+.30,z,.78,.55,.42,'!#55bfd0')
-      for(let s of [-1,1])beam([x+s*.25,y+.06,z+.24],[x+s*.32,y+.34,z+.24],.044,'#35734c')
-      ball(x,y+.3,z+.235,.14,.082,.07,i%2?red:gold)
-      ball(x+.16,y+.3,z+.24,.057,.09,.026,red)
-      ball(x-.074,y+.31,z+.3,.018,.018,.018,ink)
     }
     const glasses=(x,y,z,col)=>{
       for(let s of [-1,1]){
@@ -119,24 +115,33 @@ export function merchant(scene,name) {
     plane(0,4.02,-5.71,4.32,1.055,plaque(name))
     k.glow(-2.24,4.34,-5.52,1.5,0xffc369,.55)
     k.glow(2.24,4.34,-5.52,1.5,0xffc369,.55)
-    for(const x of [-5.58,5.58])plant(x,0,4.88,true)
-    if(!small && !is(/海風荘|茶房|ハトヤ|レモン|金魚/))counter()
+    if(is(/花屋|港/))for(const x of [-5.54,5.54])plant(x,0,3.93,true)
+    if(!small && !is(/海風荘|茶房|ハトヤ|レモン|金魚|レコード|開発局|夕月堂|時計堂|めがね/))counter()
+    if(is(/開発局|時計堂|めがね/))counter(-.67,-2.24,4.74)
+    if(is(/レコード/))counter(3.28,-2.67,3.85)
+    if(is(/夕月堂/))counter(2.68,-2.71,3.86)
     if(is(/銀河|夜ふかし|宵待|夕映え|カフェ/)){
       const bar=is(/夜ふかし|宵待|夕映え/)
       for(let x of [-3.98,3.98])side(bar?'bar':(x,y,z,col)=>cup(x,y,z,col),4,8,x)
-      art(name==='喫茶☆銀河'?'銀河':sun?'夕':bar?'月夜':'海')
-      if(is(/銀河/))for(let x of [-1.24,1.24]){
-        cyl(x,2.45,-5.695,.57,.084,gold,24,.57,half)
-        cyl(x,2.45,-5.635,.47,.046,'!#5d8acd',24,.47,half)
+      tag(bar?'本日のおすすめ　・　月夜のソーダ':'珈琲　・　季節のタルト',0,2.5,-5.76,3.51,.67,ink)
+      if(!is(/夜ふかし|波音/))lounger(-3.62,bar?'#763936':trim)
+      if(!is(/宵待/))lounger(3.62,bar?'#494273':trim)
+      if(is(/夜ふかし|波音|宵待/)){
+        const x=is(/宵待/)?4.41:-4.41
+        desk(x,1.55,1.75,2.49,.81)
+        for(const j of [-1,1]){
+          bench(x+j*1.36,1.55,-j*half,trim)
+          cup(x+j*.43,.82,2.05)
+        }
+        plant(x,.84,.76,true)
       }
-      for(let x of [-3.65,3.65])lounger(x,bar?'#763936':trim)
       for(let x of [-2,-.75,.52,1.73,2.55]){
         if(is(/宵待|夜ふかし/)&&x===-2)deck(x,1.15,-2.22,is(/宵/))
         else if(bar)bottle(x,1.15,-2.21,hues[Math.floor(x+3)])
         else cup(x,1.15,-2.24)
       }
       if(is(/カフェ/)){
-        parasol(4.68,2.19)
+        tag('テラス席　→',4.84,3.77,-5.78,2.41,.59,trim)
         for(let i=0;i<6;i++)for(let j=-2;j<=2;j++)beam([-2+i*.78,.4,-1.68],[-2+i*.78+j*.071,.68-Math.abs(j)*.044,-1.68],.037,milk)
       }
       for(let x of [-1.84,-.61,.61,1.84])bench(x,-.93,Math.PI,trim,'スツール',.75)
@@ -148,11 +153,16 @@ export function merchant(scene,name) {
       box(-1.61,1.53,-2.25,1.08,.74,.13,ink)
       box(-1.61,1.54,-2.178,.97,.58,.032,'!#84b9cf')
       for(let i=0;i<3;i++)bench(-4.6,1+i,half,trim)
-      if(is(/交番/)){cyl(2,1.21,-2.2,.29,.14,ink);ball(2,1.45,-2.2,.246,.306,.246,'!#ff3030');k.glow(2,1.52,-2.2,1.34,0xff1200)}
+      if(is(/交番/)){
+        desk(3.34,1.77,3.31,1.42)
+        for(let i=0;i<4;i++)box(2.51+i*.54,.82,1.71,.43,.08,.62,milk,i*.16)
+        tag('落とし物　窓口',3.24,1.33,1.76,2.19,.46,trim)
+        cyl(2,1.21,-2.2,.29,.14,ink);ball(2,1.45,-2.2,.246,.306,.246,'!#ff3030');k.glow(2,1.52,-2.2,1.34,0xff1200)}
       else{
         desk(3.46,2.14,3.41,1.6)
+        desk(-1.25,1.74,3.13,1.53);poster("地図",-1.25,1.33,1.46,2.29,.95)
         for(let i=0;i<15;i++)box(2.18+i%5*.61,.95,1.58+Math.floor(i/5)*.51,.37,.37+i%4*.09,.31,hues[i%7])
-        for(let s of [-1,1])bench(3.4+s,3.61,Math.PI)
+        for(let s of [-1,1])bench(3.4+s*1.37,3.42,Math.PI)
       }
     } else if(is(/ハトヤ/)){
       menu('本日のメニュー','ハンバーグ　850　　エビフライ　900')
@@ -162,12 +172,17 @@ export function merchant(scene,name) {
       plane(4,2.36,-5.75,3,.89,plaque(name))
       for(let x of [-3.43,3.43])for(let z of [-2.5,2.08]){
         desk(x,z,2.7,1.23,.79,milk)
+        for(let j of [-1,1]){cyl(x+j*.8,.83,z,.27,.04,milk);ball(x+j*.8,.92,z,.18,.095,.13,oak)}
         for(let s of [-1,1]){bench(x,z+s*1.44,s>0?Math.PI:0,red);cup(x+s*.67,.81,z)}
       }
     } else if(is(/レコード/)){
       for(let x of [-3.91,0,3.91])side(discs,4,6,x)
       desk(-2.55,1,3,1.4);deck(-2.73,.76,1);bench(-2.65,2.49,Math.PI)
       shelf(5.78,.12,5.25,4,10,discs,-half)
+      for(let i=0;i<3;i++){
+        desk(3.25,.01+i*1.36,3,.89,.72,oak)
+        for(let j=-3;j<=3;j++)discs(3.25+j*.412,.74,.01+i*1.36,hues[j+3])
+      }
       tag('試聴　♪',-2.67,1.1,.58,1.1,.34)
       tag('JAZZ　✦　LIVE',2.68,3.85,-5.65,1.6,.46,red)
     } else if(is(/めがね|時計堂/)){
@@ -190,15 +205,16 @@ export function merchant(scene,name) {
       const goods=(x,y,z,col,i,j)=>{
         if(port){
           if(j===3){cyl(x,y+.36,z,.285,.12,i%2?red:aqua,16,.285,half);cyl(x,y+.36,z+.08,.148,.07,oak,16,.148,half)}
-          else if(j===2)box(x,y+.255,z,.48,.42,.04,hues[i+1])
+          else if(j===2){box(x,y+.255,z,.48,.42,.04,hues[i+1]);ball(x,y+.26,z+.044,.118,.101,.039,milk)}
           else if(j===1){cyl(x,y+.04,z,.3,.055,milk);cyl(x,y+.134,z,.17,.167,gold)}
           else for(let n=-2;n<=2;n++)beam([x,y,z],[x+n*.09,y+.28-Math.abs(n)*.04,z],.082,milk)
-        }else if(is(/ミズ/) && j===1)box(x,y+.17,z,.51,.34,.35,aqua)
+        }else if(is(/ミズ/) && j===1){cyl(x,y+.17,z,.196,.34,aqua,12);ball(x,y+.36,z,.138,.07,.138,milk)}
         else if(is(/ソーダ/) && j%2)ball(x,y+.14,z,.18,.14,.131,'#ffe02d')
         else bottle(x,y,z,aqua)
       }
       side(goods,4,5);side(goods,4,5,4)
-      art('海')
+      tag(is(/港/)?'旅の小物　・　貝のアクセサリー':'冷たい飲み物',0,2.25,-5.72,3.29,.62,trim)
+      caseOf(-2.64,1.91,3.26,(x,y,z,c,i)=>is(/港/)?goods(x,y,z,c,i,0):is(/レモン/)?ball(x,y+.126,z,.165,.129,.115,gold):bottle(x,y,z,aqua))
       if(port){
         box(0,1.31,-2.22,1.61,.28,.44,milk);cyl(0,1.88,-2.22,.03,1.34,ink)
         for(let j=0;j<11;j++)box(.35-j*.027,1.53+j*.076,-2.22,.64-j*.054,.078,.025,milk)
@@ -220,6 +236,10 @@ export function merchant(scene,name) {
       side(inn?'books':(x,y,z)=>teapot(x,y,z),3,4)
       side(inn?(x,y,z)=>{cyl(x,y+.14,z,.039,.28,gold);ball(x,y+.28,z,.09,.08,.09,gold)}:sweets,4,6,4)
       art(inn?'海':is(/茶房/)?'富士':'夕月')
+      if(inn){
+        desk(-3.58,2.14,2.72,1.24);bottle(-3.76,.76,2.11,trim)
+        for(let j=0;j<3;j++)box(-3.06,.83+j*.126,2.1,.84,.126,.66,j%2?milk:aqua)
+      }
       if(!inn)caseOf(-3.64,1.56,3.81,sweets)
       else {counter(-3.62,-1.99,3.82);tag('帳場',-3.6,.64,-1.43,1.67,.51)}
       if(is(/茶房|海風荘/)){
@@ -249,12 +269,22 @@ export function merchant(scene,name) {
         for(let x of [-2.01,1.99])for(let j=0;j<8;j++)cyl(x,1.22+j*.036,-2.2,.34-j*.024,.051,milk)
       }
       for(let i=0;i<4;i++)bench(-4.8,i,half)
+      desk(-3.61,1.46,1.13,4.08,.77)
+      for(let i=0;i<4;i++){
+        cyl(-3.64,.87,i,.169,.19,milk,13,.31)
+        cyl(-3.64,.97,i,.264,.014,oak)
+        for(let j=0;j<2;j++)box(-3.65,.991,i+.049*j,.78,.023,.024,gold,.41)
+      }
+      if(is(/たこ/)){
+        desk(3.91,1.63,3.22,1.65)
+        for(let j of [-1,1]){
+          box(3.91+j*.76,.79,1.63,.82,.084,.49,milk)
+          for(let i=0;i<6;i++)ball(3.7+j*.76+(i%3)*.23,.91,1.52+Math.floor(i/3)*.22,.121,.107,.122,'#a65a22')
+        }
+      }
+      else{desk(3.9,2,2.28,1.15);for(let z of [.79,3.14])bench(3.9,z,z>2?Math.PI:0,trim)}
     } else if(is(/金魚/)){
-      for(let x of [-3.91,0,3.91])side(aquarium,4,4,x)
-      shelf(-5.76,.12,6,3,6,aquarium,half);shelf(5.84,-1.54,3.85,4,8,'books',-half)
-      for(let x of [-2,0,2]){ball(x,1.52,-2.21,.4,.36,.4,glass);ball(x,1.5,-2.16,.16,.09,.08,red);plant(x,1.14,-2.52)}
-      for(let i=0;i<3;i++)bench(4.81,1+i,-half)
-      k.glow(0,2,-4,8,0x45cdff,.58)
+      aquarist(p,updates)
     } else if(is(/花屋/)){
       for(let x of [-3.92,0,3.92])side((x,y,z)=>plant(x,y,z,true),3,4,x)
       shelf(-5.9,0,6.54,3,7,(x,y,z)=>plant(x,y,z,true),half)
@@ -262,9 +292,21 @@ export function merchant(scene,name) {
       for(let i=0;i<4;i++){let x=-3.71+.83*i;plant(x,.78,-1.11,true);cyl(x,.99,-1.11,.31,.46,glass)}
       for(let i=0;i<5;i++)plant(5.8,0,i-3,true)
       bench(-2.39,.42,Math.PI)
+      for(let x of [-3.62,3.62]){
+        const z=x<0?2.72:.91
+        desk(x,z,2.38,1.44,.51)
+        for(let i=-1;i<=1;i++)for(let j of [-1,1])plant(x+i*.69,.52,z+j*.33,true)
+      }
     } else if(is(/天文堂|写真館/)){
       const stars=is(/天文/)
       art(stars?'星図':'海',5.51,2.49)
+      desk(-3.79,2.41,2.24,1.16)
+      if(stars){
+        for(let j=0;j<4;j++)box(-4.23,.79+j*.095,2.43,.69,.081,.57,hues[j],j*.1)
+        ball(-3.19,1.21,2.36,.39,.39,.39,trim,1)
+      }else{
+        for(let j=0;j<3;j++){box(-4.43+j*.57,1.12,2.42,.52,.72,.068,oak);plane(-4.43+j*.57,1.12,2.46,.46,.66,flat(hues[j]))}
+      }
       side(stars?'books':(x,y,z,col,i,j)=>{box(x,y+.29,z,.46,.52,.09,milk);box(x,y+.29,z+.05,.39,.44,.03,col);ball(x,y+.34,z+.07,.081,.081,.02,gold)},4,6,4.58)
       side(stars?'books':(x,y,z,col)=>box(x,y+.26,z,.47,.55,.33,col),4,5,-4.58)
       stand(-1.51,1.47,-1.43)
@@ -280,13 +322,6 @@ export function merchant(scene,name) {
         for(let x of [-3,3]){stand(x,2,-3);box(x,2.22,-3,.74,.81,.15,'!#fff8d1');k.glow(x,2.22,-2.89,2)}
       }
       desk(3.72,1.8);bench(3.72,3.13,Math.PI);tag(stars?'星図':'受付',3.72,.59,2.34,1.1,.35)
-    } else if(is(/日和湯/)){
-      art('富士');counter(-3.51,-2.23,3);tag('番台',-3.51,.6,-1.68,1.45,.49)
-      side('books');shelf(-5.8,1.46,4.16,4,6,'books',half)
-      shelf(5.86,2.62,2.91,4,6,(x,y,z)=>bottle(x,y,z,milk),-half)
-      for(let i=0;i<70;i++)box(2.32+i%10*.38,.13+Math.floor(i/10)*.31,-5.83,.367,.301,.05,'#76abcf')
-      box(3.56,.32,-2.84,4.54,.62,4.12,milk);box(3.56,.641,-2.84,4.11,.064,3.78,'!#6fc3cf');block(3.56,-2.84,4.54,4.12)
-      steam(3.4,.85,-2.85);steam(4.52,1,-3.45);bench(-3,1)
     } else{
       box(0,.22,-4.21,9.79,.44,3.27,oak);block(0,-4.21,9.79,3.27,.44)
       art('銀河',7.5,2.75)
@@ -296,5 +331,10 @@ export function merchant(scene,name) {
       counter(-4,4.54,2.4);tag('受付',-4,.63,5.09,1.24,.41);tag('星の演奏会',-4,2.51,-5.67,1.51,.74)
     }
   })
+  result.animate=(...args)=>updates.forEach(f=>f(...args))
+  result.shop=true
+  result.ground.platformHeight=.28
+  const aisle=[[.69,-93.29],[-1.35,-93.46],[1.63,-93.43],[-.68,-91.17],[1,-90.65],[2.71,-89],[-4.22,-86.58],[.18,-90.46]].find(q=>result.ground.can(...q,.58))
+  if(aisle)result.host={x:aisle[0],z:aisle[1]}
   return result
 }
