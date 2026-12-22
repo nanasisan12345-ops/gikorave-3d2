@@ -18,5 +18,11 @@
   { "label": "八月の噴水広場", "file": "八月の噴水広場.mp3", "durationMs": 234840, "cover": "jackets/八月の噴水広場.jpg" },
   { "label": "夕凪のチャットログ", "file": "夕凪のチャットログ.mp3", "durationMs": 206352, "cover": "jackets/夕凪のチャットログ.jpg" },
   { "label": "さよならは五時半", "file": "さよならは五時半.mp3", "durationMs": 222048, "cover": "jackets/さよならは五時半.jpg" },
-  { "label": "焼き芋と既読", "file": "焼き芋と既読.mp3", "durationMs": 219840, "cover": "jackets/焼き芋と既読.jpg" }
+  { "label": "焼き芋と既読", "file": "焼き芋と既読.mp3", "durationMs": 219840, "cover": "jackets/焼き芋と既読.jpg" },
+  { "label": "雨上がりのカフェテラス", "file": "雨上がりのカフェテラス.mp3", "durationMs": 262008, "cover": "jackets/雨上がりのカフェテラス.jpg" },
+  { "label": "帰り道のミントティー", "file": "帰り道のミントティー.mp3", "durationMs": 274800, "cover": "jackets/帰り道のミントティー.jpg" },
+  { "label": "午前一時、名前の灯り", "file": "午前一時名前の灯り.mp3", "durationMs": 321168, "cover": "jackets/午前一時名前の灯り.jpg" },
+  { "label": "潮風のボサノヴァ", "file": "潮風のボサノヴァ.mp3", "durationMs": 258000, "cover": "jackets/潮風のボサノヴァ.jpg" },
+  { "label": "土曜の終わりのスローダンス", "file": "土曜の終わりのスローダンス.mp3", "durationMs": 272040, "cover": "jackets/土曜の終わりのスローダンス.jpg" },
+  { "label": "六時過ぎのベンチ", "file": "六時過ぎのベンチ.mp3", "durationMs": 258600, "cover": "jackets/六時過ぎのベンチ.jpg" }
 ]
