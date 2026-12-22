@@ -72,6 +72,7 @@ export function roomAt(x, z) {
 }
 export function height(x, z) {
   const id = roomAt(x, z)
+  if (id === 'inside') return 0
   if (id === 'island') return .18 - .65 * Math.min(1, Math.max(0, (z + 19.15) / 2.55))
   if (id === 'hill') return 4.5
   if (id === 'stairs') return (x - 5) * 0.5
@@ -166,7 +167,7 @@ export class Ground {
       (!b.radius || (x - b.x) ** 2 + (z - b.z) ** 2 < (b.radius + r) ** 2)
     if (x > 47) return onIsland(x, z, r) && !this.solids.some(blocked)
     if (z < -80)
-      return Math.abs(x) < 6.4 - r && Math.abs(z + 90) < 5.97 - r && !this.solids.some(blocked)
+      return Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r && !this.solids.some(blocked)
     const town = x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 42 - r
     const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
     const lookout = x >= 14 && x < 21.85 - r && z > -0.38 + r && z < 7.35 - r
@@ -252,8 +253,8 @@ export class Ground {
       g = islet ? (this.islandGrid ??= new Map()) : (this.grid ??= new Map())
     const indoor = from.z < -80
     if (!g.size)
-      for (let i = islet ? 95 : indoor ? -13 : -71; i <= (islet ? 125 : indoor ? 13 : 89); i++)
-        for (let j = islet ? -68 : indoor ? -192 : -63; j <= (islet ? -27 : indoor ? -168 : 83); j++) {
+      for (let i = islet ? 95 : indoor ? -24 : -71; i <= (islet ? 125 : indoor ? 24 : 89); i++)
+        for (let j = islet ? -68 : indoor ? -198 : -63; j <= (islet ? -27 : indoor ? -162 : 83); j++) {
           const x = i * 0.5,
             z = j * 0.5
           if (this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })

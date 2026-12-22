@@ -115,9 +115,9 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
     block(x,z,dir?.56:a,dir?a:.56,3.34)
   }
   function mats(x,z,a,b){
-    box(x,.025,z,a,.05,b,'#295355')
+    box(x,.004,z,a,.008,b,'#295355')
     const n=Math.round(a/1.6)
-    for(let i=0;i<n;i++)box(x-a/2+(i+.5)*a/n,.055,z,a/n-.05,.027,b-.08,'#ddc986')
+    for(let i=0;i<n;i++)box(x-a/2+(i+.5)*a/n,.011,z,a/n-.05,.006,b-.08,'#ddc986')
   }
   const props={X,Z,k,g,box,ball,cyl,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf,mats}
   const view=window && painting(window)
@@ -126,6 +126,10 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
   for(const s of [-1,1])g.overhead(s*X,-90,.08,d,6,0)
   k.group(0,0,-90,0,()=>{
     if(tatami)mats(0,0,w,d)
+    {
+      // Extend the apron just outside the single-sided entrance wall.
+      k.ground(0,-.012,Z+3,w,6.15,tatami?flat('#ad9259'):floor.material)
+    }
     for(let i=0;i<4;i++)k.group(0,0,0,i*half,()=>{
       const a=i%2?d:w,b=i%2?X:Z
       plane(0,3,-b,a,6,flat(wall))
@@ -176,12 +180,13 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
     group.traverse(o=>{
       if(o.isMesh)o.geometry.dispose()
       const m=o.material
-      if(m && m.fog!==false && m.map!==lampTex){
+      if(m && m!==floor.material && m.fog!==false && m.map!==lampTex){
         if(m.map && o!==floor)m.map.dispose()
         m.dispose()
       }
     })
     floor.material.map?.dispose()
+    floor.material.dispose()
   }
   return {group,ground:g,floor,kit:k,dispose}
 }

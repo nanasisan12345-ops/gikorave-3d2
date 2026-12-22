@@ -897,3 +897,25 @@ test('28 distinct shop signs and playable interiors keep the service aisle clear
     shop.dispose()
   }
 })
+test('all 28 rooms and subway: routed seating, exits, stable indoor IDs and surface gate',async()=>{
+  const {rooms,subway,boundsFor}=await import('../src/room-list.js')
+  const {memoryRoom,metroGate}=await import('../src/memory-rooms.js')
+  const gate=new Ground()
+  metroGate(new Kit(new T.Group()),gate)
+  assert.ok(gate.can(subway.x,subway.z)&&g.can(subway.x,subway.z))
+  assert.equal(rooms.length,29)
+  for(const plan of rooms){
+    const r=memoryRoom(scene,plan),floor=r.ground
+    assert.equal(boundsFor(plan.id),plan)
+    assert.equal(floor.seats.length,plan.count,plan.name)
+    assert.ok(floor.can(r.start.x,r.start.z))
+    for(const a of [...r.links,...floor.seats]){
+      const end=floor.route(r.start,a).at(-1)??r.start
+      assert.ok(floor.can(a.x,a.z)&&Math.hypot(end.x-a.x,end.z-a.z)<.37,plan.name)
+      assert.equal(roomAt(a.x,a.z),'inside')
+      assert.equal(height(a.x,a.z),0)
+    }
+    r.dispose()
+    assert.equal(r.group.parent,null)
+  }
+})

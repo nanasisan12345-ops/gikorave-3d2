@@ -1796,3 +1796,8 @@ h2 {
   #nearActions { justify-content:center }
   #nearActions button { min-height:44px }
 }
+#indoorList,.roomGrid button{min-height:46px;background:#263c55;border:1px solid #ffffff23;border-radius:12px;color:#ffecd1;white-space:normal}
+#indoorList{width:100%;background:#1e575c;margin-bottom:10px}
+.roomGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:7px}
+.roomGrid small{color:#8edfd0;white-space:nowrap}
+.roomGrid button:hover{background:#345471}

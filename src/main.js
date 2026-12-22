@@ -1,3 +1,5 @@
+import { rooms, subway } from './room-list.js'
+import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
 import { shops, shopKey } from './shop-signs.js'
 import { trackFor } from './piano-pieces.js'
@@ -94,6 +96,7 @@ const core = town(kit, ground, outside),
   danceFloor = club(kit, ground, outside, embeddedSpeaker)
 // Append after the warehouses so previous door ids remain stable.
 world.doors.push({x:-15.12,z:-21.38,yaw:Math.PI/2,name:'レモンソーダ',radius:1.46})
+metroGate(kit,world)
 wallModels(kit, world)
 kit.finish()
 const climate = localClimate(outside, kit, sky)
@@ -461,7 +464,7 @@ function go(dest) {
 $('rooms').onclick = () => {
   panel(
     'ルーラ',
-    (playing ? '<button id="townPlans">街の伝言板</button><button id="tableLink">オセロ</button><div id="liveDirectory"></div>' :
+    (playing ? '<button id="indoorList">室内と地下街　→</button><button id="townPlans">街の伝言板</button><button id="tableLink">オセロ</button><div id="liveDirectory"></div>' :
       '<small>移動すると入室します。近くの配信を自動受信する設定では、直接接続で相手にIPアドレスが伝わる場合があります。入室前に設定を変更できます。</small>') +
     destinations
       .map(
@@ -488,6 +491,11 @@ $('rooms').onclick = () => {
       destinations.length +
       '地点。歩いて移動することもできます。</small></p>',
   )
+  if ($('indoorList')) $('indoorList').onclick=()=>{
+    panel('室内と地下街', '<p>西の商店街に地下街へ通じる階段があります。</p><div class="roomGrid">'+rooms.map(r=>
+      '<button data-room="'+r.i+'">'+r.name+(r.count?' <small>'+r.count+'席</small>':'')+'</button>').join('')+'</div>')
+    document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>visitRoom(+b.dataset.room))
+  }
   onlineChat.directory()
   notices.directory()
   matches.directory()
@@ -841,7 +849,7 @@ function updateZone() {
   const r = player.room
   if (playing && zone && zone !== r) chat.clear()
   zone = r
-  onlineChat.move(entrance ? 'door' + world.doors.indexOf(entrance) : r)
+  onlineChat.move(inside?.plan?.id ?? (entrance ? 'door' + world.doors.indexOf(entrance) : r))
   $('where').textContent = player.activity?.kind==='wheel' ? '観覧車' : player.ticket ? '遊覧船' : entrance?.name ?? destinationOf(player).name
   broadcast.visit(playing && !!inside?.screen)
   $('radio').hidden = !playing || (r !== 'hill' && !inside?.screen)
@@ -901,9 +909,41 @@ $('portView').onclick = () => gallery.aim('port')
 $('closer').onclick = () => gallery.zoom(.78)
 $('wider').onclick = () => gallery.zoom(1/.78)
 $('returnNow').onclick=()=>go(harbor)
+function visitRoom(index){
+  if(seaside.busy||cruise.busy)return toast('先に乗り物や演奏を終えてください')
+  modal.close()
+  if(player.gallery)changeFloor(false)
+  const previous = entrance || {x:player.x,z:player.z,yaw}
+  if(inside) leaveShop()
+  if(index<0)return
+  const plan=rooms[index]
+  entrance={...(index===28?subway:previous),name:plan.name}
+  inside=memoryRoom(scene,plan)
+  ground=inside.ground
+  outside.visible=false
+  inside.group.visible=true
+  for(const link of inside.links){
+    link.label=link.index<0?'地上へ上がる':link.index===16?'奥の扉を調べる':rooms[link.index].name+' へ'
+    link.use=()=>visitRoom(link.index)
+  }
+  const {x,z}=inside.start
+  const guide=ground.seats.find(s=>s.z<z-2 && Math.abs(s.x)>1.5)
+  if(guide && !muted.has('文')){
+    Object.assign(clerk,actor('文',[12,13,15,16,19,2][index%6],guide.x,guide.z,{npc:true,clerk:true,hidden:false,met:false,memory:null}))
+    sitDown(clerk,guide)
+    stepSeat(clerk,1)
+  }
+  moveDoor(x,z,0,'inside')
+  pitch=.29
+  zoom=camera.aspect<.8?6.8:7.7
+}
+const metroAction={label:'地下街へ降りる',use:()=>visitRoom(28)}
+const neighborhoodAction={label:'地上へ戻る',use:()=>leaveShop()}
 function locateDoor() {
   const tower = player.gallery ? downstairs : atLighthouseDoor(player) ? upstairs : null
-  const d = inside ? entrance : cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
+  const link=inside?.links?.find(s=>Math.hypot(player.x-s.x,player.z-s.z)<1.53)
+  const metro=!inside && Math.hypot(player.x-subway.x,player.z-subway.z)<1.64
+  const d = inside ? link || (inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
     || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby()
   const status=inside?'':cruise.status()
   $('facility').hidden=!d && !status && $('pianoStatus').hidden
@@ -915,7 +955,7 @@ function locateDoor() {
   $('door').hidden = !d
   $('door').classList.toggle('boat', !!d?.boat)
   $('door').classList.toggle('exit', !!inside)
-  if (d) $('door').textContent = (inside ? '外に出る' : d.label || d.name + ' に入る') + (d.boat ? '' : '　E')
+  if (d) $('door').textContent = (d.label || (inside ? '外に出る' : d.name + ' に入る')) + (d.boat ? '' : '　E')
 }
 function moveDoor(x, z, dir, where) {
   player.gesture = null
@@ -939,6 +979,8 @@ function leaveShop() {
   inside = entrance = null
   ground = world
   outside.visible = true
+  clerk.seat = null
+  clerk.action = "idle"
   clerk.hidden = visitor.hidden = true
   for (const p of [clerk, visitor]) {
     lives.get(p)?.stop()
@@ -948,6 +990,7 @@ function leaveShop() {
   player.dir = a
 }
 $('door').onclick = () => {
+  if(inside && nearest?.use)return nearest.use()
   if (inside) {
     leaveShop()
     return
@@ -1162,6 +1205,10 @@ function clickWalk(x, y) {
   }
   const hit = ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
   if (!hit) return toast('歩ける場所を選んでください',true)
+  if(inside?.links){
+    const link=inside.links.find(s=>Math.hypot(s.x-hit.point.x,s.z-hit.point.z)<1.6)
+    if(link)return setPath(ground.route(player,link))
+  }
   if (!inside && hit.point.x>22 && hit.point.x<47) {
     const end=hit.point
     const front=ground.doors.find(d=>d.radius && Math.abs(end.z-d.z)<2.7 &&
@@ -1304,6 +1351,11 @@ function follow(dt) {
     sin = Math.sin(angle)
   const seatedInCabin=player.activity?.kind==='wheel' && player.seat
   look.set(seatedInCabin ? wheel.x : x, y + (seatedInCabin ? 1.02 : inside ? 1.2 : playing ? 1.59 - 1.05 * rest : 1.98), z)
+  if(inside?.plan && z>inside.start.z-2){
+    const offset=Math.min(1,(z-inside.start.z+2)*.5)
+    look.z-=offset*Math.cos(angle)*1.75
+    look.x-=offset*Math.sin(angle)*1.75
+  }
   const d = viewZoom * Math.cos(viewPitch)
   eye.set(look.x + sin * d, look.y + viewZoom * Math.sin(viewPitch), z + cos * d)
   // From uphill, keep a clear view of the feet over the nearest riser.
@@ -1324,13 +1376,14 @@ function follow(dt) {
 function updateResidents(dt) {
   time += dt
   const before = lives.size
-  visitor.hidden = !inside || !ai.enabled || muted.has(visitor.name)
+  visitor.hidden = !inside || !!inside.plan || !ai.enabled || muted.has(visitor.name)
   if (spectators.size || player.room === 'club') {
     const players = playing && player.room === 'club' ? [player, ...onlineChat.nearby()] : []
     spectators.step(dt, time, players, modal.open)
   }
   if (playing && !modal.open) routines(dt, time, climate.weather === '雨', period())
   for (const p of npcs) {
+    if (inside?.plan && (p.clerk||p.visitor)) continue
     if (spectators.has(p) || p.outing || p.photo?.responding) continue
     let life = lives.get(p)
     // Seat visits only need local routes, even with language models off.

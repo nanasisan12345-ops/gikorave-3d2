@@ -1,3 +1,4 @@
+import { boundsFor } from '../src/room-list.js'
 import { attraction } from './attractions.js'
 import { active } from '../src/attractions.js'
 import { characters } from '../src/characters.js'
@@ -196,6 +197,7 @@ export class Town extends DurableObject {
       if (++state.poses > 46) return this.remove(ws, 1008)
       ws.serializeAttachment(state)
       const { x, z, dir, action, avatar, move, seat, outfit } = msg
+      const plan=boundsFor(state.room)
       if (aboard(state.pose?.ticket, this.departure, now) || active(state.pose?.activity, now)) return
       if (raw.length > 256 || (outfit !== undefined && !validOutfit(outfit))) return
       if (
@@ -206,7 +208,7 @@ export class Town extends DurableObject {
         z > 80 ||
         Math.abs(dir) > 100 ||
         (state.room.startsWith('door')
-          ? Math.abs(x) > 6.5 || Math.abs(z + 90) > 6
+          ? Math.abs(x) > (plan?.w ?? 13)/2 || Math.abs(z + 90) > (plan?.d ?? 12)/2
           : roomAt(x, z) !== state.room) ||
         !Number.isInteger(avatar) ||
         !characters[avatar] ||
