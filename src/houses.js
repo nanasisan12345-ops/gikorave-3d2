@@ -1,3 +1,4 @@
+import { plaque } from './shop-signs.js'
 import { T, half, rand, label, TAU, canvas, flat } from './art.js'
 import { wood, brass, iron, cream, tile, stone, pot, lantern } from './props.js'
 import { table } from './board-view.js'
@@ -176,8 +177,9 @@ export function house(k, g, x, z, w, yaw, name, color, style = 0, floors = 2) {
       front + 0.133,
       width,
       0.88,
-      label(name, style === 0 ? '#28202a' : '#fff9da', style === 0 ? '#ffd98b' : color, 94),
+      plaque(name,()=>label(name, style === 0 ? '#28202a' : '#fff9da', style === 0 ? '#ffd98b' : color, 94)),
     )
+    k.glow(0,3.78,front+.18,width*1.12,0xffb669,.22)
     for (let sign of [-1, 1]) {
       // Two adjacent windows share a recessed vending machine between them.
       const besideMachine = (name === '喫茶☆銀河' && sign === 1) || (name === '宵待' && sign === -1)

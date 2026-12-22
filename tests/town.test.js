@@ -876,3 +876,24 @@ test('record picking uses the visible side, row and column in the studio', async
   assert.equal(pick(0, 2.9), undefined)
   assert.equal(pick(-5.2, 0.5), undefined)
 })
+test('28 distinct shop signs and playable interiors keep the service aisle clear',async()=>{
+  const {shops,plaque,shopKey}=await import('../src/shop-signs.js')
+  const {merchant}=await import('../src/merchant.js')
+  assert.equal(Object.keys(shops).length,28)
+  assert.equal(plaque('Neon Club'),undefined)
+  for (const name of Object.keys(shops)) {
+    assert.ok(plaque(name).map,name)
+    assert.ok(g.doors.some(d=>shopKey(d.name)===name)||name==='レモンソーダ',name)
+    if(name==='ラヂヲ局')continue
+    const shop=merchant(scene,name),ground=shop.ground
+    assert.ok(walk(ground,{x:0,z:-86.45},{x:0,z:-90}),name)
+    for(const s of ground.seats)assert.ok(ground.can(s.x,s.z),name)
+    for(const child of shop.group.children){
+      if (!child.isMesh) continue
+      child.geometry.computeBoundingBox()
+      const {max,min}=child.geometry.boundingBox
+      assert.ok([min.x,min.z,max.x,max.z].every(Number.isFinite)&&max.y<7,name)
+    }
+    shop.dispose()
+  }
+})

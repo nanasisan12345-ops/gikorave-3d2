@@ -1,0 +1,300 @@
+import { furnish, hues } from './furnish.js'
+import { plaque, shops, shopKey } from './shop-signs.js'
+import { half, flat } from './art.js'
+
+const milk='#fff1d4',ink='#242036',oak='#9d5432',gold='#edb356',aqua='#42c4ce',red='#d43736'
+export function merchant(scene,name) {
+  name=shopKey(name)
+  const [, , ,w,t]=shops[name],trim='#'+t,wall='#'+w
+  const is=re=>re.test(name)
+  const sky=is(/銀河|天文|夜ふかし|星見/), sun=is(/宵待|夕/)
+  const result=furnish(scene,{wall,trim,sky,window:sky?'月夜':sun?'夕':'海',dim:sky||sun},({
+    k,box,cyl,ball,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf,mats
+  })=>{
+    const side=(stock,n=4,m=7,x=-3.98)=>shelf(x,-5.48,3.58,n,m,stock)
+    const art=(type,a=3.73,b=1.97)=>poster(type,0,2.47,-5.84,a,b)
+    const stand=(x,y,z)=>{for(let a=0;a<6;a+=2)beam([x,y,z],[x+.46*Math.sin(a),0,z+.46*Math.cos(a)],.056,ink)}
+    const menu=(a,b)=>{tag(a,0,2.77,-5.81,3.74,.78,trim);tag(b,0,1.96,-5.8,3.39,.47,ink)}
+    const counter=(x=0,z=-2.24,a=6.12,col=trim)=>{
+      box(x,.54,z,a,1.08,1.05,col)
+      box(x,1.08,z,a+.15,.13,1.17,oak)
+      for(let i of [.12,.95])box(x,i,z+.539,a,.036,.036,gold)
+      block(x,z,a,1.07,1.14)
+    }
+    const discs=(x,y,z,col)=>{
+      box(x,y+.255,z,.467,.504,.106,col)
+      cyl(x,y+.26,z+.062,.185,.04,ink,16,.185,half)
+      cyl(x,y+.26,z+.09,.055,.03,gold,10,.055,half)
+    }
+    function deck(x,y,z,horn=false){
+      box(x,y+.113,z,1.32,.205,.84,ink)
+      cyl(x-.11,y+.235,z,.37,.052,'#110f17',32)
+      cyl(x-.11,y+.27,z,.105,.02,red)
+      beam([x+.54,y+.29,z-.24],[x+.16,y+.3,z+.23],.041,gold)
+      if(horn){
+        cyl(x+.42,y+.6,z,.071,.77,gold)
+        cyl(x+.42,y+1,z,.14,.62,gold,12,.425,half)
+        cyl(x+.42,y+1,z+.32,.33,.018,oak,12,.33,half)
+      }
+    }
+    function teapot(x,y,z){
+      ball(x,y+.17,z,.25,.21,.23,'#18695b')
+      beam([x,y+.12,z],[x+.38,y+.27,z],.081,'#18695b')
+      cyl(x,y+.39,z,.07,.08,gold)
+    }
+    function sweets(x,y,z,col){
+      cyl(x,y+.06,z,.205,.12,milk)
+      for(let i=-1;i<2;i++)ball(x+i*.11,y+.18,z,.082,.086,.08,i===1?milk:col)
+    }
+    function lounger(x,col=trim){
+      desk(x,2.21,2.46,1.01,.7)
+      for(let s of [-1,1]){
+        bench(x+s*.56,3.49,Math.PI,col,'ソファ')
+        cup(x+s*.55,.71,2.24)
+      }
+      box(x,.6,3.81,2.39,.98,.22,col)
+      block(x,3.81,2.39,.22)
+    }
+    function parasol(x,z){
+      cyl(x,1.38,z,.051,2.76,oak)
+      cyl(x,2.86,z,1.5,.49,'#eb755b',12,.19)
+      for(let j=0;j<6;j++)beam([x,3.13,z],[x+Math.cos(j*1.047)*1.5,2.64,z+Math.sin(j*1.047)*1.5],.115,milk)
+    }
+    const glass=flat('#9edce6',{transparent:true,opacity:.24,depthWrite:false})
+    function caseOf(x,z,a,stock){
+      desk(x,z,a,1.22,.63)
+      for(let sign of [-1,1])box(x+sign*a*.486,1,z,.061,.77,1.2,gold)
+      box(x,1.39,z,a,.053,1.25,glass)
+      plane(x,1,z+.615,a,.78,glass)
+      for(let j of [-1,1])for(let i=-2;i<=2;i++)stock(x+i*a*.17,.645,z+j*.28,hues[i+3],i,j)
+    }
+    function steam(x,y,z){
+      for(let i=-1;i<=1;i++)for(let j=0;j<4;j++)
+        ball(x+i*.22+.08*Math.sin(j*2),y+j*.155,z,.098,.129,.1,flat('#fffaef',{transparent:true,opacity:.41-j*.085,depthWrite:false}))
+    }
+    function dial(x,y,z,r){
+      for(const [s,col,d] of [[1,oak,0],[.87,milk,.04]])cyl(x,y,z+d,r*s,.06,col,24,r*s,half)
+      for(const a of [1,-1.28])beam([x,y,z+.09],[x+r*.64*Math.sin(a),y+r*.64*Math.cos(a),z+.09],.034,ink)
+    }
+    function aquarium(x,y,z,col,i){
+      box(x,y+.30,z,.78,.55,.42,'!#55bfd0')
+      for(let s of [-1,1])beam([x+s*.25,y+.06,z+.24],[x+s*.32,y+.34,z+.24],.044,'#35734c')
+      ball(x,y+.3,z+.235,.14,.082,.07,i%2?red:gold)
+      ball(x+.16,y+.3,z+.24,.057,.09,.026,red)
+      ball(x-.074,y+.31,z+.3,.018,.018,.018,ink)
+    }
+    const glasses=(x,y,z,col)=>{
+      for(let s of [-1,1]){
+        cyl(x+s*.132,y+.135,z,.13,.07,col,12,.13,half)
+        cyl(x+s*.132,y+.135,z+.04,.098,.03,'#ddfaff',12,.098,half)
+      }
+    }
+    const watch=(x,y,z,col)=>{box(x,y+.03,z,.18,.06,.45,col);cyl(x,y+.095,z,.12,.07,gold);cyl(x,y+.136,z,.091,.02,milk)}
+    // A woven runner, wall art and local accent lights break up the long aisles.
+    if(is(/銀河|海風|夜ふかし|レコード|天文|ラムネ|ミズ|港|波音|星見|交番|時計/)){
+      const color=trim
+      box(0,.009,2.19,2.47,.015,4.76,color)
+      for(let x of [-1.1,1.1])box(x,.021,2.19,.027,.01,4.59,gold)
+      k.ground(0,.028,1.67,1.53,1.43,flat(color))
+      cyl(0,.037,1.67,.78,.01,gold,36)
+      cyl(0,.044,1.67,.727,.01,color,36)
+      for(let i=0;i<8;i++)box(Math.sin(i*.785)*.33,.053,1.67+Math.cos(i*.785)*.33,.088,.01,i%2?.29:.61,milk,i*.785)
+    }
+    if(is(/カフェ|ソーダ|花屋|ラムネ|夕映え|夜ふかし|宵待|レコード|銀河|写真館|金魚/)){
+      for(let i=-12;i<=12;i++){
+        const x=i*.51,y=4.33+.55*(i/12)**2
+        beam([x,y,-2.79],[x+.51,4.33+.55*((i+1)/12)**2,-2.79],.021,ink)
+        ball(x,y-.069,-2.79,.061,.082,.061,i%2?'!#fff5da':'!#ffce86')
+        if(!(i%3))k.glow(x,y-.09,-2.79,.84,0xffbd78,.72)
+      }
+    }
+    if(is(/花屋|天文|波音|銀河|夜ふかし|宵待|夕映え|写真館|ソーダ|港|海風/)){
+      for(const x of [-5.7,5.7]){
+        cyl(x,.28,-2,.32,.56,oak,9,.42)
+        for(let j=-2;j<=2;j++)beam([x,.46,-2],[x+j*.19,1.71-.15*Math.abs(j),-2+j%2*.31],.17,j%2?'#2d7047':'#448648')
+      }
+    }
+    const small=is(/花屋|レコード|天文堂|日和湯|写真館|星見座/)
+    box(0,4.02,-5.82,4.49,1.21,.19,oak)
+    plane(0,4.02,-5.71,4.32,1.055,plaque(name))
+    k.glow(-2.24,4.34,-5.52,1.5,0xffc369,.55)
+    k.glow(2.24,4.34,-5.52,1.5,0xffc369,.55)
+    for(const x of [-5.58,5.58])plant(x,0,4.88,true)
+    if(!small && !is(/海風荘|茶房|ハトヤ|レモン|金魚/))counter()
+    if(is(/銀河|夜ふかし|宵待|夕映え|カフェ/)){
+      const bar=is(/夜ふかし|宵待|夕映え/)
+      for(let x of [-3.98,3.98])side(bar?'bar':(x,y,z,col)=>cup(x,y,z,col),4,8,x)
+      art(name==='喫茶☆銀河'?'銀河':sun?'夕':bar?'月夜':'海')
+      if(is(/銀河/))for(let x of [-1.24,1.24]){
+        cyl(x,2.45,-5.695,.57,.084,gold,24,.57,half)
+        cyl(x,2.45,-5.635,.47,.046,'!#5d8acd',24,.47,half)
+      }
+      for(let x of [-3.65,3.65])lounger(x,bar?'#763936':trim)
+      for(let x of [-2,-.75,.52,1.73,2.55]){
+        if(is(/宵待|夜ふかし/)&&x===-2)deck(x,1.15,-2.22,is(/宵/))
+        else if(bar)bottle(x,1.15,-2.21,hues[Math.floor(x+3)])
+        else cup(x,1.15,-2.24)
+      }
+      if(is(/カフェ/)){
+        parasol(4.68,2.19)
+        for(let i=0;i<6;i++)for(let j=-2;j<=2;j++)beam([-2+i*.78,.4,-1.68],[-2+i*.78+j*.071,.68-Math.abs(j)*.044,-1.68],.037,milk)
+      }
+      for(let x of [-1.84,-.61,.61,1.84])bench(x,-.93,Math.PI,trim,'スツール',.75)
+    } else if(is(/交番|開発局/)){
+      side('books');art('地図')
+      box(4,2.29,-5.76,3.15,2.23,.12,oak)
+      for(let i=0;i<6;i++)tag(['回覧','案内','地図','通達','広報','公募'][i],3+i%3,1.79+Math.floor(i/3),-5.67,.8,.85,milk,ink)
+      tag('受 付',0,.56,-1.69,1.67,.58)
+      box(-1.61,1.53,-2.25,1.08,.74,.13,ink)
+      box(-1.61,1.54,-2.178,.97,.58,.032,'!#84b9cf')
+      for(let i=0;i<3;i++)bench(-4.6,1+i,half,trim)
+      if(is(/交番/)){cyl(2,1.21,-2.2,.29,.14,ink);ball(2,1.45,-2.2,.246,.306,.246,'!#ff3030');k.glow(2,1.52,-2.2,1.34,0xff1200)}
+      else{
+        desk(3.46,2.14,3.41,1.6)
+        for(let i=0;i<15;i++)box(2.18+i%5*.61,.95,1.58+Math.floor(i/5)*.51,.37,.37+i%4*.09,.31,hues[i%7])
+        for(let s of [-1,1])bench(3.4+s,3.61,Math.PI)
+      }
+    } else if(is(/ハトヤ/)){
+      menu('本日のメニュー','ハンバーグ　850　　エビフライ　900')
+      box(-4,2.42,-5.73,3.58,1.74,.16,ink)
+      for(let i=0;i<4;i++){cyl(-5.13+i*.76,1.82,-5.54,.23,.36,'#a8a3a2');cyl(-5.13+i*.76,2,-5.54,.25,.065,milk)}
+      tag('厨 房',-4,2.94,-5.59,2.52,.46,milk,ink)
+      plane(4,2.36,-5.75,3,.89,plaque(name))
+      for(let x of [-3.43,3.43])for(let z of [-2.5,2.08]){
+        desk(x,z,2.7,1.23,.79,milk)
+        for(let s of [-1,1]){bench(x,z+s*1.44,s>0?Math.PI:0,red);cup(x+s*.67,.81,z)}
+      }
+    } else if(is(/レコード/)){
+      for(let x of [-3.91,0,3.91])side(discs,4,6,x)
+      desk(-2.55,1,3,1.4);deck(-2.73,.76,1);bench(-2.65,2.49,Math.PI)
+      shelf(5.78,.12,5.25,4,10,discs,-half)
+      tag('試聴　♪',-2.67,1.1,.58,1.1,.34)
+      tag('JAZZ　✦　LIVE',2.68,3.85,-5.65,1.6,.46,red)
+    } else if(is(/めがね|時計堂/)){
+      const watches=is(/時計/)
+      for(let x of [-3.95,3.95])side(watches?(x,y,z)=>dial(x,y+.31,z,.267):glasses,3,5,x)
+      caseOf(-3.73,1.47,3.63,watches?watch:glasses)
+      if(watches){
+        box(0,1.68,-5.41,1.57,3.35,.56,oak)
+        dial(0,2.51,-5,.65);beam([0,1.82,-5],[.26,.69,-5],.051,gold);ball(.26,.73,-5,.22,.22,.05,gold)
+        desk(3.35,1.5);bench(3.35,2.76,Math.PI)
+        for(let i=0;i<4;i++)watch(2.6+i*.48,.76,1.5,ink)
+      }else{
+        box(0,1.9,-5.61,1.86,3.22,.16,oak);box(0,1.9,-5.51,1.62,3,.045,'!#c0d7df')
+        beam([-.6,1.79,-5.47],[.6,3,-5.47],.09,milk)
+        for(let i=0;i<7;i++)cyl(-2+i*.54,1.19,-2.26,.23,.06,hues[i],24)
+        bench(3.48,2.5,Math.PI)
+      }
+    } else if(is(/ソーダ|ラムネ|ミズイロ|港の雑貨店/)){
+      const port=is(/港/)
+      const goods=(x,y,z,col,i,j)=>{
+        if(port){
+          if(j===3){cyl(x,y+.36,z,.285,.12,i%2?red:aqua,16,.285,half);cyl(x,y+.36,z+.08,.148,.07,oak,16,.148,half)}
+          else if(j===2)box(x,y+.255,z,.48,.42,.04,hues[i+1])
+          else if(j===1){cyl(x,y+.04,z,.3,.055,milk);cyl(x,y+.134,z,.17,.167,gold)}
+          else for(let n=-2;n<=2;n++)beam([x,y,z],[x+n*.09,y+.28-Math.abs(n)*.04,z],.082,milk)
+        }else if(is(/ミズ/) && j===1)box(x,y+.17,z,.51,.34,.35,aqua)
+        else if(is(/ソーダ/) && j%2)ball(x,y+.14,z,.18,.14,.131,'#ffe02d')
+        else bottle(x,y,z,aqua)
+      }
+      side(goods,4,5);side(goods,4,5,4)
+      art('海')
+      if(port){
+        box(0,1.31,-2.22,1.61,.28,.44,milk);cyl(0,1.88,-2.22,.03,1.34,ink)
+        for(let j=0;j<11;j++)box(.35-j*.027,1.53+j*.076,-2.22,.64-j*.054,.078,.025,milk)
+      }else if(is(/ソーダ/)){
+        counter(-1,-1.94,3.8,aqua);parasol(-1,-1.94)
+        for(let s of [-1,1])cyl(-1+s*1.27,.31,-1.34,.35,.17,ink,16,.35,half)
+        for(let i=0;i<6;i++){bottle(-2.54+i*.52,1.15,-1.67,aqua);beam([-2.54+i*.52,1.69,-1.67],[-2.4+i*.52,1.99,-1.68],.033,red)}
+      }else if(is(/ラムネ/)){
+        shelf(-5.86,1,3.72,4,7,goods,half)
+        box(-5.48,1.71,1,.02,3.22,3.7,glass)
+        for(let i=0;i<25;i++)ball(-1.77+i*.147,1.22,-2.21,.081,.081,.081,hues[i%7])
+      }else{
+        box(0,.57,-1.69,6.13,1.068,.05,milk)
+        cyl(-2.16,1.67,-2.1,.42,.07,'!#cdeafa',22,.42,half)
+      }
+      for(let i=0;i<3;i++)bench(4.6,1+i,-half)
+    } else if(is(/茶房|月見堂|夕月堂|海風荘/)){
+      const inn=is(/荘/)
+      side(inn?'books':(x,y,z)=>teapot(x,y,z),3,4)
+      side(inn?(x,y,z)=>{cyl(x,y+.14,z,.039,.28,gold);ball(x,y+.28,z,.09,.08,.09,gold)}:sweets,4,6,4)
+      art(inn?'海':is(/茶房/)?'富士':'夕月')
+      if(!inn)caseOf(-3.64,1.56,3.81,sweets)
+      else {counter(-3.62,-1.99,3.82);tag('帳場',-3.6,.64,-1.43,1.67,.51)}
+      if(is(/茶房|海風荘/)){
+        shelf(-5.91,-2.45,3,3,5,inn?(x,y,z)=>box(x,y+.13,z,.32,.18,.42,oak):plant,half)
+        if(!inn){
+          for(let i=0;i<14;i++)for(let j=0;j<5;j++)plane(6.34,.95+j*.55,-4.82+i*.74,.69,.51,flat(milk),-half)
+          plant(5.6,0,-2)
+        }
+      }
+      mats(3.79,2.14,4.72,4.42)
+      desk(3.81,2.23,2.54,1.23,.46);teapot(3.87,.46,2.18)
+      for(let s of [-1,1]){
+        cup(3.85+s*.72,.46,2.24)
+        bench(3.81,2.23+s*1.21,s>0?Math.PI:0,trim,'座布団',.19)
+      }
+    } else if(is(/たこ焼き|うどん/)){
+      side('bar')
+      menu(is(/たこ/)?'たこ焼き　八個':'ゆでたて　うどん',is(/たこ/)?'ソース　ねぎ塩':'きつね　・　月見　・　天ぷら')
+      if(is(/たこ/)){
+        box(0,1.21,-2.19,2.66,.12,.89,ink)
+        for(let i=0;i<27;i++)ball(-1.12+i%9*.28,1.28,-2.48+Math.floor(i/9)*.28,.123,.11,.126,'#eb9934')
+        bottle(1.73,1.15,-2.23,oak);bottle(2.23,1.15,-2.23,'#53844a')
+        for(let i=0;i<5;i++)cyl(-2.7+i*1.35,3.45,-2.38,.26,.51,i%2?'!#ffb849':'!#ff6755')
+      }else{
+        cyl(0,1.39,-2.25,.48,.49,ink,16);cyl(0,1.65,-2.25,.45,.04,gold);steam(0,1.77,-2.24)
+        for(let i=0;i<3;i++){box(-1.19+i*1.19,3.35,-3.41,1.15,1.12,.04,trim);tag('うどん'[i],-1.19+i*1.19,3.37,-3.38,.54,.61)}
+        for(let x of [-2.01,1.99])for(let j=0;j<8;j++)cyl(x,1.22+j*.036,-2.2,.34-j*.024,.051,milk)
+      }
+      for(let i=0;i<4;i++)bench(-4.8,i,half)
+    } else if(is(/金魚/)){
+      for(let x of [-3.91,0,3.91])side(aquarium,4,4,x)
+      shelf(-5.76,.12,6,3,6,aquarium,half);shelf(5.84,-1.54,3.85,4,8,'books',-half)
+      for(let x of [-2,0,2]){ball(x,1.52,-2.21,.4,.36,.4,glass);ball(x,1.5,-2.16,.16,.09,.08,red);plant(x,1.14,-2.52)}
+      for(let i=0;i<3;i++)bench(4.81,1+i,-half)
+      k.glow(0,2,-4,8,0x45cdff,.58)
+    } else if(is(/花屋/)){
+      for(let x of [-3.92,0,3.92])side((x,y,z)=>plant(x,y,z,true),3,4,x)
+      shelf(-5.9,0,6.54,3,7,(x,y,z)=>plant(x,y,z,true),half)
+      desk(-2.39,-1.12,3.48,1.41)
+      for(let i=0;i<4;i++){let x=-3.71+.83*i;plant(x,.78,-1.11,true);cyl(x,.99,-1.11,.31,.46,glass)}
+      for(let i=0;i<5;i++)plant(5.8,0,i-3,true)
+      bench(-2.39,.42,Math.PI)
+    } else if(is(/天文堂|写真館/)){
+      const stars=is(/天文/)
+      art(stars?'星図':'海',5.51,2.49)
+      side(stars?'books':(x,y,z,col,i,j)=>{box(x,y+.29,z,.46,.52,.09,milk);box(x,y+.29,z+.05,.39,.44,.03,col);ball(x,y+.34,z+.07,.081,.081,.02,gold)},4,6,4.58)
+      side(stars?'books':(x,y,z,col)=>box(x,y+.26,z,.47,.55,.33,col),4,5,-4.58)
+      stand(-1.51,1.47,-1.43)
+      if(stars){
+        cyl(-1.51,1.62,-1.43,.19,2.11,oak,16,.25,2.04)
+        cyl(-1.51,2.08,-2.34,.26,.19,gold,16,.26,2.04)
+        ball(2.81,1.58,-1.51,.83,.83,.83,'#142e65',1)
+        cyl(2.81,.66,-1.51,.19,1.32,gold)
+        for(let i=0;i<30;i++)ball(2.81+.86*Math.sin(i*.21),1.58,-1.51+.86*Math.cos(i*.21),.07,.07,.07,gold)
+      }else{
+        box(-1.51,1.69,-1.43,.79,.47,.42,ink)
+        cyl(-1.51,1.69,-1.18,.185,.18,oak,12,.185,half)
+        for(let x of [-3,3]){stand(x,2,-3);box(x,2.22,-3,.74,.81,.15,'!#fff8d1');k.glow(x,2.22,-2.89,2)}
+      }
+      desk(3.72,1.8);bench(3.72,3.13,Math.PI);tag(stars?'星図':'受付',3.72,.59,2.34,1.1,.35)
+    } else if(is(/日和湯/)){
+      art('富士');counter(-3.51,-2.23,3);tag('番台',-3.51,.6,-1.68,1.45,.49)
+      side('books');shelf(-5.8,1.46,4.16,4,6,'books',half)
+      shelf(5.86,2.62,2.91,4,6,(x,y,z)=>bottle(x,y,z,milk),-half)
+      for(let i=0;i<70;i++)box(2.32+i%10*.38,.13+Math.floor(i/10)*.31,-5.83,.367,.301,.05,'#76abcf')
+      box(3.56,.32,-2.84,4.54,.62,4.12,milk);box(3.56,.641,-2.84,4.11,.064,3.78,'!#6fc3cf');block(3.56,-2.84,4.54,4.12)
+      steam(3.4,.85,-2.85);steam(4.52,1,-3.45);bench(-3,1)
+    } else{
+      box(0,.22,-4.21,9.79,.44,3.27,oak);block(0,-4.21,9.79,3.27,.44)
+      art('銀河',7.5,2.75)
+      for(let s of [-1,1])for(let i=0;i<6;i++)cyl(s*(3.61+i*.21),2.32,-4.33,.16,3.87,i%2?trim:red)
+      for(let i=0;i<6;i++)tag('✦',-3+i*1.2,3.03,-4.5,.41,.41,'transparent',gold)
+      for(let s of [-1,1])for(let i=0;i<12;i++)bench(s*(1.51+i%4*.96),-1+Math.floor(i/4)*1.82,Math.PI,trim)
+      counter(-4,4.54,2.4);tag('受付',-4,.63,5.09,1.24,.41);tag('星の演奏会',-4,2.51,-5.67,1.51,.74)
+    }
+  })
+  return result
+}

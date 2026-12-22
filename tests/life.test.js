@@ -6,6 +6,7 @@ import { createLife, resumePatrol } from '../src/ai/life.js'
 import { akari } from '../src/ai/profile.js'
 
 // Use the same collision geometry and registered seats as the real scene.
+globalThis.Path2D = class {}
 globalThis.document = {
   createElement: () => ({
     getContext: () =>

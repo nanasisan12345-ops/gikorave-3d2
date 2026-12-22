@@ -1,3 +1,4 @@
+import { plaque } from './shop-signs.js'
 import { T, canvas, flat, TAU, half, label } from './art.js'
 
 // Static LED artwork. Generate once, with a separate seed from the town.
@@ -291,7 +292,7 @@ export function sodaCart(k, g) {
       k.glow(s * 1.007, 2.17, 0.39, 2.05, 0xffb257, 0.59)
     }
     k.box(0, 1.89, -0.484, 2.53, 1.33, 0.105, dark)
-    k.plane(0, 2.029, -0.425, 1.85, 0.43, label('レモンソーダ', '#fff6c5', '#216172'))
+    k.plane(0, 2.029, -0.425, 1.85, 0.43, plaque('レモンソーダ'))
     for (let i = -4; i <= 4; i++) {
       const tint = i % 2 ? cream : teal
       k.box(i * 0.34, 2.69, 0, 0.34, 0.15, 1.69, tint, 0, 0.11)

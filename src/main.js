@@ -1,3 +1,5 @@
+import { merchant } from './merchant.js'
+import { shops, shopKey } from './shop-signs.js'
 import { trackFor } from './piano-pieces.js'
 import { piano, gate, wheel } from './attractions.js'
 import { streetPiano } from './street-piano.js'
@@ -90,6 +92,8 @@ const core = town(kit, ground, outside),
   shore = coast(kit, ground, outside, embeddedViewer, embeddedWaterfront),
   floors = [...core.floors, ...shore.floors],
   danceFloor = club(kit, ground, outside, embeddedSpeaker)
+// Append after the warehouses so previous door ids remain stable.
+world.doors.push({x:-15.12,z:-21.38,yaw:Math.PI/2,name:'レモンソーダ',radius:1.46})
 wallModels(kit, world)
 kit.finish()
 const climate = localClimate(outside, kit, sky)
@@ -922,8 +926,8 @@ function moveDoor(x, z, dir, where) {
   $('door').hidden = true
   Object.assign(player, { x, z, dir, room: where, action: 'idle' })
   yaw = dir
-  pitch = inside?.screen ? 0.18 : inside ? 0.216 : 0.21
-  zoom = inside?.screen && camera.aspect < 0.8 ? 6.55 : inside ? 5.7 : 8.23
+  pitch = inside?.screen ? 0.18 : inside?.dispose ? .266 : inside ? 0.216 : 0.21
+  zoom = inside?.screen && camera.aspect < 0.8 ? 6.55 : inside?.dispose ? 7.15 : inside ? 5.7 : 8.23
   updateZone()
   chat.clear()
   renderer.shadowMap.needsUpdate = true
@@ -931,6 +935,7 @@ function moveDoor(x, z, dir, where) {
 function leaveShop() {
   const { x, z, yaw: a } = entrance
   inside.group.visible = false
+  inside.dispose?.()
   inside = entrance = null
   ground = world
   outside.visible = true
@@ -951,8 +956,11 @@ $('door').onclick = () => {
   if (nearest.use) return nearest.use()
   entrance = nearest
   const kind = category(entrance.name)
-  if (!interiors.has(kind)) interiors.set(kind, room(scene, kind))
-  inside = interiors.get(kind)
+  if (kind!=='studio' && shops[shopKey(entrance.name)]) inside=merchant(scene,entrance.name)
+  else {
+    if (!interiors.has(kind)) interiors.set(kind, room(scene, kind))
+    inside = interiors.get(kind)
+  }
   ground = inside.ground
   outside.visible = false
   inside.group.visible = true
@@ -967,6 +975,7 @@ $('door').onclick = () => {
             ? 'マスター'
             : 'ほたる'
   Object.assign(clerk, {
+    x:.69,z:ground.can(.69,-93.29)?-93.29:-90.33,
     name,
     avatar: indoorAvatar(name),
     hidden: muted.has(name),

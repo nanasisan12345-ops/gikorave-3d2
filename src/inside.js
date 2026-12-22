@@ -1,3 +1,4 @@
+import { plaque } from './shop-signs.js'
 import { rack } from './sleeves.js'
 import { broadcast } from './studio.js'
 import { T, Kit, half, label, worldPlane, tiled, flat, canvas } from './art.js'
@@ -138,7 +139,15 @@ export function room(scene, style) {
         trim,
       ),
     )
-    if (studio) screen = broadcast(k)
+    if (studio) {
+      screen = broadcast(k)
+      k.plane(0,4.83,-5.63,3.76,.89,plaque('ラヂヲ局'))
+      for(let s of [-1,1]){
+        for(let j=0;j<10;j++)k.box(s*6.37,2.51,-2.91+j*.46,.21,2.87,.34,j%2?'#3a3447':'#514758')
+        k.box(s*2.84,3.66,-3.95,.72,1.21,.73,iron)
+        for(let h of [3.39,3.92])k.cyl(s*2.84,h,-3.56,.196,.07,'#15131b',16,.18,half)
+      }
+    }
     else if (office || !food) {
       k.box(-1.32, 1.56, -2.17, 1.16, 0.732, 0.139, iron)
       k.box(-1.32, 1.57, -2.091, 1.059, 0.641, 0.025, '#576e86')

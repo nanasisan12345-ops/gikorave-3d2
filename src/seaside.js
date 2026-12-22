@@ -1,3 +1,4 @@
+import { plaque } from './shop-signs.js'
 import { piano } from './attractions.js'
 import { T, TAU, half, flat, tiled, label, worldPlane } from './art.js'
 import { brass, iron, cream, lamp, pot } from './props.js'
@@ -57,7 +58,7 @@ function warehouse(k,g,brick,z,w,name,model,windows) {
   k.group(x,y,z,half,()=>{
     k.box(0,1.88,0,w,3.76,3.7,brick)
     k.model(model.map(p=>p.color==='!#ffcf89'?{...p,color:windows}:p))
-    k.plane(0,2.84,-1.948,2.88,.56,label(name,ivory,navy,90),Math.PI)
+    k.plane(0,2.84,-1.948,2.88,.56,plaque(name),Math.PI)
     for (const side of [-1,1]) {
       const at=side*w*.234
       k.box(at,1.52,-1.9,1.56,1.46,.127,navy)
@@ -67,7 +68,7 @@ function warehouse(k,g,brick,z,w,name,model,windows) {
       k.box(at,.765,-1.991,1.71,.098,.28,stone)
     }
     k.light(0,0,-2,6.1,3.6)
-    k.plane(0,3.25,2.084,3.23,.625,label(name,ivory,navy,90))
+    k.plane(0,3.25,2.084,3.23,.625,plaque(name))
     for(const s of [-1,1]){
       pot(k,s*(w*.5-.26),0,2.32,.85,g)
       k.glow(s*(w/2-.38),3.28,2.39,1.86)
