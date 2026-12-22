@@ -1,29 +1,10 @@
 import { furnish,hues } from './furnish.js'
-import { rooms,neighbors,subway } from './room-list.js'
+import { rooms,neighbors } from './room-list.js'
 import { half,flat,label } from './art.js'
 
 const dark='#201b29',tan='#985035',red='#ad302c',gold='#e5ad42',milk='#fff3d6',blue='#235571',green='#164849',steel='#78818d'
-export function metroGate(k,g){
-  const {x,z}=subway
-  g.block(x,z-2.79,2.45,3.95,2.72)
-  k.group(x,0,z-2.79,0,()=>{
-    for(const s of [-1,1]){
-      k.box(s*1.17,.51,0,.16,1,4,'#485568')
-      k.box(s*1.17,1.59,1.8,.14,2.99,.14,steel)
-      k.beam([s*1.17,1.11,1.86],[s*1.17,.64,-1.4],.09,gold)
-    }
-    k.box(0,2.98,0,2.74,.17,4.41,blue)
-    k.box(0,1.46,-1.92,2.37,2.91,.14,dark)
-    for(let i=0;i<9;i++){
-      const y=.068+.019*(8-i),z=1.81-i*.422
-      k.box(0,y,z,2.19,.086,.419,i%2?'#78808c':'#666d77')
-      k.box(0,y+.046,z+.148,2.17,.006,.053,'#ffdf83')
-    }
-    k.plane(0,2.63,2.12,2.72,.64,label('↘ 地下街',milk,blue))
-    k.plane(0,1.43,-1.8,2.01,.48,label('名無し ・ 774',milk,dark))
-    k.glow(0,2.39,1.85,3)
-  })
-}
+export {metroGate} from './metro.js'
+import {concourse,streetView} from './metro.js'
 export function memoryRoom(scene,plan){
   const {i,w,d,name}=plan
   const one=(...a)=>a.includes(i),school=i>=3&&i<=7
@@ -33,8 +14,9 @@ export function memoryRoom(scene,plan){
     i===12?'#233c39':school||one(8,11)?'#efe3cb':dim?'#54322a':'#c79369'
   const trim=school?blue:i===25?red:dim?'#552d28':tan
   const links=[]
-  const start={x:0,z:-90+d/2-1.13}
-  const room=furnish(scene,{w,d,wall,trim,dim,tatami:japanese,window:dim?null:japanese?'月夜':'海'},p=>{
+  let animate
+  const start=i===28?{x:0,z:-94.4}:{x:0,z:-90+d/2-1.13}
+  const room=furnish(scene,{w,d,wall,trim,dim,shell:i===28?concourse:undefined,tatami:japanese,window:dim?null:japanese?'月夜':'海'},p=>{
     const {X,Z,k,g,box,ball,cyl,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf}=p
     const rear=-Z+.24
     const line=(n,step,fn)=>{for(let j=0;j<n;j++)fn((j-(n-1)*.5)*step,j)}
@@ -123,7 +105,7 @@ export function memoryRoom(scene,plan){
         lantern(s*(X-.52),3.19,1.28)
       }
     }
-    if(i===28)tag('← 居酒屋 名無し　｜　バー 774 →',0,3.74,-2.64,5.31,.58,dark)
+    if(i===28)tag('← 居酒屋 名無し　｜　バー 774 →',0,3.74,-7.53,5.31,.58,dark)
     if(!one(11,28))tag(name,0,4.92,rear,Math.min(w*.69,Math.max(3.4,name.length*.49)),.64,trim)
     if(i===0){
       box(0,.12,0,3.38,.24,3.38,tan);box(0,.25,0,2.97,.04,2.97,dark);block(0,0,3.23,3.23)
@@ -341,18 +323,12 @@ export function memoryRoom(scene,plan){
         })
       }
       portal(11,-3.44,rear)
-      for(let j=0;j<4;j++)box(0,4.58,-6+j*4,2.59,.07,.29,'!#d4e6ff')
+      for(let j=0;j<2;j++)box(0,4.58,-6+j*4,2.59,.07,.29,'!#d4e6ff')
       line(3,.96,z=>seat(-5.24,z+5.25,half))
       box(5.26,1.15,5.46,1.11,2.31,1.82,blue);block(5.26,5.46,1.11,1.82,2.31)
       for(let j=0;j<18;j++)box(4.68,1.01+Math.floor(j/6)*.42,4.86+j%6*.239,.08,.31,.15,'!'+hues[j%7])
-      for(let j=0;j<11;j++)box(4.07,.148+j*.231,-3.86-j*.421,3.22,.249,.442,'#919594')
-      block(4.07,-5.98,3.21,4.71,2.61)
-      box(4.07,3.69,rear,3.32,2.78,.14,'!#f5ffff')
-      tag('地上出口　↑',4.07,4.79,rear+.25,3.36,.59,green)
-      for(let s of [-1,1])beam([4.07+s*1.51,1,-3.63],[4.07+s*1.51,3.52,-8.15],.084,gold)
-      k.glow(4.07,3.67,-8.24,6.22,0xbdeaff)
-      links.push({index:-1,x:4.07,z:-92.85})
+      animate=streetView(k)
     }
   })
-  return {...room,plan,links,start}
+  return {...room,plan,links,start,animate}
 }

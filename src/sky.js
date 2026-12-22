@@ -116,6 +116,7 @@ export function atmosphere(scene, k, models) {
   ${noise}
   void main(){
    vec2 p=v.xz; float t=time*.88+travel;
+   if(p.x < -20. && p.x > -32. && p.y>4. && p.y<16.) discard; // below the subway opening
    float shore=1.-smoothstep(49.,79.,abs(p.y-5.));
    float edge=mix(21.,p.x-26.52+.23*sin(p.y*.84+t*.6)+.26*sin(p.y*1.42+t*.44)+.33*sin(t*1.27),shore);
    float n=noise(p*vec2(3.1,.48)+vec2(t*.81,t*.1));

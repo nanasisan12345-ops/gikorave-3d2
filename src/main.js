@@ -2,6 +2,7 @@ import { display, beachAudience } from './fireworks.js'
 import { burst } from './almanac.js'
 import { reef } from './reef.js'
 import { landings, lagoon, swimPoint, swimY, embark } from './swimming.js'
+import { upper, lower, stepY, stairTarget, landing, length as stairLength } from './metro.js'
 import { rooms, subway } from './room-list.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
@@ -952,11 +953,31 @@ function visitRoom(index){
     sitDown(clerk,guide)
     stepSeat(clerk,1)
   }
-  moveDoor(x,z,0,'inside')
+  moveDoor(x,z,index===28?Math.PI:0,'inside')
   pitch=.29
   zoom=camera.aspect<.8?6.8:7.7
 }
-const metroAction={label:'地下街へ降りる',use:()=>visitRoom(28)}
+function takeStairs(dest){
+  const o=ground.stair,down=o===upper
+  const d=down?Math.min(dest,landing+.45):Math.max(dest,landing-.45)
+  const route=ground.route(player,{x:o.x,z:o.z-d})
+  if(route.length)route.at(-1).stairs=dest
+  setPath(route)
+}
+const metroAction={label:'地下街へ降りる',use:()=>takeStairs(stairLength+1)}
+const ascend={label:'階段を上がる',use:()=>takeStairs(-1.1)}
+function crossLanding(from){
+  const down=from===upper,to=down?lower:upper
+  const dx=player.x-from.x,d=from.z-player.z
+  const view=yaw,dir=player.dir,heldKeys=[...keyboard],dest=path.at(-1)?.stairs
+  if(down)visitRoom(28)
+  else leaveShop()
+  Object.assign(player,{x:to.x+dx,z:to.z-d,dir,action:'walk'})
+  yaw=view
+  for(const key of heldKeys)keyboard.add(key)
+  if(dest!=null)setPath(ground.route(player,{x:to.x,z:to.z-dest}))
+  canvas.animate?.([{opacity:.23},{opacity:1}],{duration:215,easing:'ease-out'})
+}
 const neighborhoodAction={label:'地上へ戻る',use:()=>leaveShop()}
 function dryLand(){
   const a=landings[+(player.x>32 && player.z<30)]
@@ -1022,7 +1043,7 @@ const poseSpot={label:'記念撮影・ポーズ',use:()=>$('photo').click()}
 function locateDoor() {
   const tower = player.gallery ? downstairs : atLighthouseDoor(player) ? upstairs : null
   const link=inside?.links?.find(s=>Math.hypot(player.x-s.x,player.z-s.z)<1.53)
-  const metro=!inside && Math.hypot(player.x-subway.x,player.z-subway.z)<1.64
+  const metro=!inside && Math.abs(player.x-upper.x)<1.2 && player.z>upper.z-4.5 && player.z<upper.z+2.2
   const swim=player.swim===2?surface:player.swim?dive:embark(player)?enterWater:null
   $('dry').hidden=!player.swim
   if(player.swim){
@@ -1031,7 +1052,7 @@ function locateDoor() {
   }
   const hill=player.room==='hill' && [1.69,5.17].some(z=>Math.hypot(player.x-20.69,player.z-z)<1.74)
   const poseHere=player.room==='sea' && player.x<30 && Math.hypot(player.x-28,player.z+18.96)<2.36
-  const d = hill?telescope:poseHere?poseSpot:swim || (inside ? link || (inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
+  const d = hill?telescope:poseHere?poseSpot:swim || (inside ? link || (ground.stair ? ascend : inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
     || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby())
   const status=inside?'':cruise.status()
   $('facility').hidden=!d && !status && $('pianoStatus').hidden
@@ -1305,6 +1326,20 @@ function clickWalk(x, y) {
     broadcast.browse(record)
     return
   }
+  if(ground.stair){
+    const o=ground.stair,d=o.z-player.z
+    const target=stairTarget(ray.ray,o)
+    if(target && (inside ? player.z<o.z-landing && (d>stairLength-.35 || Math.abs(player.x)<1.21)
+        : player.z>o.z-4.6 && Math.abs(player.x-o.x)<3.4 && d>-6.2)){
+      const depth=o.z-target.z
+      if(o===upper && (depth>=landing || d<0) || o===lower && depth<=landing)
+        return takeStairs(o===upper?stairLength+1:-1.1)
+      return setPath(ground.route(player,target))
+    }
+    if(d>0 && d<(o===upper?landing+.56:stairLength) && Math.abs(player.x-o.x)<1.21 &&
+        Math.abs(ray.ray.direction.z)>.63 && y<innerHeight*.54)
+      return ray.ray.direction.z<0?metroAction.use():ascend.use()
+  }
   const hit = ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
   if (!hit) return toast('歩ける場所を選んでください',true)
   if(inside?.links){
@@ -1337,7 +1372,7 @@ function setPath(route) {
   path = route
   if (path.length) {
     const end = path.at(-1)
-    ring.position.set(end.x, height(end.x, end.z) + (roomAt(end.x, end.z) === 'club' ? 0.14 : 0.07), end.z)
+    ring.position.set(end.x, ((ground.stair && stepY(ground.stair,end.x,end.z)) ?? height(end.x, end.z)) + (roomAt(end.x, end.z) === 'club' ? 0.14 : 0.07), end.z)
   }
 }
 let drag
@@ -1430,7 +1465,13 @@ function walk(dt) {
   }
   // Limit a click step to the waypoint even at low FPS with Shift held.
   const step = path.length ? Math.min(dt, Math.hypot(x, z) / (fast ? 6.4 : 3.68)) : dt
-  stride(player, step, player.swim ? lagoon : ground, x, z, fast)
+  const stairs=ground.stair
+  const onStairs=stairs && stepY(stairs,player.x,player.z)!=null
+  stride(player,onStairs?step*.79:step,player.swim?lagoon:ground,x,z,fast)
+  if(stairs && Math.abs(stairs.x-player.x)<1.2){
+    const d=stairs.z-player.z
+    if(stairs===upper ? d>landing && d<landing+.58 : d<landing && d>landing-.58)crossLanding(stairs)
+  }
   if (player.action === 'walk') player.gesture = null
   if (path.length && player.action !== 'walk') {
     if (path.at(-1).sit) toast('席まで進めません。少し近づいてから押してください')
@@ -1459,7 +1500,9 @@ function follow(dt) {
     return
   }
   const { x, z } = player.seat || player
-  const y = height(x, z) + (player.seat?.y || 0)
+  const stairs=ground.stair
+  const sy=stairs && stepY(stairs,x,z,true)
+  const y = (sy ?? height(x, z)) + (player.seat?.y || 0)
   const rest = player.seat?.slot.recline ? player.seat.weight : 0
   // Keep the player under the canopy in frame while preserving manual orbit and zoom.
   // Ease toward the beacon on approach. Manual orbit and zoom remain additive.
@@ -1478,13 +1521,29 @@ function follow(dt) {
     look.z-=shift*cos
     look.x-=shift*sin
   }
-  if(inside?.plan && z>inside.start.z-2){
+  if(inside?.plan && !stairs && z>inside.start.z-2){
     const offset=Math.min(1,(z-inside.start.z+2)*.5)
     look.z-=offset*Math.cos(angle)*1.75
     look.x-=offset*Math.sin(angle)*1.75
   }
   const d = viewZoom * Math.cos(viewPitch)
   eye.set(look.x + sin * d, look.y + viewZoom * Math.sin(viewPitch), z + cos * d)
+  if(stairs && Math.abs(x-stairs.x)<1.38 && stairs.z-z>-1.2 && stairs.z-z<(stairs===upper?landing+.56:stairLength+1.21)){
+    const down=cos>=0
+    const behind=down?Math.min(3.76,zoom):Math.min(3.82,zoom)
+    eye.x=T.MathUtils.clamp(x+sin*behind,stairs.x-.96,stairs.x+.96)
+    eye.z=z+(down?1:-1)*behind*Math.max(.61,Math.abs(cos))
+    eye.y=Math.min(stairs.y+2.24,y+(down?3.16:1.25)+pitch*.74)
+    if(down && eye.z>stairs.z)eye.y+=Math.min(1.3,(eye.z-stairs.z)*.64)
+    if(!down && stairs.z-eye.z>5)eye.y=Math.min(stairs.y-.44,eye.y)
+    if(stairs===lower && down && eye.z>lower.z-5.25 && z<lower.z-5.25)eye.y=Math.min(lower.y-.34,eye.y)
+    if(stairs===upper && down && z<upper.z-1.8)eye.y=Math.min(eye.y,2.16)
+    look.y=y+(down?.84:1.18)
+    camera.position.copy(eye)
+    camera.lookAt(look)
+    camera.updateMatrixWorld()
+    return
+  }
   // From uphill, keep a clear view of the feet over the nearest riser.
   if (z > 1.35 && z < 5.15 && x > 3 && x < 14) {
     const weight = T.MathUtils.smoothstep(x, 3, 5) * (1 - T.MathUtils.smoothstep(x, 12.5, 14))

@@ -6,6 +6,7 @@ import { rainGrip, holdUmbrella, rainModel, attachUmbrella } from './umbrella.js
 import { fadeRange, nameDistance, viewDistance } from './visibility.js'
 import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
+import {stepY} from './metro.js'
 import { clubStage, height, footHeight, lighthouseDeck } from './town.js'
 import { pose } from './dance.js'
 import { characters } from './characters.js'
@@ -426,7 +427,7 @@ export function makeVisual(person, scene, visibility) {
       const { x, z } = shot?.visitor || seat || person
       const y =
         (seat?.y || 0) +
-        (person.swim ? swimY(person.swim)+.083*Math.sin(time*2) : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : footHeight(x, z)) +
+        (person.swim ? swimY(person.swim)+.083*Math.sin(time*2) : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : (ground.stair && stepY(ground.stair,x,z)) ?? footHeight(x, z)) +
         (person.clerk && !seat ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
       const me = person === player

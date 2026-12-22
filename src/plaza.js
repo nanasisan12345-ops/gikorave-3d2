@@ -89,11 +89,15 @@ function fountain(k, g, scene) {
   }
 }
 import { streetscape, evening } from './streetscape.js'
+import {aroundGate} from './metro.js'
 export function town(k, g, scene) {
   const plaza = worldPlane(scene, 46, 32, tiled('brick', 9.8, 6.85), -13, 0, -16)
-  const street = worldPlane(scene, 46, 42, tiled('stone', 9.2, 8.4), -13, 0, 21)
-  const floors = [plaza, street]
-  k.box(-15, -0.605, 5, 50, 1.17, 78, '#716163')
+  const floors=[plaza]
+  aroundGate(-13,21,46,42,(x,z,w,d)=>floors.push(worldPlane(scene,w,d,tiled('stone',w/5,d/5),x,0,z)))
+  aroundGate(-15,5,50,78,(x,z,w,d)=>{
+    const h=w<3 && z<0?.13:1.17
+    k.box(x,-.02-h/2,z,w,h,d,'#716163')
+  })
   for (let s of [-1, 1]) {
     k.ground(s * 4.3, 0.009, 21, 3.52, 42, tiled('brick', 0.75, 9))
     for (let j = 0; j < 42; j++)

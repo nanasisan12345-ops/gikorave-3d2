@@ -1,3 +1,4 @@
+import {aroundGate} from './metro.js'
 import { T, TAU, half, rand, label, tiled, canvas, flat } from './art.js'
 import { house } from './houses.js'
 import { trial, studySoda } from './studies.js'
@@ -65,7 +66,7 @@ export function streetscape(k, g) {
   }
   for (const x of [-3.6, 3.6])
     for (let i = 0; i < 9; i++) k.box(x, 0.022, 20.66 + 0.606 * i, 1.74, 0.02, 0.338, '#efe1c8')
-  k.ground(-27.15, 0.015, 4.97, 12.92, 71.8, tiled('brick', 3, 16))
+  aroundGate(-27.15,4.97,12.92,71.8,(x,z,w,d)=>k.ground(x,.015,z,w,d,tiled('brick',w*.232,d*.223)))
   for (const x of [-31.35, -23.45])
     for (const [z, d] of [
       [-6, 51],

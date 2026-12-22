@@ -932,3 +932,31 @@ test('all 28 rooms and subway: routed seating, exits, stable indoor IDs and surf
     assert.equal(r.group.parent,null)
   }
 })
+
+test('subway flights meet on the landing and each individual tread can be targeted',async()=>{
+  const {stepY,stairTarget,upper,lower,landing,length,metroGate}=await import('../src/metro.js')
+  const {rooms}=await import('../src/room-list.js')
+  const {memoryRoom}=await import('../src/memory-rooms.js')
+  const gate=new Ground(),room=memoryRoom(new T.Scene(),rooms[28])
+  metroGate(new Kit(new T.Group()),gate)
+  for(const [o,ground,first,last] of [[upper,gate,-1,landing+.4],[lower,room.ground,landing-.4,length+1]]){
+    const point=d=>({x:o.x,z:o.z-d})
+    for(const [a,b] of [[first,last],[last,first]])assert.deepEqual(ground.route(point(a),point(b)),[point(b)])
+    const steps=new Set()
+    for(let i=0;i<9;i++){
+      const p=point((i+.5)*.38+(o===upper?0:5.22))
+      const ray=new T.Ray(new T.Vector3(p.x,8,p.z),new T.Vector3(0,-1,0))
+      const to=stairTarget(ray,o)
+      assert.ok(Math.abs(p.z-to.z)<1e-5 && ground.can(to.x,to.z))
+      assert.ok(!ground.can(p.x+1.22,p.z))
+      const y=stepY(o,p.x,p.z)
+      assert.equal(y,stepY(o,p.x,Math.round(p.z*100)/100))
+      steps.add(y)
+    }
+    assert.equal(steps.size,9)
+    assert.equal(stepY(o,o.x,o.z-landing+.42),stepY(o,o.x,o.z-landing-.42))
+  }
+  assert.equal(stepY(upper,upper.x,upper.z-7),undefined)
+  assert.equal(stepY(lower,lower.x,lower.z-length),0)
+  room.dispose()
+})
