@@ -226,6 +226,8 @@ export class Town extends DurableObject {
         pose.swim=msg.swim
         if (!wetPose(pose))return
       }
+      if (state.room==='sea' && seat===-1 && [1,2,3].includes(msg.gear) &&
+          (!pose.swim || pose.swim===1) && (msg.gear!==2 || pose.swim===1)) pose.gear=msg.gear
       if (msg.gallery === true) {
         const point = galleryPoint(dir)
         if (state.room !== 'island' || action !== 'idle' || seat !== -1 ||

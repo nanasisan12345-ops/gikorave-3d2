@@ -1,26 +1,66 @@
-// A sheltered cove south of the moorings. Keep water off the walking grid.
+import {onIsland,onWharf} from './town.js'
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
+function smooth(a,b,x){const f=clamp((x-a)/(b-a),0,1);return f*f*(3-2*f)}
+// Shore profile is also used by the sand mesh and the sea fragment shader.
+export const strandAt=z=>26.28+6.33*smooth(19,32,z)+.41*Math.sin(.38*z)+.16*Math.sin(.92*z)
+export const offshore={east:76,north:-44,south:59}
 export const landings=[
-  {x:24.88,z:31.77,waterX:28.74,waterZ:31.77,label:'砂浜'},
-  {x:38.47,z:26.63,waterX:34.31,waterZ:26.37,label:'桟橋'},
+  {x:31.47,z:33.21,waterX:34.13,waterZ:33.21,label:'砂浜'},
+  {x:38.47,z:26.63,waterX:34.54,waterZ:26.37,label:'桟橋'},
 ]
 export function embark(p){
   if(p.room!=='sea'||p.seat||p.ticket||p.activity||p.swim)return
-  return landings.find(s=>Math.hypot(s.x-p.x,s.z-p.z)<2.31)||
-    (p.x>23.64 && p.z>=26 && p.z<40 ? landings[0] : undefined)
+  const fixed=landings.find(s=>Math.hypot(s.x-p.x,s.z-p.z)<1.85)
+  if(fixed)return fixed
+  const {x,z}=p
+  if(z>16.46 && z<40.8 && x>strandAt(z)-2.33 && x<strandAt(z)+.2 ||
+      z< -26.5 && x>strandAt(z)-2.31 && x<27)return landings[0]
+  if(x>40.07 && z> -25.82 && z<27.88)return {x,z,waterX:43.18,waterZ:z,label:'遊歩道'}
 }
-export const swimY = depth=>depth===2?-4.91:-1.39
+export function depthAt(x,z){
+  const edge=Math.max(0,x-strandAt(z)),far=smooth(6,36,edge)
+  const island=Math.hypot(x-55,z+26.4)
+  return Math.min(.35+edge*.89,8.1+3.85*far+.58*Math.sin(x*.54)*Math.sin(z*.61),2+Math.max(0,island-6)*1.44)
+}
+export const swimY=(mode,x=44,z=34)=>mode===2?-1.55-Math.min(6.6,Math.max(.32,depthAt(x,z)-2.25)):-1.35
+export const waveGap=(x,time)=>((x-32+time*3.4)%17+17)%17
+export function ride(x,dir,time){
+  const gap=waveGap(x,time),quality=1-Math.min(gap,17-gap)/3.3
+  if(quality<=0)return null
+  const aim=-Math.sin(dir)
+  return {speed:2.82+quality*.85+aim*.25,range:14+quality*18+aim*2,steer:Math.cos(dir)*.26}
+}
+export function waterAt(x,z){
+  return Number.isFinite(x)&&Number.isFinite(z)&&x<=offshore.east&&z>=offshore.north&&z<=offshore.south&&
+    x>=strandAt(z)+.91 && !onWharf(x,z,-.37) && !onIsland(x,z,-.72)
+}
 export function swimPoint(x,z){
-  return {x:Math.max(27,Math.min(35.34,x)),z:Math.max(25.91,Math.min(40.46,z))}
+  z=clamp(z,offshore.north,offshore.south)
+  x=clamp(x,strandAt(z)+.94,offshore.east)
+  if(onWharf(x,z,-.39))x=(z>16.4&&x<39)?35.55:42.45
+  if(onIsland(x,z,-.75)){
+    const a=Math.atan2(z+26.4,x-55)
+    x=55+8.06*Math.cos(a);z=-26.4+8.06*Math.sin(a)
+    if(onIsland(x,z,-.75))x=x<55?52.1:57.9
+  }
+  return {x,z}
 }
-export function wetPose(p) {
-  const {x,z}=swimPoint(p.x,p.z)
-  return p.room==='sea' && (p.swim===1||p.swim===2) && p.x===x && p.z===z && p.seat===-1 && !p.gallery
+export function wetPose(p){
+  return p.room==='sea' && (p.swim===1||p.swim===2) && waterAt(p.x,p.z) && p.seat===-1 && !p.gallery
 }
 export const lagoon={
   advance(p,dx,dz){
-    const {x,z}=swimPoint(p.x+dx,p.z+dz)
-    const d=Math.hypot(p.x-x,p.z-z)
-    p.x=x;p.z=z
-    return d
+    const ox=p.x,oz=p.z
+    const target=swimPoint(ox+dx,oz+dz)
+    if(waterAt(ox+dx,oz+dz)||((oz+dz>offshore.south||oz+dz<offshore.north)&&waterAt(target.x,target.z))){
+      Object.assign(p,target)
+      return Math.hypot(ox-p.x,oz-p.z)
+    }
+    const x=clamp(ox+dx,strandAt(oz)+.94,offshore.east)
+    if(waterAt(x,oz))p.x=x
+    const z=clamp(oz+dz,offshore.north,offshore.south)
+    if(waterAt(p.x,z))p.z=z
+    else if(p.x<strandAt(z)+.94 && waterAt(strandAt(z)+.94,z)){p.z=z;p.x=strandAt(z)+.94}
+    return Math.hypot(ox-p.x,oz-p.z)
   }
 }

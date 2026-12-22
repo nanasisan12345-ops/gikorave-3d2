@@ -13,6 +13,7 @@ const noise = `
 const vertexShader = `varying vec3 v;void main(){vec4 w=modelMatrix*vec4(position,1.);v=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`
 export function atmosphere(scene, k, models) {
   const uniforms = {
+    waveTime:{value:0},detail:{value:1},
     time: { value: 0 }, phase:{value:Math.PI}, fire:{value:new T.Vector4()},
     cloudiness: { value: 0 },
     wind: { value: 0.12 },
@@ -111,14 +112,15 @@ export function atmosphere(scene, k, models) {
       uniforms,
       vertexShader,
       fragmentShader: `
-  uniform vec4 fire; uniform float phase;
+  uniform vec4 fire; uniform float phase,waveTime,detail;
   uniform float cloudiness,wind,haze,travel;uniform vec3 hazeTint;varying vec3 v;uniform vec3 water,low,disc;uniform float time,night,dusk;
   ${noise}
   void main(){
    vec2 p=v.xz; float t=time*.88+travel;
    if(p.x < -20. && p.x > -32. && p.y>4. && p.y<16.) discard; // below the subway opening
    float shore=1.-smoothstep(49.,79.,abs(p.y-5.));
-   float edge=mix(21.,p.x-26.52+.23*sin(p.y*.84+t*.6)+.26*sin(p.y*1.42+t*.44)+.33*sin(t*1.27),shore);
+   float beach=26.28+6.33*smoothstep(19.,32.,p.y)+.41*sin(.38*p.y)+.16*sin(.92*p.y);
+   float edge=mix(21.,p.x-beach+.23*sin(p.y*.84+t*.6)+.26*sin(p.y*1.42+t*.44)+.33*sin(t*1.27),shore);
    float n=noise(p*vec2(3.1,.48)+vec2(t*.81,t*.1));
    float swell=sin(edge*5.+n*3.+t*1.7);
    float d=distance(cameraPosition,v);vec3 dir=normalize(v-cameraPosition);
@@ -152,9 +154,12 @@ export function atmosphere(scene, k, models) {
    col+=vec3(.39,.61,.65)*smoothstep(.93,1.,swell)*smoothstep(.56,.83,n)*(.76-.52*night);
    // Keep surf seaward of the visible beach. Suppress it under the north
    // quay, the entrance and the L pier even at grazing camera angles.
-   if ((shore>.01 && p.x<26.07+.19*sin(p.y*.94+t*.3)+.08*sin(p.y*2.33)) || (p.x<=42. && ((p.y>=-25.9 && p.y<=13.2) ||
+   if ((shore>.01 && p.x<beach-.33+.19*sin(p.y*.94+t*.3)+.08*sin(p.y*2.33)) || (p.x<=42. && ((p.y>=-25.9 && p.y<=13.2) ||
        (p.x>=30. && p.y>=13.2 && p.y<=16.) || (p.x>=36. && p.y>=16. && p.y<=28.)))) discard;
    if(edge<-.65)discard;
+   float crest=mod(p.x-32.+waveTime*3.4+.31*sin(p.y*.6)+n*.41,17.);
+   float breaker=(1.-smoothstep(.15,1.06,abs(crest-.56)))*smoothstep(24.,31.,p.y)*(1.-smoothstep(42.+10.*detail,52.+22.*detail,p.x));
+   col=mix(col,vec3(.8,.98,1.)*(1.-night*.51),breaker*(.48+.41*n));
    float foam=1.-smoothstep(.02,.23,abs(edge+.27+n*.22));
    col=mix(col,vec3(.85,.97,1.),foam*(.34+.31*n));
    if(fire.w>0.){
@@ -164,8 +169,8 @@ export function atmosphere(scene, k, models) {
      col+=fire.rgb*fire.w*smoothstep(.21,.79,n)*(1.-smoothstep(.1,3.6,crossWave))*smoothstep(.08,.41,along)*(1.-smoothstep(.8,1.1,along));
    }
    col=mix(col,hazeTint,clamp(.23*cloudiness+smoothstep(5.,32.,d)*haze,0.,1.));
-   float alpha=1.;
-   if(p.y>24.8&&p.y<42. && p.x<39.)alpha=mix(1.,.54,(1.-smoothstep(5.,11.,edge))*smoothstep(24.8,27.,p.y)*(1.-smoothstep(40.,42.,p.y)));
+   float alpha=mix(.42,1.,smoothstep(1.,23.,edge));
+   alpha=max(alpha,max(foam,breaker)*.92);
    col=mix(col,mix(low,hazeTint,haze),smoothstep(48.,182.,d));
    gl_FragColor=vec4(col,alpha);
   }`,
@@ -174,18 +179,11 @@ export function atmosphere(scene, k, models) {
     -0.56,
     0,
   )
-  // The transparent patch is clipped to the sheltered lagoon. The open sea
-  // writes depth and has no refraction or second camera pass.
-  const patch=sea.material.clone()
-  patch.uniforms=uniforms
-  patch.transparent=true
-  patch.depthWrite=false
-  patch.side=T.DoubleSide
-  patch.forceSinglePass=true
-  patch.fragmentShader=patch.fragmentShader.replace('float alpha=1.;','float alpha=1.; if(p.y<24.8 || p.y>42. || p.x>=39.) discard;')
-  sea.material.fragmentShader=sea.material.fragmentShader.replace('float alpha=1.;','float alpha=1.; if(p.y>=24.8 && p.y<=42. && p.x<39.) discard;')
-  const clear=worldPlane(scene,58,57,patch,32,-.56,33.4)
-  clear.renderOrder=2
+  sea.material.transparent=true
+  sea.material.depthWrite=false
+  sea.material.side=T.DoubleSide
+  sea.material.forceSinglePass=true
+  sea.renderOrder=2
   const hemi = new T.HemisphereLight(0xb9d7ff, 0xdb9a9d, 1.35)
   const sun = new T.DirectionalLight(0xffc299, 2.2)
   sun.position.set(24, 32, 12)
@@ -404,6 +402,8 @@ export function atmosphere(scene, k, models) {
     tick: (t, camera, elapsed, indoors, gallery = false, ms=Date.now()) => {
       const minute=Math.floor(ms/60000)
       if(uniforms.phase.minute!==minute){uniforms.phase.value=moonAt(ms,uniforms.phase.value);uniforms.phase.minute=minute}
+      uniforms.detail.value+=(Number(innerWidth>=540 && elapsed<.044)-uniforms.detail.value)*.05
+      uniforms.waveTime.value=(ms/1000)%500
       uniforms.time.value = t
       uniforms.travel.value += Math.min(elapsed, 1) * profile.wind
       sky.position.copy(camera.position)

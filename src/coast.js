@@ -4,8 +4,19 @@ import { wood, stone, iron, brass, cream, board, tree, lamp, bench, rail, pot, s
 import { ramps } from './town.js'
 import { harborFront } from './harbor.js'
 import { lighthouseIsland } from './island.js'
+import { strandAt } from './swimming.js'
 export function coast(k, g, scene, viewer, models) {
   const sand = worldPlane(scene, 16.12, 79, tiled('sand', 3, 14), 18.56, -0.601, 5)
+  sand.geometry.dispose()
+  sand.geometry=new T.PlaneGeometry(1,79,1,158)
+  const {position,uv}=sand.geometry.attributes
+  for(let i=0;i<position.count;i++){
+    const z=5-position.getY(i)
+    const edge=strandAt(z)+.72
+    const x=i%2?edge:10.5
+    position.setX(i,x-18.56)
+    uv.setX(i,(x-10.5)/16.12)
+  }
   const slopes = ramps.map((z) => {
     const ramp = worldPlane(scene, Math.hypot(4, 0.6), 6.6, tiled('stone', 1.3, 2), 12, -0.3, z)
     ramp.rotation.order = 'ZXY'
@@ -91,6 +102,7 @@ export function coast(k, g, scene, viewer, models) {
     [19.62, 15.46],
     [17.4, 31.1],
     [21, 35.6],
+    [27.2, 36.94],
   ]) {
     k.cyl(x-.25,-.31,z-.57,.066,.59,wood)
     k.ball(x-.25,.036,z-.57,.116,.156,.116,'!#ffdf97')
@@ -193,7 +205,12 @@ export function coast(k, g, scene, viewer, models) {
   board(k, g, 15.2, -0.6, 26.62, -half, ['開発局通り →', '← ギコシーサイド'])
   for (let j = 0; j < 11; j++)
     for (const x of [22.6, 24.9]) k.ball(x, -0.61, j * 0.61 + (j % 2 ? 35 : -33), 1.2, 1, 1.1, '#736872')
+  // Seat indices travel on the wire. Add the new pair after the existing pier and island.
+  const extra=g.seats.filter(s=>s.recline&&s.center.x>26)
+  for(const s of extra)g.seats.splice(g.seats.indexOf(s),1)
   const port = harborFront(k, g, scene, models)
-  return { floors: [sand, ...slopes, platform, stairs, ...port.floors, ...lighthouseIsland(k, g, scene)],
+  const island=lighthouseIsland(k,g,scene)
+  g.seats.push(...extra)
+  return { floors: [sand, ...slopes, platform, stairs, ...port.floors, ...island],
     radio, tick: port.tick, place: port.place }
 }

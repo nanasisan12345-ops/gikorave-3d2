@@ -463,7 +463,7 @@ test('GIKO SEASIDE connects to the sand, with three clear lanes and no shortcut 
     assert.ok(g.route(a, b).every(p => p.x > 30 && footHeight(p.x, p.z) === wharf.level))
     assert.ok(walk(g, a, b))
   }
-  assert.equal(g.seats.filter(s => s.recline).length, 10)
+  assert.equal(g.seats.filter(s => s.recline).length, 12)
   assert.equal(g.seats.filter(s => destinationOf({ ...s, room: 'sea' }) === harbor).length, 13)
   for (const x of [38, 39, 40, 40.8]) {
     const a = { x, z: 11 }, b = { x, z: 27 }
@@ -709,7 +709,7 @@ test('every place to sit is reachable, faces its furniture and has a safe exit',
       assert.ok(walk(terrain, p, start), label + ' exit')
     }
   }
-  check(g, places[0], 73)
+  check(g, places[0], 75)
   for (const style of ['cafe', 'bar', 'office', 'shop', 'vinyl']) {
     check(room(scene, style).ground, { x: 0, z: -86.45 }, ['cafe', 'bar'].includes(style) ? 13 : 4)
   }
@@ -833,9 +833,9 @@ test('a tap on a stool, couch, bench or beach chair picks its own approach and c
   assert.equal(bar.can(4.6, -93.5), false)
 })
 
-test('all ten loungers can be used from the foot or the outer edge and return to the approach', () => {
+test('all twelve loungers can be used from the foot or the outer edge and return to the approach', () => {
   const chairs = g.seats.filter((s) => s.recline)
-  assert.equal(chairs.length, 10)
+  assert.equal(chairs.length, 12)
   for (const slot of chairs) {
     for (const entry of [slot, slot.flank]) {
       const id = JSON.stringify({ center: slot.center, entry: [entry.x, entry.z] })

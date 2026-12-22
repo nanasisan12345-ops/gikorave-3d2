@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {festival,moonAt,patterns} from '../src/almanac.js'
-import {embark,lagoon,landings,wetPose,swimPoint} from '../src/swimming.js'
+import {embark,lagoon,landings,wetPose,swimPoint,ride,depthAt,strandAt} from '../src/swimming.js'
 import {roomAt} from '../src/town.js'
 
 test('Moon follows the four principal phases without moving the sky disc',()=>{
@@ -42,19 +42,34 @@ test('Sea access is restricted to the two landings and the sandy shore',()=>{
     for(const key of ['ticket','activity','seat','swim'])assert.equal(embark({...p,[key]:1}),undefined)
     assert.deepEqual(swimPoint(a.waterX,a.waterZ),{x:a.waterX,z:a.waterZ})
   }
-  assert.equal(embark({room:'sea',x:24,z:39}),landings[0])
-  assert.equal(embark({room:'sea',x:30,z:18}),undefined)
+  assert.equal(embark({room:'sea',x:31.61,z:39}),landings[0])
+  assert.equal(embark({room:'sea',x:24,z:39}),undefined)
 })
 
 test('Water movement slides along the lagoon perimeter and rejects out of bounds network poses',()=>{
-  const p={x:28,z:33,room:'sea',swim:2,seat:-1}
+  for(const [x,z] of [[44,1],[47,36],[51,51],[70,-33],[54,-9],[35,23]]){
+    assert(wetPose({x,z,swim:2,room:'sea',seat:-1}))
+    assert(depthAt(x,z)>2)
+  }
+  for(const [x,z] of [[55,-25],[39,26],[33,10],[strandAt(33),33]])assert(!wetPose({x,z,swim:1,room:'sea',seat:-1}))
+  const p={x:38,z:33,room:'sea',swim:2,seat:-1}
   for(const x of [-100,100])for(const z of [-100,100]){
     lagoon.advance(p,x,z)
     assert.equal(roomAt(p.x,p.z),'sea')
     assert.equal(wetPose(p),true)
+    lagoon.advance(p,x,z)
     assert.equal(lagoon.advance(p,x,z),0)
   }
   assert.equal(wetPose({...p,swim:1}),true)
-  for(const bad of [{room:'street'},{gallery:true},{seat:1},{x:25},{z:45},{swim:3},{swim:'1'},{x:NaN}])
+  for(const bad of [{room:'street'},{gallery:true},{seat:1},{x:25},{z:60},{swim:3},{swim:'1'},{x:NaN}])
     assert.equal(wetPose({...p,...bad}),false)
+})
+
+test('crest timing and heading change the ride, a missed wave is retryable',()=>{
+  assert.equal(ride(49,0,2),null)
+  const crest=ride(49,-Math.PI/2,0)
+  const edge=ride(49,-Math.PI/2,.72)
+  assert.ok(crest.speed>edge.speed && crest.range>edge.range)
+  assert.ok(crest.range>ride(49,Math.PI/2,0).range)
+  assert.deepEqual(crest,ride(49,-Math.PI/2,5))
 })

@@ -1,3 +1,4 @@
+import {floatModel} from './beach.js'
 import { swimY } from './swimming.js'
 import { headRow } from './nameplates.js'
 import { reaction, gestureArms } from './gestures.js'
@@ -93,6 +94,20 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   if (next) for (let i = 0; i < key.length; i++) key[i] += (next[i] - key[i]) * motion.move.blend
   const projected = motion && projectPose(motion, side, back, poses[0], key)
   const p = projected?.p || key
+  if(motion?.swim || motion?.balance){
+    for(let j=0;j<2;j++){
+      const s=j?1:-1,i=j*6,f=12+j*2
+      const t=motion.paddle+j*Math.PI
+      const reach=Math.cos(t),kick=Math.sin(motion.paddle*1.63+j*Math.PI)
+      const shoulder=side?91:95+s*28
+      const dx=side?32*reach:s*(24+13*Math.sin(t))
+      const dy=motion.balance?2:20*reach+9
+      p.splice(i,6,shoulder,126,shoulder+dx*.58,128+dy*.42,shoulder+dx,126+dy)
+      p[f]=95+s*(motion.balance?32:side?5:15)+kick*(motion.balance?0:14)
+      p[f+1]=motion.balance?194:194+kick*7
+      if(projected)projected.legs[j].knee=95+s*16+kick*6
+    }
+  }
   const gesture = motion?.gesture
   gestureArms(p, gesture, side, back)
   if (motion?.drink) {
@@ -381,7 +396,7 @@ export function makeVisual(person, scene, visibility) {
   // Bring the lower legs over the seat edge while keeping the torso upright.
   // Change only the last few rows of the figure, leaving normal poses flat.
   const upright = mesh.geometry
-  let reclined
+  let reclined,board,tube,submerged=0
   const vertices = mesh.geometry.attributes.position
   let previousDepth = 0
   function bendKnees(depth) {
@@ -411,6 +426,7 @@ export function makeVisual(person, scene, visibility) {
     dispose() {
       tag.remove()
       scene.remove(mesh, shade)
+      for(const o of [board,tube])if(o){o.removeFromParent();o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
       upright.dispose()
       umbrella?.material.dispose()
       farMesh?.dispose()
@@ -425,9 +441,14 @@ export function makeVisual(person, scene, visibility) {
       const action = shot?.pose || person.action
       const seat = person.seat || person.life?.seat
       const { x, z } = shot?.visitor || seat || person
+      const gear=person.room==='sea' && !seat && person.gear
+      const afloat=gear===2,stroke=time*(action==='walk'?5.4:2.8)+person.phase
+      const bob=.076*Math.sin(time*2+person.phase)
+      submerged+=((person.swim===2?1:0)-submerged)*(1-Math.exp(-4.6*Math.min(.15,time-(previous??time))))
+      const aquatic=afloat?-.395:gear===3?-.962:gear===1?-1.01:T.MathUtils.lerp(-1.18,swimY(2,x,z),submerged)
       const y =
         (seat?.y || 0) +
-        (person.swim ? swimY(person.swim)+.083*Math.sin(time*2) : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : (ground.stair && stepY(ground.stair,x,z)) ?? footHeight(x, z)) +
+        (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : (ground.stair && stepY(ground.stair,x,z)) ?? footHeight(x, z)) +
         (person.clerk && !seat ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
       const me = person === player
@@ -444,7 +465,18 @@ export function makeVisual(person, scene, visibility) {
       distant = !me && distance > (distant ? 19 : 21) && !seat?.slot.recline
       shade.visible = mesh.visible && alpha > 0.6 && !distant && !seat && !person.swim
       tag.hidden = true
+      if(board)board.visible=false
+      if(tube)tube.visible=false
       if (!mesh.visible) return
+      if(gear){
+        if(gear===3&&!tube)scene.add(tube=floatModel(true))
+        if(gear!==3&&!board)scene.add(board=floatModel(false))
+        const prop=gear===3?tube:board
+        prop.visible=true
+        prop.position.set(x,person.swim?-.49+bob:y+.58,z)
+        prop.rotation.set(0,person.dir,person.swim?.045*Math.sin(stroke):gear===3?0:1.28,'YXZ')
+        if(!person.swim){prop.position.x+=.42*Math.cos(person.dir);prop.position.z-=.42*Math.sin(person.dir)}
+      }
       const motion = motionAt(time, seat)
       motion.gesture = !shot?.pose && reaction(person, time, beat)
       motion.drink = !motion.gesture && !motion.dancing && !seat?.slot.recline &&
@@ -532,7 +564,9 @@ export function makeVisual(person, scene, visibility) {
       motion.watching = person.watching
       motion.bag = person.npc && action==='walk' && !motion.grip && !motion.drink &&
         !motion.gesture && (person.name==='こなつ'||person.name==='まめ')
-      motion.swim=person.swim
+      motion.swim=gear===3 || afloat ? undefined : person.swim
+      motion.balance=afloat;motion.paddle=stroke
+      if(person.swim){motion.still=false;motion.walking=motion.lift=motion.stride=0}
       mat.map = motion.watching || motion.bag || person.swim || active || motion.grip || person.outfit || shot?.face
         ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
         : portrait(person.avatar, side, back, person.npc || distant ? 1 : 2)
@@ -563,8 +597,14 @@ export function makeVisual(person, scene, visibility) {
         )
       mesh.scale.set(side && Math.sin(dir - yaw) < 0 ? -1 : 1, 1, 1)
       if (person.swim) {
-        mesh.rotation.z+=Math.sign(mesh.scale.x)*(-.63-.54*motion.walking+.085*Math.sin(time*3))
-        mesh.rotation.x=0
+        const roll=Math.sin(dir-yaw)
+        if(!afloat&&gear!==3){
+          const plunge=(person.swim===2?1:0)-submerged
+          const tilt=1.08+.19*submerged+.41*plunge+.077*Math.sin(stroke)
+          mesh.rotation.z-=tilt*roll
+          mesh.rotation.x=tilt*facing*.56
+          mesh.rotation.z+=.11*Math.sin(stroke*.5)
+        }else mesh.rotation.z+=.08*Math.sin(stroke)
       }
       if (camera.table) {
         mesh.scale.multiplyScalar(.39)

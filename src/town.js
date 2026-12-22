@@ -1,3 +1,4 @@
+import { strandAt } from './swimming.js'
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
   ['street', '開発局通り', 0, 13, 0, '局舎・西の商店街・海へ続く並木道'],
@@ -174,7 +175,7 @@ export class Ground {
     const beach =
       (x >= 9.7 && x <= 15 && ramps.some((center) => Math.abs(z - center) < 3.3 - r)) ||
       (x > 14 + r &&
-        x < 25.8 - r &&
+        x < strandAt(z) - .19 - r &&
         z > -31 + r &&
         z < 41 - r &&
         (z < -0.67 - r || z > 7.63 + r || x > 22.15 + r)) ||

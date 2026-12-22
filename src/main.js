@@ -1,7 +1,8 @@
 import { display, beachAudience } from './fireworks.js'
 import { burst } from './almanac.js'
 import { reef } from './reef.js'
-import { landings, lagoon, swimPoint, swimY, embark } from './swimming.js'
+import {beach,beachMenu} from './beach.js'
+import { landings, lagoon, swimPoint, swimY, embark, waveGap, ride, strandAt, waterAt, depthAt } from './swimming.js'
 import { upper, lower, stepY, stairTarget, landing, length as stairLength } from './metro.js'
 import { rooms, subway } from './room-list.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
@@ -101,7 +102,7 @@ const core = town(kit, ground, outside),
   danceFloor = club(kit, ground, outside, embeddedSpeaker)
 // Append after the warehouses so previous door ids remain stable.
 world.doors.push({x:-15.12,z:-21.38,yaw:Math.PI/2,name:'レモンソーダ',radius:1.46})
-const reefTick=reef(outside,kit)
+const reefTick=reef(outside,kit),sandGames=beach(outside,kit,world)
 metroGate(kit,world)
 wallModels(kit, world)
 kit.finish()
@@ -121,7 +122,8 @@ const spectators = audience(world, npcs)
 const pianist = actor('奏',indoorAvatar('ほたる'),piano.x,piano.z,{npc:true,hidden:true})
 const playPiano=streetPiano(music,pianist)
 const showFireworks=display(outside,sky), watchers=beachAudience(world)
-const actors = [player, ...npcs, pianist,...watchers.guests],
+const surfer=actor('しお',indoorAvatar('ほたる'),45,37,{npc:true,swim:1,gear:2,hidden:true})
+const actors = [player, ...npcs, pianist,surfer,...watchers.guests],
   visuals = actors.map((p) => makeVisual(p, scene, view))
 let time = 0,
   playing = false,
@@ -337,6 +339,11 @@ document
   .querySelectorAll('[data-icon]')
   .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
 const openCloset = closet(player, panel, avatarPicker(player), toast)
+const beachAction=beachMenu(player,sandGames,panel,modal,toast,()=>time,openCloset,()=>{
+  const route=world.route(player,{...landings[0]})
+  if(route.length)route.at(-1).water={x:49.6,z:33.21}
+  setPath(route)
+})
 const studyCamera = comparison(camera, renderer)
 const photo = photoMode({
   renderer, scene, camera, player, toast, ground: () => ground,
@@ -662,6 +669,9 @@ $('help').onclick = () =>
     '操作方法',
     [
       ['移動', 'WASD / 矢印 / クリック'],
+      ['泳ぐ','海をタップ、または水際で「海に入る」。矢印・タップで泳ぐ'],
+      ['潜る・浮上','道具を返して E またはボタン。沖のブイが遊泳範囲'],
+      ['サーフィン','海の家で借り、南の浜で海へ。白波で E、左右で舵取り'],
       ['話しかける', '海辺では名前、街ではNPCか名前をクリック'],
       ['建物を出入り', '扉の前で E'],
       ['早歩き', 'Shift ＋ 移動'],
@@ -979,18 +989,47 @@ function crossLanding(from){
   canvas.animate?.([{opacity:.23},{opacity:1}],{duration:215,easing:'ease-out'})
 }
 const neighborhoodAction={label:'地上へ戻る',use:()=>leaveShop()}
+let riding=null,waterView=0
+const pierReturn=()=>player.x>34&&player.z<=28&&player.z>=16
 function dryLand(){
-  const a=landings[+(player.x>32 && player.z<30)]
-  moveDoor(a.x,a.z,0,'sea')
+  const a=player.z>28&&player.z<40.5?{x:strandAt(player.z)-.82,z:player.z}:landings[+pierReturn()]
+  if(player.gear===2)player.gear=1
+  riding=null
+  moveDoor(a.x,a.z,-half,'sea')
 }
 $('dry').onclick=dryLand
-const enterWater={label:'海に入る',use(){
+function enterSea(point){
   const a=embark(player)
   if(!a)return
-  moveDoor(a.waterX,a===landings[0]?player.z:a.waterZ,a===landings[0]?-Math.PI/2:1.3,'sea')
+  const board=player.gear===1
+  if(board && (player.z<28 || player.x>35))return toast('ボードは海の家の前の広い浜から出そう',true)
+  const z=board?T.MathUtils.clamp(player.z,30,39):a===landings[0]?player.z:a.waterZ
+  const x=board?strandAt(z)+1.47:a===landings[0]?strandAt(z)+1.94:a.waterX
+  moveDoor(x,z,-half,'sea')
   player.swim=1
-  toast('タップ・矢印キーで泳ぐ　Eで潜る',true)
+  if(board){
+    setPath([{x:49.6,z}]);toast('沖へパドル中 ・ 左右で向きを調整',true)
+  }else{
+    if(point)setPath([point])
+    toast(player.gear?'浮き輪で海さんぽ':'タップ・矢印で泳ぐ　Eで潜る',true)
+  }
+}
+const enterWater={label:'海に入る',use:()=>enterSea()}
+const rideWave={label:'波に乗る',use(){
+  if(player.x<38.3||player.z<29||player.z>42){
+    if(player.z<28)return toast('南の浜から海に入ろう')
+    return setPath([{x:49.6,z:33.5}])
+  }
+  const wave=ride(player.x,player.dir,programs.now()/1000)
+  if(!wave)return toast('次の白波で乗ろう',true)
+  riding=wave;player.gear=2;path=[];yaw=half;pitch=.23
 }}
+function endRide(){
+  player.gear=1;riding=null
+  toast('もう一度、波を待とう',true)
+}
+const floatOff={label:'ボードを降りる',use:endRide}
+const leaveRing={label:'浮き輪を返す',use:()=>{player.gear=undefined}}
 const dive={label:'潜る',use(){player.swim=2;$('toast').hidden=true;pitch=.09;path=[];ring.visible=false}}
 const surface={label:'浮上する',use(){player.swim=1;pitch=.19;path=[];ring.visible=false}}
 let scope=null
@@ -1044,10 +1083,16 @@ function locateDoor() {
   const tower = player.gallery ? downstairs : atLighthouseDoor(player) ? upstairs : null
   const link=inside?.links?.find(s=>Math.hypot(player.x-s.x,player.z-s.z)<1.53)
   const metro=!inside && Math.abs(player.x-upper.x)<1.2 && player.z>upper.z-4.5 && player.z<upper.z+2.2
-  const swim=player.swim===2?surface:player.swim?dive:embark(player)?enterWater:null
+  const swim=player.swim===2?surface:player.swim?
+    (player.gear===1?rideWave:player.gear===2?floatOff:player.gear===3?leaveRing:dive):beachAction() || (embark(player)?enterWater:null)
+  if(swim===rideWave){
+    const gap=waveGap(player.x,programs.now()/1000)
+    const text=player.x<38.3||player.z<29||player.z>42?'沖へ漕ぐ':gap<3.3||gap>13.7?'今！ 波に乗る':'白波まで '+Math.ceil((13.7-gap)/3.4)+'秒'
+    if(rideWave.label!==text){rideWave.label=text;nearest=null}
+  }
   $('dry').hidden=!player.swim
   if(player.swim){
-    const label=player.x>32&&player.z<30?'桟橋へ戻る':'砂浜へ戻る'
+    const label=pierReturn()?'桟橋へ戻る':'砂浜へ戻る'
     if($('dry').textContent!==label)$('dry').textContent=label
   }
   const hill=player.room==='hill' && [1.69,5.17].some(z=>Math.hypot(player.x-20.69,player.z-z)<1.74)
@@ -1261,9 +1306,10 @@ function clickWalk(x, y) {
   if (player.gallery || matches.active() || seaside.busy || cruise.busy) return
   const radioDistance = aim(x, y)
   if(player.swim){
+    if(player.gear===2 && riding){riding.steer=T.MathUtils.clamp((.5-x/innerWidth)*2,-.72,.72);return}
     const dx=x/innerWidth-.5, dz=y/innerHeight-.54
     const pt=swimPoint(player.x+8*(dx*Math.cos(yaw)+dz*Math.sin(yaw)),player.z+8*(dz*Math.cos(yaw)-dx*Math.sin(yaw)))
-    setPath([pt]);ring.position.y=swimY(player.swim)+.72;return
+    setPath([pt]);ring.position.y=swimY(player.swim,pt.x,pt.z)+.72;return
   }
   let seat = pickSeat(ground, ray.ray)
   // A distant bench silhouette can cover the whole tip of the pier on a phone.
@@ -1339,6 +1385,17 @@ function clickWalk(x, y) {
     if(d>0 && d<(o===upper?landing+.56:stairLength) && Math.abs(player.x-o.x)<1.21 &&
         Math.abs(ray.ray.direction.z)>.63 && y<innerHeight*.54)
       return ray.ray.direction.z<0?metroAction.use():ascend.use()
+  }
+  if(!inside && player.room==='sea' && !player.ticket && !player.seat && ray.ray.direction.y<-.015){
+    const dst=ray.ray.at((-.56-ray.ray.origin.y)/ray.ray.direction.y,new T.Vector3())
+    if(waterAt(dst.x,dst.z) && !world.can(dst.x,dst.z)){
+      const z=Math.max(18,Math.min(40,dst.z))
+      const entry=player.gear===1?landings[0]:dst.z>17||player.z>15&&player.x<35?{x:strandAt(z)-.86,z}:player.z< -26.5?{x:strandAt(-28)-.72,z:-28}:landings[1]
+      const point=swimPoint(dst.x,dst.z)
+      if(embark(player) && (player.gear!==1 || player.z>=28 && player.x<35))return enterSea(point)
+      const route=ground.route(player,{...entry})
+      if(route.length){route.at(-1).water=point;return setPath(route)}
+    }
   }
   const hit = ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
   if (!hit) return toast('歩ける場所を選んでください',true)
@@ -1453,6 +1510,17 @@ function walk(dt) {
   let x = right * Math.cos(yaw) + back * Math.sin(yaw),
     z = back * Math.cos(yaw) - right * Math.sin(yaw)
   if (x || z) path = []
+  if(player.swim===1 && player.gear===2 && riding){
+    if(right)riding.steer=T.MathUtils.clamp(riding.steer-right*dt*1.7,-.72,.72)
+    const d=riding.speed*dt
+    player.dir=-half+riding.steer
+    player.x-=Math.cos(riding.steer)*d
+    player.z=T.MathUtils.clamp(player.z+Math.sin(riding.steer)*d,29.45,40.4)
+    player.action='idle';riding.range-=d*(1+Math.abs(riding.steer)*.57)
+    if(player.x<=strandAt(player.z)+1.18){dryLand();toast('浜まで乗れた！',true)}
+    else if(riding.range<0)endRide()
+    return
+  }
   const fast = held('ShiftLeft', 'ShiftRight')
   while (path.length) {
     x = path[0].x - player.x
@@ -1460,6 +1528,7 @@ function walk(dt) {
     if (Math.hypot(x, z) > 0.126) break
     const arrival = path.shift()
     if (arrival.sit) sit(arrival.sit)
+    if (arrival.water)return enterSea(arrival.water)
     if (arrival.vendor) street.vending()
     x = z = 0
   }
@@ -1467,7 +1536,10 @@ function walk(dt) {
   const step = path.length ? Math.min(dt, Math.hypot(x, z) / (fast ? 6.4 : 3.68)) : dt
   const stairs=ground.stair
   const onStairs=stairs && stepY(stairs,player.x,player.z)!=null
-  stride(player,onStairs?step*.79:step,player.swim?lagoon:ground,x,z,fast)
+  stride(player,onStairs?step*.79:player.swim?step*(player.swim===2?.72:.88):step,player.swim?lagoon:ground,x,z,fast)
+  if(player.swim && (x||z) && player.action!=='walk' && time>(player.stopHint||0)){
+    player.stopHint=time+3;toast('ブイ・岸・桟橋を避けて泳ごう',true)
+  }
   if(stairs && Math.abs(stairs.x-player.x)<1.2){
     const d=stairs.z-player.z
     if(stairs===upper ? d>landing && d<landing+.58 : d<landing && d>landing-.58)crossLanding(stairs)
@@ -1490,15 +1562,30 @@ const eye = new T.Vector3(),
 const resolveCamera = createOrbit()
 function follow(dt) {
   if(player.swim){
-    const deep=player.swim===2
-    const dist=deep?5.75:4.4
-    const y=swimY(player.swim)+.86
+    waterView+=((player.swim===2?1:0)-waterView)*(1-Math.exp(-dt*4.6))
+    const dist=player.gear===2?6.5:4.63
+    const y=T.MathUtils.lerp(-1.35,swimY(2,player.x,player.z),waterView)+.79
     look.set(player.x,y,player.z)
-    camera.position.set(player.x+dist*Math.sin(yaw),deep?T.MathUtils.clamp(y+pitch*dist,-6.34,-1.14):y+.82+dist*pitch,player.z+dist*Math.cos(yaw))
+    const swimAngle=yaw+waterView*.48
+    let px=player.x+dist*Math.sin(swimAngle),pz=player.z+dist*Math.cos(swimAngle)
+    if(!waterAt(px,pz)&&waterView>.08){
+      const a=swimPoint(px,pz)
+      px=a.x;pz=a.z
+      if(Math.hypot(px-player.x,pz-player.z)<2.2){px=player.x-2.75*Math.cos(yaw);pz=player.z+2.75*Math.sin(yaw)}
+    }
+    if(waterView>.09 && !waterAt(px,pz)){
+      for(const angle of [.88,-.88,1.6,-1.6,Math.PI]){
+        const a=swimAngle+angle,x=player.x+dist*Math.sin(a),z=player.z+dist*Math.cos(a)
+        if(waterAt(x,z)){px=x;pz=z;break}
+      }
+    }
+    const targetY=T.MathUtils.clamp(y+pitch*dist,Math.max(-8,-depthAt(px,pz)+.24),-1.08)
+    camera.position.set(px,T.MathUtils.lerp(y+1.22+dist*pitch,targetY,waterView),pz)
     camera.lookAt(look)
     camera.updateMatrixWorld()
     return
   }
+  waterView=0
   const { x, z } = player.seat || player
   const stairs=ground.stair
   const sy=stairs && stepY(stairs,x,z,true)
@@ -1613,12 +1700,20 @@ function loop(now) {
     player.activity?.kind==='wheel' && sharedTime>=player.activity.start ? player.activity.index : null)
   if (playing) { cruise.tick(); seaside.tick() }
   if (playing && !modal.open && !matches.active()) {
-    if (!photo.active()) walk(Math.min(0.04, elapsed))
+    if (!photo.active()) walk(Math.min(riding?.13:.04, elapsed))
     if (!player.ticket && !seaside.busy) stepSeat(player, Math.min(0.08, elapsed))
     if (!photo.active()) street.tick(time)
     seatHint()
     locateDoor()
   }
+  sandGames.update(time)
+  const run=sharedTime/1000%10
+  surfer.hidden=!!inside || player.room!=='sea' || run>=9.8
+  surfer.x=run<4.51?49.45-run*3.4:34.116+(run-4.51)*2.9
+  surfer.z=37.64+Math.sin(run*.628)*1.23
+  surfer.gear=run<4.51?2:1
+  surfer.dir=(run<4.51?-half:half)+.21*Math.cos(run*.628)
+  if(!player.swim && player.gear===2){player.gear=1;riding=null}
   watchers.update(sharedTime,time,()=>[player,...npcs,...onlineChat.nearby()])
   const event=showFireworks(playing&&!inside&&!matches.active()?sharedTime:NaN,player,camera,music.ambience)
   const alert=$('showAlert')
@@ -1667,9 +1762,10 @@ function loop(now) {
   if (sky.tick(time, camera, elapsed, !!inside, player.gallery, sharedTime)) renderer.shadowMap.needsUpdate = true
   if(!inside){
     reefTick(player,lens.position,sharedTime/1000,elapsed,sky.night)
-    if(player.swim===2 && !matches.active()){
-      scene.fog.color.set('#218bad')
-      scene.fog.density=.078
+    if(player.swim && lens.position.y<-.61 && !matches.active()){
+      const depth=T.MathUtils.smoothstep(-lens.position.y,.55,7.7)
+      scene.fog.color.set('#46bec6').lerp(new T.Color('#0a527f'),depth)
+      scene.fog.density=.052+depth*.037
     }
   }
   const minute = towerTime.minute
