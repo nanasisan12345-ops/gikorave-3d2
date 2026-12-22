@@ -151,8 +151,9 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
       Object.assign(player,{x:1.8,z:table.z,seat:null,dir:Math.PI/2,action:'idle'})
     }
     const restore = prepare()
-    session = { me,names,level,saved,restore,id:match?.id,actors:seatActors(names,level) }
+    session = { chatOpen: !$("log").hidden,me,names,level,saved,restore,id:match?.id,actors:seatActors(names,level) }
     document.body.classList.add('atTable')
+    if (session.chatOpen) $('fold').click()
     root.hidden = false
     layout()
     $('matchExit').textContent = me ? 'やめる' : '観戦を終える'
@@ -160,13 +161,14 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
   }
   function release() {
     if (!session) return
-    const {saved,actors,restore} = session
+    const {saved,actors,restore,chatOpen} = session
     Object.assign(player,saved)
     actors.forEach(a=>a.visual.dispose())
     session = null
     pending = false
     root.hidden = true
     document.body.classList.remove('atTable')
+    if (chatOpen === $('log').hidden) $('fold').click()
     board.show(server?.game?.cells || opening())
     restore()
   }

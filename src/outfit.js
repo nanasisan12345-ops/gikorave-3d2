@@ -24,6 +24,6 @@ export function restoreOutfit() {
 export function dress(base, outfit) {
   if (!outfit) return base
   const [, , , , body, line] = outfit
-  return { ...base, outfit, ink: wardrobe[5][2][line], fur: wardrobe[4][2][body] || base.fur,
+  return { ...base, outfit, ink: wardrobe[5][2][line] || base.ink, fur: wardrobe[4][2][body] || base.fur,
     shadow: body ? ['','#dce5ef','#ecd3a1','#f4bdcb','#b4d6ef','#a1d9c9','#cdbfe7'][body] : base.shadow }
 }

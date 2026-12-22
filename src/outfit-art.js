@@ -1,8 +1,11 @@
+import { fittings } from './fit.js'
 import { wardrobe } from './outfit.js'
 
 // Draw in the figure's own torso and head spaces, before mirroring the sprite.
 export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
   const [hat, eyes, neck, shirt, , , blush, accent] = character.outfit
+  const [width, brim, span, y, spread, collar, chest] = fittings[character.key]
+  const frog = character.key === 'frog'
   const color = wardrobe[7][2][accent], ink = character.ink || '#1c2030'
   const white = '#fff9e8', gold = '#ffd367'
   function shape(path, paint = color, w = 3.2) {
@@ -14,6 +17,14 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
     oval(x, y, r - 2.7, r - 2.7, paint)
   }
   function torso() {
+    c.save()
+    c.translate(side ? 99 : 96, collar)
+    c.scale(chest * (side ? .86 : 1), .97)
+    c.translate(-96,-118)
+    garment()
+    c.restore()
+  }
+  function garment() {
     if (shirt === 1) {
       if (back) {
         pen('M73 110L123 152 M118 110L68 152 M61 151H130', ink, 9)
@@ -53,7 +64,11 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       c.restore()
     }
   }
-  function head() {
+  function crown() {
+    c.save()
+    c.translate(96, 75)
+    c.scale(span, 1)
+    c.translate(-96,-75)
     if (eyes === 3) {
       pen('M26 72C28 -2 163 -2 166 72', ink, 11)
       pen('M26 72C28 -2 163 -2 166 72', color, 6)
@@ -63,8 +78,12 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
         oval(x, 76, 4.2, 11, gold)
       }
     }
+    c.restore()
     if (hat) {
       c.save()
+      c.translate(side ? 101 : 96, brim)
+      c.scale(width * (hat === 2 ? .89 : 1), Math.min(.93,(brim-2)/49))
+      c.translate(-96,-49)
       if (back) { c.translate(192, 0); c.scale(-1, 1) }
       if (hat === 1) {
         shape('M42 48Q44 9 96 10Q145 10 150 47Q95 39 42 48Z')
@@ -91,11 +110,13 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       }
       c.restore()
     }
+  }
+  function head() {
+    if (!frog) crown()
     if (back) return
     c.save()
     const basic = ['white', 'blush', 'round', 'pup'].includes(character.key)
     const animal = character.group === 'animals'
-    const frog = character.key === 'frog'
     if (basic) {
       c.translate(side ? 15 : 3, 0)
       c.scale(side ? .88 : 1, 1)
@@ -104,8 +125,6 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       c.translate(animal ? 41 : 45, 0)
       c.scale(animal ? .74 : .72, 1)
     }
-    const y = frog ? 47 : character.key === 'rice' ? 79 : character.key === 'bunny' ? 75 : 71
-    const spread = basic ? 32 : frog ? 40 : character.key === 'moon' ? 24 : animal ? 30 : 29
     for (const s of [-1, 1]) {
       if (blush > 1) for (let j = -1; j <= 1; j++)
         pen('M' + (96 + s * 41 + j * 5) + ' ' + (frog ? 77 : y + 14) + 'l-2 5', wardrobe[6][2][blush], 3.2)
@@ -117,8 +136,8 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       } else {
         c.save()
         c.translate(x, y)
-        shape('M-22 -9Q0 -14 22 -9L17 9Q0 22 -17 9Z', '#252940')
-        pen('M-13 2L-6 -6M-4 4L2 -3', '#92badc', 2.8)
+        shape('M-22 -9Q0 -14 22 -9L17 9Q0 22 -17 9Z', 'rgba(27,32,61,.53)')
+        pen('M-15 1L-10 -5M8 5L13 -2', '#92badc', 2.8)
         c.restore()
       }
     }
@@ -126,5 +145,5 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       pen('M' + (113 - spread) + ' ' + y + 'Q96 ' + (y - 9) + ' ' + (79 + spread) + ' ' + y, ink, 3)
     c.restore()
   }
-  return { torso, head }
+  return { torso, head, crown }
 }

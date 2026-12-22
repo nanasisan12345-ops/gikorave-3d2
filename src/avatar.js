@@ -165,6 +165,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   fill('M63 123 Q87 135 126 122 L123 108 L67 106Z', cool)
   if (!outfit?.[2] && !outfit?.[3]) layers.torso()
   clothes?.torso()
+  if (character.key === 'fox' && outfit?.[3] && !outfit[2]) layers.torso()
   for (let i of profile ? [0] : [0, 6]) {
     stroke(arm(i), 17, true)
     if (
@@ -231,7 +232,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     if (type >= 4) {
       if (character.group !== 'animals')
         aaHead(c, character, { pen, fill, oval }, { side, back, frame: face, talk, rest, sway })
-      else layers.head(face, talk)
+      else layers.head(face, talk, clothes?.crown)
       return
     }
     const head = [

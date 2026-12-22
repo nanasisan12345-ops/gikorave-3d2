@@ -24,7 +24,7 @@ export function closet(player, panel, refresh, toast) {
     const look = $('look')
     function update(delta = 0) {
       turn = (turn + delta + 4) % 4
-      drawFigure(look.getContext('2d'), player.avatar, 0, turn % 2 !== 0, false, turn === 2, null, draft)
+      drawFigure(look.getContext('2d'), player.avatar, 0, turn % 2 !== 0, false, turn === 2, null, draft.some(Boolean) ? draft : undefined)
       look.style.transform = turn === 3 ? 'scaleX(-1)' : ''
       $('lookName').textContent = characters[player.avatar].name + '　' + ['正面','右向き','後ろ','左向き'][turn]
       for (const b of $('garments').querySelectorAll('button'))

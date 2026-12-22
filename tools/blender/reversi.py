@@ -12,7 +12,7 @@ def material(key):
     mat = bpy.data.materials.get(key)
     if not mat:
         mat = bpy.data.materials.new(key)
-        mat.diffuse_color = [((v / 255 + .055) / 1.055) ** 2.4 for v in bytes.fromhex(key[-6:])] + [1]
+        mat.diffuse_color = [v/3294.6 if v <= 10 else ((v / 255 + .055) / 1.055) ** 2.4 for v in bytes.fromhex(key[-6:])] + [1]
         mat.use_nodes = True
         mat.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = mat.diffuse_color
     return mat
@@ -47,14 +47,14 @@ def export(name):
 n = 20
 rings = [(.052,-.016),(.061,-.012),(.061,0),(.061,.012),(.052,.016)]
 verts = [(r*cos(tau*i/n),r*sin(tau*i/n),z) for r,z in rings for i in range(n)]
-faces, colors = [tuple(reversed(range(n)))], ['glow_fff7e3']
-for j, color in enumerate(['glow_d5cfc0','glow_b4ada3','glow_121925','glow_384557']):
+faces, colors = [tuple(reversed(range(n)))], ['glow_ffffff']
+for j, color in enumerate(['glow_f6f6f6','glow_bbbbbb','glow_101010','glow_252525']):
     for i in range(n):
         a, b = j*n+i, j*n+(i+1)%n
         faces.append((a,b,b+n,a+n))
         colors.append(color)
 faces.append(tuple(range(4*n,5*n)))
-colors.append('glow_131c27')
+colors.append('glow_000000')
 stone = mesh('D5', verts, faces, colors)
 stone.select_set(True)
 export('reversi-stone')
@@ -76,12 +76,12 @@ for j,color in enumerate(['131e29','2d3f4a','536575','24323f','glow_e2b76b','223
         faces.append((a,b,b+16,a+16))
         colors.append(color)
 faces.append(tuple(range(112,128)))
-colors.append('glow_239364')
+colors.append('glow_188850')
 mesh('Frame and playing surface',verts,faces,colors)
-ink = 'glow_0b302a'
+ink = 'glow_031d12'
 for i in range(9):
     x = (i-4)*.14
-    w = .009 if i in (0,8) else .006
+    w = .009 if i in (0,8) else .008
     quad('File',x,0,.043,w,1.128,ink)
     quad('Rank',0,x,.043,1.128,w,ink)
 for x in (-1,1):

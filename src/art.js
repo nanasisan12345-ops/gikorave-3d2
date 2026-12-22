@@ -107,7 +107,7 @@ export function nearCutaway(material) {
     prepare(shader,renderer)
     shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
       #include <clipping_planes_fragment>
-      if(gl_FragCoord.w>.63){
+      if(!isOrthographic && gl_FragCoord.w>.63){
         float coverage=smoothstep(.57,1.58,1./gl_FragCoord.w);
         if(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>coverage) discard;
       }`)

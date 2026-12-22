@@ -6,6 +6,7 @@
 .mirror { position:relative; display:grid; grid-template-columns:auto 1fr auto; align-items:center;
   align-content:center; background:radial-gradient(ellipse at center,#455975,#26324c 75%); border-radius:16px; }
 .mirror button, #garments button, .tailor button, #photoTools button { background:#ffffff0d; min-height:40px; padding:7px 12px; }
+#look, #preview, #avatars canvas { height:auto; aspect-ratio:6/7; object-fit:contain; }
 #look { width:100%; touch-action:none; cursor:grab; }
 #lookName { grid-column:1/-1; text-align:center; color:var(--gold); }
 #garments { overflow:auto; max-height:min(55dvh,455px); scrollbar-width:thin; }

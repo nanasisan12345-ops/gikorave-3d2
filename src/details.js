@@ -130,7 +130,7 @@ export function details(c, character, { pen, fill, oval }, { back, side, frame, 
       fill('M88 128V145L104 136Z', gold)
     }
   }
-  function head(frame, talk) {
+  function head(frame, talk, crown) {
     const rabbit = key === 'bunny',
       bear = key === 'bear',
       bird = key === 'sparrow',
@@ -196,11 +196,15 @@ export function details(c, character, { pen, fill, oval }, { back, side, frame, 
       }
     })
     pen(outline)
+    if (frog) crown?.()
     if (frog)
       for (const s of both) {
+        c.save()
+        if (side) { c.translate(41,0); c.scale(.74,1) }
         spot(96 + s * 40, 47, 26, 27, fur)
         oval(96 + s * 40, 60, 22, 19, fur)
         if (!back) spot(96 + s * 40, 47, 18, 19, paper, 2.8)
+        c.restore()
       }
     if (tanuki && !outfit?.[0])
       pivot(97, 34, sway * 0.19, () => {
