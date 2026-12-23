@@ -21,10 +21,11 @@ export function floatModel(tube){
   k.finish()
   return group
 }
-export const counter={x:21.24,z:25.84},court={x:26.1,z:30.03}
+const hut={x:18.1,z:32.3}
+export const counter={x:hut.x+2.29,z:hut.z+.34},court={x:26.1,z:30.03}
 export const shells=[[29.72,32.51],[31.12,38.77],[26.37,24.1],[24.7,18.52]]
 export function beach(root,k,g){
-  const x=18.95,z=25.5
+  const {x,z}=hut
   g.block(x,z,3.34,8.1,3.31)
   k.group(x,-.6,z,half,()=>{
     k.box(0,1.46,-.4,7.92,2.94,2.42,cedar)
@@ -32,6 +33,9 @@ export function beach(root,k,g){
     for(let a=-18;a<=18;a++)k.box(a*.211,.105,.92,.2,.07,1.52,'#d09b66')
     for(const i of [-3.92,-2.35,1.5,3.89])k.box(i,1.47,1.1,.14,2.94,.14,trim)
     for(let j=0;j<15;j++)k.box(0,.23+j*.18,.81,7.94,.017,.02,trim)
+    // A side window and return directions face the street approach.
+    for(let i=-1;i<=1;i++)k.box(3.981,1.62,-.4+i*.608,.061,.87,.54,'!#ffdfab')
+    k.plane(4.03,2.39,-.4,2.22,.46,label('海の家　貸出・返却',sand,navy),half)
     k.box(-.43,3.78,-.36,4.48,1.96,2.29,'#efcca4')
     for(let s of [-1,1]){
       k.box(-.43+s*1.02,3.87,.82,1.68,1.24,.103,trim)
@@ -68,7 +72,7 @@ export function beach(root,k,g){
       k.box(2.14+j*.49,.57+i*.65,1.02,.47,.621,.34,'#37759e')
       k.box(2.26+j*.49,.57+i*.65,1.2,.055,.118,.04,sand)
     }
-    sign(2.67,2.29,1.22,'貸出 ・ ロッカー',2.12,.42)
+    sign(2.67,2.29,1.22,'貸出 ・ 返却',2.12,.42)
     for(let i=0;i<3;i++)k.group(1.98+i*.68,1.81,1.27,0,()=>{k.frame.scale(new T.Vector3(.6,.6,.6));k.frame.multiply(new T.Matrix4().makeRotationX(half));ring(k,0,0,0,['#ff7785',aqua,'#ffe24b'][i])})
     for(let i=0;i<2;i++)k.group(3.88+i*.63,1.25,1.19,0,()=>{
       k.frame.multiply(new T.Matrix4().makeRotationZ(-.14)).multiply(new T.Matrix4().makeRotationX(1.28))
@@ -95,7 +99,11 @@ export function beach(root,k,g){
     k.finish();root.add(group);group.position.set(x,-.551,z)
     return group
   })
-  for(let i=0;i<5;i++)ring(k,24.48+.58*i,-.44,34.2+i%2*1.05,i%2?aqua:'#ff9478')
+  // Two piles beside the loungers leave the middle of the beach open.
+  for(const [x,z,n] of [[20.88,36.12,2],[22.12,35.97,3]]){
+    for(let i=0;i<n;i++)ring(k,x,-.45+.284*i,z,i%2?aqua:'#ff9478')
+    g.round(x,z,.51,n*.284)
+  }
   const buoy=(x,z)=>{k.ball(x,-.47,z,.22,.26,.22,'#ff8546',1);k.cyl(x,-.4,z,.216,.074,sand)}
   for(let z=offshore.north;z<=offshore.south;z+=3)buoy(offshore.east,z)
   for(let x=33;x<76;x+=3)for(const z of [offshore.north,offshore.south])buoy(x,z)
@@ -107,20 +115,29 @@ export function beach(root,k,g){
   }}
 }
 
-export function beachMenu(p,beach,panel,modal,toast,time,closet,paddle){
+export function beachMenu(p,beach,panel,modal,toast,time,closet,paddle,order){
   let found=0
-  const house={label:'海の家 ・ 貸し出し',use(){
-    panel('海の家','<p>ボードは浜の南側から沖へ。白い波に合わせて乗ろう。</p><div class="roomGrid">'+
-      ['サーフボード','浮き輪','返却する','かき氷','やきそば','シャワー','更衣室','ロッカー','ボードで海へ'].map((v,i)=>'<button data-beach="'+i+'">'+v+'</button>').join('')+'</div>')
+  const house={label:'海の家 ・ 貸出と返却',use(){
+    const name=gear=>gear===3?'浮き輪':'サーフボード'
+    const btn=(i,text)=>'<button data-beach="'+i+'">'+text+'</button>'
+    const current=p.gear||p.stored
+    const rent=current?'<strong>借りているもの　'+name(current)+(p.stored?'（保管中）':'')+'</strong>'+
+      (current===1&&!p.stored?btn(8,'このボードで海へ'):'')+btn(2,name(current)+'を返す')+
+      btn(7,p.stored?'ロッカーから取り出す':'ロッカーに一時保管'):
+      btn(8,'サーフボードを借りて海へ')+btn(0,'ボードを手に持って歩く')+btn(1,'浮き輪を借りる')
+    panel('海の家','<div class="rentals">'+rent+
+      '<small>海から戻ったら、浜の「返す」ボタンで返却できます。</small></div>'+
+      '<div class="roomGrid">'+['かき氷','やきそば','シャワー','更衣室'].map((s,i)=>btn(i+3,s)).join('')+'</div>')
     document.querySelectorAll('[data-beach]').forEach(el=>el.onclick=()=>{
       const i=+el.dataset.beach
       modal.close()
       if(i===8){p.gear=1;return paddle()}
+      if(i===2)p.stored=undefined
       if(i<3)p.gear=[1,3,undefined][i]
       if(i===6)return closet()
       if(i===7){const gear=p.gear;p.gear=p.stored;p.stored=gear}
-      if(i===3||i===4)p.gesture={id:'nod',start:time()}
-      toast(['ボードを借りました。南の浜で海に入ろう','浮き輪を借りました','返却しました','いちごのかき氷を食べた！','やきそば、ごちそうさま！','シャワーで砂を流しました',null,p.stored?'道具を預けました':p.gear?'道具を取り出しました':'ロッカーは空です'][i])
+      if(i===3||i===4)return order('海の家',i-3)
+      toast(['ボードを借りました。南の浜で海に入ろう','浮き輪を借りました','返却しました',null,null,'シャワーで砂を流しました',null,p.stored?'道具を預けました':p.gear?'道具を取り出しました':'ロッカーは空です'][i])
     })
   }}
   const serve={label:'バレー ・ サーブ',use:()=>beach.serve(time())}

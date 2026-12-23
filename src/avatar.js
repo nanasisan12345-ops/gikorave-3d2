@@ -2,6 +2,7 @@ import {floatModel} from './beach.js'
 import { swimY } from './swimming.js'
 import { headRow } from './nameplates.js'
 import { reaction, gestureArms } from './gestures.js'
+import {drawServing} from './serving.js'
 import { drawCan, isDrink } from './drinks.js'
 import { rainGrip, holdUmbrella, rainModel, attachUmbrella } from './umbrella.js'
 import { fadeRange, nameDistance, viewDistance } from './visibility.js'
@@ -106,6 +107,13 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
       p[f]=95+s*(motion.balance?32:side?5:15)+kick*(motion.balance?0:14)
       p[f+1]=motion.balance?194:194+kick*7
       if(projected)projected.legs[j].knee=95+s*16+kick*6
+    }
+  }
+  if(motion?.keys){
+    for(const i of [0,6]){
+      const s=i===0?-1:1
+      const y=134+3*Math.sin(motion.paddle*3+s)
+      p.splice(i,6,side?91:95+s*28,125,side?108:95+s*34,143,side?138:95+s*22,y)
     }
   }
   const gesture = motion?.gesture
@@ -256,7 +264,8 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     fill('M-6 19Q0 12 6 19L0 26Z','#cb5550')
     c.restore()
   }
-  if (motion?.drink) drawCan(c,motion.drink,p[4],p[5],motion.sip * (side ? -.6 : .6))
+  if(motion?.drink && motion.meal)drawServing(c,motion.meal,p[4],p[5],motion.sip)
+  else if (motion?.drink) drawCan(c,motion.drink,p[4],p[5],motion.sip * (side ? -.6 : .6))
   if (gesture?.mark) {
     c.save()
     c.globalAlpha = gesture.weight
@@ -362,7 +371,7 @@ function animatedPortrait(person, distant = false) {
           : null
     const id = [person.avatar, frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.grip?.arm, person.outfit, person.photo?.face].join('-')
     // Breathing is handled by the mesh. Reuse the still pose between expressions.
-    if ((resting || motion.still) && view === id) return tex
+    if (!motion.keys && !motion.balance && (resting || motion.still) && view === id) return tex
     if (!tex) {
       tex = canvas(192 * size, 224 * size, () => {})
       tex.generateMipmaps = false
@@ -445,7 +454,7 @@ export function makeVisual(person, scene, visibility) {
       const afloat=gear===2,stroke=time*(action==='walk'?5.4:2.8)+person.phase
       const bob=.076*Math.sin(time*2+person.phase)
       submerged+=((person.swim===2?1:0)-submerged)*(1-Math.exp(-4.6*Math.min(.15,time-(previous??time))))
-      const aquatic=afloat?-.395:gear===3?-.962:gear===1?-1.01:T.MathUtils.lerp(-1.18,swimY(2,x,z),submerged)
+      const aquatic=afloat?-.395:gear===3?-.962:gear===1?-.647:T.MathUtils.lerp(-1.18,swimY(2,x,z),submerged)
       const y =
         (seat?.y || 0) +
         (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : (ground.stair && stepY(ground.stair,x,z)) ?? footHeight(x, z)) +
@@ -479,9 +488,13 @@ export function makeVisual(person, scene, visibility) {
       }
       const motion = motionAt(time, seat)
       motion.gesture = !shot?.pose && reaction(person, time, beat)
+      const eating=person.meal && !person.swim && !person.activity && !person.ticket
+      const biteTime=time-person.biteAt
+      motion.meal=eating?person.meal:null
+      if(eating&&biteTime<.48)motion.meal={...person.meal,left:person.meal.left+1}
       motion.drink = !motion.gesture && !motion.dancing && !seat?.slot.recline &&
-        !shot?.pose && isDrink(person.drink) && person.drink
-      motion.sip = motion.drink && person.sips ? Math.sin(Math.PI * Math.min(1, Math.max(0,time-person.sipStart)/1.55)) : 0
+        !shot?.pose && (eating || (isDrink(person.drink) && person.drink))
+      motion.sip = eating ? (biteTime<1?Math.sin(Math.PI*biteTime):0) : motion.drink && person.sips ? Math.sin(Math.PI * Math.min(1, Math.max(0,time-person.sipStart)/1.55)) : 0
       if (shot?.pose) {
         motion.walking = motion.amplitude = motion.stride = motion.lift = 0
         motion.dancing = action === 'dance' ? 1 : 0
@@ -538,7 +551,7 @@ export function makeVisual(person, scene, visibility) {
       if (motion.gesture?.id === 'pet') {
         const pet = motion.gesture
         pet.direction = !side && Math.sin(dir - yaw) < 0 ? -1 : 1
-        pet.dx = pet.direction * pet.dy * .57
+        pet.dx = pet.direction * pet.dy * .82
         pet.tilt *= pet.direction
       }
       const carrying = person.umbrella && !person.applause && !rest && !dance && !distant && !camera.table
@@ -565,6 +578,7 @@ export function makeVisual(person, scene, visibility) {
       motion.bag = person.npc && action==='walk' && !motion.grip && !motion.drink &&
         !motion.gesture && (person.name==='こなつ'||person.name==='まめ')
       motion.swim=gear===3 || afloat ? undefined : person.swim
+      motion.keys=seat?.slot.keys
       motion.balance=afloat;motion.paddle=stroke
       if(person.swim){motion.still=false;motion.walking=motion.lift=motion.stride=0}
       mat.map = motion.watching || motion.bag || person.swim || active || motion.grip || person.outfit || shot?.face
@@ -600,10 +614,10 @@ export function makeVisual(person, scene, visibility) {
         const roll=Math.sin(dir-yaw)
         if(!afloat&&gear!==3){
           const plunge=(person.swim===2?1:0)-submerged
-          const tilt=1.08+.19*submerged+.41*plunge+.077*Math.sin(stroke)
+          const tilt=gear===1?1.22+.026*Math.sin(stroke):1.08+.19*submerged+.41*plunge+.077*Math.sin(stroke)
           mesh.rotation.z-=tilt*roll
-          mesh.rotation.x=tilt*facing*.56
-          mesh.rotation.z+=.11*Math.sin(stroke*.5)
+          mesh.rotation.x=tilt*facing*(gear===1?.7:.56)
+          mesh.rotation.z+=(gear===1?.028:.11)*Math.sin(stroke*.5)
         }else mesh.rotation.z+=.08*Math.sin(stroke)
       }
       if (camera.table) {
@@ -645,7 +659,9 @@ export function makeVisual(person, scene, visibility) {
         // Put the name and speech above the canopy, still centred on the avatar.
         v.set(0, umbrella.position.y + 1.45 * umbrella.scale.y, 0)
       }
-      mesh.localToWorld(v)
+      mesh.updateWorldMatrix(true,false)
+      v.applyMatrix4(mesh.matrixWorld)
+      if(person.swim)v.set(mesh.position.x,mesh.position.y+.65,mesh.position.z)
       if (person.dj) v.set(x, v.y, z)
       if (!me) {
         const blocked=ground.obstruct(camera.position,v,.045)<.984 ||
@@ -653,7 +669,9 @@ export function makeVisual(person, scene, visibility) {
         occlusion=T.MathUtils.lerp(occlusion,blocked?0:1,1-Math.exp(-dt*24))
         if(occlusion<.12 || (blocked && distance>10)) return
       }
-      v.project(camera)
+      v.applyMatrix4(camera.matrixWorldInverse)
+      if(v.z>=-camera.near)return
+      v.applyMatrix4(camera.projectionMatrix)
       if (Math.abs(v.z) > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return
       if (nam.textContent !== person.name) nam.textContent = person.name
       if (talking && bubble.textContent !== message) bubble.textContent = message

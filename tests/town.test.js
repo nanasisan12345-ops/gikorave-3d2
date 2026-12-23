@@ -211,7 +211,7 @@ test('clear passage through the south shopping alley and angled approaches to al
       assert.ok(walk(g,from,to))
     }
   }
-  for (const name of ['はなや','たこ焼き','時計堂']) {
+  for (const name of ['緑の店','たこ焼き','時計堂']) {
     const d=g.doors.find(d=>d.name===name)
     for (const x of [-2.02,2.02]) {
       const p=frontPoint(d,x,.93)
@@ -885,10 +885,10 @@ test('record picking uses the visible side, row and column in the studio', async
   assert.equal(pick(0, 2.9), undefined)
   assert.equal(pick(-5.2, 0.5), undefined)
 })
-test('28 distinct shop signs and playable interiors keep the service aisle clear',async()=>{
+test('38 distinct shop signs and playable interiors keep the service aisle clear',async()=>{
   const {shops,plaque,shopKey}=await import('../src/shop-signs.js')
   const {merchant}=await import('../src/merchant.js')
-  assert.equal(Object.keys(shops).length,28)
+  assert.equal(Object.keys(shops).length,38)
   assert.equal(plaque('Neon Club'),undefined)
   for (const name of Object.keys(shops)) {
     assert.ok(plaque(name).map,name)
@@ -959,4 +959,50 @@ test('subway flights meet on the landing and each individual tread can be target
   assert.equal(stepY(upper,upper.x,upper.z-7),undefined)
   assert.equal(stepY(lower,lower.x,lower.z-length),0)
   room.dispose()
+})
+
+test('the street opens onto the beach and the former rock piles are walkable',async()=>{
+  const {beach}=await import('../src/beach.js')
+  const root=new T.Group(),layout=new Ground(),models=new Kit(root)
+  town(models,layout,root)
+  beach(root,models,layout)
+  assert(!layout.can(18.1,32.3))
+  for(const [x,z] of [[28,23],[21,32.45],[24.9,35.61],[23.55,36.83],[24.9,38.05],[31.47,33.21]])
+    assert(walk(layout,{x:10.5,z:23},{x,z}),x+' '+z)
+})
+
+test('three platform openings, car aisle, 24 seats and closed track side',async()=>{
+  const {memoryRoom}=await import('../src/memory-rooms.js')
+  const {rooms}=await import('../src/room-list.js')
+  const room=memoryRoom(scene,rooms[11]),floor=room.ground
+  for(const z of [-95,-90,-85]){
+    assert(walk(floor,{x:1.2,z},{x:-2.39,z}))
+    assert(walk(floor,{x:-2.39,z},{x:1.2,z}))
+    assert(!floor.can(-4.61,z))
+  }
+  assert(walk(floor,{x:-2.39,z:-97},{x:-2.39,z:-83}))
+  assert.equal(floor.seats.filter(s=>s.kind==='ロングシート').length,24)
+  room.dispose()
+})
+
+test('Blender shop fittings and train sections export valid indexed geometry',async()=>{
+  for(const asset of ['kyusu','barber','longcase','refractor','rose','bellows','horn','udon','kissacup','chochin','pendant','rail-bay','rail-portal','rail-leaves','rail-gate']){
+    const model=await loadModel(asset)
+    assert(model.length>1,asset)
+    for(const part of model){
+      assert(part.mm.length%3===0&&part.mm.every(Number.isFinite))
+      assert(part.indices.length>0&&part.indices.every(i=>i>=0&&i<part.mm.length/3))
+    }
+  }
+})
+
+test('all stores have a menu, an activity, the bath or the studio controls',async()=>{
+  const {menus}=await import('../src/orders.js')
+  const {shops,shopKey}=await import('../src/shop-signs.js')
+  const {activities}=await import('../src/shop-play.js')
+  for(const name of Object.keys(shops))
+    assert(menus[name]||activities[name]||['日和湯','ラヂヲ局'].includes(name),name)
+  assert(activities[shopKey('はなや')])
+  assert(menus[shopKey('地下街 居酒屋 名無し')])
+  assert(!activities['NeonClub']&&!menus['NeonClub'])
 })

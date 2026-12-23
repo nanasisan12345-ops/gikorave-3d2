@@ -20,9 +20,10 @@ export function nextCabin(now) {
   return {start, index:start/wheel.interval%wheel.cabins}
 }
 export function nearFacility(p,kind) {
-  if (p?.room!=='sea' || p.ticket || p.gallery) return false
+  if (p?.room!=='sea' || p.ticket || p.gallery || p.swim) return false
   const target=kind==='wheel'?gate:piano
-  return Math.hypot(p.x-target.x,p.z-target.z)<(kind==='wheel'?2.45:1.83)
+  return kind==='wheel'?p.x<=35.16 && p.x>=32.54 && Math.abs(p.z-target.z)<3.28 :
+    Math.hypot(p.x-target.x,p.z-target.z)<2.08 && p.x<36.91
 }
 export function active(a,now) {
   return !!a && now<a.start+(a.kind==='wheel'?lap:duration(a))
@@ -40,7 +41,7 @@ export function exitPoint(a) {
     {x:gate.x-.35,z:gate.z+(a.seat ? .68:-.68),dir:-Math.PI/2}
 }
 export function spot(a,now) {
-  if (a.kind==='piano') return {x:piano.x,y:.044,z:piano.z,dir:Math.PI/2}
+  if (a.kind==='piano') return {x:piano.x+.135,y:.044,z:piano.z,dir:Math.PI/2}
   if (now<a.start) return null
   const center=cabin(now,a.index)
   return {x:center.x+(a.seat ? .55:-.55),y:center.y-2.06,z:center.z,dir:0}

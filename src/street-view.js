@@ -1,4 +1,4 @@
-import { Kit, T } from './art.js'
+import { Kit, T, label } from './art.js'
 import { footHeight } from './town.js'
 
 function model(scene, draw) {
@@ -33,6 +33,9 @@ function kitten(k, coat, asleep) {
 }
 
 export function streetView(scene, cats) {
+  const purr=new T.Sprite(new T.SpriteMaterial({map:label('♥ ♪','#fff8dd','#382f47').map,depthWrite:false}))
+  purr.scale.set(.338,.164,1)
+  scene.add(purr)
   const coats = ['#e78947','#868499','#f3dcc6','#6c5761']
   const kittens = cats.map((cat,i) => model(scene,k => kitten(k,coats[i],cat.kind === 'sleep')))
   // Plaza bench and the flat parapet of 月見堂. Yield the bench to seated players.
@@ -53,6 +56,7 @@ export function streetView(scene, cats) {
       }
       m.scale.y=.55+.019*Math.sin(time*2)
     }
+    purr.visible=false
     for (const [i, cat] of cats.entries()) {
       const m = kittens[i]
       m.visible = Math.hypot(cat.x-player.x,cat.z-player.z) < 20
@@ -61,6 +65,10 @@ export function streetView(scene, cats) {
       const step = cat.walking ? Math.sin(time*22) : 0
       const asleep = !happy && cat.kind === 'sleep' && !cat.walking
       m.position.set(cat.x,footHeight(cat.x,cat.z)+.024+.036*Math.abs(step),cat.z)
+      if(happy){
+        purr.visible=true
+        purr.position.set(cat.x,m.position.y+.842+.035*Math.sin(time*6),cat.z)
+      }
       m.scale.y = (asleep ? .55 : 1) + Math.sin(time*3)*.022
       m.rotation.set(happy ? -.13 : 0, cat.dir, happy ? .24*Math.sin(time*9) : .086*step,'YXZ')
     }

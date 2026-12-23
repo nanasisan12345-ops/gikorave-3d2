@@ -40,7 +40,7 @@ export function streetscape(k, g) {
   row(9.16, 29.56, 2, -half, '日用品店 和菓子', 6.17)
   row(-17.65, 29.62, 2, -half, '珈琲豆 星見座', 6.16)
   // Set these shopfronts one metre back from the service wall opposite.
-  row(6.46, 45.12, 6, Math.PI, '青果店 風見亭 時計堂 たこ焼き はなや 夕映え', 7.5)
+  row(6.46, 45.12, 6, Math.PI, '青果店 風見亭 時計堂 たこ焼き 緑の店 夕映え', 7.5)
   row(-16.67, -3.54, 1, half, 'レコード', 7.03)
   // The two rows meet along a service wall. No inaccessible alleys or gaps.
   for (const [z, d] of [
@@ -74,7 +74,7 @@ export function streetscape(k, g) {
     ]) {
       k.box(x, 0.036, z, 0.18, 0.07, d, cream)
     }
-  const west = -31.05
+  const west = -30.42
   for (const x of [west, -22.85]) {
     for (let j = 0; j < 9; j++) {
       const z = -28 + j * 8.22
@@ -106,7 +106,7 @@ export function streetscape(k, g) {
   board(k, g, -12.03, 0, -27.72, 0, ['海岸 →', '← 商店街'])
   for (const [x, z, a] of [
     [-4.64, 11.44, half],
-    [-33.46, 19.13, half],
+    [-33.72, 19.13, half],
     [5.16, 25.78, -half],
     [-5.28, -30.54, 0],
     [-22, -3.5, -half],
@@ -114,7 +114,7 @@ export function streetscape(k, g) {
     vending(k, g, x, z, a)
   }
   // Cables run down one side of the street. Curves sampled from a hanging chain.
-  for (const lineX of [-4.92, -30.95]) {
+  for (const lineX of [-4.92, -30.42]) {
     const start = lineX === -4.92 ? -0.64 : -28.37
     for (let z = start; z < 40; z += 13.15) {
       // Leave the photo studio entrance clear. Meet the original next pole.

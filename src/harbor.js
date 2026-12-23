@@ -60,6 +60,8 @@ function yacht(scene, glass, sails) {
   group.rotation.order = 'YXZ'
   scene.add(group)
   k.model(glazing(sails,glass))
+  for(const s of [-1,1])for(let i=0;i<8;i++)
+    k.ball(s*(1.21-.053*Math.abs(i-3)),.008,(i-3)*.71,.084,.025,.39,'#a1dcdb')
   for(let s of [-1,1])k.ball(s*.85,1.19,1.34,.084,.084,.084,'!#ffdc89')
   for(const s of [-1,1]) k.plane(s*1.29,.52,0,1.26,.32,label(group.name,hullBlue,white),s*half)
   k.finish()
@@ -198,7 +200,7 @@ export function harborFront(k,g,scene,models) {
   const moored=yacht(scene,glass,models.sails)
   const boats=[ship,moored]
   // Shared hull/rig geometry beyond the island and the excursion route.
-  for(const [x,z,yaw,size] of [[59,35,1.03,.67],[79,-27,-1.27,.83],[85,10,.76,.61]]) {
+  for(const [x,z,yaw,size] of [[67,48,1.03,.67],[79,-27,-1.27,.83],[85,10,.76,.61]]) {
     const boat=moored.clone()
     boat.name='沖のヨット'
     boat.position.set(x,water,z)

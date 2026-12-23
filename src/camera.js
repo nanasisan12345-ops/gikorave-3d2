@@ -2,7 +2,7 @@ import { Vector3, MathUtils } from 'three'
 import { height } from './town.js'
 
 function clearance(ground, origin, eye) {
-  let fraction = ground.obstruct(origin, eye, origin.x>23 && origin.x<43 ? .31 : .22, true)
+  let fraction = ground.obstruct(origin, eye, origin.x>23 && origin.x<43 ? .42 : .26, true)
   // Also stop short of the hillside and the top of the stairs.
   const steps = Math.ceil(eye.distanceTo(origin) / 0.32)
   for (let i = 1; i <= steps * fraction; i++) {
@@ -25,9 +25,9 @@ export function createOrbit() {
   return function resolve(ground, look, eye, dt) {
     arm.subVectors(eye, look)
     const distance = arm.length()
-    const min = Math.min(3.35, distance)
+    const min = Math.min(look.x< -30 && look.z>6 && look.z<25?2.69:3.35,distance)
     const fraction = clearance(ground, look, eye)
-    if (fraction < 1) eye.lerpVectors(look, eye, fraction * 0.985)
+    if (fraction < 1) eye.lerpVectors(look, eye, Math.max(.012,fraction-.12/distance))
     let best = eye.distanceTo(look)
     if (best < min) {
       const angle = Math.atan2(arm.x, arm.z)

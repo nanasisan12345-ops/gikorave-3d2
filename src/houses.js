@@ -13,7 +13,7 @@ function roof(k, w, y, z, d, slope) {
   }
   k.box(0, y + d * 0.25 * Math.sin(slope) + 0.13, z, w + 0.88, 0.18, 0.18, '#384560')
 }
-// Layered shop windows with printed curtains, silhouettes and glass highlights.
+// Layered shop windows with stock, curtains and glass highlights.
 const glazing = new Map()
 export function windowLights(strength) {
   for (const material of glazing.values()) {
@@ -33,20 +33,7 @@ function shopGlass(shade, kind) {
     c.fillRect(0, 0, w, h)
     c.fillStyle = '#7a304334'
     c.fillRect(0, 0, w, 13)
-    for (let i = 0; i < 9; i++) {
-      c.fillRect(i * 30, 0, 15, 68)
-      if (kind) c.fillRect(i * 30 + 1, 177 - ((i * 11) % 47), 24, 94)
-    }
-    if (kind) {
-      c.fillStyle = '#5c2f3b6e'
-      c.fillRect(0, 199, w, 10)
-      for (let i = 0; i < 16; i++) {
-        let x = i * 17 + 1,
-          dh = 23 + ((i * 17) % 26)
-        c.fillRect(x, 199 - dh, 12, dh)
-        c.fillRect(x + 3, 189 - dh, 6, 14)
-      }
-    }
+    if(!kind)for(let i=0;i<9;i++)c.fillRect(i*30,0,15,68)
     c.fillStyle = '#fffbeb26'
     for (let i = 0; i < 4; i++) {
       c.beginPath()
@@ -61,10 +48,37 @@ function shopGlass(shade, kind) {
   glazing.set(id, mat)
   return mat
 }
-function windowBay(k, x, y, z, w, h, shade, bars = 3) {
+function windowBay(k, x, y, z, w, h, shade, bars = 3, shop) {
   k.box(x, y, z, w + 0.13, h + 0.14, 0.075, beam)
   if (shade.startsWith('!')) k.plane(x, y, z + 0.072, w, h, shopGlass(shade, y < 2))
   else k.box(x, y, z + 0.05, w, h, 0.05, shade)
+  if(shop){
+    const seed=Array.from(shop).reduce((n,s)=>n+s.codePointAt(0),x>0?2:0)
+    const type=/花|緑|茶/.test(shop)?0:/天文|書|レコード/.test(shop)?1:/ラムネ|ソーダ|ミズ/.test(shop)?2:seed%4
+    const shelf=y-h*.24
+    k.box(x,shelf,z+.135,w,.063,.133,wood)
+    for(let j=0;j<4;j++){
+      const u=x+(j-1.5)*w*.195,b=shelf+.035,t=.19+.056*((j+seed)%4)
+      if(type===0){
+        k.cyl(u,b+.077,z+.139,.077,.155,'#ad5a31',7,.11)
+        k.ball(u,b+.16+t*.28,z+.138,.13,.13,.096,'#467a41')
+        k.ball(u,b+.23+t*.28,z+.219,.066,.062,.042,j%2?'#ffca64':'#ee697f')
+      }else if(type===1){
+        k.box(u,b+t/2,z+.125,w*.16,t,.095,['#795544','#6a4662','#ac5b36','#325861'][j])
+        k.box(u,b+t*.6,z+.178,w*.09,.065,.018,cream)
+      }else if(type===2){
+        k.cyl(u,b+t/2,z+.127,.072,t,j%2?'#2a7477':'#b76938',7)
+        k.cyl(u,b+t+.044,z+.127,.036,.089,beam,7)
+        k.cyl(u,b+t*.52,z+.127,.074,.071,cream,7)
+      }else k.cyl(u,b+.085,z+.144,.076,.17,j%2?cream:'#385689',8,.162)
+    }
+    const u=x+(seed%3-1)*.17*w
+    k.box(u,y+.82,z+.127,.022,.32,.026,beam)
+    k.cyl(u,y+.624,z+.139,.17,.135,['#205659','#973f2b','#353f59'][seed%3],8,.056)
+    k.ball(u,y+.54,z+.139,.096,.077,.085,'!#fff6cc')
+    for(const s of [-1,1])k.box(x+s*w*.44,y+.35,z+.156,.11*w,.94,.042,type%2?cream:'#704a45')
+    z+=.192
+  }
   for (let i = 1; i < bars; i++) k.box(x - w / 2 + (w * i) / bars, y, z + 0.081, 0.046, h, 0.05, beam)
   k.box(x, y + h * 0.19, z + 0.085, w, 0.05, 0.06, beam)
   k.box(x, y - h * 0.5 - 0.035, z + 0.12, w + 0.21, 0.106, 0.25, wood)
@@ -138,7 +152,8 @@ export function house(k, g, x, z, w, yaw, name, color, style = 0, floors = 2) {
         side - 0.13,
         1.95,
         style === 2 ? '!#ff9c55' : '!#ffcf79',
-        style === 0 ? 6 : 4,
+        style === 0 ? 6 : 3,
+        name,
       )
       for (let j = 0; j < 4; j++)
         k.box(i * (side * 0.5 + 0.94), 0.28 + 0.117 * j, f + 0.184, side, 0.084, 0.15, wood)
@@ -253,6 +268,13 @@ export function office(k, g) {
   })
   // Leave room for the Blender board within the original collision height.
   k.group(table.x, 0, table.z, 0, () => {
+    k.shade(0,.012,0,2.68,2.54)
+    for(const s of [-1,1]){
+      k.shade(0,.014,s*1.14,1.29,1.26)
+      k.cyl(0,.051,s*1.14,.324,.084,beam,12)
+      k.box(0,.18,s*.5,1.08,.08,.092,beam)
+      k.box(s*.5,.439,0,.085,.111,1.074,beam)
+    }
     k.box(0, table.top - .064, 0, 1.32, .128, 1.3, '#a65d39')
     for (let i of [-1, 1]) for (let j of [-1, 1]) k.box(i * 0.5, 0.28, j * 0.5, 0.117, 0.56, 0.117, wood)
     for (let i of [-1, 1]) {

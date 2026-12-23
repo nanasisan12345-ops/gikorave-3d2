@@ -18,3 +18,8 @@
 - [和菓子 いちの](https://www.takeichi.co.jp/shop/works/bakery-sweet/367/)　白い壁と木の浅い陳列台、商品ごとの札と余白。
 - [時計修理工房スタジオフェニックス](https://www.tokeiphoenix.jp/)　時計の機構を見せる木枠、文字盤と修理道具を並べた作業面。
 - [シアタートラム](https://setagaya-pt.jp/guide/tram/)　客席から舞台に集中できる暗い壁、天井の照明列。
+
+## 地下鉄と車内
+- [東京メトロ17000系](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/yur-fuk_17000/index.html)と[車内写真](https://www.tokyometro.jp/news/images_h/metroNews210221_07.pdf#page=2)を参考に、長椅子、袖仕切り、荷棚、吊り手、ドア上の案内を配置。
+- [駅のバリアフリー案内](https://www.tokyometro.jp/safety/barrierfree/pdf/barrierfree.pdf#page=6)を参考に、改札の通路、ホーム端の点字ブロックと乗車口を区別。
+- Blenderの編集元は assets/subway.blend と assets/shop.blend。tools/blender/subway.py と tools/blender/shop.py で再生成できる。看板・路線名はゲーム内の架空のもの。

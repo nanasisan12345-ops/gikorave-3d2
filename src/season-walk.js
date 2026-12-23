@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { footHeight } from './town.js'
+import { onWharf, footHeight } from './town.js'
 
 export function trailType(season, weather) {
   if (weather === '雪') return season === '冬' ? 'snow' : null
@@ -20,7 +20,8 @@ export function seasonalWalk(root) {
     if (time-last < .066) return
     last = time
     const count = climate.settings.density * 12
-    const next = count && player.room !== 'inside' && player.room !== 'club' &&
+    const sand=player.room==='sea' && !player.swim && !player.ticket && player.x>14 && !onWharf(player.x,player.z)
+    const next = sand?'sand':count && !player.swim && player.room !== 'inside' && player.room !== 'club' &&
       trailType(climate.season,climate.weather)
     if (next !== type || Math.hypot(player.x-lastX,player.z-lastZ) > 3) {
       type = next
@@ -28,10 +29,10 @@ export function seasonalWalk(root) {
       lastX = player.x
       lastZ = player.z
       mesh.visible = false
-      if (type) mesh.material.color.set({ snow:'#7383a4', leaf:'#ff8a35', petal:'#ffa4c3' }[type])
+      if (type) mesh.material.color.set({ sand:'#b27c5b',snow:'#7383a4', leaf:'#ff8a35', petal:'#ffa4c3' }[type])
     }
     if (!type) return
-    const snow = type === 'snow', life = snow ? 8 : 1.38
+    const snow = type === 'snow'||sand, life = sand?5:snow ? 8 : 1.38
     if (player.action === 'walk' && Math.hypot(player.x-lastX,player.z-lastZ) > (snow ? .44 : .76)) {
       const a = player.dir, s = Math.sin(a), c = Math.cos(a)
       left = -left
@@ -43,7 +44,7 @@ export function seasonalWalk(root) {
         marks.push({ x, z, y:footHeight(x,z)+.034, start:time, a, speed:i*.29+.55, side:side*3 })
       }
     }
-    while (marks.length && (marks.length > count || time-marks[0].start >= life)) marks.shift()
+    while (marks.length && (marks.length > (sand ? 20 : count) || time-marks[0].start >= life)) marks.shift()
     mesh.visible = marks.length > 0
     if (!mesh.visible) return
     mesh.count = marks.length

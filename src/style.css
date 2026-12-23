@@ -34,7 +34,7 @@ body {
 }
 #labels {
   pointer-events: none;
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
 }
 [hidden] {
@@ -265,7 +265,7 @@ main small {
 #pianoStatus { white-space:pre-line; text-align:center; line-height:1.55; color:#caeee6; pointer-events:none }
 #pianoStatus::first-line { font-size:14px; font-weight:bold; color:#ffebc3 }
 #nearActions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:end }
-#dry,#returnNow { min-height:44px; padding-inline:10px; color:#cce4ec; font-size:12px }
+#dry,#returnNow,#gearReturn { min-height:44px; padding-inline:10px; color:#cce4ec; font-size:12px }
 #door {
   color: var(--gold);
   background: #161f34;
@@ -1798,7 +1798,9 @@ h2 {
 }
 #indoorList,.roomGrid button{min-height:46px;background:#263c55;border:1px solid #ffffff23;border-radius:12px;color:#ffecd1;white-space:normal}
 #indoorList{width:100%;background:#1e575c;margin-bottom:10px}
-.roomGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:7px}
+.roomGrid{display:grid;gap:7px;padding-bottom:max(22px,env(safe-area-inset-bottom));grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr))}
+.roomGrid [data-room]{display:block;line-height:1.44;padding:8px 4px;word-break:keep-all;overflow-wrap:anywhere}
+.roomGrid [data-room] span{white-space:nowrap}
 .roomGrid small{color:#8edfd0;white-space:nowrap}
 .roomGrid button:hover{background:#345471}
 #showAlert,#scopeControls {position:fixed;bottom:max(120px,calc(16dvh + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:95vw;pointer-events:auto;color:#ffdea0;border:1px solid #ffd9996b;background:#071a32e8}
@@ -1813,3 +1815,13 @@ h2 {
 }
 #game:has(#scopeControls:not([hidden])) #door {display:none}
 .atTable :is(#showAlert,#scopeControls){display:none!important}
+.rentals {display:grid;gap:8px;margin:6px 0 16px}
+.rentals button {min-height:44px}
+.rentals button:first-child, .rentals [data-beach="2"] {background:#ffce88;color:#162133;font-weight:bold}
+.rentals small {color:#cbdfec;line-height:1.65}
+#shopPlay {min-height:44px;padding:8px 14px;background:#215d51;color:#fff5cf;font-weight:bold}
+#shopPlay:disabled {opacity:.8}
+#shopStage {text-align:center;line-height:1.8;font-size:16px;margin:10px 0 20px;padding:16px;background:#101d2e;border-radius:12px;color:#fff2cf}
+#shopStage svg {display:block;width:min(100%,265px);margin:auto}
+#shopStage audio {width:100%}
+#gearReturn {background:#165c5a;color:#fff}

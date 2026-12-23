@@ -67,7 +67,8 @@ export function atmosphere(scene, k, models) {
   vec3 tangent=normalize(cross(disc,vec3(0.,1.,0.)));
   float sunlit=dot(dir-disc,tangent)/radius*sin(phase)-sqrt(max(0.,1.-r*r/(radius*radius)))*cos(phase);
   float lit=mix(1.,smoothstep(-.04,.04,sunlit),night);
-  float discMask=1.-smoothstep(radius-.0015,radius,r);
+  float discMask=1.-smoothstep(radius-mix(.009,.0015,night),radius,r);
+  col+=vec3(1.,.61,.23)*(1.-night)*(.27+.36*dusk)*exp(-abs(r-radius)*48.)*(1.-cover);
   col=mix(col,vec3(1.,.968,.79),lit*(1.-cover)*discMask);
   // A broken, misty headland below the sun. Keep an opening towards the east.
   if(dir.x>0. && dir.y<.12) {
@@ -75,7 +76,8 @@ export function atmosphere(scene, k, models) {
     float ridge=.054*noise(vec2(u*9.,3.))+.017*noise(vec2(u*36.,0.))-.037+.04*smoothstep(.12,.5,abs(u+.1));
     vec3 mist=mix(low,mid,.53);
     col=mix(col,mist,(1.-smoothstep(ridge,ridge+.002,dir.y))*.64*smoothstep(0.,.36,dir.x));
-    float cape=ridge*.55-.026+.027*sin(u*13.);
+    float cape=ridge*.55-.034+.031*sin(u*13.)+.023*noise(vec2(u*53.,2.));
+    col+=.039*noise(vec2(u*46.,dir.y*16.))*(1.-smoothstep(.005,.052,dir.y));
     col=mix(col,mix(mid,top,.41),(1.-smoothstep(cape,cape+.002,dir.y))*.53*smoothstep(.14,.46,abs(u+.1))*smoothstep(0.,.36,dir.x));
   }
   vec2 p=dir.xz/(h+.36)*99.;
@@ -118,9 +120,10 @@ export function atmosphere(scene, k, models) {
   void main(){
    vec2 p=v.xz; float t=time*.88+travel;
    if(p.x < -20. && p.x > -32. && p.y>4. && p.y<16.) discard; // below the subway opening
-   float shore=1.-smoothstep(49.,79.,abs(p.y-5.));
-   float beach=26.28+6.33*smoothstep(19.,32.,p.y)+.41*sin(.38*p.y)+.16*sin(.92*p.y);
-   float edge=mix(21.,p.x-beach+.23*sin(p.y*.84+t*.6)+.26*sin(p.y*1.42+t*.44)+.33*sin(t*1.27),shore);
+   float shore=1.-smoothstep(44.,52.,abs(p.y-5.));
+   float beach=26.28+6.33*smoothstep(16.5,28.,p.y)*(1.-smoothstep(40.8,52.,p.y))-.62*smoothstep(36.,49.,abs(p.y-5.))+.41*sin(.38*p.y)+.16*sin(.92*p.y);
+   float wash=.38*sin(t*1.27+.22*p.y)+.18*sin(p.y*.84+t*.6)+.13*sin(p.y*1.42+t*.44);
+   float edge=mix(21.,p.x-beach+wash,shore);
    float n=noise(p*vec2(3.1,.48)+vec2(t*.81,t*.1));
    float swell=sin(edge*5.+n*3.+t*1.7);
    float d=distance(cameraPosition,v);vec3 dir=normalize(v-cameraPosition);
@@ -154,13 +157,13 @@ export function atmosphere(scene, k, models) {
    col+=vec3(.39,.61,.65)*smoothstep(.93,1.,swell)*smoothstep(.56,.83,n)*(.76-.52*night);
    // Keep surf seaward of the visible beach. Suppress it under the north
    // quay, the entrance and the L pier even at grazing camera angles.
-   if ((shore>.01 && p.x<beach-.33+.19*sin(p.y*.94+t*.3)+.08*sin(p.y*2.33)) || (p.x<=42. && ((p.y>=-25.9 && p.y<=13.2) ||
+   if ((shore>.01 && p.x<beach-.96) || (p.x<=42. && ((p.y>=-25.9 && p.y<=13.2) ||
        (p.x>=30. && p.y>=13.2 && p.y<=16.) || (p.x>=36. && p.y>=16. && p.y<=28.)))) discard;
-   if(edge<-.65)discard;
+   if(edge<-.22)discard;
    float crest=mod(p.x-32.+waveTime*3.4+.31*sin(p.y*.6)+n*.41,17.);
    float breaker=(1.-smoothstep(.15,1.06,abs(crest-.56)))*smoothstep(24.,31.,p.y)*(1.-smoothstep(42.+10.*detail,52.+22.*detail,p.x));
    col=mix(col,vec3(.8,.98,1.)*(1.-night*.51),breaker*(.48+.41*n));
-   float foam=1.-smoothstep(.02,.23,abs(edge+.27+n*.22));
+   float foam=1.-smoothstep(.016,.18,abs(edge+.11-n*.22));
    col=mix(col,vec3(.85,.97,1.),foam*(.34+.31*n));
    if(fire.w>0.){
      vec2 toward=vec2(64.,11.)-cameraPosition.xz;
@@ -170,8 +173,8 @@ export function atmosphere(scene, k, models) {
    }
    col=mix(col,hazeTint,clamp(.23*cloudiness+smoothstep(5.,32.,d)*haze,0.,1.));
    float alpha=mix(.42,1.,smoothstep(1.,23.,edge));
-   alpha=max(alpha,max(foam,breaker)*.92);
-   col=mix(col,mix(low,hazeTint,haze),smoothstep(48.,182.,d));
+   alpha=max(alpha,max(foam,breaker)*.92)*smoothstep(-.22,-.09,edge);
+   col=mix(col,mix(low,hazeTint,haze),smoothstep(48.,166.,d+9.*(n-.5)));
    gl_FragColor=vec4(col,alpha);
   }`,
     }),
@@ -461,9 +464,12 @@ function gulls(scene) {
     for(const [i,bird] of birds.entries()){
       bird.visible=wings.visible
       if(!bird.visible) continue
-      const a=t*.175-i*.26-.52
-      bird.position.set(49+14*Math.sin(a),11.5+2*Math.sin(a*2)+[0,1.1,-.46][i],-15+10*Math.cos(a)+i*1.8)
-      bird.rotation.set(-.13*Math.cos(2*a),Math.atan2(14*Math.cos(a),-10*Math.sin(a)),.21*Math.sin(a),'YXZ')
+      // Different approach directions and altitude bands, clear of the lantern.
+      const sign=i===1?-1:1, a=t*(.152+.019*i)*sign-i*1.33-.52
+      const rx=13+2*i,rz=8+i
+      bird.scale.setScalar([.77,1,.63][i])
+      bird.position.set(49+rx*Math.sin(a),8.3+i*1.18+1.31*Math.sin(a*2),-9+rz*Math.cos(a)+i*1.1)
+      bird.rotation.set(-.13*Math.cos(2*a)*sign,Math.atan2(sign*rx*Math.cos(a),-sign*rz*Math.sin(a)),.21*Math.sin(a),'YXZ')
       bird.updateMatrix()
       const flap=Math.max(0,Math.cos(3.1*a))**3, beat=t*9+i
       const elbow=.16+flap*.25*Math.sin(beat),tip=.043+flap*.59*Math.sin(beat-.55)

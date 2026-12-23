@@ -2,6 +2,15 @@ import { canvas, flat } from './art.js'
 
 // The same enamel plaque hangs over the street and behind the counter.
 export const shops = {
+  理髪店:['1f4759','fff3d2','✂','d4e1d3','2a606f'],
+  白波:['1e5778','eaffff','anchor','ace0d9','2a6d91'],
+  古書店:['573627','f8e9c3','本','a68658','52644a'],
+  青果店:['306d44','fffcc6','葉','edcf98','5b7335'],
+  日用品店:['145573','fff5d1','日','cee0dd','2e7693'],
+  珈琲豆:['502b1c','ffeabc','豆','c58d62','704032'],
+  カステラ:['9a3e20','fff2ad','菓','e7ba73','a9562b'],
+  和菓子:['873553','ffe6bb','菓','e1b9aa','9e4352'],
+  風見亭:['272f44','fff1bc','bowl','bd9874','536438'],
   '喫茶☆銀河':['15224b','fff5dd','☾✦','222347','416195'],
   宵待:['481b50','ffde87','sun','945969','5b2938'],
   交番:['fffbea','105287','shield','e5dbc2','355a7c'],
@@ -24,6 +33,7 @@ export const shops = {
   茶房:['ecd398','265138','bowl','d8b279','416439'],
   金魚屋:['fff4db','c52b1e','fish','86432c','214b8c'],
   夕月堂:['ffc694','76292d','sun☾','dc7868','7b3340'],
+  緑の店:['235e49','ffecab','drop','cedab4','366744'],
   花屋:['326552','ffd6db','flower','a8d4db','6c9162'],
   夕映え:['6d3825','ffca78','sun≈','e19270','c45528'],
   たこ焼き:['c92720','ffea71','octo','96412b','b73422'],
@@ -31,7 +41,7 @@ export const shops = {
   港の雑貨店:['154e71','ffffff','anchor','a06744','224974'],
   波音カフェ:['247d95','ffffff','cup','c38258','297da1'],
 }
-export const shopKey = name => name==='はなや'?'花屋':name.replaceAll(' ','')
+export const shopKey = name => name==='はなや'?'緑の店':name.replaceAll(' ','')
 const enamel = new Map()
 export function plaque(name, fallback) {
   const key=shopKey(name)

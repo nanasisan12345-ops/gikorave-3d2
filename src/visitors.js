@@ -58,6 +58,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     if (player.gallery) pose.gallery = true
     if (player.swim) pose.swim = player.swim
     if (player.gear && room==='sea' && !seat) pose.gear=player.gear
+    if(player.meal)Object.assign(pose,{dish:player.meal.kind,left:player.meal.left})
     if (player.drink) Object.assign(pose, { drink: player.drink, sips: player.sips })
     const key = JSON.stringify(pose)
     if (key === last) return
@@ -130,6 +131,11 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
         p.avatar = t.avatar
         p.outfit = t.outfit
         if (t.sips && p.sips !== t.sips) p.sipStart = time
+        if(!t.dish)p.meal=null
+        else if(p.meal?.kind!==t.dish||p.meal.left!==t.left){
+          p.biteAt=p.meal?.kind===t.dish&&p.meal.left>t.left?time:-Infinity
+          p.meal={kind:t.dish,left:t.left}
+        }
         p.drink = t.drink
         p.sips = t.sips
         const slot = !p.hidden && t.room === room && ground.seats[t.seat]

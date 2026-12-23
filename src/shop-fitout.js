@@ -1,5 +1,5 @@
 import {T,half,flat,canvas,TAU,lampTex} from './art.js'
-import {furnish} from './furnish.js'
+import {furnish,exitPanel,enclosure,fittings,painting} from './furnish.js'
 import {plaque} from './shop-signs.js'
 const oak='#c17b4c',nut='#723c2a',gold='#e7ae58',cream='#fff1cd',blue='#276281',iron='#31273a'
 const metal=()=>new T.MeshPhongMaterial({color:0xe0dbcc,specular:0xdcd8cc,shininess:33})
@@ -75,9 +75,24 @@ function outlook(p,Z,coast,updates){
     lights.color.set(lamps>.4?'#ffce7e':'#b7d7d6')
   })
 }
+function plasterFinish(wall){
+  // Paint a soft falloff under the eaves and along the skirting, per interior.
+  return flat(0xffffff,{map:canvas(512,256,(c,w,h)=>{
+    c.fillStyle=wall;c.fillRect(0,0,w,h)
+    const wash=c.createLinearGradient(0,0,0,h)
+    for(const [y,colour] of [[0,'#28142891'],[.24,'#37191221'],[.56,'#ffe5ab27'],[1,'#1a111d92']])
+      wash.addColorStop(y,colour)
+    c.fillStyle=wash;c.fillRect(0,0,w,h)
+    for(let i=0;i<3000;i++){
+      c.fillStyle=i%2?'#ffeccb12':'#51372d13'
+      c.fillRect((i*29.341)%w,(i*17.45+i*i*.017)%h,1.4,.87)
+    }
+  })})
+}
 export function envelope(p,{name,trim,wall,stars,bath,coast,side,tea,lanterns,windows,updates}){
   const {k,plane,box,ball,cyl,tag,X,Z}=p
-  const wood=flat(nut),gilt=flat(gold),plaster=flat(wall)
+  enclosure(p.k,p.X,p.Z)
+  const wood=flat(nut),gilt=flat(gold),plaster=plasterFinish(wall)
   const rounds=stars?[[-.96,2.49,.69],[2.86,2.49,.69]]:[]
   const blueTile=bath&&tiles('#5996bd',30,6)
   outlook(p,Z,coast,updates)
@@ -127,9 +142,30 @@ export function envelope(p,{name,trim,wall,stars,bath,coast,side,tea,lanterns,wi
     plane(0,bath?1.04:.59,-b+.01,2*a,bath?2.08:1.18,blueTile||wood)
     for(let j=-2;j<=2;j++)if(i!==side && (!stars||j!==1))plane(j*(a-.09)/2,2.69,-b+.03,.11,5.38,wood)
     for(const h of [.11,bath?2.1:1.17,4.41,4.68])plane(0,h,-b+.04,2*a,.074,gilt)
+    if(i!==2){
+      k.shade(0,0,-b+.05,2*a+1,1.04)
+      for(const [y,h,d] of [[.102,.19,.154],[bath?2.11:1.17,.092,.135],[4.65,.148,.18],[5.18,.24,.273]])
+        box(0,y,-b+d*.5,a*2,h,d,nut)
+      if(!bath)for(let j=-7;j<8;j++){
+        const x=j*a/7.5
+        box(x,.584,-b+.061,.035,1.02,.054,oak)
+        box(x,.584,-b+.09,.011,1.02,.005,iron)
+      }
+      if(i!==side&&!stars&&!bath){
+        const seaside=coast||/金魚|ラムネ/.test(name)
+        for(let j of [-1,1]){
+          const x=j*a*.49,y=2.79
+          box(x,y,-b+.075,2.37,1.73,.113,nut)
+          box(x,y,-b+.14,2.22,1.6,.039,cream)
+          plane(x,y,-b+.164,1.98,1.35,painting(seaside?(j===1?'海':'夕月'):tea?'富士':j===1?'星図':'地図'))
+          box(x,y+1.025,-b+.17,1.43,.083,.24,iron)
+          box(x,y+.973,-b+.212,1.33,.024,.14,'!#ffe6a2')
+          k.glow(x,y+.911,-b+.24,1.49,0xffce75,.37)
+        }
+      }
+    }
     if(i===2){
-      plane(0,1.42,-b+.06,1.92,2.84,wood)
-      tag('出 口',0,2.18,-b+.08,1.32,.42,trim)
+      exitPanel(p.k,-b+.06,trim)
       tag(name,-a*.64,2.48,-b+.08,2.13,.72,trim)
       for(let s of [-1,1])plane(1.36*s,2.58,-b+.11,.23,.64,flat('#ffcd7a'))
     }
@@ -140,9 +176,9 @@ export function envelope(p,{name,trim,wall,stars,bath,coast,side,tea,lanterns,wi
   for(let z of [-Z+.14,0,Z-.14])box(0,5.19,z,2*X,.27,.19,nut)
   for(const [x,z,y=3.75] of lanterns){
     cyl(x,(5.37+y)/2,z,.026,5.37-y,iron)
-    cyl(x,y+.03,z,.302,.19,trim,12,.141)
-    ball(x,y-.16,z,.18,bath?.29:.195,.18,'!#ffdc8c',1)
-    cyl(x,y-.34,z,.13,.05,gold)
+    cyl(x,5.291,z,.143,.115,nut,12)
+    if(fittings)k.group(x,y,z,0,()=>k.model(tea||bath||/たこ焼き|うどん/.test(name)?fittings.chochin:fittings.pendant))
+    else ball(x,y-.16,z,.18,.195,.18,'!#ffdc8c',1)
     k.glow(x,y-.17,z,2.34,0xffb758,.67)
     k.light(x,0,z,5,5,0xffb875,.46)
   }
@@ -250,17 +286,24 @@ function sento(p,updates){
   const steel=metal(),water=new T.MeshPhongMaterial({color:0x4dccda,transparent:true,opacity:.66,shininess:65,specular:0xfffede})
   poster('富士',-2.74,2.71,-Z+.099,4.9,2.38)
   plane(.93,4.28,-Z+.04,2.66,.78,plaque('日和湯'))
-  counter(p,-3.62,-1.87,2.81,nut)
-  tag('番 台',-3.58,.53,-1.37,1.38,.48,nut)
-  tag('入浴料　450円',-3.38,2.67,-1.9,2.1,.53,nut)
-  for(const x of [-4.28,-2.48])beam([x,2.92,-1.9],[x,5.2,-1.9],.022,iron)
-  for(let i=0;i<4;i++){
-    box(-4.54,1.06+.089*i,-1.77,.64,.083,.34,i%2?cream:blue)
-    cyl(-4.54,1.06+.089*i,-1.586,.045,.64,cream,8,.045,0,half)
+  // Dry lobby, then a curtained doorway into the wet room.
+  k.ground(0,.014,2.57,11.65,4.61,tiles('#cf9961',24,9))
+  for(const s of [-1,1]){
+    box(s*3.57,1.23,.16,4.56,2.46,.14,nut)
+    box(s*3.57,1.65,.16,4.48,1.4,.151,'#ffdc9c')
+    for(let j=-5;j<=5;j++)box(s*3.57+j*.41,1.65,.16,.054,1.44,.18,nut)
+    block(s*3.57,.16,4.56,.14,2.46)
+    box(s*.64,2.57,.16,1.22,.89,.05,blue)
+    tag('ゆ',s*.64,2.57,.192,.61,.55,blue)
   }
+  box(0,3.06,.16,11.7,.1,.17,nut)
+  counter(p,-3.24,1.69,2.71,nut)
+  tag('番 台',-3.24,.53,2.18,1.38,.48,nut)
+  tag('入浴料　450円',-3.24,2.65,.27,2.1,.47,nut)
+  for(let i=0;i<4;i++)box(-4,1.06+.089*i,1.78,.64,.083,.34,i%2?cream:blue)
   // Shoe cubbies and open towels alternate with keyed locker doors.
   for(let side=0;side<2;side++){
-    const x=side?-.72:-X+.42,z=side?-Z+.45:1.69
+    const x=side?3.53:-X+.42,z=side?.64:2.68
     k.group(x,0,z,side?0:half,()=>{
       tag(side?'脱衣棚':'下駄箱',0,2.73,.33,1.56,.42,nut)
       box(0,1.23,-.31,2.81,2.4,.08,nut)
@@ -291,7 +334,9 @@ function sento(p,updates){
     box(x+s*1.99,.65,z,.29,.09,4.07,oak)
     box(x,.65,z+s*1.86,3.84,.09,.29,oak)
   }
-  block(x,z,4.15,3.95)
+  block(x,z,4.15,3.95,.64)
+  k.box(x,.48,z,3.78,.034,3.52,'#55c4cc')
+  for(const u of [-.72,.72])p.g.seat({x:2.13,z:z+u-90,dir:-half,kind:'湯船',height:.025,forward:1.64})
   const pool=new T.Mesh(new T.PlaneGeometry(3.8,3.58,16,14),water)
   pool.rotation.x=-half;pool.position.set(x,.55,z-90);k.root.add(pool)
   const v=pool.geometry.attributes.position
@@ -306,16 +351,16 @@ function sento(p,updates){
     cyl(a,1.22,-Z+.93,.08,.34,steel)
     cyl(a,.808,-Z+.93,.043,.59,'!#acf1f1')
     k.ground(a,.57,-Z+.93,.79,.78,flat(0xffffff,{transparent:true,map:lampTex,depthWrite:false}))
-    k.group(X-.067,0,.34+i*1.05,-half,()=>{
+    k.group(-X+.067,0,-3.78+i*1.21,half,()=>{
       box(0,1.34,0,.85,.96,.11,nut);box(0,1.34,.067,.76,.86,.04,'!#a0cfd7')
       cyl(0,.66,.24,.052,.47,steel,9,.052,half)
       cyl(0,.57,.47,.048,.22,steel)
       cyl(0,.18,.62,.19,.36,gold,14,.265);cyl(0,.363,.62,.218,.012,nut,14)
     })
   }
-  block(X-.4,1.42,.76,3.22)
+  block(-X+.4,-2.57,.76,3.51)
   for(let s of [-1,1]){
-    bench(s*2.07,2.03,-s*half,nut,'ベンチ')
+    if(s>0)bench(3.28,2.11,-half,nut,'ベンチ')
     cyl(s*2.04,.046,3.32,.32,.08,nut,14)
     for(let i=0;i<6;i++)k.add(new T.TorusGeometry(.31+.02*i,.031,5,16),i%2?oak:gold,s*2.04,.094+i*.049,3.32,1,1,1,half)
     box(s*2.04,.21,3.32,.52,.17,.33,cream)
@@ -342,7 +387,7 @@ export function featureShop(scene,name){
     lanterns:bath?[[-4,1],[-1,-2.61],[2,1.55],[4,-2.91]]:[[-3.33,1.44,3.23],[3.33,1.44,3.23],[-2.85,-2.5,3.74],[3.45,-2.33,3.97]]})
   const room=furnish(scene,style,p=>(bath?sento:galaxy)(p,updates))
   room.shop=true
-  room.host=bath?{x:-3.67,z:-93.39}:{x:-1.83,z:-93.38}
+  room.host=bath?{x:-3.24,z:-89.25}:{x:-1.83,z:-93.38}
   room.ground.platformHeight=.36
   room.animate=(...args)=>updates.forEach(f=>f(...args))
   return room
@@ -401,7 +446,7 @@ export function retail(name,wall,trim,updates){
 }
 export function bay(p,side,a,b,tea,coast,wall,updates){
   const {plane,k}=p,bar=flat(tea?nut:'#5b3829')
-  const color=flat(wall), sill=tea?1.04:1.29,top=tea?3.6:3.42
+  const color=plasterFinish(wall), sill=tea?1.04:1.29,top=tea?3.6:3.42
   const span=tea?5.4:coast?6.86:3.88,mid=side===1?1.1:-.64
   plane(0,sill/2,-b,2*a,sill,color);plane(0,(top+5.4)/2,-b,2*a,5.4-top,color)
   for(let s of [-1,1]){
@@ -409,9 +454,18 @@ export function bay(p,side,a,b,tea,coast,wall,updates){
     plane(s*(a-extent*.5),.5*(top+sill),-b,extent,top-sill,color)
   }
   k.group(0,0,-b,0,()=>outlook(p,0,coast,updates))
+  for(const s of [-1,1]){
+    k.box(mid+s*span*.5,(top+sill)/2,-b+.081,.127,top-sill+.12,.161,nut)
+    k.box(mid,s>0?top:sill,-b+.135,span+.26,.114,.276,oak)
+  }
+  if(!tea){
+    plane(mid,(top+sill)*.5,-b+.029,span,top-sill,flat('#add6e6',{opacity:.127,transparent:true,depthWrite:false}))
+    for(let i=0;i<4;i++)
+      k.box(mid,top-.095*i,-b+.12,span,.035,.136,nut,0,.37)
+  }
   const cols=tea?9:coast?4:3
   for(let i=0;i<=cols;i++)plane(mid-span/2+i*span/cols,(top+sill)/2,-b+.06,.072,top-sill,bar)
   for(let i=0;i<=(tea?5:2);i++)plane(mid,sill+(top-sill)*i/(tea?5:2),-b+.066,span+.18,.061,bar)
   if(tea)plane(mid,(top+sill)/2,-b+.01,span,top-sill,flat('#ffe5b7',{transparent:true,opacity:.64,depthWrite:false}))
-  else for(let i=0;i<4;i++)plane(mid,top-.095*i,-b+.08,span,.06,bar)
+
 }

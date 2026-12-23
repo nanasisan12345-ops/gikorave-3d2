@@ -1,3 +1,4 @@
+import {enclosure,exitPanel} from './furnish.js'
 import { bay } from './shop-fitout.js'
 import { plaque } from './shop-signs.js'
 import { rack } from './sleeves.js'
@@ -66,9 +67,8 @@ export function room(scene, style) {
             k.plane(x, 2.4, -f + 0.07, 3.47, 0.081, flat(wood))
           }
       })
-    k.plane(0, 1.45, 5.91, 2, 2.9, flat(wood), Math.PI)
-    k.plane(0, 1.55, 5.88, 1.61, 2.3, flat('#342430'), Math.PI)
-    k.plane(0, 1.8, 5.85, 1.17, 0.42, label('出 口', cream, trim), Math.PI)
+    enclosure(k,6.5,6)
+    k.group(0,0,0,Math.PI,()=>exitPanel(k,-5.92,trim))
     k.ground(0, 0.017, 4.95, 2.85, 1.41, label(studio ? 'FM  •  TAKADAI' : 'WELCOME', cream, trim))
     for (const s of [-1, 1]) {
       pot(k, s * 5.3, 0, 4.93, 1.67, g)

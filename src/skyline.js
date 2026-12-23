@@ -4,6 +4,17 @@ function facade(k,type,v,far){
   const h=[4.96,9.48,15.36][type], trim=v===1?'#41636a':'#9c4937'
   const ink='#3c4355', ivory='#fae7bd'
   if(type){
+    const mast=v===1?-1.75:1.64
+    k.box(mast,h+.86,-1.54,.079,1.89,.075,ink)
+    for(const dy of [1.48,1.73])k.box(mast,h+dy,-1.54,.91,.048,.052,ink)
+    for(const s of [-1,1]){
+      k.box(s*2.63,h*.49,-.16,.41,h*.98,1.15,trim)
+      for(let j=1;j<(type===1?4:7);j++){
+        const y=j*(type===1?2.34:2.18)
+        k.box(2.75*s,y+.53,1.19,.35,.61,1.16,j%3===v?'!#ffd593':ink)
+        k.box(2.65*s,y,1.16,.91,.127,1.63,ivory)
+      }
+    }
     if(v===1){
       k.cyl(1.31,h+1.24,.51,.59,.87,ivory,8)
       k.cyl(1.31,h+1.69,.51,.62,.09,ink,8)
@@ -62,7 +73,7 @@ export function skyline(k,models) {
   }
   for(const s of [-1,1]) {
     const end=s<0?-31:42, yaw=s<0?0:Math.PI
-    k.box(-4.15,-1.31,end+s*23,61.7,2.2,46,land)
+    k.box(-7.15,-1.31,end+s*23,55.7,2.2,46,land)
     k.box(-9.2,-.21,end+s*2.24,56.1,.071,3.81,road)
     for(let i=0;i<8;i++){
       const x=-33+i*7.11
@@ -76,7 +87,7 @@ export function skyline(k,models) {
     for(let j=0;j<12;j++){
       const z=end+s*(1.85+j*3.74)
       k.ball(21,-1.23,z,5.11,1.6+Math.min(2,j*.37),3.81,'#6d8e5d')
-      k.ball(25.86,-.86,z,1.41+.54*Math.cos(j),1.29+.34*Math.sin(j),2.8,'#918678')
+      if(j>2) k.ball(25.86,-.86,z,1.41+.54*Math.cos(j),1.29+.34*Math.sin(j),2.8,'#918678')
       if(j%2===1) k.cyl(20.8,2.11,z,1.49,3.21,'#315f52',7,.16)
     }
     for(let i=0;i<8;i++)

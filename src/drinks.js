@@ -20,7 +20,7 @@ export function finishCan(player, time) {
   return 'ごちそうさま！'
 }
 export function sip(player, time) {
-  if (!player.drink || player.sipAt > time || player.action === 'dance' || player.seat?.slot.recline) return
+  if (player.meal || !player.drink || player.sipAt > time || player.action === 'dance' || player.seat?.slot.recline) return
   if (player.sips >= 3) return finishCan(player,time)
   if (player.gesture) return
   player.sips++

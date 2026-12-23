@@ -40,7 +40,7 @@ export function reaction(p, time, beat) {
   }
   if (p.applause) r.lean = .046 * wave
   switch (id) {
-    case 'pet': r.dy = arc * 14; r.tilt = arc * .14; r.face = 'smile'; break
+    case 'pet': r.dy = weight * (19 + 2*wave); r.tilt = weight * .176; r.face = 'smile'; break
     case 'peace': r.face = 'smile'; r.tilt = -.1 * weight; r.mark = '✌'; break
     case 'bow': r.dy = arc * 23; r.tilt = arc * .13; r.face = 'eyes'; break
     case 'cheer': r.lean = wave * .08 * weight; r.lift = .055 * pulse; break
@@ -88,7 +88,7 @@ export function gestureArms(p, r, side, back) {
     const i = side || sign < 0 ? 0 : 6
     if (side) p[i] += (113 - p[i]) * weight
     p[i + 1] += 6 * weight
-    const a = .8 + .17 * wave, b = 1.57 + .23 * wave
+    const a = .98 + .19 * wave, b = 1.29 + .29 * wave
     const ex = p[i] + sign * 16 * Math.sin(a), ey = p[i + 1] + 16 * Math.cos(a)
     bend(i, ex, ey, ex + sign * 16 * Math.sin(b), ey + 16 * Math.cos(b))
   } else if (id === 'bow') {

@@ -6,6 +6,7 @@ import { characters } from '../src/characters.js'
 import { validGesture, cooldown } from '../src/gestures.js'
 import { validOutfit } from '../src/outfit.js'
 import { share } from './share.js'
+import { validOrder } from '../src/orders.js'
 import { isDrink } from '../src/drinks.js'
 import { moves } from '../src/steps.js'
 import { DurableObject } from 'cloudflare:workers'
@@ -233,6 +234,10 @@ export class Town extends DurableObject {
         if (state.room !== 'island' || action !== 'idle' || seat !== -1 ||
           Math.hypot(point.x-x, point.z-z) > .03) return
         pose.gallery = true
+      }
+      if ((state.room.startsWith('door') || (state.room==='sea'&&!pose.swim)) && validOrder(msg.dish,msg.left)) {
+        pose.dish=msg.dish
+        pose.left=msg.left
       }
       if (isDrink(msg.drink)) {
         pose.drink = msg.drink

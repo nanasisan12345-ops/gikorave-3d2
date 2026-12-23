@@ -48,6 +48,19 @@ export function tiled(mode, rx, rz) {
               ? 'hsl(245,6%,' + (55 + rand() * 13) + '%)'
               : 'hsl(' + (12 + rand() * 17) + ',32%,' + (51 + rand() * 14) + '%)'
           c.fillRect(x + 1, y + 1, tw - 2, th - 2)
+          if(!wood){
+            const n=Math.sin(x*41.5+y*19.64)
+            c.fillStyle=n>0?'#ffe9c21b':'#47374017'
+            c.fillRect(x+2,y+2,tw-4,th-4)
+            if(n>.66){
+              c.fillStyle='#51312739'
+              c.fillRect(x+tw-7,y+th-4,5,2)
+            }
+            for(let i=0;i<12;i++){
+              c.fillStyle=i%2?'#fffadc1e':'#38272918'
+              c.fillRect(x+3+Math.abs(Math.cos(i*4+n))*(tw-9),y+3+Math.abs(Math.sin(i*8-n))*(th-7),3,1)
+            }
+          }
           c.fillStyle = '#ffffff24'
           c.fillRect(x + 1, y + 1, tw - 2, 1)
           c.fillStyle = '#00000016'

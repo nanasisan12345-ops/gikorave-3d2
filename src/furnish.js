@@ -1,6 +1,7 @@
 import { T, Kit, half, label, worldPlane, tiled, flat, canvas, lampTex } from './art.js'
 import { Ground } from './town.js'
 
+export const fittings = typeof embeddedShop==='undefined'?null:embeddedShop
 const walnut='#774331', oak='#af6942', dark='#312332', paper='#fff1d3', brass='#e4aa52'
 export const hues=['#39789a','#db5344','#529476','#db9c43','#733c57','#577353','#e99788']
 export function painting(theme) {
@@ -41,6 +42,37 @@ export function painting(theme) {
 }
 
 // One local coordinate system for models, click targets and seating.
+// Inward faces close the room behind the tracking camera. Keep the facade
+// one-sided so that a camera just outside the entry can follow the player.
+export function enclosure(k,X,Z){
+  const m=flat('#432b32')
+  for(let i=0;i<4;i++)k.group(0,0,0,i*half,()=>{
+    const a=i%2?Z:X,b=i%2?X:Z
+    k.plane(0,3,-b-11,a*2+23,7.6,m)
+  })
+  k.plane(0,6.77,0,2*X+23,2*Z+23,m,0,half)
+}
+export function exitPanel(k,depth,trim){
+  const timber=flat('#81452f'),edge=flat('#452930'),lit=flat('#ffda93'),metal=flat('#ecc479')
+  const panel=(x,y,d,w,h,m)=>k.plane(x,y,depth+d,w,h,m)
+  panel(0,1.52,0,2.24,3.04,edge)
+  for(const s of [-1,1]){
+    const x=.51*s
+    panel(x,1.42,.012,.99,2.78,timber)
+    panel(x,1.93,.021,.83,1.48,lit)
+    for(let j=-1;j<=1;j++){
+      panel(x+.21*j,1.93,.032,.034,1.49,edge)
+      panel(x,1.93+j*.37,.034,.85,.037,edge)
+    }
+    panel(x,.55,.031,.82,.78,edge)
+    panel(x,.55,.044,.74,.7,timber)
+    panel(s*.152,1.07,.053,.113,.31,metal)
+    panel(s*.152,1.07,.056,.072,.249,edge)
+  }
+  for(const y of [.065,2.82,3.02])panel(0,y,.063,2.37,.081,metal)
+  panel(0,2.94,.079,1.12,.431,edge)
+  panel(0,2.94,.084,1.04,.36,label('出 口',paper,trim))
+}
 export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window='海',dim=false,shell,surface},build) {
   const group=new T.Group(),g=new Ground(),k=new Kit(group)
   const X=w/2,Z=d/2
@@ -58,6 +90,7 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
     k.group(x,0,z,dir,()=>{
       k.shade(0,0,0,1.37,1.18)
       if(shell){
+        if(kind==='理容椅子'&&fittings)return k.model(fittings.barber)
         if(pad){
           box(0,height-.079,0,.83,.14,.81,col)
           for(let i of [-1,1])box(0,height-.056,i*.412,.8,.016,.014,brass)
@@ -83,7 +116,15 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
     g.seat({x,z:z-90,dir,kind,height,forward:pad?0:-.74})
   }
   function desk(x,z,a=2.36,b=1,h=.76,col=oak){
-    box(x,h-.075,z,a,.15,b,col)
+    if(shell){
+      box(x,h-.098,z,a-.024,.093,b-.022,walnut)
+      box(x,h-.026,z,a,.052,b,col)
+      for(let i of [-1,1])for(let j of [-1,1]){
+        const u=x+i*(a/2-.16),v=z+j*(b/2-.14)
+        k.shade(u,0,v,.58,.52)
+        box(u,.068,v,.127,.112,.121,brass)
+      }
+    }else box(x,h-.075,z,a,.15,b,col)
     box(x,h-.17,z,a-.1,.06,b-.07,walnut)
     for(let i of [-1,1]){
       if(shell)for(let j of [-1,1])box(x+i*(a/2-.16),h/2-.06,z+j*(b/2-.14),.12,h-.12,.115,walnut)
@@ -93,6 +134,10 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
     block(x,z,a-.12,b-.07,h)
   }
   function cup(x,y,z,col=paper,r=.115){
+    if(shell&&fittings)return k.group(x,y,z,Math.sin(x+z)*.84,()=>{
+      k.frame.scale(new T.Vector3(r/.115,1,r/.115))
+      k.model(fittings.kissacup)
+    })
     cyl(x,y+.11,z,r,.22,col,10,r*1.15)
     cyl(x,y+.225,z,r*.9,.01,walnut)
     ball(x+r,y+.12,z,.06,.062,.044,col)
@@ -104,9 +149,18 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
     cyl(x,y+.512,z,.046,.14,col,8)
     cyl(x,y+.59,z,.051,.04,brass,8)
     cyl(x,y+.205,z,.107,.13,paper,8)
+    if(shell){
+      cyl(x,y+.295,z,.107,.017,brass,8)
+      box(x,y+.21,z+.107,.069,.043,.009,col)
+    }
   }
   function plant(x,y,z,flowers=false){
     cyl(x,y+.17,z,.17,.34,paper,9,.26)
+    if(shell){
+      cyl(x,y+.334,z,.275,.053,oak,10)
+      cyl(x,y+.361,z,.241,.014,dark,10)
+      if(y<.04)k.shade(x,0,z,.91,.91)
+    }
     for(let i=0;i<6;i++){
       const a=x+Math.sin(i*2.4)*.18,b=z+Math.cos(i*2.4)*.16,h=y+.54+(i%3)*.14
       beam([x,y+.24,z],[a,h,b],.045,'#4c753c')
@@ -116,6 +170,12 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
   }
   function shelf(x,z,a,n,m,stock,dir=0){
     k.group(x,0,z,dir,()=>{
+      if(shell){
+        k.shade(0,0,0,a*1.42,1.87)
+        box(0,3.38,0,a+.18,.11,.71,walnut)
+        box(0,.176,0,a,.286,.51,walnut)
+        for(let s of [-1,1])box(s*a*.489,1.71,.31,.052,3.24,.044,brass)
+      }
       box(0,1.69,-.25,a,3.28,.13,walnut)
       for(let i of [-1,1])box(i*a*.5,1.69,0,.085,3.28,.58,oak)
       for(let j=0;j<n;j++){
@@ -155,6 +215,7 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
   g.overhead(0,-90-Z,w,.08,6,0)
   for(const s of [-1,1])g.overhead(s*X,-90,.08,d,6,0)
   k.group(0,0,-90,0,()=>{
+    if(!shell)enclosure(k,X,Z)
     if(tatami)mats(0,0,w,d)
     {
       // Extend the apron just outside the single-sided entrance wall.
@@ -176,8 +237,7 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
         }
       }
     })
-    plane(0,1.44,Z-.06,2.14,2.88,flat(walnut),Math.PI)
-    tag('出 口',0,2.21,Z-.09,1.25,.43,trim,paper,Math.PI)
+    k.group(0,0,0,Math.PI,()=>exitPanel(k,-Z+.06,trim))
     plane(0,5.95,0,w,d,flat(sky?'#111535':dim?'#362738':'#975737'),0,half)
     if(sky)for(let i=1;i<149;i++)ball(Math.sin(i*3.8)*X,5.86,Math.cos(i*13.1)*Z,.036,.04,.036,'!#fff5c2')
     for(const x of [-X*.56,X*.56])for(const z of [-Z*.45,Z*.47]){

@@ -103,7 +103,7 @@ for jib in (False,True):
         t=j/8
         for i in range(6):
             u=i/5
-            verts.append((.27*sin(pi*u)*(1-t), (1.61 if jib else 2.08)+t*4.28+u*.22*(1-t),
+            verts.append(((.48 if jib else .56)*sin(pi*u)*(1-t)**.76 + (.21 if jib else -.28)*u*(1-t), (1.61 if jib else 2.08)+t*4.28+u*.22*(1-t),
                           .38+(1 if jib else -1)*(.09+u*(1-t*.975)*(2.79 if jib else 3.26))))
             if j and i:
                 a=j*6+i
@@ -119,6 +119,17 @@ for jib in (False,True):
 for y,w,h,d,color in [(1.04,1.65,.36,2.76,white),(1.37,1.5,.305,2.45,pane),(1.56,1.69,.11,2.65,white)]:
     box('Deckhouse',0,y,-.4,w,h,d,color)
 beam('Mast',(0,1.6,.38),(0,6.77,.38),.078,white)
+for j in range(7):
+    y=2.14+.676*j
+    beam('Luff tie',(0,y,.235),(0,y,.53),.029,cream)
+for s in [-1,1]:
+    beam('Spreader',(0,4.32,.38),(s*.61,4.32,.33),.042,white)
+    beam('Cap shroud',(0,6.61,.38),(s*.61,4.32,.33),.02,cream)
+    beam('Lower shroud',(s*.61,4.32,.33),(s*1.1,1.,.29),.02,cream)
+    for z in [-1.37,.42]:
+        box('Fairlead',s*1.16,.96,z,.128,.135,.192,white)
+        beam('Fender line',(s*1.16,.98,z),(s*1.31,.67,z),.03,cream)
+        beam('Fender',(s*1.31,.72,z),(s*1.34,.34,z),.148,'188293')
 box('Anchor light',0,6.79,.38,.115,.147,.115,warm)
 beam('Boom',(0,2.05,.39),(0,2.26,-2.94),.074,white)
 beam('Forestay',(0,6.68,.38),(0,1.16,3.52),.023,cream)

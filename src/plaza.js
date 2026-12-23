@@ -52,6 +52,10 @@ function fountain(k, g, scene) {
     flat(0xffe4a2,{transparent:true,depthWrite:false,blending:T.AdditiveBlending}),36)
   const streak = new T.Object3D()
   spin.add(glints)
+  const rings=new T.InstancedMesh(new T.RingGeometry(.81,1,18,1,.21,5.22),
+    flat('#e6fbff',{transparent:true,opacity:.63,depthWrite:false}),24)
+  rings.frustumCulled=false
+  spin.add(rings)
   const drops = new Float32Array(3 * 170)
   const mesh = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ color: '#e3fcff', size: 0.052 }))
   mesh.geometry.setAttribute('position', new T.BufferAttribute(drops, 3))
@@ -62,9 +66,19 @@ function fountain(k, g, scene) {
       if (!spin.visible) return
     }
     jets(t, season)
-    glints.visible=night>.04
+    for(let i=0;i<24;i++){
+      const a=Math.floor(i/2)*TAU/12
+      const p=(t*1.28+i*.5+Math.sin(a*7)+1)%1,r=.04+.21*p
+      streak.position.set(Math.sin(a)*1.78,.624,Math.cos(a)*1.78)
+      streak.rotation.set(-half,a+p,0,'YXZ')
+      streak.scale.set(r,r*.82,1)
+      streak.updateMatrix()
+      rings.setMatrixAt(i,streak.matrix)
+    }
+    rings.instanceMatrix.needsUpdate=true
+    glints.visible=true
     if(glints.visible){
-      glints.material.opacity=.45*night
+      glints.material.opacity=.23+.28*night
       glints.material.color.set({春:0xffb4cd,夏:0xa8ffff,秋:0xffb262,冬:0xffedbe}[season]??0xffedbe)
       for(let i=0;i<glints.count;i++){
         const a=(i%6)*TAU/6+.22, phase=t*2.7+i*8.5
@@ -164,8 +178,8 @@ export function town(k, g, scene) {
     [-9.22, -18.05, half],
   ])
     bench(k, g, x, 0, z, a)
-  board(k, g, 4.73, 0, 0.58, -0.39, ['↑ 噴水広場', '高台の階段 →'])
-  board(k, g, 5.44, 0, -10.68, -0.53, ['海 岸  →', '←  噴水広場'])
+  board(k, g, 4.73, 0, 0.58, -1.22, ['↑ 高台の階段', '海岸は左へ'])
+  board(k, g, 5.44, 0, -10.68, -0.53, ['海 岸  →', '← 西の商店街'])
   board(k, g, -4.15, 0, -3.28, 0.39, ['← Neon Club', '開発局通り ↓'])
   for (let z of [5.5, 12.94, 18.2, 32, 38]) strand(k, -5.95, 5.36, z, 6.46, 5.62, z - 1.79, 1.14, 16)
   // Frame the shortcut instead of hanging bulbs across the walking camera.
@@ -184,13 +198,14 @@ export function town(k, g, scene) {
   ]) {
     const z = (start + end) / 2,
       d = end - start
+    g.block(12,z,3.86,d-.08,1.47,-.57)
     k.box(11.97, -0.25, z, 3.95, 1.53, d, stone)
     k.box(11.97, 0.57, z, 4.04, 0.16, d, cream)
     for (let j = 0; j < d * 3; j++)
       k.ball(
-        10.58 + rand() * 2.6,
+        10.73 + rand() * 2.43,
         0.792,
-        z + (rand() - 0.5) * (d - 0.7),
+        z + (rand() - 0.5) * (d - 1.38),
         0.74,
         0.48,
         0.65,
@@ -198,7 +213,7 @@ export function town(k, g, scene) {
       )
   }
   for (const s of [-1, 1]) {
-    k.box(9.5, -0.15, 3.25 + s * 2.44, 9.1, 0.26, 1.15, stone)
+    k.box(9.5, -.17, 3.25 + s * 2.59, 9, .26, .99, stone)
     k.box(9.5, -0.56, 3.25 + s * 2.44, 9, 1, 1, stone)
   }
   const water = fountain(k, g, scene),
@@ -238,7 +253,7 @@ function fountainJets(group) {
         const normal = 1 / Math.hypot(1, slope)
         for (let a = 0; a < 5; a++) {
           const v = (TAU * a) / 5,
-            width = 0.021 + 0.01 * normal
+            width = .032 + .013 * normal + .005*Math.sin(f*31+angle)
           const along = Math.sin(v) * width * normal,
             across = Math.cos(v) * width
           const n = points.length / 3

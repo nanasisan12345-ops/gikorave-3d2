@@ -1,4 +1,4 @@
-import { T, Kit, half, TAU, label } from './art.js'
+import { T, Kit, half, TAU, label, flat } from './art.js'
 import { railing } from './seaside.js'
 import { wheel, cabin, wheelTurn } from './attractions.js'
 import { brass, iron } from './props.js'
@@ -17,11 +17,20 @@ export function observationWheel(k,scene,g) {
     railing(k,x-2.42,z+4.73*s,x-2.42,z+1.08*s,3)
   }
   railing(k,x+2.42,z-4.73,x+2.42,z+4.73,7)
+  for(const s of [-1,1]){
+    k.group(x-2.58,base,z+s*2.77,s===1?.29:Math.PI-.29,()=>{
+      k.box(0,1.54,0,.084,3.08,.081,teal)
+      k.box(0,2.75,0,1.9,.54,.108,brass)
+      k.plane(0,2.75,-.06,1.82,.48,label('観覧車',pearl,teal),Math.PI)
+      k.plane(0,2.75,.06,1.82,.48,label('↑ 観覧車',pearl,teal))
+    })
+  }
   k.group(x-2.44,base,z,-half,()=>{
     for(const s of [-1,1]) k.box(1.1*s,1.38,0,.103,2.76,.112,teal)
     k.box(0,2.54,0,2.82,.694,.189,brass)
     k.plane(0,2.54,.105,2.74,.62,label('観覧車 のりば',pearl,teal,104))
     k.box(0,2.95,0,2.99,.11,.43,teal)
+    k.ground(0,.032,1.96,2.15,.57,label('↑  のりば',teal,'#ffe4a3'))
     k.light(0,0,1.13,4.8,3.34)
     for (let i=0;i<2;i++) for(const s of [-1,1])
       k.beam([0,.022,.55+i*.51],[s*.41,.022,.83+i*.51],.073,gold)
@@ -46,6 +55,7 @@ export function observationWheel(k,scene,g) {
   frame.name='シーサイド観覧車'
   scene.add(frame)
   const cars=[]
+  const glass=flat('#91deef',{transparent:true,opacity:.14,depthWrite:false,side:T.DoubleSide})
   const colors=['#dd5367','#27afbf','#f5a844','#9366ac']
   for(let i=0;i<cabins;i++) {
     const a=-TAU*i/cabins
@@ -67,8 +77,11 @@ export function observationWheel(k,scene,g) {
     c.cyl(0,0,0,.135,2.65,brass,12,.135,0,half)
     c.box(0,-2.615,0,2.28,.16,1.41,paint)
     c.box(0,-2.52,0,2.26,.045,1.42,gold)
-    c.box(0,-2.15,-.095,2.06,.18,.79,teal)
+    c.box(0,-2.08,-.095,2.06,.18,.79,teal)
     c.box(0,-1.945,-.497,2.09,.62,.102,teal)
+    c.box(0,-2.34,-.18,1.92,.37,.49,teal)
+    c.box(0,-2.724,0,1.8,.08,1.2,teal)
+    c.cyl(0,-.54,0,.118,.068,'!#fff0b2')
     c.box(0,-.355,0,1.68,.106,1.44,paint)
     c.box(0,-.481,0,2.36,.054,1.47,gold)
     for(const s of [-1,1]){
@@ -80,6 +93,12 @@ export function observationWheel(k,scene,g) {
       c.box(s*1.093,-2.32,0,.071,.385,1.32,paint)
       c.box(0,-1.929,s*.648,2.26,.061,.067,pearl)
       c.box(s*1.092,-1.925,0,.065,.062,1.31,pearl)
+      c.plane(0,-1.21,.627*s,2.12,1.36,glass,s<0?Math.PI:0)
+      c.plane(1.08*s,-1.21,0,1.18,1.36,glass,s*half)
+      c.box(.90*s,-1.51,.679,.032,2.015,.046,pearl)
+      c.box(.90*s,-1.214,-.632,.032,1.39,.05,pearl)
+      c.box(s*.791,-1.744,.724,.133,.05,.05,gold)
+      for(const h of [-.71,-2.23])c.box(.90*s,h,.709,.064,.127,.036,brass)
       c.box(.84*s,-2.346,.699,.213,.085,.047,gold)
     }
     c.finish()

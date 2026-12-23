@@ -4,7 +4,7 @@ import { landings,depthAt,waterAt } from './swimming.js'
 
 export function reef(root,k){
   for(const [j,a] of landings.entries()){
-    const x=j?37.62:29.01,z=j?27.78:38.86
+    const x=j?37.62:29.06,z=j?27.78:30.95
     k.box(x,.24,z,.067,1.53,.069,'#795539')
     k.box(x,1,z,.14,.58,1.88,'#125469')
     for(const s of [-1,1])k.plane(x+s*.076,1,z,1.77,.49,label('海中さんぽ','#ffffff','#125469'),s*half)

@@ -120,7 +120,7 @@ export function streetCats(world) {
         for (const offset of [0,.72,-.72,1.45,-1.45]) {
           const x = cat.x + Math.sin(dir+offset)*Math.min(len,dt*speed)
           const z = cat.z + Math.cos(dir+offset)*Math.min(len,dt*speed)
-          if (!world.can(x,z,.24) || near.some(p => Math.hypot(p.x-x,p.z-z) < Math.min(clearance(p),distance(p,cat)))) continue
+          if (Math.hypot(x,z+14)<3.54 || !world.can(x,z,.36) || near.some(p => Math.hypot(p.x-x,p.z-z) < Math.min(clearance(p),distance(p,cat)))) continue
           Object.assign(cat, { x, z, dir: dir+offset, walking: true })
           break
         }

@@ -2,12 +2,19 @@ import {onIsland,onWharf} from './town.js'
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
 function smooth(a,b,x){const f=clamp((x-a)/(b-a),0,1);return f*f*(3-2*f)}
 // Shore profile is also used by the sand mesh and the sea fragment shader.
-export const strandAt=z=>26.28+6.33*smooth(19,32,z)+.41*Math.sin(.38*z)+.16*Math.sin(.92*z)
+export const strandAt=z=>26.28+6.33*smooth(16.5,28,z)*(1-smooth(40.8,52,z))-.62*smooth(36,49,Math.abs(z-5))+.41*Math.sin(.38*z)+.16*Math.sin(.92*z)
 export const offshore={east:76,north:-44,south:59}
 export const landings=[
   {x:31.47,z:33.21,waterX:34.13,waterZ:33.21,label:'砂浜'},
   {x:38.47,z:26.63,waterX:34.54,waterZ:26.37,label:'桟橋'},
 ]
+// The pier extends beyond the circular island. Accept approaches from its tip
+// and sides as well as the rocky shore, always landing on the same safe deck.
+export function atIslandShore(p){
+  return p.room==='sea' && !!p.swim &&
+    (Math.hypot(p.x-55,p.z+26.4)<10.25 ||
+     Math.hypot(Math.max(0,Math.abs(p.x-55)-2),p.z-clamp(p.z,-21,-13.6))<3)
+}
 export function embark(p){
   if(p.room!=='sea'||p.seat||p.ticket||p.activity||p.swim)return
   const fixed=landings.find(s=>Math.hypot(s.x-p.x,s.z-p.z)<1.85)
@@ -38,7 +45,8 @@ export function swimPoint(x,z){
   z=clamp(z,offshore.north,offshore.south)
   x=clamp(x,strandAt(z)+.94,offshore.east)
   if(onWharf(x,z,-.39))x=(z>16.4&&x<39)?35.55:42.45
-  if(onIsland(x,z,-.75)){
+  if(onIsland(x,z,-.72)){
+    if(z>=-18.4 && Math.abs(x-55)<2.73)return z>=-14.2?{x,z:-12.8}:{x:x<55?52.1:57.9,z}
     const a=Math.atan2(z+26.4,x-55)
     x=55+8.06*Math.cos(a);z=-26.4+8.06*Math.sin(a)
     if(onIsland(x,z,-.75))x=x<55?52.1:57.9

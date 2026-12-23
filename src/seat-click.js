@@ -23,6 +23,10 @@ export function pickSeat(ground, ray) {
       if (ground.obstruct(ray.origin, hit, 0, true) < 0.999) return
       closest = { slot, distance }
     }
+    if(kind==='湯船'){
+      part(-.84,.76,.59,.73)
+      continue
+    }
     part(recline ? -0.74 : -0.45, recline ? 0.99 : 0.41, 0.025, slot.height + 0.06)
     if (recline) part(-1.22, -0.62, 0.26, 0.88)
     else if (slot.capacity > 1 || kind === '椅子') part(-0.46, -0.1, slot.height, 1.16)

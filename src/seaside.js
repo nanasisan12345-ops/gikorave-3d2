@@ -113,13 +113,14 @@ function grandPiano(k,g,model) {
   const x=piano.x+1.45,z=piano.z
   k.group(x,y,z,-half,()=>{
     k.model(model)
-    for (const s of [-1,1]) {
-      for(let i=0;i<5;i++){
-        const a=s*(.41+.115*i)
-        k.ball(a,1,.18,.111,.124,.11,'#457756')
-        k.ball(a,1.086,.239,.08,.078,.079,i%2?'#f7959f':'#ffdc77')
-      }
+    // Raise the key tops and expose the hinges on the imported grand.
+    for(let i=0;i<35;i++){
+      const u=(i-17)*.051
+      k.box(u,.839,.674,.046,.019,.403,'#fff7e6')
+      if(i%7!==2&&i%7!==6)k.box(u+.026,.899,.568,.034,.029,.227,'#191626')
     }
+    k.beam([.72,.94,-.12],[.53,1.87,-.12],.049,'#b67834')
+    for(const [a,h] of [[.72,.96],[.53,1.85]])k.ball(a,h,-.12,.062,.052,.063,'#ffc360')
     k.light(0,0,.63,3,3)
   })
   g.block(x+.15,z,1.85,1.94,1.24,y)

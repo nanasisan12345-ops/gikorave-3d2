@@ -1,0 +1,188 @@
+import {menus,bite,serve,finished} from './orders.js'
+import {radioTracks} from './catalog.js'
+
+export const activities={
+  理髪店:'鏡で身支度',白波:'ボードを彩る',古書店:'立ち読み',日用品店:'タオルを染める',
+  交番:'道を聞く',めがね:'視力ゲーム',レコード:'試聴する',開発局:'地下街の案内',
+  時計堂:'ぜんまいを巻く',写真館:'記念撮影',天文堂:'星座を探す',金魚屋:'えさをあげる',
+  緑の店:'鉢を育てる',花屋:'花束を作る',星見座:'上映する',港の雑貨店:'絵はがきを作る',
+}
+const $=id=>document.getElementById(id)
+const picture=parts=>'<svg viewBox="0 0 240 130" aria-hidden="true">'+parts+'</svg>'
+const circle=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+const colors=['#fb7f77','#ffe483','#70cbb9','#b99cfa']
+const book=[
+ '灯台守のポケットには、小さな貝が一つ。耳に当てると、夜の港の音がします。',
+ '波の間に、ときどきピアノの音。今夜は一つ、音が足りません。',
+ '灯台守は口笛で、最後の音を吹きました。海の向こうで誰かが手を振りました。',
+]
+function bloom(x,y,c){
+  let path=''
+  for(let i=0;i<7;i++)path+=circle(x+10*Math.cos(i*.898),y+10*Math.sin(i*.898),7,c)
+  return path+circle(x,y,6,'#91402f')
+}
+function flowers(chosen){
+  return picture(chosen.map((c,i)=>{
+    const x=120+(i-1)*33,y=i===1?23:41
+    return '<path d="M120 108L'+x+' '+y+'" stroke="#7ab965" stroke-width="5"/>'+bloom(x,y,c)
+  }).join('')+'<path d="M76 55L119 121L164 55L120 73Z" fill="#ffe6c2"/><path d="M98 97L142 87V97L98 87Z" fill="#ff706d"/>')
+}
+
+export function shopPlay(p,panel,modal,toast,clock,closet,volume){
+  const button=$('shopPlay')
+  let shop='',preview
+  modal.addEventListener('close',()=>{preview?.pause();preview=null})
+  // Only game-owned text is used as markup. Track labels go through textContent.
+  function choose(title,body,labels,run){
+    panel(title,'<div id="shopStage">'+body+'</div><div class="roomGrid">'+
+      labels.map(()=>'<button data-choice></button>').join('')+'</div>')
+    $('contents').querySelectorAll('[data-choice]').forEach((el,i)=>{
+      el.textContent=labels[i]
+      el.onclick=()=>run(i)
+    })
+  }
+  function order(name,i){
+    if(p.meal)return toast('手に持っているものを先にどうぞ')
+    serve(p,menus[name][i])
+    p.gesture=null
+    toast(p.meal.name+'、お待たせしました！',true)
+  }
+  function play(){
+    const title=activities[shop]
+    if(p.meal){
+      if(p.action==='dance'||p.seat?.slot.recline)return toast('踊りや寝そべりを終えてからどうぞ')
+      if(bite(p,clock())){
+        button.disabled=true
+        p.gesture=null
+      }
+      return
+    }
+    if(menus[shop]){
+      const name=shop
+      return choose(name+' のメニュー','お好きな一品をどうぞ。<br>注文後は、手元のボタンでひと口ずつ。',menus[name].map(item=>item[0]),i=>{
+        modal.close()
+        order(name,i)
+      })
+    }
+    switch(shop){
+      case '理髪店':return closet()
+      case '写真館':return $('photo').click()
+      case '交番':return $('rooms').click()
+      case '開発局':$('rooms').click();return $('indoorList')?.click()
+      case '時計堂':
+        if(p.woundAt==null){
+          p.woundAt=clock()
+          return toast('カチッ。奥の柱時計が動き始めた！',true)
+        }
+        p.woundAt=null
+        return toast('振り子を止めた')
+      case '金魚屋':{
+        const kinds=['和金','琉金','出目金','らんちゅう','更紗和金']
+        return choose(title,'えさをあげる水槽を選んでね',kinds,i=>{
+          modal.close()
+          p.tank=i;p.feedAt=clock()
+          toast(kinds[i]+'が水面に集まってきた！',true)
+        })
+      }
+      case '古書店':{
+        const page=i=>choose('『向こう岸のワルツ』　'+(i+1)+' / 3',book[i],
+          [i?'前の頁':'本を閉じる',i===2?'本を返す':'次の頁'],j=>{
+            const at=i+(j?1:-1)
+            if(at<0||at>2)modal.close()
+            else page(at)
+          })
+        return page(0)
+      }
+      case 'めがね':{
+        const opts=['右','下','左','上']
+        function round(n){
+          const at=Math.floor(Math.random()*4)
+          choose(title,'輪の切れ目はどっち？'+picture('<g transform="translate(120 68) rotate('+at*90+') scale('+(1-n*.31)+')"><path d="M28 10A30 30 0 1 1 28 -10" stroke="white" stroke-width="10" fill="none"/></g>'),opts,i=>{
+            if(i!==at||n===2){modal.close();toast(i===at?'全問正解！':'惜しい！ 切れ目は'+opts[at])}
+            else round(n+1)
+          })
+        }
+        return round(0)
+      }
+      case 'レコード':{
+        const choices=radioTracks.slice(0,4)
+        choose('試聴台','自分だけに聞こえます。',choices.map(t=>t.label),i=>{
+          preview?.pause()
+          preview=new Audio(choices[i].src)
+          preview.volume=volume()
+          preview.controls=true
+          $('shopStage').replaceChildren(choices[i].label,preview)
+          preview.play().catch(()=>{})
+        })
+        return
+      }
+      case '緑の店':{
+        const grow=n=>choose(title,picture('<path d="M120 90v-'+n*19+'" stroke="#7db365" stroke-width="6"/>'+
+          [1,2,3].slice(0,n).map(i=>circle(120+(i%2?9:-9),92-i*16,10,'#60b874')).join('')+
+          (n===3?bloom(120,27,colors[1]):'')+'<path d="M87 83h66l-9 37H96Z" fill="#c66c47"/>')+
+          ['土の中に種がひとつ','芽が出た！','つぼみがついた','花が咲いた！'][n],[['水をやる','日に当てる','霧を吹く','飾る'][n]],()=>{
+            if(n<3)grow(n+1)
+            else {modal.close();p.gesture={id:'clap',start:clock()}}
+          })
+        return grow(0)
+      }
+      case '花屋':{
+        const bunch=[]
+        function arrange(){
+          choose(title,flowers(bunch)+(bunch.length===3?'できあがり！':'好きな色を３本選んでね'),
+            bunch.length===3?['作り直す','包む']:['紅','黄','ミント','紫'],i=>{
+              if(bunch.length===3){
+                if(i){modal.close();toast('花束をリボンで包みました');return}
+                bunch.length=0
+              }else bunch.push(colors[i])
+              arrange()
+            })
+        }
+        return arrange()
+      }
+      case '天文堂':case '星見座':{
+        const theater=shop==='星見座'
+        const skies=theater?['港の夕焼け','月夜の灯台']:['北斗七星','カシオペヤ座']
+        const show=i=>{
+          const points=i?[[33,41],[75,83],[116,37],[160,77],[201,29]]:[[26,29],[61,40],[86,65],[123,59],[135,98],[188,91],[199,48],[123,59]]
+          const scene=theater?'<rect width="240" height="130" fill="'+(i?'#253558':'#cc7368')+'"/>'+circle(68,61,28,'#ffedaf')+
+            '<rect y="84" width="240" height="46" fill="#326584"/><path d="M181 33L40 14V48Z" fill="#fff9af" opacity=".5"><animate attributeName="opacity" values=".1;.8;.1" dur="3s" repeatCount="indefinite"/></path><path d="M166 94L174 31H188L196 94Z" fill="white"/><path d="M166 28L181 14L196 28Z" fill="#bb4248"/>':
+            '<polyline points="'+points.join(' ')+'" stroke="#6d94c6" fill="none"/>'+points.map(([x,y])=>circle(x,y,4,'#fff9ad')).join('')
+          choose(skies[i],picture(scene),skies,show)
+        }
+        return show(0)
+      }
+      default:{
+        const board=shop==='白波',card=shop==='港の雑貨店'
+        const paint=i=>{
+          const pattern=board?'<ellipse cx="120" cy="65" rx="30" ry="62" fill="'+colors[i]+'"/><path d="M120 4v122M93 83l54 -24" stroke="#fff9dc" stroke-width="6"/>':
+            '<rect x="38" y="10" width="164" height="110" rx="8" fill="'+colors[i]+'"/>'+
+            (card?circle(75,47,18,'#fff7bf')+'<path d="M145 73V25L184 73Z" fill="white"/><path d="M130 78H192L182 90H140Z" fill="#214458"/><text x="61" y="109" fill="#142345" font-size="15">GIKO SEASIDE</text>':'<path d="M51 13v104M189 13v104" stroke="white" stroke-width="9"/>')
+          choose(title,picture(pattern),['珊瑚','砂浜','青磁','藤色'],paint)
+        }
+        return paint(0)
+      }
+    }
+  }
+  button.onclick=play
+  return {
+    order,
+    reset(){p.meal=null;p.woundAt=null;p.feedAt=undefined;shop='';button.hidden=true},
+    update(name){
+      shop=name
+      if(p.meal){
+        if(p.swim||p.ticket||p.activity||(!shop&&p.room!=='sea'))p.meal=null
+        else if(finished(p,clock())){
+          toast(p.meal.name+'、ごちそうさま！',true)
+          p.meal=null
+        }
+      }
+      const m=p.meal
+      const label=m?m.verb+'　'+m.left+'/3':menus[shop]?'メニュー':shop==='時計堂'&&p.woundAt!=null?'振り子を止める':activities[shop]
+      button.hidden=!label
+      button.disabled=!!m&&clock()-p.biteAt<1
+      if(label&&button.textContent!==label)button.textContent=label
+      return !!label
+    }
+  }
+}

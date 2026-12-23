@@ -1,15 +1,16 @@
 import { display, beachAudience } from './fireworks.js'
 import { burst } from './almanac.js'
 import { reef } from './reef.js'
+import {shopPlay} from './shop-play.js'
 import {beach,beachMenu} from './beach.js'
-import { landings, lagoon, swimPoint, swimY, embark, waveGap, ride, strandAt, waterAt, depthAt } from './swimming.js'
+import { atIslandShore, landings, lagoon, swimPoint, swimY, embark, waveGap, ride, strandAt, waterAt, depthAt } from './swimming.js'
 import { upper, lower, stepY, stairTarget, landing, length as stairLength } from './metro.js'
 import { rooms, subway } from './room-list.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
 import { shops, shopKey } from './shop-signs.js'
 import { trackFor } from './piano-pieces.js'
-import { piano, gate, wheel } from './attractions.js'
+import { piano, gate, wheel,nearFacility } from './attractions.js'
 import { streetPiano } from './street-piano.js'
 import { seasideVisit } from './seaside-visit.js'
 import { createOrbit } from './camera.js'
@@ -339,11 +340,12 @@ document
   .querySelectorAll('[data-icon]')
   .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
 const openCloset = closet(player, panel, avatarPicker(player), toast)
+const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume)
 const beachAction=beachMenu(player,sandGames,panel,modal,toast,()=>time,openCloset,()=>{
   const route=world.route(player,{...landings[0]})
   if(route.length)route.at(-1).water={x:49.6,z:33.21}
   setPath(route)
-})
+},shopsUI.order)
 const studyCamera = comparison(camera, renderer)
 const photo = photoMode({
   renderer, scene, camera, player, toast, ground: () => ground,
@@ -517,7 +519,7 @@ $('rooms').onclick = () => {
   )
   if ($('indoorList')) $('indoorList').onclick=()=>{
     panel('室内と地下街', '<p>西の商店街に地下街へ通じる階段があります。</p><div class="roomGrid">'+rooms.map(r=>
-      '<button data-room="'+r.i+'">'+r.name+(r.count?' <small>'+r.count+'席</small>':'')+'</button>').join('')+'</div>')
+      '<button data-room="'+r.i+'">'+r.name.replace('地下街 居酒屋 名無し','地下街<br><span>居酒屋 名無し</span>')+(r.count?' <small>'+r.count+'席</small>':'')+'</button>').join('')+'</div>')
     document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>visitRoom(+b.dataset.room))
   }
   onlineChat.directory()
@@ -713,11 +715,11 @@ function seatHint() {
   if (player.ticket || seaside.busy || player.gallery) return
   const sitting = player.action === 'sit'
   const { slot, full } = sitting ? {} : nearbySeat(ground, player, seatNeighbors())
-  const label = sitting
-    ? player.seat?.slot.recline
+  const label = !sitting && nearFacility(player,'piano')?'ピアノを弾く':sitting
+    ? player.seat?.slot.kind==='湯船'?'上がる':player.seat?.slot.recline
       ? '起きる'
       : '立つ'
-    : slot?.recline
+    : slot?.kind==='湯船'?'入浴':slot?.recline
       ? '寝そべる'
       : slot
         ? slot.kind + 'に座る'
@@ -741,10 +743,13 @@ function sit(slot) {
     const delta = slot.dir + slot.viewSide * 0.84 - yaw
     restAngle = Math.atan2(Math.sin(delta), Math.cos(delta))
   }
+  if(slot?.kind==='ロングシート'){yaw=slot.dir+(slot.center.z< -90?.43:-.43);pitch=.19;zoom=3.92}
+  if(slot?.kind==='湯船'){yaw=-1.38;pitch=.29;zoom=4.28}
   sitDown(player, slot)
 }
 sitButton.onclick = () => {
   if(player.swim)return toast('泳いでいる間は座れません')
+  if(!player.seat && nearFacility(player,'piano'))return seaside.context()?.use()
   path = []
   keyboard.clear()
   if (player.action === 'sit') player.action = 'idle'
@@ -953,17 +958,18 @@ function visitRoom(index){
   outside.visible=false
   inside.group.visible=true
   for(const link of inside.links){
-    link.label=link.index<0?'地上へ上がる':link.index===16?'奥の扉を調べる':rooms[link.index].name+' へ'
+    link.label=link.index===11?'改札を通ってホームへ':link.index<0?'地上へ上がる':link.index===16?'奥の扉を調べる':rooms[link.index].name+' へ'
     link.use=()=>visitRoom(link.index)
   }
   const {x,z}=inside.start
-  const guide=ground.seats.find(s=>s.z<z-2 && Math.abs(s.x)>1.5)
+  const guide=index===10?ground.seats.find(s=>s.kind!=='スツール'):ground.seats.find(s=>s.z<z-2 && Math.abs(s.x)>1.5)
+  if(index===10)ground.platformHeight=0
   if(guide && !muted.has('文')){
     Object.assign(clerk,actor('文',[12,13,15,16,19,2][index%6],guide.x,guide.z,{npc:true,clerk:true,hidden:false,met:false,memory:null}))
     sitDown(clerk,guide)
     stepSeat(clerk,1)
   }
-  moveDoor(x,z,index===28?Math.PI:0,'inside')
+  moveDoor(x,z,index===28?Math.PI:index===11?.54:0,'inside')
   pitch=.29
   zoom=camera.aspect<.8?6.8:7.7
 }
@@ -992,12 +998,27 @@ const neighborhoodAction={label:'地上へ戻る',use:()=>leaveShop()}
 let riding=null,waterView=0
 const pierReturn=()=>player.x>34&&player.z<=28&&player.z>=16
 function dryLand(){
+  if(atIslandShore(player)){
+    if(player.gear){player.stored=player.gear===2?1:player.gear;player.gear=undefined}
+    riding=null
+    ring.visible=false
+    moveDoor(55,-15.55,0,'island')
+    toast('灯台に上陸。桟橋から船で港へ戻れます'+(player.stored?' ・ 道具はロッカーへ':'') ,true)
+    return
+  }
   const a=player.z>28&&player.z<40.5?{x:strandAt(player.z)-.82,z:player.z}:landings[+pierReturn()]
   if(player.gear===2)player.gear=1
   riding=null
   moveDoor(a.x,a.z,-half,'sea')
 }
 $('dry').onclick=dryLand
+$('gearReturn').onclick=()=>{
+  if(player.swim || player.gear===2)return
+  const name=player.gear===3?'浮き輪':'ボード'
+  player.gear=undefined
+  toast(name+'を返却しました',true)
+  locateDoor()
+}
 function enterSea(point){
   const a=embark(player)
   if(!a)return
@@ -1028,7 +1049,7 @@ function endRide(){
   player.gear=1;riding=null
   toast('もう一度、波を待とう',true)
 }
-const floatOff={label:'ボードを降りる',use:endRide}
+const floatOff={label:'波乗りをやめる',use:endRide}
 const leaveRing={label:'浮き輪を返す',use:()=>{player.gear=undefined}}
 const dive={label:'潜る',use(){player.swim=2;$('toast').hidden=true;pitch=.09;path=[];ring.visible=false}}
 const surface={label:'浮上する',use(){player.swim=1;pitch=.19;path=[];ring.visible=false}}
@@ -1078,6 +1099,8 @@ $('showAlert').onclick=aimShow
 $('scopeExit').onclick=stopScope
 $('scopeIn').onclick=()=>{if(scope)scope.scale=Math.max(12,scope.scale-6)}
 $('scopeOut').onclick=()=>{if(scope)scope.scale=Math.min(70,scope.scale+6)}
+const intoBath={label:'湯船に入る',use:()=>sitButton.click()}
+const outOfBath={label:'湯船から上がる',use:()=>sitButton.click()}
 const poseSpot={label:'記念撮影・ポーズ',use:()=>$('photo').click()}
 function locateDoor() {
   const tower = player.gallery ? downstairs : atLighthouseDoor(player) ? upstairs : null
@@ -1092,15 +1115,22 @@ function locateDoor() {
   }
   $('dry').hidden=!player.swim
   if(player.swim){
-    const label=pierReturn()?'桟橋へ戻る':'砂浜へ戻る'
+    const label=atIslandShore(player)?'灯台に上陸する':pierReturn()?'桟橋へ戻る':'砂浜へ戻る'
     if($('dry').textContent!==label)$('dry').textContent=label
   }
   const hill=player.room==='hill' && [1.69,5.17].some(z=>Math.hypot(player.x-20.69,player.z-z)<1.74)
   const poseHere=player.room==='sea' && player.x<30 && Math.hypot(player.x-28,player.z+18.96)<2.36
-  const d = hill?telescope:poseHere?poseSpot:swim || (inside ? link || (ground.stair ? ascend : inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
+  const bath=inside && entrance?.name==='日和湯' && (player.seat?.slot.kind==='湯船' || nearbySeat(ground,player,seatNeighbors()).slot?.kind==='湯船')
+  const d = bath?(player.seat?outOfBath:intoBath):hill?telescope:poseHere?poseSpot:swim || (inside ? link || (ground.stair ? ascend : inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
     || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby())
-  const status=inside?'':cruise.status()
-  $('facility').hidden=!d && !status && $('pianoStatus').hidden
+  const status=inside?'':cruise.status() || (player.room==='sea'&&player.gear&&!player.ticket&&!player.activity?
+    (player.gear===3?'浮き輪':'サーフボード')+' 貸出中'+(player.swim?' ・ 浜に戻って返却':''):'')
+  const ret=$('gearReturn')
+  ret.hidden=!player.gear||!!player.swim||player.room!=='sea'||!!player.ticket||!!player.activity
+  const gearLabel=player.gear===3?'浮き輪を返す':'ボードを返す'
+  if(!ret.hidden&&ret.textContent!==gearLabel)ret.textContent=gearLabel
+  const playingShop=shopsUI.update(inside?shopKey(entrance.name):'')
+  $('facility').hidden=!d && !status && $('pianoStatus').hidden && ret.hidden && !playingShop
   if ($('voyageStatus').textContent!==status) $('voyageStatus').textContent=status
   $('voyageStatus').hidden=!status
   $('returnNow').hidden=player.room!=='island' || !d || d.label==='すぐ港へ戻る'
@@ -1112,6 +1142,7 @@ function locateDoor() {
   if (d) $('door').textContent = (d.label || (inside ? '外に出る' : d.name + ' に入る')) + (d.boat ? '' : '　E')
 }
 function moveDoor(x, z, dir, where) {
+  shopsUI.reset()
   stopScope()
   player.gesture = null
   player.seat = null
@@ -1191,6 +1222,12 @@ $('door').onclick = () => {
     dir: Math.PI,
     wait: 0,
   })
+  for(const guest of [clerk,visitor]){
+    if(!ground.can(guest.x,guest.z,.29)){
+      const point=ground.route({x:0,z:-86.45},guest).at(-1)
+      if(point)Object.assign(guest,{x:point.x,z:point.z})
+    }
+  }
   moveDoor(0, -86.45, 0, 'inside')
   if(inside.shop){pitch=.34;zoom=camera.aspect<.8?8.75:6.45}
 }
@@ -1211,7 +1248,7 @@ function express(id) {
     if (cat) {
       cat.happy = time + 2.2
       player.dir = Math.atan2(cat.x-player.x, cat.z-player.z)
-      toast('ごろごろ… ♪', true)
+      cat.dir=player.dir+Math.PI
     }
     return
   }
@@ -1307,11 +1344,23 @@ function clickWalk(x, y) {
   const radioDistance = aim(x, y)
   if(player.swim){
     if(player.gear===2 && riding){riding.steer=T.MathUtils.clamp((.5-x/innerWidth)*2,-.72,.72);return}
+    if(atIslandShore(player)&&ray.ray.intersectsBox(new T.Box3(new T.Vector3(53,-.64,-21),new T.Vector3(57,.3,-13.56))))return dryLand()
     const dx=x/innerWidth-.5, dz=y/innerHeight-.54
     const pt=swimPoint(player.x+8*(dx*Math.cos(yaw)+dz*Math.sin(yaw)),player.z+8*(dz*Math.cos(yaw)-dx*Math.sin(yaw)))
     setPath([pt]);ring.position.y=swimY(player.swim,pt.x,pt.z)+.72;return
   }
   let seat = pickSeat(ground, ray.ray)
+  if(player.room==='sea'&&!player.swim){
+    const stool=ray.ray.intersectBox(new T.Box3(new T.Vector3(piano.x-.35,-.47,piano.z-.5),
+      new T.Vector3(piano.x+.31,.17,piano.z+.5)),new T.Vector3())
+    if(stool && (!seat || camera.position.distanceTo(stool)<seat.distance)){
+      if(nearFacility(player,'piano'))return seaside.context()?.use()
+      const route=world.route(player,{x:piano.x-.94,z:piano.z})
+      if(route.length)route.at(-1).keys=true
+      return setPath(route)
+    }
+    if(seat?.slot.kind==='カフェテラス' && nearFacility(player,'piano'))seat=null
+  }
   // A distant bench silhouette can cover the whole tip of the pier on a phone.
   if (seat && player.room === 'sea' &&
     Math.hypot(player.x - seat.slot.center.x, player.z - seat.slot.center.z) > 18) seat = null
@@ -1528,6 +1577,7 @@ function walk(dt) {
     if (Math.hypot(x, z) > 0.126) break
     const arrival = path.shift()
     if (arrival.sit) sit(arrival.sit)
+    if (arrival.keys && nearFacility(player,'piano'))return seaside.context()?.use()
     if (arrival.water)return enterSea(arrival.water)
     if (arrival.vendor) street.vending()
     x = z = 0
@@ -1538,7 +1588,7 @@ function walk(dt) {
   const onStairs=stairs && stepY(stairs,player.x,player.z)!=null
   stride(player,onStairs?step*.79:player.swim?step*(player.swim===2?.72:.88):step,player.swim?lagoon:ground,x,z,fast)
   if(player.swim && (x||z) && player.action!=='walk' && time>(player.stopHint||0)){
-    player.stopHint=time+3;toast('ブイ・岸・桟橋を避けて泳ごう',true)
+    player.stopHint=time+3;toast(atIslandShore(player)?'「灯台に上陸する」で桟橋へ':'ブイ・岸・桟橋を避けて泳ごう',true)
   }
   if(stairs && Math.abs(stairs.x-player.x)<1.2){
     const d=stairs.z-player.z
@@ -1608,7 +1658,7 @@ function follow(dt) {
     look.z-=shift*cos
     look.x-=shift*sin
   }
-  if(inside?.plan && !stairs && z>inside.start.z-2){
+  if(inside?.plan?.i!==11 && inside?.plan && !stairs && z>inside.start.z-2){
     const offset=Math.min(1,(z-inside.start.z+2)*.5)
     look.z-=offset*Math.cos(angle)*1.75
     look.x-=offset*Math.sin(angle)*1.75
@@ -1636,6 +1686,20 @@ function follow(dt) {
     const weight = T.MathUtils.smoothstep(x, 3, 5) * (1 - T.MathUtils.smoothstep(x, 12.5, 14))
     const clearance = y + 0.78 * (eye.x - x) + 0.65
     eye.y += Math.max(0, clearance - eye.y) * weight
+  }
+  // Keep the camera on the bather's side of the noren.
+  if(inside && entrance?.name==='日和湯' && z< -90.4 && eye.z> -90.34){
+    eye.z=-90.34
+    if(player.seat?.slot.kind==='湯船')eye.y=Math.min(eye.y,2.62)
+  }
+  if(inside?.plan?.i===11){
+    // Clamp the eye to the current side of the carriage. Leave the doors open.
+    const aboard=x<-.18
+    const doorView=Math.abs(x+2.39)<4.51 && Math.abs(z-Math.round(z/5)*5)<.69 && Math.abs(cos)<.24
+    eye.x=T.MathUtils.clamp(eye.x,aboard||doorView?-4.31:.47,aboard&&!doorView?-.49:5.39)
+    if(!aboard && sin>.83 && x>2.6)eye.z+=1.38
+    eye.y=Math.min(eye.y,aboard?2.236:2.95)
+    look.y=1.17
   }
   const aimHeight = look.y
   // Cast from below the eaves, and keep the entire figure in a short view.
@@ -1744,6 +1808,7 @@ function loop(now) {
   if (playing && !document.hidden) view.update(elapsed)
   matches.frame(now, time, beat)
   const lens = matches.active() ? matches.camera : camera
+  lens.updateMatrixWorld(true)
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
   if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground)
   const recital=playPiano(sharedTime,playing?player:null,playing?onlineChat.nearby():[],seaside.pianoUntil)

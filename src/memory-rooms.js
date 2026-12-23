@@ -1,3 +1,4 @@
+import {platform,gates} from './subway.js'
 import { furnish,hues } from './furnish.js'
 import { rooms,neighbors } from './room-list.js'
 import { half,flat,label } from './art.js'
@@ -15,8 +16,8 @@ export function memoryRoom(scene,plan){
   const trim=school?blue:i===25?red:dim?'#552d28':tan
   const links=[]
   let animate
-  const start=i===28?{x:0,z:-94.4}:{x:0,z:-90+d/2-1.13}
-  const room=furnish(scene,{w,d,wall,trim,dim,shell:i===28?concourse:undefined,tatami:japanese,window:dim?null:japanese?'月夜':'海'},p=>{
+  const start=i===11?{x:3.11,z:-83.68}:i===28?{x:0,z:-94.4}:{x:0,z:-90+d/2-1.13}
+  const room=furnish(scene,{w,d,wall,trim,dim,shell:i===11?platform:i===28?concourse:undefined,tatami:japanese,window:dim?null:japanese?'月夜':'海'},p=>{
     const {X,Z,k,g,box,ball,cyl,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf}=p
     const rear=-Z+.24
     const line=(n,step,fn)=>{for(let j=0;j<n;j++)fn((j-(n-1)*.5)*step,j)}
@@ -31,7 +32,7 @@ export function memoryRoom(scene,plan){
       })
       links.push({index,x:x+Math.sin(dir)*1.12,z:z-90+Math.cos(dir)*1.12})
     }
-    if(i===11)portal(28,0,rear)
+    if(i===11)links.push({index:28,x:3.06,z:-97.53})
     else if(!one(7,21,26,28)){
       for(const [j,v] of (neighbors[i]||[]).entries())portal(v,X-.12,1+j*2.4,-half)
     }
@@ -239,17 +240,7 @@ export function memoryRoom(scene,plan){
       desk(5.33,rear+1.21,3.24);radio(5.37,.76,rear+1.12)
       for(let x of [-4,0,4])box(x,4.87,0,3.11,.074,.32,'!#fffde7')
     } else if(i===11){
-      for(let s of [-1,1]){
-        line(12,1.21,(z,j)=>{
-          seat(s*3.18,z,-s*half)
-          if(j%3===1){poster('海',s*3.78,2.26,z,3.04,1.57,-s*half);tag('ギコシーサイド  →',s*3.63,3.74,z,2.47,.52,blue,milk,-s*half)}
-          cyl(s*2.09,3.29,z,.022,.81,milk)
-          box(s*2.09,2.79,z,.08,.062,.33,gold)
-          for(let n of [-1,1])box(s*2.09,2.91,z+n*.15,.06,.29,.06,gold)
-        })
-        box(s*2.09,3.67,0,.058,.053,d,steel)
-      }
-      tag('次は　ギコシーサイド',0,2.87,rear,4.2,.71,dark)
+      // Platform, train interior and all 24 seats share one room.
     } else if(bar||i===19){
       const [n,tables]=({10:[7,1],12:[7,2],13:[9,8],14:[14,11],16:[8,4],19:[10,4],24:[6,1]})[i]
       const z=-Z+2.84
@@ -322,7 +313,8 @@ export function memoryRoom(scene,plan){
           }
         })
       }
-      portal(11,-3.44,rear)
+      gates(p,-3.44,rear+.86)
+      links.push({index:11,x:-3.44,z:-90+rear+1.61})
       for(let j=0;j<2;j++)box(0,4.58,-6+j*4,2.59,.07,.29,'!#d4e6ff')
       line(3,.96,z=>seat(-5.24,z+5.25,half))
       box(5.26,1.15,5.46,1.11,2.31,1.82,blue);block(5.26,5.46,1.11,1.82,2.31)

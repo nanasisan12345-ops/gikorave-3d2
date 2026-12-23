@@ -23,11 +23,19 @@
 
 検証　229件成功、ビルドと差分検査成功。PCとスマホ縦で昼夜、貸出、波乗り・再挑戦・帰浜、浮き輪、海面タップ、潜水・沖・浮上、貝殻、サーブを確認。ローカル3画面でボード・向き・途中参加・潜水を検証。幅540px未満または平均44ms超で描画数を減らし、76ms超でさらに削減。
 
+### 第4段階
+第3段階 6f1ec54 のPages公開・配信HTML一致を確認。12月22日分の一括修正は第4段階まで実装完了。名前の投影、座席・カメラ・NPC、観覧車・ピアノ、店頭・屋内、案内、海と遠景、道路・高台・噴水・猫など18項目を調整。砂浜の端と海の家の位置を再調整し、貸出・保管・返却と泳いで灯台へ上陸する操作を追加。
+追加依頼の改札・ホーム・停車中の地下鉄と店舗備品はBlenderで制作。38店舗の差別化、日和湯の入浴、金魚5種、花屋と緑の店、食事、店ごとの操作を追加。店舗内の小さな遊びは個人用。食事と車内座席は同期。Workerの既存設定を維持して更新。
+
+変更ファイル　HANDOVER_FUWA.md SHOP_REFERENCES.md assets/sails.glb assets/seaside.blend src/aquarium.js src/art.js src/attractions.js src/avatar.js src/beach.js src/camera.js src/coast.js src/drinks.js src/furnish.js src/gestures.js src/harbor.js src/houses.js src/index.html src/inside.js src/main.js src/memory-rooms.js src/merchant.js src/outings.js src/plaza.js src/props.js src/reef.js src/room-list.js src/seaside-visit.js src/seaside.js src/season-walk.js src/seat-click.js src/shop-fitout.js src/shop-signs.js src/sky.js src/skyline.js src/street-view.js src/streetscape.js src/style.css src/swimming.js src/visitors.js src/wheel.js tests/almanac.test.js tests/town.test.js tools/blender/seaside.py tools/build.mjs worker/town.js assets/barber.glb assets/bellows.glb assets/chochin.glb assets/horn.glb assets/kissacup.glb assets/kyusu.glb assets/longcase.glb assets/pendant.glb assets/rail-bay.glb assets/rail-gate.glb assets/rail-leaves.glb assets/rail-portal.glb assets/refractor.glb assets/rose.glb assets/shop.blend assets/subway.blend assets/udon.glb src/orders.js src/serving.js src/shop-play.js src/special-interiors.js src/subway.js tests/orders.test.js tools/blender/shop.py tools/blender/subway.py
+
+検証　pnpm test 236件成功、ビルドと差分検査成功。PCとスマホ縦相当で店内、食べ進み、金魚の給餌、地下街からホーム・車内の着席と帰路、入浴、観覧車・ピアノ・座席、移動中の頭上ラベル、街灯脇、海の家と灯台上陸を確認。ローカルWorkerで途中入室を含む食事と車内着席の同期を確認。旧版・Neon Clubの内装と看板・入室ロゴは変更していない。
+
 ## 次の作業
-全体は未完成。この段階のPages反映確認後、次は第4段階。
+第4段階のPages公開確認後、別依頼の街拡張。学校など街と直接つながっていない室内を徒歩でも行き来できるようにする。
 
 ## 判断・未コミット
-ブロッカーなし。スマホは縦画面相当、通信検証はローカルWorkerを使用。各段階の記録と対象ファイルを同時コミットし、その他の変更なし。確認画像はローカルの Build/ordered1222/。
+ブロッカーなし。実機での負荷測定は未実施。名前だけが遠くに残る現象の元の条件は特定できず、投影と表示判定を補強して移動・着席後の位置を検査した。既存の電車は停車中の交流スペース。段階の記録と対象ファイルを同時コミットし、その他の変更なし。確認画像はローカルの Build/ordered1222/。
 
 ## 前回分 2026-12-22 版の指示書 ｜ gikorave-3d2
 

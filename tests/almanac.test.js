@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {festival,moonAt,patterns} from '../src/almanac.js'
-import {embark,lagoon,landings,wetPose,swimPoint,ride,depthAt,strandAt} from '../src/swimming.js'
+import {atIslandShore,embark,lagoon,landings,wetPose,swimPoint,ride,depthAt,strandAt} from '../src/swimming.js'
 import {roomAt} from '../src/town.js'
 
 test('Moon follows the four principal phases without moving the sky disc',()=>{
@@ -72,4 +72,15 @@ test('crest timing and heading change the ride, a missed wave is retryable',()=>
   assert.ok(crest.speed>edge.speed && crest.range>edge.range)
   assert.ok(crest.range>ride(49,Math.PI/2,0).range)
   assert.deepEqual(crest,ride(49,-Math.PI/2,5))
+})
+
+test('swimmers can land from the lighthouse pier and around the rocks',()=>{
+  for(const [x,z] of [[55,-12.3],[51,-16],[59,-16],[46,-26],[64,-26],[55,-35]]){
+    const p={x,z,room:'sea',swim:1,seat:-1}
+    assert(wetPose(p))
+    assert(atIslandShore(p))
+    assert(!atIslandShore({...p,swim:undefined}))
+    assert(!atIslandShore({...p,room:'island'}))
+  }
+  assert(!atIslandShore({x:55,z:-10,room:'sea',swim:1}))
 })

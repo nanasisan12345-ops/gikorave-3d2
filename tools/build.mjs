@@ -9,6 +9,8 @@ const {
   entryPoints: ['src/main.js'],
   define: {
     embeddedWaterfront: JSON.stringify(await waterfrontModels()),
+    embeddedRail: JSON.stringify(Object.fromEntries(await Promise.all(['bay','portal','leaves','gate'].map(async n=>[n,await loadModel('rail-'+n)])))),
+    embeddedShop: JSON.stringify(Object.fromEntries(await Promise.all(['kissacup','pendant','chochin','kyusu','horn','bellows','udon','barber','refractor','longcase','rose'].map(async n=>[n,await loadModel(n)])))),
     embeddedViewer: JSON.stringify(await loadModel('lookout')),
     embeddedSpeaker: JSON.stringify(await loadModel('speaker')),
     embeddedBoard: JSON.stringify(await loadModel('reversi')),

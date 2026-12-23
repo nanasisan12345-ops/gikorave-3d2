@@ -20,6 +20,7 @@ export function placeGuest(person,activity,now) {
   seat.x=seat.slot.center.x=x
   seat.z=seat.slot.center.z=z
   seat.slot.dir=dir
+  seat.slot.keys=activity.kind==='piano'
   seat.y=y-footHeight(x,z)
   return true
 }

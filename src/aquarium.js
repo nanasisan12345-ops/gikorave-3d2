@@ -5,15 +5,15 @@ const finShape=new T.IcosahedronGeometry(1,1)
 // Flex runs on the merged geometry, with a stronger stroke at the tail.
 export function swimmer(style,paint,accent,mark=0){
   const root=new T.Group(),k=new Kit(root)
-  const [depth,width,tail,bubble]=style
+  const [depth,width,tail,bubble,breed]=style
   const verts=[],tri=[],cols=[]
   const shade=new T.Color()
   for(let j=0;j<=16;j++){
     const u=j/16,s=Math.sin(u*Math.PI)**.58*(.48+u*.92)
     for(let i=0;i<16;i++){
       const a=i*TAU/16,h=Math.cos(a)
-      verts.push(u-.48,s*h*depth,s*Math.sin(a)*width)
-      const pattern=mark===1&&j>8&&j<13 ||mark===2&&j%5<2||mark===3&&Math.abs(h)<.14
+      verts.push(u-.48,s*h*depth+(breed===1&&h>0?.084*h*Math.sin(u*Math.PI)**3:0),s*Math.sin(a)*width)
+      const pattern=mark===1&&j>8&&j<13 ||mark===2&&j%5<2||mark===3&&Math.abs(h)<.14||mark===4&&Math.sin(j*1.14+Math.sin(a*2))+.63*h>.37
       shade.set(pattern?accent:paint).multiplyScalar(.91+.09*h)
       cols.push(shade.r,shade.g,shade.b)
       if(j){
@@ -38,7 +38,9 @@ export function swimmer(style,paint,accent,mark=0){
     k.ball(.353,.066,z+s*(bubble?.107:.037),.045,.048,.028,'#101d2b',1)
     k.ball(.372,.088,z+s*(bubble?.129:.059),.013,.014,.009,'#ffffff')
   }
-  fin(-.014,depth*.94,0,.213,.102,.034,.13)
+  if(breed===3){
+    for(let j=0;j<7;j++)k.ball(.314+.076*Math.cos(j*2.7),.202+.049*Math.sin(j*2.7),(j%3-1)*.095,.106,.096,.092,accent,1)
+  }else fin(-.014,depth*.94,0,.213,.102,.034,.13)
   k.ball(.516,-.017,0,.037,.035,.062,'#612b32')
   k.finish()
   const clock={value:0}
@@ -79,27 +81,49 @@ export function aquarist(p,updates){
       const a=x+(.27+.033*i)*w
       beam([a,.67,z-.4],[a+.16*Math.sin(j*4),1.05+.33*Math.sin(i+2*j),z-.49],.084,j%2?'#428657':'#6cbd58')
     }
-    tag(['和金','琉金','出目金','らんちゅう','更紗'][n/4],x,.32,z+.643,1.41,.36,'#154358')
+    tag(['和金','琉金','出目金','らんちゅう','更紗和金'][n/4],x,.32,z+.643,1.41,.36,'#154358')
     const bubbles=new T.Group();k.root.add(bubbles)
     const kit=new Kit(bubbles)
     for(let i=0;i<9;i++)kit.ball(.066*Math.sin(i*3),.033*i,0,.021,.022,.021,lamp)
     kit.finish()
     updates.push(t=>bubbles.position.set(x-w*.41,.7+(t*.53+x+8)%.83,z-90-.26))
+    const kind=n/4
+    const feed=new T.Group(),flakes=new Kit(feed)
+    for(let j=0;j<11;j++)flakes.ball(.18*(j-5),.038*Math.sin(j*5),.116*Math.sin(j),.035,.028,.034,'#ffb344')
+    flakes.finish()
+    k.root.add(feed)
+    updates.push((t,night,lamps,weather,player)=>{
+      const age=t-player.feedAt
+      feed.visible=player.tank===kind&&age>=0&&age<4
+      if(feed.visible){
+        feed.position.set(x,1.865-age*.08,z-90)
+        feed.scale.setScalar(Math.min(1,4-age))
+      }
+    })
     for(let j=0;j<4;j++){
-      const id=n++,kind=(id+Math.floor(id/4))%4
-      const fish=swimmer([[.215,.16,.24],[.35,.253,.38],[.314,.264,.41,1],[.343,.239,.19]][kind],
-        ['#fa5627','#fff0c7','#272033','#ff8025'][kind],kind===2?'#683e4a':'#ed3922',kind===1?1:0)
+      const id=n++
+      const body=[[.197,.153,.258],[.333,.253,.434],[.314,.264,.41,1],[.343,.249,.19],[.212,.17,.26]][kind]
+      const fish=swimmer([...body.slice(0,3),body[3],kind],
+        ['#fa5627','#ffb556','#272033','#ff8025','#fffbe7'][kind],kind===2?'#543446':'#ed3922',kind===4?4:0)
       fish.scale.setScalar(.36+.043*(id%3))
       k.root.add(fish)
       updates.push((t,night,lamps,weather,player)=>{
         const near=Math.hypot(x-player.x,z-90-player.z)
         const at=near<7?t:Math.floor(t*9)/9
         const a=at*(.47+.039*(id%6))+id*2.397
+        const age=t-player.feedAt
+        const attention=age>=0&&age<6&&player.tank===kind?Math.min(1,age*1.7,6-age):0
         const hungry=near<2.45&&j===1
         const u=a+.48*Math.sin(a*1.27)
         const dx=(w*.5-.65)*Math.sin(u),dz=.24*Math.cos(u)
         fish.position.set(x+dx,1.14+.097*j+.161*Math.sin(a*1.72),z-90+dz+.079*Math.sin(a*.47))
         if(hungry){fish.position.z=z-90+.38;fish.position.y=1.57+.061*Math.sin(a)}
+        if(attention){
+          const pos=fish.position
+          pos.x+=attention*(x+(j-1.5)*.59-pos.x)
+          pos.y+=attention*(1.499+.064*Math.sin(t*7+j)-pos.y)
+          pos.z+=attention*(z-90+.18*Math.cos(j*3)-pos.z)
+        }
         fish.rotation.y=Math.atan2(.51*Math.sin(u),Math.cos(u))
         fish.rotation.z=.17*Math.cos(a*1.72)
         fish.userData.stroke.value=at*(6+id%4)

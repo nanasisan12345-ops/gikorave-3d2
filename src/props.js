@@ -26,15 +26,15 @@ export function lamp(k, g, x, y, z, shorten = 0) {
 export function bench(k, g, x, y, z, yaw = 0) {
   const swap = Math.abs(Math.sin(yaw)) > 0.7
   g.block(x, z, swap ? 0.69 : 2.5, swap ? 2.5 : 0.69, 1.05, y)
-  g.seat({ x, z, dir: yaw, kind: 'ベンチ', height: 0.53, capacity: 2 })
+  g.seat({x,z,dir:yaw,spacing:1.05,kind:'ベンチ',height:.53,capacity:2})
   k.group(x, y, z, yaw, () => {
     k.shade(0, 0, 0, 4.1, 1.8)
     for (let j = -1; j <= 1; j++) k.box(0, 0.48, j * 0.19, 2.5, 0.095, 0.165, '#c37947')
-    for (let j = 0; j < 2; j++) k.box(0, 0.75 + j * 0.19, -0.28, 2.5, 0.15, 0.08, '#b56c40', 0, -0.16)
+    for (let j = 0; j < 2; j++) k.box(0, 0.75 + j * 0.19, -0.354, 2.5, 0.15, 0.08, '#b56c40', 0, -0.16)
     for (const i of [-1, 1]) {
       k.box(i, 0.3, 0, 0.12, 0.46, 0.53, iron)
       k.box(i, 0.08, 0, 0.2, 0.09, 0.63, iron)
-      k.box(i, 0.65, -0.29, 0.09, 0.83, 0.09, iron, 0, -0.14)
+      k.box(i, 0.65, -0.35, 0.09, 0.83, 0.09, iron, 0, -0.14)
       k.box(i, 0.6, 0.22, 0.07, 0.3, 0.07, iron)
       k.box(i, 0.75, 0, 0.08, 0.07, 0.53, brass)
     }
@@ -121,7 +121,7 @@ export function pot(k, x, y, z, s = 1, ground) {
 export function board(k, g, x, y, z, yaw, lines) {
   g.round(x, z, 0.17, 2.98, y)
   g.signs.push({ x, z, yaw })
-  const w = 2.46, d = 0.16, cos = Math.abs(Math.cos(yaw)), sin = Math.abs(Math.sin(yaw))
+  const w = lines.some(s=>s.includes('高台の階段')||s.includes('西の商店街'))?2.05:2.46, d = 0.16, cos = Math.abs(Math.cos(yaw)), sin = Math.abs(Math.sin(yaw))
   g.overhead(x, z, w * cos + d * sin, w * sin + d * cos, 1.13, y + 1.97)
   k.group(x, y, z, yaw, () => {
     k.cyl(0, 1.5, 0, 0.054, 3, wood, 8)
@@ -135,7 +135,7 @@ export function board(k, g, x, y, z, yaw, lines) {
           0,
           level,
           0.084 * s,
-          2.38,
+          w-.08,
           0.51,
           label(text, '#fff7e2', '#163f50', 88),
           s === 1 ? 0 : Math.PI,
