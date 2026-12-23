@@ -986,7 +986,7 @@ test('three platform openings, car aisle, 24 seats and closed track side',async(
 })
 
 test('Blender shop fittings and train sections export valid indexed geometry',async()=>{
-  for(const asset of ['kyusu','barber','longcase','refractor','rose','bellows','horn','udon','kissacup','chochin','pendant','rail-bay','rail-portal','rail-leaves','rail-gate']){
+  for(const asset of ['kyusu','barber','longcase','refractor','rose','bellows','horn','udon','kissacup','chochin','pendant','rail-bay','rail-portal','rail-leaves','rail-gate','rail-stair','rail-machine','rail-access','academy','gymhall','cubbies','pupildesk','copper','corner','nagaya','basket','schoolslide','schoolwindow']){
     const model=await loadModel(asset)
     assert(model.length>1,asset)
     for(const part of model){
@@ -1005,4 +1005,48 @@ test('all stores have a menu, an activity, the bath or the studio controls',asyn
   assert(activities[shopKey('はなや')])
   assert(menus[shopKey('地下街 居酒屋 名無し')])
   assert(!activities['NeonClub']&&!menus['NeonClub'])
+})
+
+test('the north street and physical wings connect the spawn to all room exits',async()=>{
+  const {rooms,streetExit,neighbors,wings}=await import('../src/room-list.js')
+  const {northStreet}=await import('../src/north.js')
+  const root=new T.Group(),layout=new Ground(),models=new Kit(root)
+  const core=town(models,layout,root)
+  northStreet(models,layout,root,core.clockFace)
+  const spawn={x:0,z:13}, reachable=new Set([28])
+  const entrances=layout.doors.filter(d=>d.index!=null || wings[d.name]!=null)
+  assert.equal(entrances.length,13)
+  for(const d of entrances){
+    assert.equal(layout.doorAt(d),d,d.name)
+    assert(walk(layout,spawn,d),'to '+d.name)
+    assert(walk(layout,d,spawn),'from '+d.name)
+    reachable.add(d.index??wings[d.name])
+  }
+  for(const i of reachable)for(const next of neighbors[i]??[])reachable.add(next)
+  for(const {name,i} of rooms){
+    const exit=streetExit(i,layout.doors)
+    assert(reachable.has(i) && exit && layout.can(exit.x,exit.z),name)
+  }
+  assert.equal(streetExit(-1,layout.doors),undefined)
+  assert.equal(streetExit(3,layout.doors).index,7)
+  assert.equal(streetExit(27,layout.doors).name,'開発局')
+  assert.equal(streetExit(26,layout.doors).name,'ラヂヲ局')
+})
+
+test('platform and concourse have a bounded walkable flight with nine distinct treads',async()=>{
+  const {memoryRoom}=await import('../src/memory-rooms.js')
+  const {rooms}=await import('../src/room-list.js')
+  const {stairLevel,inPassage}=await import('../src/station-steps.js')
+  for(const i of [11,28]){
+    const room=memoryRoom(scene,rooms[i]),g=room.ground,f=g.flight
+    const end={x:f.x,z:f.z-3.79}
+    assert(walk(g,room.start,end))
+    assert(walk(g,end,room.start))
+    assert(!g.can(f.x+1.53,f.z-1.7))
+    assert(!inPassage(f,f.x,f.z-5))
+    const ys=Array.from({length:9},(_,j)=>stairLevel(f,f.x,f.z-(j+.5)*.38))
+    assert.equal(new Set(ys).size,9)
+    assert(Math.abs(stairLevel(f,end.x,end.z)-f.sign*1.71)<1e-6)
+    room.dispose()
+  }
 })

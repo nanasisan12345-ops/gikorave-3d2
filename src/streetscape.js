@@ -26,7 +26,9 @@ export function streetscape(k, g) {
       )
     }
   }
-  row(-31.53, -34.22, 6, 0, '写真館 洋食ハトヤ めがね 喫茶☆銀河 宵待 交番', 7.5)
+  // Keep the original ordering of the six networked doors across the new lane.
+  row(-31.63,-34.22,4,0,'写真館 洋食ハトヤ めがね 喫茶☆銀河',6.65)
+  row(.81,-34.22,2,0,'宵待 交番',6.12)
   row(
     -38.27,
     36.93,
@@ -92,7 +94,7 @@ export function streetscape(k, g) {
       else bench(k, g, -22.37, 0, j === 5 ? 17.72 : z + 3.21, -half)
     }
   }
-  for (const x of [-24, -14.25, 1.94]) lamp(k, g, x, 0, -27.87)
+  for (const x of [-26.85, -16.52, 3.28]) lamp(k, g, x, 0, -27.87)
   for (const x of [-24, -13]) lamp(k, g, x, 0, 26.44)
   lamp(k, g, 3.56, 0, 27.6)
   for (let x of [-4.02, 4.38]) {
@@ -108,7 +110,7 @@ export function streetscape(k, g) {
     [-4.64, 11.44, half],
     [-33.72, 19.13, half],
     [5.16, 25.78, -half],
-    [-5.28, -30.54, 0],
+    [-15.04, -30.54, 0],
     [-22, -3.5, -half],
   ]) {
     vending(k, g, x, z, a)

@@ -147,6 +147,7 @@ export function room(scene, style) {
       ),
     )
     if (studio) {
+      k.group(6.11,0,-1.14,-half,()=>exitPanel(k,0,trim,'スタジオ棟'))
       screen = broadcast(k)
       for(const s of [-1,1]){
         for(let j=0;j<4;j++){

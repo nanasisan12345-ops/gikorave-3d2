@@ -52,7 +52,7 @@ export function enclosure(k,X,Z){
   })
   k.plane(0,6.77,0,2*X+23,2*Z+23,m,0,half)
 }
-export function exitPanel(k,depth,trim){
+export function exitPanel(k,depth,trim,text='出 口'){
   const timber=flat('#81452f'),edge=flat('#452930'),lit=flat('#ffda93'),metal=flat('#ecc479')
   const panel=(x,y,d,w,h,m)=>k.plane(x,y,depth+d,w,h,m)
   panel(0,1.52,0,2.24,3.04,edge)
@@ -70,10 +70,11 @@ export function exitPanel(k,depth,trim){
     panel(s*.152,1.07,.056,.072,.249,edge)
   }
   for(const y of [.065,2.82,3.02])panel(0,y,.063,2.37,.081,metal)
-  panel(0,2.94,.079,1.12,.431,edge)
-  panel(0,2.94,.084,1.04,.36,label('出 口',paper,trim))
+  const width=text.length>3?1.95:1.04
+  panel(0,2.94,.079,width+.08,.431,edge)
+  panel(0,2.94,.084,width,.36,label(text,paper,trim))
 }
-export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window='海',dim=false,shell,surface},build) {
+export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window='海',dim=false,shell,surface,sideWindow,sidePassage},build) {
   const group=new T.Group(),g=new Ground(),k=new Kit(group)
   const X=w/2,Z=d/2
   g.bounds={x:X-.10,z:Z-.03}
@@ -210,9 +211,9 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
     for(let i=0;i<n;i++)box(x-a/2+(i+.5)*a/n,.011,z,a/n-.05,.006,b-.08,'#ddc986')
   }
   const props={X,Z,k,g,box,ball,cyl,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf,mats}
-  const view=!shell && window && painting(window)
-  k.ground(0,-.09,-90,70,70,flat('#291c24'))
-  g.overhead(0,-90-Z,w,.08,6,0)
+  const view=!shell && !sideWindow && window && painting(window)
+  k.ground(0,-.09,-90,70,sidePassage?d:70,flat('#291c24'))
+  if(!sidePassage)g.overhead(0,-90-Z,w,.08,6,0)
   for(const s of [-1,1])g.overhead(s*X,-90,.08,d,6,0)
   k.group(0,0,-90,0,()=>{
     if(!shell)enclosure(k,X,Z)
@@ -224,6 +225,7 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
     if(shell){shell(props,group);build(props);return}
     for(let i=0;i<4;i++)k.group(0,0,0,i*half,()=>{
       const a=i%2?d:w,b=i%2?X:Z
+      if(i===1 && sideWindow)return sideWindow(props,i,a*.5,b)
       plane(0,3,-b,a,6,flat(wall))
       plane(0,.56,-b+.012,a,1.12,flat(walnut))
       for(const y of [.1,1.14,4.9,5.16])plane(0,y,-b+.025,a,.1,flat(oak))

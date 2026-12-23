@@ -1,4 +1,5 @@
 import { wetPose } from '../src/swimming.js'
+import { inPassage,stationGate } from '../src/station-steps.js'
 import { boundsFor } from '../src/room-list.js'
 import { attraction } from './attractions.js'
 import { active } from '../src/attractions.js'
@@ -6,7 +7,7 @@ import { characters } from '../src/characters.js'
 import { validGesture, cooldown } from '../src/gestures.js'
 import { validOutfit } from '../src/outfit.js'
 import { share } from './share.js'
-import { validOrder } from '../src/orders.js'
+import { visibleOrder } from '../src/orders.js'
 import { isDrink } from '../src/drinks.js'
 import { moves } from '../src/steps.js'
 import { DurableObject } from 'cloudflare:workers'
@@ -210,7 +211,7 @@ export class Town extends DurableObject {
         z > 80 ||
         Math.abs(dir) > 100 ||
         (state.room.startsWith('door')
-          ? Math.abs(x) > (plan?.w ?? 13)/2 || Math.abs(z + 90) > (plan?.d ?? 12)/2
+          ? Math.abs(x) > (plan?.w ?? 13)/2 || (Math.abs(z + 90) > (plan?.d ?? 12)/2 && !inPassage(stationGate[plan?.i],x,z))
           : roomAt(x, z) !== state.room) ||
         !Number.isInteger(avatar) ||
         !characters[avatar] ||
@@ -235,7 +236,7 @@ export class Town extends DurableObject {
           Math.hypot(point.x-x, point.z-z) > .03) return
         pose.gallery = true
       }
-      if ((state.room.startsWith('door') || (state.room==='sea'&&!pose.swim)) && validOrder(msg.dish,msg.left)) {
+      if (visibleOrder(state.room,pose.swim,msg.dish,msg.left)) {
         pose.dish=msg.dish
         pose.left=msg.left
       }

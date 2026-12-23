@@ -28,11 +28,14 @@ export function beach(root,k,g){
   const {x,z}=hut
   g.block(x,z,3.34,8.1,3.31)
   k.group(x,-.6,z,half,()=>{
-    k.box(0,1.46,-.4,7.92,2.94,2.42,cedar)
+    // Recess the serving counter into the timber facade.
+    k.box(0,1.46,-.98,7.92,2.94,1.26,cedar)
+    for(const [u,w] of [[-3.14,1.64],[2.7,2.52]]) k.box(u,1.46,.22,w,2.94,1.18,cedar)
+    k.box(-.44,2.62,.22,3.76,.65,1.18,cedar)
     k.box(0,.058,0,8.06,.12,3.34,trim)
     for(let a=-18;a<=18;a++)k.box(a*.211,.105,.92,.2,.07,1.52,'#d09b66')
     for(const i of [-3.92,-2.35,1.5,3.89])k.box(i,1.47,1.1,.14,2.94,.14,trim)
-    for(let j=0;j<15;j++)k.box(0,.23+j*.18,.81,7.94,.017,.02,trim)
+    for(let j=0;j<15;j++)for(const [u,w] of [[-3.14,1.64],[2.7,2.52]])k.box(u,.23+j*.18,.81,w,.017,.02,trim)
     // A side window and return directions face the street approach.
     for(let i=-1;i<=1;i++)k.box(3.981,1.62,-.4+i*.608,.061,.87,.54,'!#ffdfab')
     k.plane(4.03,2.39,-.4,2.22,.46,label('海の家　貸出・返却',sand,navy),half)
@@ -49,8 +52,8 @@ export function beach(root,k,g){
     const sign=(x,y,z,name,w,h,c=navy)=>k.plane(x,y,z,w,h,label(name,sand,c))
     k.box(-.42,2.97,1.91,3.45,1.02,.15,trim)
     k.plane(-.42,2.97,2,3.27,.85,label('海 の 家',trim,'#ffdb96'))
-    k.box(-.42,1.51,.858,3.73,1.71,.11,navy)
-    for(let j=-3;j<=3;j++)k.box(-.42+j*.5,2.18,1.68,.48,.44,.08,navy)
+    k.box(-.42,1.51,-.28,3.73,1.71,.11,navy)
+    for(let j=-3;j<=3;j++)k.box(-.42+j*.5,2.31,1.68,.48,.32,.08,navy)
     for(const a of [-1.98,1.16]){
       k.cyl(a,2.06,1.91,.16,.41,'!#ff843e')
       k.glow(a,2.03,1.92,1.33,0xffb965,.5)
@@ -59,9 +62,9 @@ export function beach(root,k,g){
     k.box(-.42,.95,1.34,3.76,.096,.71,trim)
     sign(-.4,.59,1.623,'かき氷　やきそば',2.43,.44)
     for(let i=0;i<3;i++){
-      k.cyl(-1.61+i*.52,1.08,1.42,.12,.19,sand,10,.19)
-      k.ball(-1.61+i*.52,1.23,1.42,.197,.17,.183,['#ea455a','#80cf53','#73d8ff'][i],1)
-      k.cyl(.55+i*.24,1.18,1.43,.094,.38,i?aqua:sand)
+      k.cyl(-1.81+i*.419,1.08,1.42,.12,.19,sand,10,.19)
+      k.ball(-1.81+i*.419,1.23,1.42,.197,.17,.183,['#ea455a','#80cf53','#73d8ff'][i],1)
+      k.cyl(-.44+i*.24,1.18,1.43,.094,.38,i?aqua:sand)
     }
     for(let j=0;j<5;j++)k.box(-3.78+j*.274,1.24,.98,.256,2.2,.089,'#327481')
     sign(-3.24,2.16,1.04,'更衣室',1.24,.41)
@@ -117,7 +120,7 @@ export function beach(root,k,g){
 
 export function beachMenu(p,beach,panel,modal,toast,time,closet,paddle,order){
   let found=0
-  const house={label:'海の家 ・ 貸出と返却',use(){
+  const house={house:true,label:'海の家 ・ 貸出と返却',use(){
     const name=gear=>gear===3?'浮き輪':'サーフボード'
     const btn=(i,text)=>'<button data-beach="'+i+'">'+text+'</button>'
     const current=p.gear||p.stored

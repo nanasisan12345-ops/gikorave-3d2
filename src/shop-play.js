@@ -1,9 +1,10 @@
 import {menus,bite,serve,finished} from './orders.js'
+import {wings} from './room-list.js'
 import {radioTracks} from './catalog.js'
 
 export const activities={
   理髪店:'鏡で身支度',白波:'ボードを彩る',古書店:'立ち読み',日用品店:'タオルを染める',
-  交番:'道を聞く',めがね:'視力ゲーム',レコード:'試聴する',開発局:'地下街の案内',
+  交番:'道を聞く',めがね:'視力ゲーム',レコード:'試聴する',開発局:'奥の局舎へ',ラヂヲ局:'スタジオ棟へ',
   時計堂:'ぜんまいを巻く',写真館:'記念撮影',天文堂:'星座を探す',金魚屋:'えさをあげる',
   緑の店:'鉢を育てる',花屋:'花束を作る',星見座:'上映する',港の雑貨店:'絵はがきを作る',
 }
@@ -28,7 +29,7 @@ function flowers(chosen){
   }).join('')+'<path d="M76 55L119 121L164 55L120 73Z" fill="#ffe6c2"/><path d="M98 97L142 87V97L98 87Z" fill="#ff706d"/>')
 }
 
-export function shopPlay(p,panel,modal,toast,clock,closet,volume){
+export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom){
   const button=$('shopPlay')
   let shop='',preview
   modal.addEventListener('close',()=>{preview?.pause();preview=null})
@@ -44,8 +45,16 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume){
   function order(name,i){
     if(p.meal)return toast('手に持っているものを先にどうぞ')
     serve(p,menus[name][i])
+    if(name==='レモンソーダ')p.meal.takeaway=true
     p.gesture=null
     toast(p.meal.name+'、お待たせしました！',true)
+  }
+  function menu(name){
+    if(p.meal)return toast('手に持っているものを先にどうぞ')
+    choose(name+' のメニュー','お好きな一品をどうぞ。<br>注文後は、手元のボタンでひと口ずつ。',menus[name].map(item=>item[0]),i=>{
+      modal.close()
+      order(name,i)
+    })
   }
   function play(){
     const title=activities[shop]
@@ -57,18 +66,12 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume){
       }
       return
     }
-    if(menus[shop]){
-      const name=shop
-      return choose(name+' のメニュー','お好きな一品をどうぞ。<br>注文後は、手元のボタンでひと口ずつ。',menus[name].map(item=>item[0]),i=>{
-        modal.close()
-        order(name,i)
-      })
-    }
+    if(menus[shop])return menu(shop)
     switch(shop){
       case '理髪店':return closet()
       case '写真館':return $('photo').click()
       case '交番':return $('rooms').click()
-      case '開発局':$('rooms').click();return $('indoorList')?.click()
+      case '開発局':case 'ラヂヲ局':return visitRoom(wings[shop])
       case '時計堂':
         if(p.woundAt==null){
           p.woundAt=clock()
@@ -166,12 +169,12 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume){
   }
   button.onclick=play
   return {
-    order,
+    order,menu,
     reset(){p.meal=null;p.woundAt=null;p.feedAt=undefined;shop='';button.hidden=true},
-    update(name){
-      shop=name
+    update(name,annex){
+      shop=annex&&wings[name]!=null?'':name
       if(p.meal){
-        if(p.swim||p.ticket||p.activity||(!shop&&p.room!=='sea'))p.meal=null
+        if(p.swim||p.ticket||p.activity||(!p.meal.takeaway&&!shop&&p.room!=='sea'))p.meal=null
         else if(finished(p,clock())){
           toast(p.meal.name+'、ごちそうさま！',true)
           p.meal=null

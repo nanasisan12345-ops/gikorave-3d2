@@ -8,6 +8,7 @@ import { rainGrip, holdUmbrella, rainModel, attachUmbrella } from './umbrella.js
 import { fadeRange, nameDistance, viewDistance } from './visibility.js'
 import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
+import {stairLevel} from './station-steps.js'
 import {stepY} from './metro.js'
 import { clubStage, height, footHeight, lighthouseDeck } from './town.js'
 import { pose } from './dance.js'
@@ -456,8 +457,8 @@ export function makeVisual(person, scene, visibility) {
       submerged+=((person.swim===2?1:0)-submerged)*(1-Math.exp(-4.6*Math.min(.15,time-(previous??time))))
       const aquatic=afloat?-.395:gear===3?-.962:gear===1?-.647:T.MathUtils.lerp(-1.18,swimY(2,x,z),submerged)
       const y =
-        (seat?.y || 0) +
-        (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : (ground.stair && stepY(ground.stair,x,z)) ?? footHeight(x, z)) +
+        (seat?.y || 0) + (person.stand || 0) +
+        (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : stairLevel(ground.flight,x,z) ?? (ground.stair && stepY(ground.stair,x,z)) ?? footHeight(x, z)) +
         (person.clerk && !seat ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
       const me = person === player
@@ -642,7 +643,7 @@ export function makeVisual(person, scene, visibility) {
       const labelDistance = nameDistance(camera.position, person, player, distance)
       const nameAlpha = me ? 1 : fadeRange(nameRange, labelDistance, range.name * visibility.scale, dt) * alpha
       const bubbleAlpha = me ? 1 : fadeRange(bubbleRange, distance, range.bubble * visibility.scale, dt) * alpha
-      if ((camera.scope && me) || !playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.34 || (!me && alpha<.22)) return
+      if (person.stand || (camera.scope && me) || !playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.34 || (!me && alpha<.22)) return
       const type = person.avatar
       const row = Math.min(person.outfit?.[0] ? 3 : 224, headRow(type, portrait(type, false, false).image)) +
         characters[type].size * (17 * motion.sitting + (frame === 8 ? 7 : frame === 11 ? 3 : 0))

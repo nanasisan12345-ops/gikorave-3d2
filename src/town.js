@@ -1,3 +1,4 @@
+import { inPassage } from './station-steps.js'
 import { strandAt } from './swimming.js'
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
@@ -168,8 +169,9 @@ export class Ground {
       (!b.radius || (x - b.x) ** 2 + (z - b.z) ** 2 < (b.radius + r) ** 2)
     if (x > 47) return onIsland(x, z, r) && !this.solids.some(blocked)
     if (z < -80)
-      return Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r && !this.solids.some(blocked)
-    const town = x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 42 - r
+      return (inPassage(this.flight,x,z,r) || Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r) && !this.solids.some(blocked)
+    const town = (x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 42 - r) ||
+      (x >= -31.48 + r && x <= 4.02 - r && z >= -58.3 + r && z <= -30)
     const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
     const lookout = x >= 14 && x < 21.85 - r && z > -0.38 + r && z < 7.35 - r
     const beach =
@@ -255,7 +257,7 @@ export class Ground {
     const indoor = from.z < -80
     if (!g.size)
       for (let i = islet ? 95 : indoor ? -24 : -71; i <= (islet ? 125 : indoor ? 24 : 89); i++)
-        for (let j = islet ? -68 : indoor ? -198 : -63; j <= (islet ? -27 : indoor ? -162 : 83); j++) {
+        for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -117; j <= (islet ? -27 : indoor ? -162 : 83); j++) {
           const x = i * 0.5,
             z = j * 0.5
           if (this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })

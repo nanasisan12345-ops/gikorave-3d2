@@ -31,11 +31,17 @@
 
 検証　pnpm test 236件成功、ビルドと差分検査成功。PCとスマホ縦相当で店内、食べ進み、金魚の給餌、地下街からホーム・車内の着席と帰路、入浴、観覧車・ピアノ・座席、移動中の頭上ラベル、街灯脇、海の家と灯台上陸を確認。ローカルWorkerで途中入室を含む食事と車内着席の同期を確認。旧版・Neon Clubの内装と看板・入室ロゴは変更していない。
 
-## 次の作業
-第4段階のPages公開確認後、別依頼の街拡張。学校など街と直接つながっていない室内を徒歩でも行き来できるようにする。
+### 追加修正　北通り・学校・観覧車・店員・地下鉄
+第4段階 e7a93df のPages公開と配信HTML一致を確認。街を拡張して学校・商店などへ徒歩で行けるようにし、ルーラでの移動後も各施設の前へ出るよう変更。喫茶☆銀河と宵待の間から北へ。国際科教室・教室・パソコンルームは廊下の左右、体育館は渡り廊下と校庭から入れる。開発局とラヂヲ局は既存施設から奥へ進める。
+観覧車は乗車中も全8台と車輪・支柱を表示し、全景と座席視点を切替可能。レモンソーダは屋台のまま注文、広場で飲める。海の家と屋台はカウンター内に店員を置き、タップでメニューへ。タップした指を離した瞬間の二重注文を防止。
+ホーム端と地下街の無地の壁を駅名標・案内図・券売機などに変更。改札の間を通って9段を昇降し、最後の段を通過した時点で相手側に移動。Workerは室内の階段範囲と屋外の飲料表示に対応。既存設定を維持し c81723de に更新。Blender 5.3の制作データと参照事例は SHOP_REFERENCES.md に記録。
 
-## 判断・未コミット
-ブロッカーなし。実機での負荷測定は未実施。名前だけが遠くに残る現象の元の条件は特定できず、投影と表示判定を補強して移動・着席後の位置を検査した。既存の電車は停車中の交流スペース。段階の記録と対象ファイルを同時コミットし、その他の変更なし。確認画像はローカルの Build/ordered1222/。
+変更ファイル　HANDOVER_FUWA.md AGENTS.md SHOP_REFERENCES.md assets/academy.glb assets/basket.glb assets/campus.blend assets/classroom.blend assets/copper.glb assets/corner.glb assets/cubbies.glb assets/gymhall.glb assets/nagaya.glb assets/pupildesk.glb assets/rail-access.glb assets/rail-machine.glb assets/rail-stair.glb assets/schoolslide.glb assets/schoolwindow.glb assets/station.blend src/avatar.js src/beach.js src/furnish.js src/harbor.js src/index.html src/inside.js src/landmarks.js src/main.js src/memory-rooms.js src/merchant.js src/metro.js src/neon.js src/north.js src/orders.js src/plaza.js src/room-list.js src/shop-fitout.js src/shop-play.js src/sky.js src/skyline.js src/station-steps.js src/streetscape.js src/subway.js src/town.js src/wheel.js tests/orders.test.js tests/town.test.js tools/blender/campus.py tools/blender/classroom.py tools/blender/station.py tools/build.mjs worker/town.js
+
+検証　pnpm test 239件成功、pnpm build と git diff --check 成功。全29室の出口、北通りの各入口の徒歩往復、学校の引き戸のタップ、店員から注文、ボード貸出・返却、観覧車全景と窓からの眺め、ホーム両端・改札・9段の往復を確認。EdgeでPCとスマホ縦相当を撮影し、ローカルWorkerの2画面で広場の飲み物、廊下・教室、段の途中の同期を確認。画像はローカルの Build/ordered1222/。
+
+## 次の作業・判断・未コミット
+実装完了。変更を同時コミットし、push後にPages本番を確認。実機での性能測定は未実施。電車は停車中の交流スペース、券売機と係員専用扉は装飾。Neon Clubの内装・看板、入室ロゴ、旧版の公開先は変更なし。未解決のブロッカーや対象外の未コミット変更なし。
 
 ## 前回分 2026-12-22 版の指示書 ｜ gikorave-3d2
 

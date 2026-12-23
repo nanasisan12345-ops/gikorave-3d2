@@ -221,11 +221,11 @@ export function town(k, g, scene) {
     townClock = square(k, g),
     beacon = mast(k)
   return {
-    floors,
+    floors, clockFace:townClock.face,
     tick: (t, seconds, climate, night) => {
       water(t, climate.season, night)
       beacon(t)
-      townClock(seconds, climate.season)
+      townClock.update(seconds, climate.season)
       wind(t, climate)
     },
   }

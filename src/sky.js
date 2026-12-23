@@ -403,6 +403,7 @@ export function atmosphere(scene, k, models) {
       uniforms.haze.value = Math.min(1, value.haze * 15)
     },
     tick: (t, camera, elapsed, indoors, gallery = false, ms=Date.now()) => {
+      sea.visible=!indoors
       const minute=Math.floor(ms/60000)
       if(uniforms.phase.minute!==minute){uniforms.phase.value=moonAt(ms,uniforms.phase.value);uniforms.phase.minute=minute}
       uniforms.detail.value+=(Number(innerWidth>=540 && elapsed<.044)-uniforms.detail.value)*.05

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {menus,serve,finished,bite,validOrder} from '../src/orders.js'
+import {menus,serve,finished,bite,validOrder,visibleOrder} from '../src/orders.js'
 import {hand,sip} from '../src/drinks.js'
 
 test('every menu can be finished in three spaced actions without using up a can',()=>{
@@ -31,4 +31,15 @@ test('every menu can be finished in three spaced actions without using up a can'
 test('dish poses only accept known styles and a bounded whole serving count',()=>{
   for(const bad of ['unknown','constructor',null,['tako'],{}])assert(!validOrder(bad,2))
   for(const bad of [-1,4,NaN,'2',null,1.5])assert(!validOrder('tako',bad))
+})
+
+test('only cart drinks can be carried through the town and never while swimming',()=>{
+  for(const [,kind] of menus.レモンソーダ){
+    assert(visibleOrder('plaza',false,kind,3))
+    assert(visibleOrder('street',false,kind,0))
+    assert(!visibleOrder('sea',1,kind,2))
+    assert(!visibleOrder('plaza',false,kind,4))
+  }
+  assert(!visibleOrder('plaza',false,'tako',1))
+  assert(visibleOrder('door60',false,'tako',1))
 })

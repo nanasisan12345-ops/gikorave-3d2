@@ -23,3 +23,12 @@
 - [東京メトロ17000系](https://www.tokyometro.jp/corporate/enterprise/passenger_rail/cars/working/yur-fuk_17000/index.html)と[車内写真](https://www.tokyometro.jp/news/images_h/metroNews210221_07.pdf#page=2)を参考に、長椅子、袖仕切り、荷棚、吊り手、ドア上の案内を配置。
 - [駅のバリアフリー案内](https://www.tokyometro.jp/safety/barrierfree/pdf/barrierfree.pdf#page=6)を参考に、改札の通路、ホーム端の点字ブロックと乗車口を区別。
 - Blenderの編集元は assets/subway.blend と assets/shop.blend。tools/blender/subway.py と tools/blender/shop.py で再生成できる。看板・路線名はゲーム内の架空のもの。
+
+## 北通りとギコ学校
+- [府中市の学校改築事例](https://www.city.fuchu.tokyo.jp/kosodate/kyoiku/shochugakko/gakkousiseturoukyuukataisaku/second/3sho-6sho-kansei.html)。校舎と体育館を分け、連続した窓、昇降口、木の引き戸、廊下の採光を参考にした。教室名や時計塔は町に合わせたオリジナル。
+- [江戸東京たてもの園・東ゾーン](https://www.tatemonoen.jp/restore/intro/east.php)。小さな店の軒、格子、看板建築を参考に、通り沿いの間口と屋根を作り分けた。
+- 編集用ファイルは assets/campus.blend と assets/classroom.blend。再生成には tools/blender/campus.py と tools/blender/classroom.py を使う。
+
+## 駅の階段と改札
+- [東京メトロの駅リニューアル事例](https://www.tokyometro.jp/corporate/newsletter/metroNews20150223_52.pdf#page=2)。壁と柱の仕上げをホームと改札でそろえ、緑の帯と黄色い出口案内を配置した。案内図はゲーム内の位置関係を示す。券売機と係員扉は装飾。
+- assets/station.blend と tools/blender/station.py。段の数、高さ、奥行きを変更するときは src/station-steps.js の歩行判定とタップ判定も合わせる。

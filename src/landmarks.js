@@ -134,7 +134,8 @@ function printBanner(c, season) {
 
 export function square(k, g) {
   const dial = canvas(384, 384, (c) => clockFace(c, 0))
-  tower(k, flat(0xffffff, { map: dial, alphaTest: 0.45 }))
+  const face=flat(0xffffff,{map:dial,alphaTest:.45})
+  tower(k,face)
   const fabric = canvas(200, 400, (c) => printBanner(c, '春'))
   const banner = flat(0xffffff, { map: fabric })
   const trim = flat(0xffffff)
@@ -152,7 +153,7 @@ export function square(k, g) {
       k.box(0, 0.43, 2.328, 0.19, 0.19, 0.052, trim, 0, 0, Math.PI / 4)
     })
   let last, previous
-  return (seconds, season) => {
+  return {face,update(seconds,season){
     if (last !== seconds) {
       clockFace(dial.image.getContext('2d'), seconds)
       dial.needsUpdate = true
@@ -164,7 +165,7 @@ export function square(k, g) {
       trim.color.set(palette[season][1])
       previous = season
     }
-  }
+  }}
 }
 
 // The cone fades at both edges and at the far end. No shadow pass or

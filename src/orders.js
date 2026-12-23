@@ -36,6 +36,11 @@ const drinks=new Set('lemon blue mint sunset ramune pink cream coffee latte milk
 export function validOrder(kind,left){
   return styles.has(kind)&&Number.isInteger(left)&&left>=0&&left<=3
 }
+export function visibleOrder(room,swim,kind,left){
+  if(swim || !validOrder(kind,left))return false
+  if(room.startsWith('door') || room==='sea')return true
+  return menus.レモンソーダ.some(item=>item[1]===kind)
+}
 export function serve(p,[name,kind]){
   p.meal={name,kind,left:3,verb:drinks.has(kind)?'飲む':'食べる'}
   p.biteAt=-Infinity

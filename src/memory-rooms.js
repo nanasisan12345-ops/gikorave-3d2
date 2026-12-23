@@ -1,4 +1,5 @@
 import {platform,gates} from './subway.js'
+import { bay } from './shop-fitout.js'
 import { furnish,hues } from './furnish.js'
 import { rooms,neighbors } from './room-list.js'
 import { half,flat,label } from './art.js'
@@ -14,10 +15,16 @@ export function memoryRoom(scene,plan){
   const wall=one(10,28)?'#545263':one(15,26)?'#192534':i===25?'#8b2634':i===24?'#241c3b':
     i===12?'#233c39':school||one(8,11)?'#efe3cb':dim?'#54322a':'#c79369'
   const trim=school?blue:i===25?red:dim?'#552d28':tan
+  const campus=typeof embeddedCampus!=='undefined'&&embeddedCampus
   const links=[]
-  let animate
+  const updates=[]
+  const sideWindow=school?(props,side,a,b)=>{
+    bay(props,side,a,b,false,false,wall,updates,i===7?2.39:undefined)
+    props.plane(0,5.7,-b,2*a,.6,flat(wall))
+  }:undefined
+  let animate=school?(...args)=>updates.forEach(update=>update(...args)):undefined
   const start=i===11?{x:3.11,z:-83.68}:i===28?{x:0,z:-94.4}:{x:0,z:-90+d/2-1.13}
-  const room=furnish(scene,{w,d,wall,trim,dim,shell:i===11?platform:i===28?concourse:undefined,tatami:japanese,window:dim?null:japanese?'月夜':'海'},p=>{
+  const room=furnish(scene,{w,d,wall,trim,dim,sideWindow,sidePassage:one(11,28),shell:i===11?platform:i===28?concourse:undefined,tatami:japanese,window:dim?null:japanese?'月夜':'海'},p=>{
     const {X,Z,k,g,box,ball,cyl,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf}=p
     const rear=-Z+.24
     const line=(n,step,fn)=>{for(let j=0;j<n;j++)fn((j-(n-1)*.5)*step,j)}
@@ -25,12 +32,42 @@ export function memoryRoom(scene,plan){
     const seat=(x,z,dir=0)=>bench(x,z,dir,i===25?red:bar?tan:blue)
     function portal(index,x,z,dir=0,text=rooms[index].name){
       k.group(x,0,z,dir,()=>{
+        if(school && campus){
+          k.model(campus.schoolslide)
+          const title=text.replace('学校 ','')
+          box(0,3.146,.073,2.647,.541,.129,blue)
+          tag(title,0,3.142,.151,2.535,.46,blue)
+          if(i===7 && dir){
+            const side=dir<0?1:-1
+            box(1.29*side,2.757,.684,.131,.532,1.417,blue)
+            tag(index===6?'ＰＣ室':title,1.374*side,2.757,.684,1.39,.48,blue,milk,side*half)
+          }
+          return
+        }
+        if(school){
+          box(0,1.454,0,2.438,2.908,.147,steel)
+          for(const s of [-1,1]){
+            box(.557*s,1.214,.091,1.083,2.341,.073,'#dcb080')
+            box(.557*s,1.624,.139,.914,1.224,.053,'#3e5261')
+            box(.557*s,1.624,.179,.818,1.127,.03,'#a7cbd3')
+            box(.157*s,1.143,.223,.047,.363,.075,dark)
+          }
+          tag(text.replace('学校 ',''),0,2.629,.126,2.24,.461,blue)
+          return
+        }
         box(0,1.41,0,2.08,2.82,.09,tan)
         box(0,1.19,.06,1.79,2.38,.06,i===14&&index===16?tan:dark)
         if(index!==16)tag(text.replace(/^学校 |^ラヂヲ局 |^地下街 /,''),0,2.59,.12,2.03,.48,blue)
         ball(.64,1.21,.13,.067,.068,.066,gold)
       })
-      links.push({index,x:x+Math.sin(dir)*1.12,z:z-90+Math.cos(dir)*1.12})
+      links.push({index,x:x+Math.sin(dir)*1.12,z:z-90+Math.cos(dir)*1.12,dir})
+    }
+    if(school){
+      for(const z of [-Z*.62,0,Z*.62]){
+        box(0,5.68,z,w,.369,.248,'#ac7849')
+        for(const s of [-1,1])box(s*X*.46,5.465,z,2.68,.079,.221,'!#fffceb')
+      }
+      if(i!==5)for(let j=-4;j<=4;j++)box(j*.365,5.89,0,.18,.099,d,'#b58256')
     }
     if(i===11)links.push({index:28,x:3.06,z:-97.53})
     else if(!one(7,21,26,28)){
@@ -106,8 +143,7 @@ export function memoryRoom(scene,plan){
         lantern(s*(X-.52),3.19,1.28)
       }
     }
-    if(i===28)tag('← 居酒屋 名無し　｜　バー 774 →',0,3.74,-7.53,5.31,.58,dark)
-    if(!one(11,28))tag(name,0,4.92,rear,Math.min(w*.69,Math.max(3.4,name.length*.49)),.64,trim)
+    if(!one(7,11,28))tag(name,0,4.92,rear,Math.min(w*.69,Math.max(3.4,name.length*.49)),.64,trim)
     if(i===0){
       box(0,.12,0,3.38,.24,3.38,tan);box(0,.25,0,2.97,.04,2.97,dark);block(0,0,3.23,3.23)
       for(let n=0;n<4;n++)line(3,1.25,a=>pad(2.24*Math.sin(n*half)+a*Math.cos(n*half),2.24*Math.cos(n*half)-a*Math.sin(n*half),n*half+Math.PI))
@@ -186,7 +222,11 @@ export function memoryRoom(scene,plan){
       if(i!==3)squid(i===6?4.1:-2.77,i===6?3.19:0,i===6?rear+.49:-3.67)
       for(let row=0;row<3;row++)line(n,2.53,(x,j)=>{
         const z=-2.14+row*2.49
-        desk(x,z,1.67,.79)
+        if(campus){
+          k.group(x,0,z,0,()=>k.model(campus.pupildesk))
+          block(x,z,1.55,.72,.76)
+          k.shade(x,0,z,2.35,1.49)
+        }else desk(x,z,1.67,.79)
         seat(x,z+.99,Math.PI)
         if(i===6)pc(x,.77,z-.13)
         else if(i===3&&row===1&&j===2)squid(x,.78,z)
@@ -197,19 +237,74 @@ export function memoryRoom(scene,plan){
       for(let s of [-1,1]){
         box(0,.015,6*s,14,.02,.075,milk)
         box(7*s,.015,0,.075,.02,12,milk)
-        box(7.7*s,3.37,0,.09,1.24,2.29,milk)
-        cyl(s*7.19,2.87,0,.37,.06,red,16)
+        if(campus)k.group(7.58*s,3.39,0,-s*half,()=>k.model(campus.basket))
+        else{
+          box(7.7*s,3.37,0,.09,1.24,2.29,milk)
+          cyl(s*7.19,2.87,0,.37,.06,red,16)
+        }
         box(-4,.129,s*4.03,2.9,.19,1.74,blue)
       }
       box(0,.025,0,.057,.016,12,milk)
       for(let j=0;j<44;j++)box(2.21*Math.sin(j*.143),.039,2.21*Math.cos(j*.143),.32,.019,.055,milk,j*.143)
     } else if(i===7||i===21||i===26){
-      line(4,i===26?1.82:2.71,(x,j)=>portal(neighbors[i][j],x,rear))
+      if(i!==7)line(4,i===26?1.82:2.71,(x,j)=>portal(neighbors[i][j],x,rear))
       if(i===7){
-        tag('廊下は走っちゃダメ',0,3.64,rear+.1,4.5,.74,milk,dark)
-        shelf(-6,-1,4,3,9,'books');tag('購買部',-6,3.51,-.86,2.71,.57)
-        desk(-6,.22,4);box(4.69,1.22,.83,3.77,2.44,.64,'#80a9ab')
-        block(4.69,.83,3.77,.64,2.44);line(6,.59,x=>box(4.69+x,1.28,1.17,.52,2.18,.05,'#a3c5cc'))
+        // The shoe lobby opens onto a staggered corridor. The last span is
+        // the glazed crossing to the separate gym, not a fourth classroom.
+        portal(3,X-.123,2.34,-half)
+        portal(4,-X+.123,-1.21,half)
+        portal(6,X-.123,-4.02,-half)
+        portal(5,-1.41,rear,0,'体育館')
+        k.group(-X+.46,0,6.66,half,()=>{
+          if(campus)k.model(campus.cubbies)
+          tag('上履き',0,2.12,.27,1.48,.406)
+        })
+        block(-X+.46,6.66,.586,3.59,1.85)
+        k.group(X-.48,0,6.66,-half,()=>{
+          box(0,1.221,0,3.77,2.44,.64,'#80a9ab')
+          line(6,.59,(x,j)=>{
+            box(x,1.28,.34,.52,2.18,.05,'#a3c5cc')
+            for(let n=0;n<3;n++)box(x,2.14+n*.055,.372,.31,.02,.01,steel)
+            box(x-.17,1.22,.384,.051,.235,.048,dark)
+            tag(String(j+1),x,1.89,.378,.194,.15,milk,dark)
+          })
+        })
+        block(X-.48,6.66,.66,3.77,2.44)
+        if(campus)k.group(X-.071,0,-.86,-half,()=>k.model(campus.schoolwindow))
+        for(const s of [-1,1]){
+          for(const z of [4.49,-5.79]){
+            box(s*(X-.17),2.21,z,.312,4.42,.332,'#c69665')
+            box(s*(X-.17),.126,z,.345,.25,.364,steel)
+          }
+          // Timber baseboard, low rail and cross-passage glazing.
+          box(s*(X-.052),.136,0,.092,.238,d,'#6d4b36')
+          k.group(s*(X-.145),0,-7.35,-s*half,()=>{
+            for(let j=-1;j<=1;j++){
+              box(j*.945,2.07,0,.94,2.39,.097,steel)
+              box(j*.945,2.07,.069,.86,2.26,.047,'#accfd6')
+              box(j*.945,1.362,.108,.9,.056,.062,steel)
+              box(j*.945,.54,.02,.932,.83,.064,'#84a1a4')
+            }
+            box(0,1.074,.154,2.83,.089,.053,tan)
+          })
+        }
+        box(0,.021,-7.387,w,.038,3.18,'#8d9091')
+        for(let j=-4;j<=4;j++)box(j*.84,.042,-7.387,.814,.013,3.12,'#c6c8bc')
+        box(0,3.51,-5.79,w,.386,.35,'#865838')
+        tag('← 体育館　渡り廊下',-.88,3.5,-5.584,3.12,.445,green)
+        // Corridor noticeboard with pinned sheets, not another portal.
+        k.group(-X+.11,0,-4.143,half,()=>{
+          box(0,1.853,0,2.69,1.73,.105,tan)
+          box(0,1.853,.061,2.568,1.61,.05,green)
+          tag('今週のお知らせ',0,2.4,.11,2.144,.301,green)
+          line(3,.75,(x,j)=>{
+            box(x,1.765,.113,.643,.863,.011,[milk,'#fee799','#b8e5dd'][j])
+            ball(x,2.128,.132,.053,.053,.035,red)
+            for(let n=0;n<4;n++)box(x,1.958-n*.119,.124,.426,.028,.01,steel)
+          })
+        })
+        tag('廊下は歩こう',1.754,2.265,rear,2.35,.564,milk,green)
+        plant(2.451,0,-8.169)
       } else if(i===21){
         for(let s of [-1,1])for(let z of [-1.42,1.72]){
           desk(s*3,z,2.84,.75,.52);line(3,.93,x=>seat(s*3+x,z+.99,Math.PI))
@@ -313,7 +408,7 @@ export function memoryRoom(scene,plan){
           }
         })
       }
-      gates(p,-3.44,rear+.86)
+      gates(p)
       links.push({index:11,x:-3.44,z:-90+rear+1.61})
       for(let j=0;j<2;j++)box(0,4.58,-6+j*4,2.59,.07,.29,'!#d4e6ff')
       line(3,.96,z=>seat(-5.24,z+5.25,half))

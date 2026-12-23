@@ -444,10 +444,10 @@ export function retail(name,wall,trim,updates){
   }
   return opts
 }
-export function bay(p,side,a,b,tea,coast,wall,updates){
+export function bay(p,side,a,b,tea,coast,wall,updates,mid=side===1?1.1:-.64){
   const {plane,k}=p,bar=flat(tea?nut:'#5b3829')
   const color=plasterFinish(wall), sill=tea?1.04:1.29,top=tea?3.6:3.42
-  const span=tea?5.4:coast?6.86:3.88,mid=side===1?1.1:-.64
+  const span=tea?5.4:coast?6.86:3.88
   plane(0,sill/2,-b,2*a,sill,color);plane(0,(top+5.4)/2,-b,2*a,5.4-top,color)
   for(let s of [-1,1]){
     const extent=a-span*.5-s*mid

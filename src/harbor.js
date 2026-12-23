@@ -232,8 +232,8 @@ export function harborFront(k,g,scene,models) {
   ropes.frustumCulled = false
   scene.add(ropes)
   const cleat = new T.Vector3()
-  function tick(t, camera, lamps, now = t * 1000, departure = 0, riding) {
-    wheel(now,riding,lamps)
+  function tick(t, camera, lamps, now = t * 1000, departure = 0) {
+    wheel(now,lamps)
     const { x, z: at, yaw, speed } = sail(departure, now)
     ship.position.set(x, water, at)
     ship.rotation.y = yaw

@@ -1,7 +1,7 @@
 import {specialInterior} from './special-interiors.js'
 import { aquarist } from './aquarium.js'
 import { featureShop, retail, sofa, vapour } from './shop-fitout.js'
-import { furnish, hues, fittings } from './furnish.js'
+import { furnish, hues, fittings, exitPanel } from './furnish.js'
 import { plaque, shops, shopKey } from './shop-signs.js'
 import { T, Kit, half, flat } from './art.js'
 
@@ -183,6 +183,7 @@ export function merchant(scene,name) {
         tag('落とし物　窓口',3.24,1.33,1.76,2.19,.46,trim)
         cyl(2,1.21,-2.2,.29,.14,ink);ball(2,1.45,-2.2,.246,.306,.246,'!#ff3030');k.glow(2,1.52,-2.2,1.34,0xff1200)}
       else{
+        k.group(-6.11,0,-1.14,half,()=>exitPanel(k,0,trim,'局舎・奥へ'))
         desk(3.46,2.14,3.41,1.6)
         desk(-1.25,1.74,3.13,1.53);poster("地図",-1.25,1.33,1.46,2.29,.95)
         for(let i=0;i<15;i++)box(2.18+i%5*.61,.95,1.58+Math.floor(i/5)*.51,.37,.37+i%4*.09,.31,hues[i%7])
