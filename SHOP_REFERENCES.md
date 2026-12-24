@@ -58,7 +58,7 @@
 - 見えるだけで使えないもの　バーの屋上へのはしごと床の地下ハッチ（つながる先の部屋がないため）、BARギコの従業員用の扉。
 - 編集元は assets/taproom.blend（バー）、gikobar.blend（BARギコ両階）。tools/blender の同名スクリプトで再生成する。酒瓶と皿は barware.py を共用。部屋の組み立ては src/origin-bars.js。
 
-## 元ネタの部屋の作り直し（試作 居酒屋 名無し・秘密のバー）
+## 元ネタの部屋の作り直し（居酒屋 名無し・秘密のバー）
 - 間取り、家具の並び、色はギコっぽいぽいの公開リポジトリ [iccanobif/gikopoi2](https://github.com/iccanobif/gikopoi2/tree/40c6d8583e9f527a62ec4e6bd2a630a308dffecb/public/rooms) の izakaya774・admin_bar と、同じ版の src/backend/rooms の席と扉の位置を参考にした。元の画像は取り込まず、すべて Blender で作り直した。
 - 居酒屋の床の間　床柱に皮の付いた丸太や磨き丸太を使う例は [JAANUS の床柱](https://projects.mcah.columbia.edu/jaanus/node/601)、掛け軸と花を飾り、床柱と床框で構成することは [床の間の解説](https://ja.wikid.org/%E5%BA%8A%E3%81%AE%E9%96%93) で確かめた。寸法の資料は見つからず、アバターの縮尺に合わせた。
 - 居酒屋の暖簾　入口に暖簾を掛ける扱いは [麻布十番 あさごや（TECTURE MAG）](https://mag.tecture.jp/?p=94356) の説明を参考にした。
