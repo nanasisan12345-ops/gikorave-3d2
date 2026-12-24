@@ -520,8 +520,8 @@ function go(dest) {
       street: 9.3,
     }[dest.id] ?? 7.75
   if (dest === harbor) {
-    pitch = 0.255
-    zoom = 6.88
+    pitch = harbor.pitch
+    zoom = harbor.zoom
   }
   if (!playing) enter()
   keyboard.clear()

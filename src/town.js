@@ -14,7 +14,9 @@ export const places = [
 export const ramps = [-14, 23]
 // The landing and lookout share the sea chat and sound.
 export const harbor = {
-  id: 'sea', name: 'ギコシーサイド', x: 29.2, z: 11.16, yaw: -Math.PI / 2,
+  id: 'sea', name: 'ギコシーサイド', x: 30.1, z: 11.16, yaw: -Math.PI / 2,
+  // Close enough for the camera to start in front of the entrance sign.
+  pitch: .2, zoom: 4.95,
   hint: 'はね橋を渡って灯台へ・赤レンガ倉庫とギコモザイク',
 }
 export const island = { id: 'island', name: '灯台', x: 55, z: -22, yaw: 0 }

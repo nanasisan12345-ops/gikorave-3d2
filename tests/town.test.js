@@ -920,6 +920,13 @@ test('all twelve loungers can be used from the foot or the outer edge and return
 const footing=({ground,host})=>ground.platformHeight
   ? ground.solids.some(b=>Math.abs(b.x-host.x)<b.w && Math.abs(b.z-host.z)<b.d && Math.abs(b.h-ground.platformHeight)<.001)
   : ground.can(host.x,host.z)
+test('the harbour arrival starts on the quay with the camera in front of the entrance sign', () => {
+  const sign = g.camera.find((b) => Math.abs(b.x - 24.75) < .01 && Math.abs(b.z - harbor.z) < .3 && b.d > 2)
+  assert.ok(sign)
+  assert.ok(g.can(harbor.x, harbor.z))
+  assert.ok(harbor.x + harbor.zoom * Math.sin(harbor.yaw) > sign.x + sign.w + .05)
+  assert.ok(Math.abs(footHeight(harbor.x, harbor.z) - wharf.level) < .05)
+})
 test('arcade warp is within reach of the station and the studio has listening seats', () => {
   const point = places.find((p) => p.id === 'arcade')
   const door = g.doors.find((d) => d.name === 'ラヂヲ局')

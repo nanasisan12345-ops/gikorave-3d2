@@ -117,7 +117,8 @@ export function inletFront(k, g, models) {
     g.overhead(x,bridge.z,.36,3.3,.8,y+2.72)
     // Counterweight, high over the quay. The camera has to clear it.
     g.overhead(bridge.x+s*4.12,bridge.z,.6,3,.6,y+3.75)
-    k.plane(x+s*.145,y+3.28,bridge.z,1.24,.25,label('はねっこ橋','#ffffff','#36565c',90),s*half)
+    // The outer plate of the model stands .165 proud of the beam.
+    k.plane(x+s*.172,y+3.28,bridge.z,1.24,.25,label('はねっこ橋','#ffffff','#36565c',90),s*half)
     k.plane(x-s*.145,y+3.28,bridge.z,1.24,.25,label('はねっこ橋','#ffffff','#36565c',90),-s*half)
     k.light(bridge.x+s*3.3,y,bridge.z,3.6,4.4,0xffd08a,.5)
     for (const t of [-1,1]) g.block(bridge.x+s*1.25,bridge.z+t*bridge.half,2.5,.09,.95,y+.3)
