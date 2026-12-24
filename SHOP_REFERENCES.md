@@ -115,3 +115,8 @@
 - 実物・元ネタとの違い　屋台の奥行きは、裏を人が歩けるよう約3.5mに伸ばした。山車は実物のねぶたより小さく、幅約5.6m・高さ約3.9m。わたあめの袋の絵は、元ネタのものを写さず顔文字に変えた。
 - 元ネタにない追加　やきそばの幕の文字、天幕、裸電球、縁台、入口の門柱と「祭屋台」の札、周りの低い縄の柵、遊びの中身。
 - 編集元は assets/matsuri.blend。tools/blender/matsuri.py で再生成する。
+
+## 小川と井戸（ギコっぽいぽい river / idoA / idoB）
+- [gikopoi2 の rooms](https://github.com/iccanobif/gikopoi2/tree/40c6d8583e9f527a62ec4e6bd2a630a308dffecb/public/rooms)　直接確認。蛇行する小川、板橋、角材の腰掛け、木2本、砂の道、四季の色。丸井戸、椅子12脚、花畑3つ。画像とパスは取り込まず、形を Blender で作り直した。
+- 実物の井戸と木橋の図面は、寸法を直接確認できていない。金沢城の石組みの井戸側（八角形、外径119cm、内径103cm）は[調査報告](https://sitereports.nabunken.go.jp/en/article/122837/pdf_page)の検索要約だけで、本文は開けなかった。鎌倉市の[公園基本設計の資料](https://www.city.kamakura.kanagawa.jp/koen/documents/dai-kihonsekkei03sekkei_01genryu_2.pdf)（木橋と自然石の落差工）も本文を読み取れていない。
+- そのため井戸と橋の寸法は、元ネタのマス数と、街で2人がすれ違える幅から決めた。

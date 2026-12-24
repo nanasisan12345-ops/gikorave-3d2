@@ -2012,7 +2012,7 @@ function loop(now) {
   if(!inside){
     reefTick(player,lens.position,sharedTime/1000,elapsed,sky.night)
   if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
-  if(!inside)shrine.tick(time,camera.position,sky.night)
+  if(!inside)shrine.tick(time,camera.position,sky.night,climate.season)
   if(playing && !inside)staff.tick(time,player)
     if(player.swim && lens.position.y<-.61 && !matches.active()){
       const depth=T.MathUtils.smoothstep(-lens.position.y,.55,7.7)

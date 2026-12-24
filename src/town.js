@@ -1,7 +1,7 @@
 import { inPassage } from './station-steps.js'
 import { strandAt } from './swimming.js'
 import { raised, inInlet, onLink, link } from './quarter.js'
-import { inShrine, isShrine, shrineLevel, inFestival } from './shrine-plan.js'
+import { inShrine, isShrine, shrineLevel, inFestival, isBrook } from './shrine-plan.js'
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
   ['street', '開発局通り', 0, 13, 0, '局舎・西の商店街・海へ続く並木道'],
@@ -43,7 +43,12 @@ export const fair = {
   id: 'jinja', name: '祭屋台', x: -70.6, z: -32.4, yaw: 0, pitch: .16, zoom: 5.4,
   hint: '神社の西どなり。昼と夜で屋台が変わる縁日',
 }
-export const destinations = [...places, harbor, fair]
+// The meadow north of the shrine lane shares that chat as well.
+export const brook = {
+  id: 'jinja', name: '小川と井戸', x: -51.4, z: -57.2, yaw: .34, pitch: .2, zoom: 6,
+  hint: '鰻道の北。板橋と草の丘、丸い井戸がふたつ',
+}
+export const destinations = [...places, harbor, fair, brook]
 export const wharf = {
   shore: 23.6, north: -25.9, seaEdge: 42,
   start: 24, joint: 30, end: 42, z: 11, throat: 2.2, span: 5, level: -0.47, turn: 36, tip: 28,
@@ -60,6 +65,7 @@ export function destinationOf(p) {
   if (p.room === 'island') return island
   if (p.room === 'sea' && onWharf(p.x, p.z)) return harbor
   if (p.room === 'jinja' && inFestival(p.x, p.z)) return fair
+  if (p.room === 'jinja' && isBrook(p.x, p.z)) return brook
   return places.find(place => place.id === p.room)
 }
 const seatOffset = 0.77

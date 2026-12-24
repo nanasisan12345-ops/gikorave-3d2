@@ -4,11 +4,13 @@ import {T,Kit,half,flat,canvas,label,worldPlane} from './art.js'
 import {tree} from './props.js'
 import {lane,approach,axis,steps,yard,hall,festival} from './shrine-plan.js'
 import {matsuri} from './matsuri.js'
+import {brookside} from './brook.js'
+import {gate as way,field} from './brook-plan.js'
 
 const models=()=>typeof embeddedCampus==='undefined'?null:embeddedCampus
 const serif='"HGP行書体","Yu Mincho","Hiragino Mincho ProN",serif',sans='"Yu Gothic",Meiryo,sans-serif'
 function put(k,name,x,y,z,yaw=0,stretch=1,colors){
-  let parts=models()?.[name.startsWith('fest-')?name:'shrine-'+name]
+  let parts=models()?.[/^(fest|brook)-/.test(name)?name:'shrine-'+name]
   if(!parts)return
   if(colors)parts=parts.map(p=>{const c=colors[p.color.toString(16).padStart(6,'0')];return c?{...p,color:c}:p})
   const save=k.frame
@@ -87,7 +89,8 @@ function alley(k,g){
     k.glow(0,1.7,.5,3.6,0xffd58a,.26);k.glow(2.1,.75,.05,1.7,0xffc46a,.5);k.light(0,.03,1.2,5.4,3.4,0xffc987,.5)
   })
   const run=(a,b,z)=>{const n=Math.round((b-a)/2.4),u=(b-a)/n;for(let i=0;i<n;i++)put(k,'bamboofence',a+(i+.5)*u,0,z,0,u/2.4);g.block((a+b)/2,z,b-a,.2,1.45)}
-  run(x0,x1-.06,back)
+  // The fence opens for the way to the brook.
+  run(x0,way.x0-.12,back);run(way.x1+.12,x1-.06,back)
   for(let i=0;i<2;i++)put(k,'bamboofence',x0-.12,0,back+.95+i*1.85,half,.78)
   g.block(x0-.12,(lane.z0+lane.z1)/2,.2,3.8,1.45)
   put(k,'bamboofence',x1-.14,0,-50.6,half,.68);g.block(x1-.14,-50.6,.2,1.65,1.45)
@@ -244,11 +247,14 @@ function grove(k,near){
     if(x>-64.2&&x<-46&&z>-47&&z<-14.6)continue           // approach and precinct
     if(x>-82.6&&x<-60&&z>-41.6&&z<-20.2)continue         // festival ground
     if(x>-61.5&&z>-53&&z<-43.4)continue                  // lane
+    if(x>field.x0-.6&&x<field.x1+.6&&z<-49)continue      // meadow
     if(x>-46.6&&z>-46&&z<-39.8)continue                  // lane house
     if(x>-39.8&&(z<-60||z>-59.5))continue                // gymnasium, shops
     if(x>-43.6&&z>-34)continue                           // backs of the western shops
     cedar(x,z,(z>-15?1.35:1.05)+.38*Math.abs(Math.sin(i*2.7+j*1.9)))
   }
+  for(let i=0;i<24;i++)cedar(-83+i*2.05,-80.2-2.6*(i%2)-.5*Math.sin(i*2.1),1.15+.4*Math.abs(Math.sin(i*1.9)))
+  for(let i=0;i<9;i++)cedar(-82.4-1.4*(i%2),-77+i*3.1,1.1+.3*Math.abs(Math.sin(i*2.3)))
   for(const [x,z,pink] of [[-46,-33.2,true],[-45.6,-22.6,false],[-64.3,-22.2,true],[-46.4,-40.2,false]])tree(k,away,x,ground(x,z),z,1.02,pink,.62)
   const clump=(x,z,yaw,b,s=1)=>put(near,b?'take-b':'take',x,ground(x,z),z,yaw,s)
   for(const [i,z] of [-34.8,-31.9,-29,-26.2,-23.4,-20.6,-17.8].entries()){clump(-47.3,z,-half+.2*(i%3-1),i%2);cedar(-44.6-.3*(i%2),z+1.2,.98+.1*(i%3))}
@@ -263,6 +269,7 @@ function grove(k,near){
   for(let i=0;i<46;i++){
     const side=i%4,t=i*.618%1
     const [x,z]=side===0?[-58+26*t,-50.6]:side===1?[-63.6,-26.4+8.4*t]:side===2?[-47,-36+18*t]:[-61+13*t,-16.6]
+    if(side===0&&x>way.x0-1&&x<way.x1+1)continue
     k.ball(x,ground(x,z)+.3,z,.75+.3*(i%3)*.5,.6+.12*(i%4),.7,['#4f7a42','#5f8a4a','#42693c'][i%3])
   }
 }
@@ -288,16 +295,17 @@ export function shrineQuarter(town,g,scene){
   for(const o of [way,stair]){o.visible=false;floors.push(o)}
   alley(k,g);bambooWay(k,g)
   const bell=precinct(k,g,root);grove(town,k)
-  const fair=matsuri(town,g,root,{put,tiles,share})
-  floors.push(...fair.floors)
+  const fair=matsuri(town,g,root,{put,tiles,share}),brook=brookside(town,g,root,{put,share})
+  floors.push(...fair.floors,...brook.floors)
   k.finish()
   let rung=-1,now=0
-  return {floors,fair,ring(){rung=now},tick(time,eye,night=0){
+  return {floors,fair,brook,ring(){rung=now},tick(time,eye,night=0,season='春'){
     now=time
     fair.tick(night)
     // The lane can be seen all along the north street, the rest only up close.
     root.visible=eye.z< -29||eye.x< -41||eye.y>9
     if(!root.visible)return
+    brook.tick(time,season,night)
     const age=time-rung
     bell.rotation.x=rung>=0&&age<5?.3*Math.exp(-age*.95)*Math.sin(age*5.4):0
   }}
