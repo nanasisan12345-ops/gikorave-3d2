@@ -177,20 +177,6 @@ box('Eave',0,2.6,-D/2-.1,W,.08,D+.3,wood3)
 for i in range(11):turn('Bush',[(-.4,.2),(0,.27),(.22,.2),(.32,.004)],('3f6b45','4f7f50','355d3d')[i%3],-W/2+.1+i*.31,0,-D-.55-.12*(i%2),8)
 export('bureau-veranda',48)
 
-# Developer's corner: low desk, beige computer, notes and a mug. Faces +Z.
-begin('Work desk')
-W,D=2.0,.85
-box('Desk top',0,.5,D/2,W,.06,D,'b87a44');
-for s in (-1,1):box('Desk side',s*(W/2-.05),.24,D/2,.06,.48,D-.1,wood2)
-box('Desk back',0,.3,.05,W-.1,.34,.04,wood2)
-box('Computer',-.35,.62,.34,.74,.18,.56,'d9d2c0');box('Drive slot',-.18,.62,.626,.26,.03,.01,'3a3632');box('Power lamp',-.6,.62,.626,.03,.03,.01,'glow_58e08a')
-box('Monitor',-.35,1.03,.32,.7,.58,.5,'d9d2c0');box('Screen rim',-.35,1.05,.575,.58,.44,.02,'4a4640');box('Screen',-.35,1.05,.588,.52,.38,.01,'glow_12361f')
-for i,w in enumerate((.34,.24,.4,.18,.3)):box('Code',-.58+w/2,1.19-i*.065,.596,w,.022,.006,'glow_7af09a')
-box('Keyboard',-.35,.555,.72,.66,.04,.2,'cfc8b6');box('Keys',-.35,.578,.72,.6,.01,.15,'8f897a')
-for i in range(5):box('Paper pile',.5,.54+i*.022,.4,.44,.016,.32,('f7f3e8','ece4cf')[i%2])
-turn('Mug',[(.53,.06),(.67,.065),(.67,.05),(.64,.004)],'2f62a8',.82,0,.62,12)
-export('bureau-desk',52)
-
 # Stuck old sliding door 1.7 x 2.4, one leaf left ajar over darkness.
 begin('Stuck door')
 W,H=1.7,2.4

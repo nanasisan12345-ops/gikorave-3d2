@@ -4,7 +4,7 @@ import {radioTracks} from './catalog.js'
 
 export const activities={
   理髪店:'鏡で身支度',白波:'ボードを彩る',古書店:'立ち読み',日用品店:'タオルを染める',
-  交番:'道を聞く',めがね:'視力ゲーム',レコード:'試聴する',開発局:'奥の局舎へ',ラヂヲ局:'スタジオ棟へ',
+  交番:'道を聞く',めがね:'視力ゲーム',レコード:'試聴する',ラヂヲ局:'スタジオ棟へ',
   時計堂:'ぜんまいを巻く',写真館:'記念撮影',天文堂:'星座を探す',金魚屋:'えさをあげる',
   緑の店:'鉢を育てる',花屋:'花束を作る',星見座:'上映する',港の雑貨店:'絵はがきを作る',
 }
@@ -76,7 +76,7 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost)
         return panel('落とし物',thanks.rich?'<p>巡「ああ、これは……！ 持ち主の方が、ちょうどいらしてます」</p><p>身なりのいい人が深々と頭を下げて、ぶ厚い封筒を手渡してくれた。</p><p><b>'+thanks.poi+'ポイ</b> もらった！</p>'
           :'<p>巡「届けてくれてありがとう。持ち主の方からお礼です」</p><p><b>'+thanks.poi+'ポイ</b> もらった。</p>')
       }
-      case '開発局':case 'ラヂヲ局':return visitRoom(wings[shop])
+      case 'ラヂヲ局':return visitRoom(wings[shop])
       case '時計堂':
         if(p.woundAt==null){
           p.woundAt=clock()

@@ -83,7 +83,7 @@
 - 屋根裏　梁を見せる天井、板の床、巾木は [古民家の屋根裏改修の記事](https://nlab.itmedia.co.jp/cont/articles/3728956/)（1ページ目のみ確認）を参考にした。
 - 検索結果の要約だけを見たもの（本文は未確認。寸法の根拠にはしていない）　[花巻温泉の宴会場資料](https://www.hanamakionsen.co.jp/files/images/pamphlet/pamph-conference.pdf)、[京都府の梁を見せた住宅の事例](https://www.pref.kyoto.jp/modelforest/woody/documents/kawabata_yurika.pdf)、[57north](https://www.57north.org.uk/our-space)、[Noisebridge](https://magazine.raspberrypi.com/articles/noisebridge-space-of-the-month)、[Circuit Cellar の作業場](https://circuitcellar.com/workspaces/)。宴会場の舞台の寸法は資料が見つからず、アバターの縮尺に合わせた。
 - 元ネタとの違い　宴会場の額は別の文面「大漁祝賀会」、水着のポスターは飲み物のポスターにした。アジトの缶と開発局の掛け軸も、実在の銘柄や元の文面を使わない。宴会場の二階は歩いて上がれず、下の廊下の席から座る。
-- 元ネタにない追加　囲炉裏の蓑と笠・水がめ・薪・干し柿・雨戸・天井の丸太、宴会場の二階席への階段（飾り）・品書き・格天井・松の襖、開発局の作業机・予定表・掲示板・縁側と生け垣、忘れられた開発局のふさいだ窓・段ボール箱・裸電球・クモの巣・外した畳の下の床組み、アジトの工具板・配線図・心得・玄関扉、屋根裏の双六・星図・本棚・はしご口2か所・季節で変わる丸窓の景色、各部屋の入口側の壁と天井。
+- 元ネタにない追加　囲炉裏の蓑と笠・水がめ・薪・干し柿・雨戸・天井の丸太、宴会場の二階席への階段（飾り）・品書き・格天井・松の襖、開発局の縁側の先の生け垣と左側の壁（机・予定表・掲示板は2026-12-24に外した）、忘れられた開発局のふさいだ窓・段ボール箱・裸電球・クモの巣・外した畳の下の床組み、アジトの工具板・配線図・心得・玄関扉、屋根裏の双六・星図・本棚・はしご口2か所・季節で変わる丸窓の景色、各部屋の入口側の壁と天井。
 - 編集元は assets/irori.blend、enkai.blend、bureau.blend（開発局2部屋）、hacker.blend、loft.blend。tools/blender の同名スクリプトで再生成する。座布団・スリッパ・小皿は seating.py を共用。部屋の組み立ては src/origin-inn.js（囲炉裏・宴会場・屋根裏）と src/origin-offices.js（開発局2部屋・アジト）。
 
 ## ギコシーサイド（神戸ハーバーランドを参考にしたモザイク・煉瓦倉庫・はねっこ広場）

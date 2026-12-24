@@ -325,7 +325,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
     const dest = liveDestination(v)
     modal.close()
     if (v.door) {
-      if (entrance !== dest) {
+      if (entrance !== dest && inside?.plan?.id !== id) {
         if (inside) leaveShop()
         nearest = dest
         $('door').click()
@@ -1321,6 +1321,8 @@ $('door').onclick = () => {
   if (!nearest) return
   if (nearest.use) return nearest.use()
   if(nearest.index!=null)return visitRoom(nearest.index)
+  // As in the original, the bureau's street door opens straight into its mats.
+  if(wings[nearest.name]===2)return visitRoom(2)
   entrance = nearest
   const kind = category(entrance.name)
   if (kind!=='studio' && shops[shopKey(entrance.name)]) inside=merchant(scene,entrance.name)
@@ -1329,10 +1331,7 @@ $('door').onclick = () => {
     inside = interiors.get(kind)
   }
   const wing=wings[entrance.name]
-  if(wing!=null){
-    const radio=wing===21
-    inside.links=[{x:radio?5.08:-5.08,z:-91.14,index:wing,label:radio?'スタジオ棟へ':'奥の局舎へ',use:()=>visitRoom(wing)}]
-  }
+  if(wing!=null)inside.links=[{x:5.08,z:-91.14,index:wing,label:'スタジオ棟へ',use:()=>visitRoom(wing)}]
   ground = inside.ground
   outside.visible = false
   inside.group.visible = true

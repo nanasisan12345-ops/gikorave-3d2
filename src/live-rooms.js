@@ -1,4 +1,5 @@
-// Only explicit room bindings open channels. The indoor ids follow world.doors
+// Only explicit room bindings open channels. The indoor ids follow world.doors,
+// or room-list.js from door60 on,
 // and are checked against the actual map in the town tests.
 export const channelCounts = {
   高台: 2, 噴水広場: 3, 'ラヂヲ局 第1スタジオ': 2, 'ラヂヲ局 第2スタジオ BEAT GIKO': 1,
@@ -12,7 +13,7 @@ export const venues = [
   { id: 'plaza', name: '噴水広場' },
   { id: 'sea', name: 'ギコシーサイド' },
   { id: 'island', name: '灯台' },
-  { id: 'door0', name: '開発局', door: '開発局' },
+  { id: 'door62', name: '開発局', door: '開発局' },
   { id: 'door17', name: 'ラヂヲ局 第1スタジオ', door: 'ラヂヲ局' },
 ].map((v) => ({ ...v, channels: channelCounts[v.name] }))
 export const venue = (id) => venues.find((v) => v.id === id)

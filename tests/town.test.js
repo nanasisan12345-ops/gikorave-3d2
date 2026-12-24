@@ -101,9 +101,12 @@ test('each captured stone lifts and flips in order before resting on its new sid
   for (const i of [0,1]) assert.deepEqual(read(i),{face:1,height:0})
   board.show(opening())
 })
-test('every indoor broadcast id points to the named entrance and no other shop', () => {
+test('every indoor broadcast id points to the named entrance and no other shop', async () => {
+  const { rooms, streetExit } = await import('../src/room-list.js')
   for (const v of venues) {
-    if (v.door) assert.equal(g.doors[Number(v.id.slice(4))].name, v.door)
+    const own = rooms.find(r => r.id === v.id)
+    if (own) assert.equal(own.name + streetExit(own.i, g.doors).name, v.door + v.door)
+    else if (v.door) assert.equal(g.doors[Number(v.id.slice(4))].name, v.door)
     else assert.equal(destinationOf({ room: v.id, x:harbor.x, z:harbor.z }).name, v.name)
   }
 })
@@ -1290,8 +1293,9 @@ test('all stores have a menu, an activity, the bath or the studio controls',asyn
   const {menus}=await import('../src/orders.js')
   const {shops,shopKey}=await import('../src/shop-signs.js')
   const {activities}=await import('../src/shop-play.js')
+  // The bureau's door opens straight into its own room.
   for(const name of Object.keys(shops))
-    assert(menus[name]||activities[name]||['日和湯','ラヂヲ局'].includes(name),name)
+    assert(menus[name]||activities[name]||['日和湯','ラヂヲ局','開発局'].includes(name),name)
   assert(activities[shopKey('はなや')])
   assert(menus[shopKey('地下街 居酒屋 名無し')])
   assert(!activities['NeonClub']&&!menus['NeonClub'])

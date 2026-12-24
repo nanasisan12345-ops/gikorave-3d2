@@ -29,7 +29,7 @@ const fusuma=(w,h,ground,ink)=>sheet(w,h,(r,t,c)=>{
 function bureau(p,updates){
   const {k,g,X,Z,box}=p,h=3.5,split=.3,long=2*Z+beyond
   enclosure(k,X,Z)
-  const plaster=paint('#eeebe0'),mat=rushMats(k)
+  const plaster=paint('#eeebe0'),mat=rushMats(k,{straw:'#a3c283',lit:'#b4d096',dark:'#8aab6c',hem:'#4f7a52'})
   lay(mat,X,-Z,split,4);lay(mat,X,split,Z,4);lay(mat,X,Z,Z+beyond,5)
   // End wall: shelf alcove, log post, picture alcove, and the host in front of it.
   openings(k,plaster,-X,X,-Z,[[-1.95,0,4.6,2.64],[2.3,0,3,2.66]])
@@ -50,7 +50,7 @@ function bureau(p,updates){
   k.shade(0,.03,3.6,3.2,3.2);place(k,'bureau-round',0,.03,3.6);g.round(0,3.6-90,1.12,.5)
   ring(p,'bureau-cushion',0,3.6,1.98,8,{height:.21})
   place(k,'bureau-chest',X-.03,.02,1.05,-half);solid(p,X-.38,1.05,.74,1.34,1.2);k.shade(X-.4,.02,1.05,1.4,1.9)
-  place(k,'bureau-squid',X-.32,.03,2.02,-half-.3);place(k,'bureau-tray',X-.95,.03,1.9);
+  place(k,'bureau-squid',X-.42,.03,.12,-half+.3);place(k,'bureau-tray',X-1.05,.03,.62)
   // Garden side: snow-viewing screens pushed apart, veranda and hedge beyond.
   const bays=[-3.45,4.35]
   k.group(0,0,0,-half,()=>{
@@ -60,25 +60,18 @@ function bureau(p,updates){
   })
   garden(p,X+1.2,1,updates)
   for(const z of bays)k.light(X-1.1,.02,z,2.6,3.2,0xfff4d8,.22)
-  // Work wall: desk, plan of the month and the door nobody opens.
-  k.group(0,0,0,half,()=>{
-    wallRun(k,plaster,-Z-beyond,Z,-X)
-    framed(k,-2.05,2.05,-X,1.9,1.15,'#8a8d92',(r,t)=>{
-      r(0,0,1.9,1.15,'#fbfcfa');t('今月の開発',.95,.16,.17,'#2f62a8')
-      for(const [i,[mark,s]] of [['済','校庭にブランコ'],['済','囲炉裏に火'],['中','屋根裏の片づけ'],['未','地下の、その先']].entries()){r(.12,.31+i*.19,.2,.15,mark==='済'?'#3f8a5a':mark==='中'?'#e0a030':'#9aa0a6');t(mark,.22,.39+i*.19,.12,'#fff');t(s,.42,.39+i*.19,.14,'#26262a',{align:'left'})}
-    })
-    framed(k,3.5,1.75,-X,1.7,1.2,oak2,(r,t)=>{
-      r(0,0,1.7,1.2,'#d0a468')
-      for(const [i,[x,y,c,s]] of [[.12,.1,'#fff6b8','席が足りない'],[.92,.08,'#c9e6f4','船が揺れすぎ'],[.2,.62,'#f7cdd2','猫が入れない'],[.98,.64,'#d3ecc0','直しました']].entries()){r(x,y,.62,.44,c);t(s,x+.31,y+.24,.095,'#26262a',{max:.56});r(x+.29,y+.02,.05,.05,i%2?'#d9302a':'#2f62a8')}
-    })
-  })
-  place(k,'bureau-desk',-X+.02,.02,2.05,half);solid(p,-X+.44,2.05,.88,2.0,1.1);k.shade(-X+.5,.02,2.05,1.5,2.7);k.glow(-X+.7,1.05,2.4,1.5,0x7af09a,.2)
+  // The side the original drawing leaves open: the same white panels and paper
+  // screens as opposite, the way out, and the door nobody opens.
+  k.group(0,0,0,half,()=>wallRun(k,plaster,-Z-beyond,Z,-X))
   place(k,'bureau-door',-X,.0,-1.1,half)
-  for(const [i,z] of [4.55,5.9].entries())place(k,'bureau-screen',-X+.02+i*.06,.03,z,half)
+  for(const [i,z] of [-4.6,-3.25,1.85,3.2,4.55,5.9].entries())place(k,'bureau-screen',-X+.02+i%2*.06,.03,z,half)
   for(const s of [-1,1]){
     box(s*(X-.05),2.64,beyond/2,.12,.14,long,oak);box(s*(X-.03),.04,beyond/2,.08,.08,long,oak2);box(s*(X-.04),h-.06,beyond/2,.09,.12,long,oak2);box(s*(X-.06),h/2,-Z+.06,.16,h,.16,oak2)
   }
-  for(const z of [-5.75,-1.05,2.0,6.7])box(X-.05,h/2,z,.15,h,.15,z===-1.05?'#a8502c':oak)
+  for(const s of [-1,1]){
+    for(const z of s>0?[-5.75,-1.05,2.0,6.7]:[-5.4,-2.45,1.1,6.7])box(s*(X-.05),h/2,z,.15,h,.15,oak)
+    for(const z of [-6.45,split])box(s*(X-.05),h/2,z,.17,h,.17,'#a8502c')
+  }
   for(const z of [-3.3,3.4]){place(k,'zashiki-lamp',0,h,z);k.glow(0,h-.75,z,3.2,0xffe2a8,.32);k.light(0,.04,z,6.8,6.4,0xffe0a8,.32)}
   ceiling(p,h,paint('#b98a55'));for(let i=-4;i<=4;i++)k.plane(i*.95,h-.02,beyond/2,.05,long,flat('#8a5c30'),0,half)
   k.group(0,0,0,Math.PI,()=>{
