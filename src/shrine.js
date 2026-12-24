@@ -95,13 +95,13 @@ function alley(k,g){
     const f=c.createLinearGradient(0,0,0,h);f.addColorStop(0,'#fff6f4');f.addColorStop(1,'#efa9ad');c.fillStyle=f;c.fillRect(0,0,w,h)
     c.textAlign='center';c.textBaseline='middle';column(c,'鰻道',w/2,h*.3,170,'bold 118px '+serif,'#7d2430');c.fillStyle='#c84a55';c.fillRect(8,14,5,h-28);c.fillRect(w-13,14,5,h-28)
   })})
-  for(const [x,z,yaw] of [[-57.7,-49.2,half],[-33.3,-49.25,half]]){
-    put(k,'banner',x,0,z,yaw);k.group(x,0,z,yaw,()=>k.plane(.34,2.02,0,.6,2.6,cloth));g.round(x,z,.12,1.3)
+  for(const [x,z,yaw] of [[-57.7,-49.03,half],[-33.3,-49.03,half]]){
+    put(k,'banner',x,0,z,yaw);k.group(x,0,z,yaw,()=>k.plane(.29,2.02,0,.5,2.6,cloth));g.block(x,z-.24,.3,.76,1.3)
   }
-  // Paper lamps on the fence posts.
-  for(const x of [-35.9,-40.8,-46.9,-57.2]){
-    k.group(x,0,back+.14,0,()=>{k.box(0,1.72,0,.2,.34,.2,'!#ffe2a4');for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]])k.box(a*.105,1.72,b*.105,.03,.4,.03,'#3b2a20');k.box(0,1.94,0,.32,.05,.32,'#3b2a20');k.box(0,1.51,0,.26,.05,.26,'#3b2a20');k.box(0,1.3,-.06,.07,.5,.07,'#3b2a20')})
-    k.glow(x,1.72,back+.3,2.6,0xffc877,.5);k.light(x,.03,back+1.4,4.6,3.6,0xffcf8a,.42)
+  // Paper lamps on slim posts, just clear of the fence.
+  for(const x of [-35.9,-40.8,-46.9,-54.7]){
+    k.group(x,0,back+.24,0,()=>{k.box(0,1.72,0,.2,.34,.2,'!#ffe2a4');for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]])k.box(a*.105,1.72,b*.105,.03,.4,.03,'#3b2a20');k.box(0,1.94,0,.32,.05,.32,'#3b2a20');k.box(0,1.51,0,.26,.05,.26,'#3b2a20');k.box(0,.75,0,.07,1.5,.07,'#3b2a20')})
+    g.round(x,back+.24,.05,1.3);k.glow(x,1.72,back+.4,2.6,0xffc877,.5);k.light(x,.03,back+1.4,4.6,3.6,0xffcf8a,.42)
   }
 }
 
@@ -132,8 +132,8 @@ function bambooWay(k,g){
     k.plane(.28,.72,.286,.3,.92,inked(.3,.92,300,c=>column(c,'参道',.15,.28,.36,'bold .25px '+serif,'#26272a')))
   })
   const offering=inked(.62,.8,220,c=>column(c,'奉納',.31,.22,.37,'bold .36px '+serif,'#b3171b'))
-  k.group(-51.35,0,-39.0,Math.PI,()=>{put(k,'fox',0,0,0);k.plane(0,.56,.452,.62,.74,offering,0,-.09);k.shade(0,.01,0,1.9)})
-  g.block(-51.35,-39,1.2,1.1,1.3);put(k,'stakes',-52.16,0,-39.35,half,.62);g.block(-52.16,-39.35,.16,1.1,1)
+  k.group(-50.95,0,-39.05,Math.PI,()=>{put(k,'fox',0,0,0);k.plane(0,.56,.452,.62,.74,offering,0,-.09);k.shade(0,.01,0,1.9)})
+  g.block(-50.95,-39.05,1.2,1.1,1.3);put(k,'stakes',-51.74,0,-39.2,half,.62);g.block(-51.74,-39.2,.16,1.1,1)
   // The gate stands before the stair.
   put(k,'torii',axis,0,-39.6);k.shade(axis,.01,-39.6,4.6,1)
   for(const s of [-1,1])g.round(axis+s*1.7,-39.6,.22,1.3)
@@ -177,7 +177,7 @@ function precinct(k,g,root){
     k.group(x,y,z,face+s*.24,()=>{put(k,'komainu',0,0,0);k.plane(0,.61,.436,.6,.84,offering,0,-.08);k.shade(0,.01,0,1.9)});g.block(x,z,1.15,1.15,1.3,y)
   }
   // Sacred tree at the left of the hall.
-  put(k,'tree',-50,y,-24.9);g.round(-50,-24.9,1.12,1,y);g.overhead(-50,-24.9,3.9,3.9,6,y+2.6);k.shade(-50,y+.01,-24.9,4.4)
+  put(k,'tree',-49.7,y,-26.1);g.round(-49.7,-26.1,1.1,1,y);g.overhead(-49.7,-26.1,3.1,3.1,6,y+2.6);k.shade(-49.7,y+.01,-26.1,3.8)
   // Go board with three stools.
   put(k,'table',-50,y,-29.8);g.block(-50,-29.8,.86,.86,.55,y);k.shade(-50,y+.01,-29.8,1.7)
   for(const [x,z,dir] of [[-50,-28.7,face],[-51.1,-29.8,half],[-50,-30.9,0]]){
@@ -191,10 +191,10 @@ function precinct(k,g,root){
   g.seat({x:-49.75,z:-34.5,dir:-half,kind:'敷物',height:.06,forward:.9})
   // Right hand side: basin, white post, wishing bamboo, office, tablets.
   put(k,'tearai',-60.55,y,-31.6,half);g.block(-60.55,-31.6,1.3,2.15,.8,y);g.overhead(-60.6,-31.6,2,2.7,.5,y+1.98);k.shade(-60.5,y+.01,-31.6,2.6,3)
-  k.box(-61.25,y+1.2,-29.55,.26,2.4,.26,'#f8f8f5',half/2);k.cyl(-61.25,y+2.47,-29.55,.185,.14,'#f8f8f5',4,.01);g.round(-61.25,-29.55,.18,1.3,y)
+  k.box(-61.25,y+1.2,-29.95,.26,2.4,.26,'#f8f8f5',half/2);k.cyl(-61.25,y+2.47,-29.95,.185,.14,'#f8f8f5',4,.01);g.round(-61.25,-29.95,.18,1.3,y)
   const vow=inked(.24,2.1,240,c=>column(c,'ぎこぽいが平和でありますように',.12,.13,.131,'bold .125px '+serif,'#1d1d1f'))
-  for(const yaw of [half/2,3*half/2])k.plane(-61.25+Math.sin(yaw)*.133,y+1.24,-29.55+Math.cos(yaw)*.133,.24,2.1,vow,yaw)
-  put(k,'sasa',-60.9,y,-28.55,half);g.round(-60.9,-28.55,.4,1.3,y);k.shade(-60.9,y+.01,-28.55,1.8)
+  for(const yaw of [half/2,3*half/2])k.plane(-61.25+Math.sin(yaw)*.133,y+1.24,-29.95+Math.cos(yaw)*.133,.24,2.1,vow,yaw)
+  put(k,'sasa',-60.8,y,-28.8,half,.6);g.round(-60.8,-28.8,.36,1.3,y);k.shade(-60.8,y+.01,-28.8,1.6)
   put(k,'rocks',-57.9,y+.005,-31.1,.4)
   const ox=-60.75,oz=-25.7
   put(k,'office',ox,y,oz,half);g.block(ox,oz,1.75,3.6,1,y);g.block(ox-.6,oz,.5,3.6,2.4,y);g.overhead(ox,oz,2.7,4.4,1.1,y+2.3);k.shade(ox+.4,y+.01,oz,3,4.6)
@@ -212,11 +212,11 @@ function precinct(k,g,root){
   g.block((x0+x1)/2,-17.95,x1-x0+.5,.5,2,y)
   const cloth=(s,c0)=>flat(0xffffff,{map:canvas(96,128,(c,w,h)=>{c.fillStyle=c0;c.fillRect(0,0,w,h);c.strokeStyle='#0000002e';c.lineWidth=5;c.strokeRect(5,5,w-10,h-10);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.font='bold 74px '+serif;c.fillText(s,w/2,h/2)})})
   for(const [i,s] of [...'猫アイボ東北復興'].entries()){
-    const x=-49.1-(i%4)*.56-(i>3?.22:0),v=y+(i>3?.92:1.4),z=-18.13-(i>3?.03:0)
+    const x=-49.1-(i%4)*.56-(i>3?.22:0),v=y+(i>3?.8:1.27),z=-18.13-(i>3?.03:0)
     k.plane(x,v,z,.4,.52,cloth(s,i>3?'#cf1512':'#7a4fa0'),face);k.box(x,v+.28,z,.46,.05,.05,'#8d7448')
   }
   // Bamboo fences close both sides.
-  for(const x of [x0-.14,x1+.14]){const m=8,w=(z1-z0+.3)/m;for(let i=0;i<m;i++)put(k,'bamboofence',x,y,z0+(i+.5)*w,half,w/2.4);g.block(x,(z0+z1)/2,.2,z1-z0+.4,1.45,y)}
+  for(const x of [x0-.14,x1+.14]){const m=8,w=(z1-z0-.06)/m;for(let i=0;i<m;i++)put(k,'bamboofence',x,y,z0+(i+.5)*w,half,w/2.4);g.block(x,(z0+z1)/2,.2,z1-z0+.4,1.45,y)}
   // Low stone benches along the edge, under the bamboo.
   for(const [a,b,list] of [[-52.2,-48.75,[-51.6,-50.5,-49.4]],[-61.65,-55.8,[-56.4,-57.38,-58.36,-59.34,-60.32,-61.2]]]){
     k.box((a+b)/2,y+.19,z0+.34,b-a,.38,.42,'#7f8085');k.box((a+b)/2,y+.4,z0+.34,b-a+.06,.06,.5,'#a4a5a8')
@@ -249,16 +249,16 @@ function grove(k,near){
   const clump=(x,z,yaw,b,s=1)=>put(near,b?'take-b':'take',x,ground(x,z),z,yaw,s)
   for(const [i,z] of [-34.8,-31.9,-29,-26.2,-23.4,-20.6,-17.8].entries()){clump(-47.3,z,-half+.2*(i%3-1),i%2);cedar(-44.6-.3*(i%2),z+1.2,.98+.1*(i%3))}
   // Leaning over the approach, over the benches and behind the lane wall.
-  for(const [i,z] of [-44.7,-42.5,-40.4,-38.3].entries())clump(-56.7,z,half-.15+.1*(i%3),i%2)
+  for(const [i,[x,z]] of [[-56.7,-43.9],[-56.8,-41.7],[-58.4,-39.4],[-57.9,-37.6]].entries())clump(x,z,half-.15+.1*(i%3),i%2)
   for(const [i,z] of [-44.2,-41.4].entries())clump(-48.95,z,-half+.12*i,!(i%2))
   for(const [x,b] of [[-61.2,0],[-58.7,1],[-49.7,0]])put(near,b?'take-b':'take',x,.35,-37.3,.08*b)
-  for(const [i,x] of [-33.6,-36.6,-46.2,-48.4,-57.2].entries())clump(x,-44.9+.3*(i%2),Math.PI+.2*(i%3-1),i%2)
-  for(const [i,x] of [-58,-48.2,-45.4,-42.2,-38.9,-35.2].entries())clump(x,-50.9-.4*(i%2),.15*(i%3-1),i%2)
+  for(const [i,x] of [-33.6,-36.6,-46.2,-48.4,-57.2].entries())clump(x,x>-38?-44.72:-44.3+.2*(i%2),Math.PI+.2*(i%3-1),i%2)
+  for(const [i,x] of [-58.2,-48.2,-45.4,-42.2,-39.2,-36.9].entries())clump(x,x>-38?-50.42:-50.9-.4*(i%2),.15*(i%3-1),i%2)
   clump(-60,-47.8,half,1)
   // Undergrowth softens the foot of every fence.
   for(let i=0;i<46;i++){
     const side=i%4,t=i*.618%1
-    const [x,z]=side===0?[-58+26*t,-50.6]:side===1?[-62.9,-36+18*t]:side===2?[-47.5,-36+18*t]:[-61+13*t,-16.6]
+    const [x,z]=side===0?[-58+26*t,-50.6]:side===1?[-63.3,-36+18*t]:side===2?[-47,-36+18*t]:[-61+13*t,-16.6]
     k.ball(x,ground(x,z)+.3,z,.75+.3*(i%3)*.5,.6+.12*(i%4),.7,['#4f7a42','#5f8a4a','#42693c'][i%3])
   }
 }

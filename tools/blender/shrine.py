@@ -245,7 +245,7 @@ for i in range(6):
     a=i*tau/6+.3;tube('Root',[(cos(a)*.38,.42,sin(a)*.38),(cos(a)*.78,.04,sin(a)*.78)],[.16,.05],'4d3728',6)
 greens=('2f5d2b','386a31','43773a','29522a')
 for i in range(7):
-    t=i/6;ry=3.1+t*4.6;R=(1.9,2.05,1.95,1.7,1.35,.95,.5)[i]
+    t=i/6;ry=3.1+t*4.6;R=(1.4,1.5,1.45,1.3,1.1,.82,.45)[i]
     for j in range(6 if i<5 else 4):
         a=j*tau/(6 if i<5 else 4)+i*.7;f=.52*R
         ball('Foliage',cos(a)*f,ry+rnd.uniform(-.15,.15),sin(a)*f,R*.62,.78,R*.62,greens[(i+j)%4],8,5)
@@ -446,6 +446,6 @@ for x,z,a,b in ((-.62,.2,.5,.36),(.05,-.35,.46,.34),(.62,.25,.42,.33),(.0,.62,.3
     p=[(x+a*k[i]*sin(i*tau/9),z+b*k[i]*cos(i*tau/9)) for i in range(9)];slab('Rock',p,0,.05,'9aa2a8');slab('Rock top',[(x+(u-x)*.86,z+(v-z)*.86) for u,v in p],.05,.02,'aeb6bb')
 export('shrine-rocks',134)
 begin('Vertical banner')
-turn('Banner stone',[(0,.24),(.24,.2),(.241,.01)],st3,n=8);tube('Banner pole',[(0,.1,0),(0,3.5,0)],[.032,.026],cane,7);tube('Banner arm',[(0,3.36,0),(.66,3.36,0)],[.018,.018],cane2,6)
+turn('Banner stone',[(0,.24),(.24,.2),(.241,.01)],st3,n=8);tube('Banner pole',[(0,.1,0),(0,3.5,0)],[.032,.026],cane,7);tube('Banner arm',[(0,3.36,0),(.56,3.36,0)],[.018,.018],cane2,6)
 export('shrine-banner',138)
 save('shrine')
