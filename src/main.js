@@ -1013,7 +1013,6 @@ function visitRoom(index){
   }
   const {x,z}=inside.start
   const guide=index===10?ground.seats.find(s=>s.kind!=='スツール'):ground.seats.find(s=>s.z<z-2 && Math.abs(s.x)>1.5)
-  if(index===10)ground.platformHeight=0
   if(guide && !muted.has('文')){
     Object.assign(clerk,actor('文',[12,13,15,16,19,2][index%6],guide.x,guide.z,{npc:true,clerk:true,hidden:false,met:false,memory:null}))
     sitDown(clerk,guide)
@@ -1285,7 +1284,7 @@ $('door').onclick = () => {
             ? 'マスター'
             : 'ほたる'
   Object.assign(clerk, {
-    x:inside.host?.x??.69,z:inside.host?.z??(ground.can(.69,-93.29)?-93.29:-90.33),
+    x:inside.host?.x??.69,z:inside.host?.z??-90.33,
     name,
     avatar: indoorAvatar(name),
     hidden: muted.has(name),
@@ -1302,7 +1301,8 @@ $('door').onclick = () => {
     dir: Math.PI,
     wait: 0,
   })
-  for(const guest of [clerk,visitor]){
+  // A raised platform is closed to walkers, but its keeper belongs up there.
+  for(const guest of ground.platformHeight?[visitor]:[clerk,visitor]){
     if(!ground.can(guest.x,guest.z,.29)){
       const point=ground.route({x:0,z:-86.45},guest).at(-1)
       if(point)Object.assign(guest,{x:point.x,z:point.z})

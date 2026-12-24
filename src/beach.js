@@ -90,6 +90,7 @@ export function beach(root,k,g){
     k.box(court.x,-.578,court.z+i*2.02,3.73,.025,.052,sand)
     k.box(x,-.578,court.z,.048,.025,4.08,sand)
   }
+  g.block(court.x,court.z,3.6,.06,1.62,-.6)
   for(let j=0;j<19;j++)k.box(court.x-1.8+j*.2,.67,court.z,.014,.72,.012,sand)
   for(let j=0;j<=5;j++)k.box(court.x,.32+j*.142,court.z,3.69,j===5?.052:.012,.016,sand)
   const ball=new T.Group(),b=new Kit(ball)

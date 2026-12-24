@@ -135,8 +135,8 @@ export function lookout(k, g, parts) {
     k.light(21.78, 4.5, z, 2.24, 1.89, 0xffa742, 0.5)
   }
   for (const z of [-0.54, 7.54]) {
-    k.box(z < 0 ? 17.22 : 18, 5.513, z, z < 0 ? 6.55 : 8.1, 0.07, 0.152, wood)
-    flowerBox(k, z < 0 ? 18.6 : 20, z, 0)
+    k.box(z < 0 ? 16.6 : 18, 5.513, z, z < 0 ? 5.3 : 8.1, 0.07, 0.152, wood)
+    flowerBox(k, z < 0 ? 17.2 : 20, z, 0)
   }
   k.box(22, 5.504, 3.5, 0.134, 0.068, 8, wood)
   for (const z of [0.51, 6.49]) flowerBox(k, 22.16, z, half)

@@ -146,7 +146,7 @@ export function town(k, g, scene) {
     [6.86, -23.26, 0.97, 0, 0.69, 'cedar'],
     [8.74, -26.36, 0.93, 1],
     [8.21, -6.1, 1.03, 0],
-    [-9.6, -3.66, 1, 1],
+    [-10.1, -0.2, 1, 1],
     [-19.04, -23.26, 0.96, 0],
   ]) {
     k.cyl(x, 0.184, z, 0.84, 0.38, '#aa8d78', 12)
@@ -187,7 +187,9 @@ export function town(k, g, scene) {
   board(k, g, 4.73, 0, 0.58, -1.22, ['↑ 高台の階段', '海岸は左へ'])
   board(k, g, 5.44, 0, -10.68, -0.53, ['海 岸  →', '← 西の商店街'])
   board(k, g, -4.15, 0, -3.28, 0.39, ['← Neon Club', '開発局通り ↓'])
-  for (let z of [5.5, 12.94, 18.2, 32, 38]) strand(k, -5.95, 5.36, z, 6.46, 5.62, z - 1.79, 1.14, 16)
+  for (let z of [8.4, 12.94, 18.2, 32, 38]) strand(k, -5.95, 5.36, z, 6.46, 5.62, z - 1.79, 1.14, 16)
+  // The single-storey office is lower than its neighbours, so it carries a short pole.
+  k.cyl(-5.95, 4.62, 8.4, 0.05, 1.6, iron, 8)
   // Frame the shortcut instead of hanging bulbs across the walking camera.
   for (const [x, z, end] of rampLamps) {
     lamp(k, g, 9.44, 0, end)
@@ -206,7 +208,7 @@ export function town(k, g, scene) {
       d = end - start
     g.block(12,z,3.86,d-.08,1.47,-.57)
     k.box(11.97, -0.25, z, 3.95, 1.53, d, stone)
-    k.box(11.97, 0.57, z, 4.04, 0.16, d, cream)
+    k.box(11.97, 0.57, z, 4.04, 0.16, d - 0.05, cream)
     for (let j = 0; j < d * 3; j++)
       k.ball(
         10.73 + rand() * 2.43,

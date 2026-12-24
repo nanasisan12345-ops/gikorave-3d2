@@ -2,7 +2,7 @@ import { canvas, flat } from './art.js'
 
 // The same enamel plaque hangs over the street and behind the counter.
 export const shops = {
-  理髪店:['1f4759','fff3d2','✂','d4e1d3','2a606f'],
+  理髪店:['1f4759','fff3d2','✂\ufe0e','d4e1d3','2a606f'],
   白波:['1e5778','eaffff','anchor','ace0d9','2a6d91'],
   古書店:['573627','f8e9c3','本','a68658','52644a'],
   青果店:['306d44','fffcc6','葉','edcf98','5b7335'],
@@ -19,7 +19,7 @@ export const shops = {
   レコード:['1f1b2b','ffda49','disc','844f3a','16645d'],
   レモンソーダ:['fff4b4','09869c','slice','ba7950','189a9e'],
   月見堂:['854830','fff2bb','rabbit','a45437','973d39'],
-  開発局:['114979','ffffff','⚙ ▥','d3dddb','2f6d93'],
+  開発局:['114979','ffffff','⚙\ufe0e ▥','d3dddb','2f6d93'],
   ラムネ:['126b87','e4ffff','bottle','a2dbea','2e809e'],
   海風荘:['123d6c','fff5de','roof','ae7550','235475'],
   時計堂:['bf8544','292336','clock','e0b991','254963'],
@@ -47,12 +47,13 @@ export const shops = {
 }
 export const shopKey = name => name==='はなや'?'緑の店':name.replaceAll(' ','')
 const enamel = new Map()
-export function plaque(name, fallback) {
+export function plaque(name, fallback, ratio = 4) {
   const key=shopKey(name)
   if(!shops[key]) return fallback?.()
-  if(enamel.has(key))return enamel.get(key)
+  if(enamel.has(key+ratio))return enamel.get(key+ratio)
   const [bg,fg,mark]=shops[key].map((s,i)=>i<2?'#'+s:s)
-  const map=canvas(512,128,c=>{
+  const W=Math.round(128*ratio)
+  const map=canvas(W,128,c=>{
     function rect(x,y,w,h,col,r=0){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
     function dot(x,y,r,col=fg){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
     function line(path,col=fg,w=5){c.lineJoin=c.lineCap='round';c.lineWidth=w;c.strokeStyle=col;c.stroke(new Path2D(path))}
@@ -60,9 +61,11 @@ export function plaque(name, fallback) {
       c.font=(key==='宵待'?'500 ':'900 ')+size+'px "Yu Gothic","Meiryo",sans-serif'
       c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y,max)
     }
-    rect(0,0,512,128,bg);rect(5,5,502,118,fg,15);rect(8,8,496,112,bg,13)
-    glyph(key,304,68,Math.min(84,385/key.length),fg,377)
-    c.translate(62,64)
+    rect(0,0,W,128,bg);rect(5,5,W-10,118,fg,15);rect(8,8,W-16,112,bg,13)
+    // Emblem and name are centred together, however short the name is.
+    const badge=88,gap=12,size=Math.min(84,(W-36-badge-gap)/key.length),wide=size*key.length,left=(W-badge-gap-wide)/2
+    glyph(key,left+badge+gap+wide/2,64,size,fg,wide)
+    c.translate(left+badge/2,64)
     const gold='#ffbd3c'
     const wave=()=>line('M-37 24q9 -9 18 0t18 0t18 0t18 0')
     switch(mark){
@@ -83,7 +86,7 @@ export function plaque(name, fallback) {
         break
       }
       case 'cup':case 'bowl':line('M-32 -4H25Q21 24 -3 24Q-25 24 -32 -4M-15 28H9')
-        if(mark==='cup'){line('M26 0q20 0 0 16');c.translate(0,-44);wave()}else glyph('♨',0,-23,29);break
+        if(mark==='cup'){line('M26 0q20 0 0 16');c.translate(0,-44);wave()}else glyph('♨\ufe0e',0,-23,29);break
       case 'bird':dot(-8,6,18);dot(4,-12,10);dot(6,-14,2,bg);line('M11 -12h7M-21 1l-16 -9 14 20M30 29V-23M23 -23V-9H37V-23');break
       case 'rabbit':dot(-9,0,30,gold);dot(11,15,17);for(const x of [6,20])rect(x,-15,7,27,fg,4);dot(17,11,3,bg);break
       case 'scope':line('M-29 6L24 -19',fg,17);line('M-22 33L0 -4L21 33M17 -30L30 -7');glyph('✧',-19,-24,28);break
@@ -91,11 +94,12 @@ export function plaque(name, fallback) {
       case 'star':glyph('★',0,0,45);for(let x of [-35,35])rect(x-5,-32,10,64,'#ed5955',4);break
       case 'drop':line('M0 -31Q-35 8 0 10Q35 8 0 -31');wave();break
       case 'roof':line('M-34 -6L0 -27L34 -6M-21 -12V6H21V-12');wave();break
-      case 'fuji':dot(0,0,36);line('M-26 15L-8 -4H9L26 15',bg);glyph('♨',0,-18,23,bg);break
+      case 'fuji':dot(0,0,36);line('M-26 15L-8 -4H9L26 15',bg);glyph('♨\ufe0e',0,-18,23,bg);break
       default:glyph(mark)
     }
   })
   const material=flat(0xffffff,{map,fog:false})
-  enamel.set(key,material)
+  material.userData.fit=r=>{const next=Math.round(r*10)/10;return Math.abs(next/ratio-1)<.06?material:plaque(name,undefined,next)}
+  enamel.set(key+ratio,material)
   return material
 }

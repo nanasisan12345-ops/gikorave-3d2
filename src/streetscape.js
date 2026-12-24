@@ -105,7 +105,8 @@ export function streetscape(k, g) {
   board(k, g, 3.94, 0, 19.79, Math.PI, ['← 海岸・桟橋', '商店街 →'])
   board(k, g, -24.4, 0, 19.81, -0.42, ['↑ Neon Club', '海岸・桟橋 →'])
   board(k, g, -21.96, 0, -22.41, 2.68, ['← 噴水広場', '商店街 ↑'])
-  board(k, g, -12.03, 0, -27.72, 0, ['海岸 →', '← 商店街'])
+  // Beside the lane to the north, clear of the shop names on either side.
+  board(k, g, -2.6, 0, -27.72, 0, ['海岸 →', '← 商店街'])
   for (const [x, z, a] of [
     [-4.64, 11.44, half],
     [-33.72, 19.13, half],

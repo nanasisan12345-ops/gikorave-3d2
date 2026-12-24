@@ -460,7 +460,7 @@ export function makeVisual(person, scene, visibility) {
       const y =
         (seat?.y || 0) + (person.stand || 0) +
         (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : metroY ?? footHeight(x, z)) +
-        (person.clerk && !seat ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
+        (person.clerk && !seat && ground.platformHeight ? ground.platformHeight + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
       const me = person === player
       const dt = previous === undefined ? 1 : Math.min(0.1, time - previous)

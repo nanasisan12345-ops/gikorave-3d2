@@ -109,7 +109,7 @@ export function house(k, g, x, z, w, yaw, name, color, style = 0, floors = 2) {
     k.shade(0, 0.01, f + 0.16, w * 1.45, 2.65)
     k.box(0, 0.14, f + 0.18, w - 0.13, 0.26, 0.46, '#908583')
     for (let i of [-1, 1]) {
-      k.box(i * (w * 0.5 - 0.09), h / 2, f + 0.063, 0.18, h, 0.22, beam)
+      k.box(i * (w * 0.5 - 0.08), h / 2, f + 0.063, 0.18, h, 0.22, beam)
       k.cyl(i * (w * 0.5 - 0.37), h / 2, f + 0.12, 0.063, h, '#434459', 8)
     }
     for (let n = 1; n < floors; n++) {
@@ -176,8 +176,8 @@ export function house(k, g, x, z, w, yaw, name, color, style = 0, floors = 2) {
       for (let i = 0; i < count; i++) {
         const fill = i % 2 ? '#fff0c8' : color,
           xx = ((i + 0.5) / count - 0.5) * w
-        k.box(xx, 2.98, f + 0.587, w / count + 0.008, 0.079, 1.34, fill, 0, 0.34)
-        k.box(xx, 2.63, f + 1.208, w / count + 0.007, 0.26, 0.074, fill)
+        k.box(xx, 2.98, f + 0.587, w / count, 0.079, 1.34, fill, 0, 0.34)
+        k.box(xx, 2.63, f + 1.208, w / count, 0.26, 0.074, fill)
       }
     }
     // Put the lettering above the leading edge so the awning cannot mask it.
@@ -197,7 +197,7 @@ export function house(k, g, x, z, w, yaw, name, color, style = 0, floors = 2) {
     k.glow(0,3.78,front+.18,width*1.12,0xffb669,.22)
     for (let sign of [-1, 1]) {
       // Two adjacent windows share a recessed vending machine between them.
-      const besideMachine = (name === '喫茶☆銀河' && sign === 1) || (name === '宵待' && sign === -1)
+      const besideMachine = (name === 'めがね' && sign === 1) || (name === '喫茶☆銀河' && sign === -1)
       const edge = sign * (w / 2 - (besideMachine ? 1.22 : 0.68))
       if (yaw === Math.PI) {
         // Along the narrow south alley, hang just one lantern per shop.

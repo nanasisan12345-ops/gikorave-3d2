@@ -33,7 +33,7 @@ function shed(k, g, brick, windows, model, [x0,x1], name, sea) {
   k.group(x,y,z,half,()=>{
     const front = (sea?[-3.5,-1.8,1.8,3.5]:[-3.4,-1.85,1.85,3.4]).map(u=>[u,.52,.78,1.72,.38])
     masonry(k,brick,w,2.66,[...front,[0,.72,.02,1.78,.46]],.24,0,d/2,0)
-    masonry(k,brick,w,2.66,sea?[-3.1,-1.05,1.05,3.1].map(u=>[u,.46,.92,1.7,.34]):[],.24,0,-d/2,Math.PI)
+    masonry(k,brick,w,2.66,sea?[-3.1,-1.05,1.05,3.1].map(u=>[u,.46,.92,1.7,.34]):[],.24,0,.008-d/2,Math.PI)
     for (const s of [-1,1]) masonry(k,brick,d-.02,2.66,[[0,.62,.78,1.72,.42]],.24,s*w/2,0,s*half)
     k.model(model.map(p=>p.color==='!#ffcf89'?{...p,color:windows}:p))
     // Hanging enamel sign, lit from both sides.
@@ -215,9 +215,9 @@ export function upperStreet(k, g, scene, models, windows) {
   g.overhead(27.35,-11.4,5.5,1.1,.3,deck+2.2)
 
   // Names. Each stall shares its plaque with its menu.
-  const sign=(x,z,yaw,h,w,mat,out)=>k.group(x,0,z,yaw,()=>k.plane(0,h,out,w,.144*w,mat))
-  for (const s of stalls.slice(0,3)) sign(mall.street,s.z,half,deck+2.1,1.72,plaque(s.name),.112)
-  sign(mall.sea[0],-12.65,-half,deck+2.1,1.72,label('海図と帆船',ivory,'#7b3340',88),.112)
+  const sign=(x,z,yaw,h,w,mat,out,tall=.144*w)=>k.group(x,0,z,yaw,()=>k.plane(0,h,out,w,tall,mat))
+  for (const s of stalls.slice(0,3)) sign(mall.street,s.z,half,deck+2.19,1.76,plaque(s.name),.515,.27)
+  sign(mall.sea[0],-12.65,-half,deck+2.19,1.76,label('海図と帆船',ivory,'#7b3340',88),.515,.27)
   for (const [i,name] of ['海図と帆船','波止場スタンド','帆布かばん','港の硝子'].entries()) {
     const z=-9.35-(i-1.5)*2.525
     sign(x1,z,half,y+2.53,1.64,i===1?plaque(name):label(name,ivory,['#2f7280','','#5b7038','#2f7280'][i],88),.03)
@@ -238,7 +238,7 @@ export function upperStreet(k, g, scene, models, windows) {
   // Lamps and planting on the street, boardwalk and landings.
   lamp(k,g,31.6,deck,-4.62,1.35)
   lamp(k,g,22.85,deck,-2.45,1.35)
-  for (const [x,z,s] of [[29.72,-13.98,.8],[25.05,-14.02,.8],[31.65,-6.5,.75],[22.85,-6.45,.8]]) pot(k,x,deck,z,s,g)
+  for (const [x,z,s] of [[29.72,-13.98,.8],[25.05,-14.02,.8],[29.1,-4.74,.7],[24.28,-6.56,.75]]) pot(k,x,deck,z,s,g)
   for (const [x,z] of [[26.4,-13.1],[26.4,-10.2],[26.4,-7.3],[30.4,-9],[30.4,-5.6]]) k.light(x,deck,z,3.4,3.4)
   for (const z of [-13.15,-10.65,-8.15]) k.glow(24.75,deck+1.7,z,2.1,0xffc37c,.36)
   for (const z of [-13.14,-10.61,-8.09,-5.56]) { k.light(x1+1,y,z,3.4,3); k.glow(x1+.1,y+1.9,z,1.7,0xffc37c,.32) }
@@ -261,7 +261,7 @@ export function upperStreet(k, g, scene, models, windows) {
       g.seat({x:x+s*.78,z,kind:'海の広場',height:.5,dir:-s*half,forward:0,side:-s*.62})
     }
   }
-  bench(k,g,40.3,y,-17.8,half)
-  bench(k,g,40.3,y,-12.9,half)
+  bench(k,g,40.1,y,-17.8,half)
+  bench(k,g,39.9,y,-12.9,half)
   return floors
 }

@@ -22,7 +22,7 @@ export function wallModels(k,ground) {
     ground.block(x,z,1.78*c+.17*s,.17*c+1.78*s,2.18,y)
     k.group(x,y,z,dir,()=>{
       for (const sign of [-1,1]) {
-        k.box(.77*sign,1,0,.12,2,.13,'#743b32')
+        k.box(.77*sign,1,0,.12,2,.1,'#743b32')
         k.box(.77*sign,.14,0,.19,.28,.23,'#57606b')
       }
       k.box(0,1.34,0,1.81,1.38,.13,'#9e5339')

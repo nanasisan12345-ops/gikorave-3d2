@@ -1,6 +1,6 @@
 export const walls = [
   { id:'plaza', name:'噴水広場', x:-3.6, z:-7.55, y:0, dir:.57 },
-  { id:'hill', name:'高台', x:19.61, z:.13, y:4.5, dir:-.14 },
+  { id:'hill', name:'高台', x:20, z:7, y:4.5, dir:Math.PI },
 ]
 export const categories = ['ひとこと','配信予定','イベント','対局募集']
 export const lifetime = 24*60*60*1000

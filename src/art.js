@@ -5,11 +5,33 @@ let seed = 57317
 export const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 export const TAU = Math.PI * 2,
   half = Math.PI / 2
-export function canvas(w, h, draw) {
+// "middle" sits at a different height in every typeface, so a sign centred on
+// Windows rides up on an iPhone. Measure the glyphs and centre what is drawn.
+const probe = document.createElement('canvas').getContext('2d'), offsets = new Map()
+export function inkOffset(font, text) {
+  const ref = /[\u2e80-\u9fff\uff00-\uffef]/.test(text) ? '国' : 'H', key = font.replace(/[\d.]+px/, '100px')
+  if (!offsets.has(key + ref)) {
+    probe.font = key
+    probe.textBaseline = 'middle'
+    const m = probe.measureText(ref)
+    offsets.set(key + ref, (m?.actualBoundingBoxAscent - m?.actualBoundingBoxDescent) / 200 || 0)
+  }
+  return offsets.get(key + ref) * parseFloat(/([\d.]+)px/.exec(font)?.[1] ?? 0)
+}
+function centred(c) {
+  for (const name of ['fillText', 'strokeText']) {
+    if (!c[name]) continue
+    const draw = c[name].bind(c)
+    c[name] = (text, x, y, ...max) => draw(text, x, c.textBaseline === 'middle' ? y + inkOffset(c.font, String(text)) : y, ...max)
+  }
+  return c
+}
+export function canvas(w, h, draw, raw = false) {
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
-  draw(c.getContext('2d'), w, h)
+  const context = c.getContext('2d')
+  draw(raw ? context : centred(context), w, h)
   const t = new T.CanvasTexture(c)
   t.colorSpace = T.SRGBColorSpace
   t.anisotropy = 4
@@ -79,14 +101,17 @@ export function tiled(mode, rx, rz) {
   return surface
 }
 const signs = new Map()
-export function label(txt, fg = '#fff4cf', bg = '#292935', size = 70) {
-  const key = [txt, fg, bg, size].join('/')
+// The plate takes the shape of the board it is fixed to, so letters keep their
+// own proportions. Pass false to leave a sign exactly as it was drawn.
+export function label(txt, fg = '#fff4cf', bg = '#292935', size = 70, ratio) {
+  const key = [txt, fg, bg, size, ratio].join('/')
   if (!signs.has(key)) {
-    const tex = canvas(
-      Math.ceil(
+    const across = Math.ceil(
         size * (Array.from(txt).reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 1 : 0.61), 0) + 0.62),
-      ),
-      Math.ceil(size * 1.48),
+      ), high = Math.ceil(size * 1.48), own = across / high
+    const tex = canvas(
+      ratio > own ? Math.round(high * ratio) : across,
+      ratio && ratio < own ? Math.round(across / ratio) : high,
       (c, w, h) => {
         c.fillStyle = bg
         c.fillRect(0, 0, w, h)
@@ -94,13 +119,16 @@ export function label(txt, fg = '#fff4cf', bg = '#292935', size = 70) {
         c.textBaseline = 'middle'
         c.fillStyle = fg
         c.font = '900 ' + size + 'px "Yu Gothic",Meiryo,sans-serif'
-        c.fillText(txt, w / 2, h * 0.54, w * 0.93)
+        c.fillText(txt, w / 2, h * (ratio === false ? 0.54 : 0.5), w * 0.93)
       },
+      ratio === false,
     )
-    signs.set(
-      key,
-      flat(0xffffff, { fog:false, map: tex, transparent: bg === 'transparent', depthWrite: bg !== 'transparent' }),
-    )
+    const material = flat(0xffffff, { fog:false, map: tex, transparent: bg === 'transparent', depthWrite: bg !== 'transparent' })
+    if (ratio !== false) material.userData.fit = (r) => {
+      const next = Math.round(r * 20) / 20
+      return Math.abs(next / (ratio ?? own) - 1) < 0.06 ? material : label(txt, fg, bg, size, next)
+    }
+    signs.set(key, material)
   }
   return signs.get(key)
 }
@@ -268,6 +296,7 @@ export class Kit {
       corners:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>new T.Vector3(a*w/2,b*h/2,0).applyMatrix4(local))})
   }
   plane(x, y, z, w, h, mat, ry = 0, rx = 0, rz = 0) {
+    mat = mat?.userData?.fit?.(w / h) ?? mat
     if(mat?.fog===false && mat.map && !rx && w>1) this.protect(x,y,z,w,h,ry)
     this.add(
       primitive('p', () => new T.PlaneGeometry()),

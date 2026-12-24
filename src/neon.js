@@ -80,7 +80,7 @@ function backdrop() {
     c.restore()
     c.fillStyle = '#04071922'
     for (let y = 0; y < h; y += 5) c.fillRect(0, y, w, 1)
-  })
+  }, true)
   return flat('#ffffff', { map })
 }
 

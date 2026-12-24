@@ -21,7 +21,7 @@ const entries=[
 export function northStreet(k,g,root,face){
   // Extend the floor used for tap raycasts as well as the paving.
   const floor=worldPlane(root,46,51,tiled('stone',9.2,10.2),-13,0,-57.5)
-  k.ground(-5.35,.016,-38.72,4.62,16.97,tiled('brick',1.02,3.8))
+  k.ground(-5.35,.016,-37.87,4.62,15.28,tiled('brick',1.02,3.42))
   k.ground(-13.73,.015,-47.11,35.82,3.21,tiled('brick',7.41,.71))
   for(const s of [-1,1]){
     k.box(-5.35+s*2.32,.028,-38.26,.11,.04,14.65,'#e0c89d')
@@ -56,7 +56,7 @@ export function northStreet(k,g,root,face){
       k.light(0,.04,1.119,6.14,4.35,0xffbe78,.52)
     })
   }
-  for(const [x,z] of [[-7.62,-36.34],[-2.88,-39.14],[-15,-44.04],[-27.85,-43.64],[2.49,-43.72]])
+  for(const [x,z] of [[-7.62,-36.34],[-2.88,-39.14],[-15,-44.04],[-21.57,-43.5],[2.49,-43.72]])
     lamp(k,g,x,0,z,.29)
   board(k,g,-7.49,0,-29.03,0,['学校 ↑','北通り ↑'])
   board(k,g,-8.97,0,-48.96,0,['↑ 学校','校庭 ↑'])

@@ -61,7 +61,7 @@ function street(k,g){
     c.save();c.clip();for(let i=-5;i<6;i++)for(let j=-5;j<6;j++){c.fillStyle='#6d5456';c.beginPath();for(let a=0;a<6;a++){const x=i*.23+(j%2)*.115+.09*Math.sin(a*Math.PI/3),y=j*.2+.09*Math.cos(a*Math.PI/3);c[a?'lineTo':'moveTo'](x,y)}c.fill()}c.restore()
     for(const r of [.2,.12]){c.strokeStyle='#4a383a';c.lineWidth=.035;c.beginPath();c.arc(0,0,r,0,7);c.stroke()}
   }))
-  k.ground(-21.2,.031,-53.6,6.4,2.1,drawn(6.4,2.1,90,c=>{c.fillStyle='#2f9a6a';c.fillRect(0,0,6.4,2.1);c.strokeStyle='#fbfbf6';c.lineWidth=.08;c.strokeRect(.12,.12,6.16,1.86);c.fillStyle='#fbfbf6';c.font='bold .82px '+sans;c.fillText('スクールゾーン',3.2,1.08,5.8)}))
+  k.ground(-21.2,.031,-53.6,6.4,2.1,drawn(6.4,2.1,90,c=>{c.fillStyle='#2f9a6a';c.fillRect(0,0,6.4,2.1);c.strokeStyle='#fbfbf6';c.lineWidth=.08;c.strokeRect(.12,.12,6.16,1.86);c.fillStyle='#fbfbf6';c.font='bold .82px '+sans;c.fillText('スクールゾーン',3.2,1.05,5.8)}))
   // Grey street lamps leaning over the road.
   for(const [x,z,yaw] of [[-11.4,-57.55,0],[1.9,-57.7,0],[-25.6,-57.55,0],[-1.2,-50.2,Math.PI],[-18.4,-50.2,Math.PI]])streetlight(k,g,x,z,yaw)
 }
@@ -113,7 +113,7 @@ function playground(k,g,root){
   const w=east-west,d=front-schoolLine
   k.ground((east+west)/2,.018,(front+schoolLine)/2,w,d,sand(w,d))
   k.ground(gate,.026,(front+schoolLine)/2,3.5,d,paving(3.5,d))
-  for(const s of [-1,1])k.box(gate+s*1.8,.035,(front+schoolLine)/2-.4,.12,.07,d-.8,'#c4c2b8')
+  for(const s of [-1,1])k.box(gate+s*1.8,.035,(front+schoolLine)/2-.4,.12,.08,d-.8,'#c4c2b8')
   // Running track, chalked on the sand.
   k.ground(-20.2,.03,-68.6,15.4,11.6,drawn(15.4,11.6,56,c=>{
     c.strokeStyle='#fffef4';c.lineWidth=.09
@@ -175,7 +175,7 @@ function playground(k,g,root){
   for(const [x,z] of [[-29.4,-60.9],[-18.9,-60.4],[-15.3,-60.6],[2.1,-60.5]])tree(k,g,x,0,z,.894,true)
   for(const [x,z] of [[-26.6,-60.4],[-16.9,-62.2]])bench(k,g,x,0,z,Math.PI)
   // The same grey lamps as on the street, turned to the paths.
-  for(const [x,z,yaw] of [[-7.55,-60.6,half],[-3.1,-71.1,-half],[-7.6,-76.6,half],[-28.9,-64.1,half],[-23.4,-75.6,Math.PI]])streetlight(k,g,x,z,yaw)
+  for(const [x,z,yaw] of [[-7.55,-60.6,half],[-3.1,-71.1,-half],[-8.7,-75.9,half],[-28.9,-64.1,half],[-23.4,-75.6,Math.PI]])streetlight(k,g,x,z,yaw)
 
   // People ride along because the seat itself moves.
   return (seconds,delta,actors)=>{

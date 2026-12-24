@@ -41,7 +41,7 @@ function zashiki(p){
   k.plane(toko-.1,1.62,-Z-1.27,.5,1.02,flat(0xffffff,{map:canvas(128,256,(c,w,ht)=>{
     c.fillStyle='#efe6bd';c.fillRect(0,0,w,ht);c.fillStyle='#1d1512';c.textAlign='center';c.textBaseline='middle'
     c.font='bold 58px "Yu Mincho","Hiragino Mincho ProN",serif'
-    for(const [i,ch] of [...'一期一会'].entries())c.fillText(ch,w/2,36+i*58)
+    for(const [i,ch] of [...'一期一会'].entries())c.fillText(ch,w/2,41+i*58)
     c.fillStyle='#b3261c';c.fillRect(w-28,ht-26,15,15)
   })}))
   place(k,'zashiki-vase',toko+.78,.2,-Z-.62);k.shade(toko+.78,.21,-Z-.62,.8,.7)

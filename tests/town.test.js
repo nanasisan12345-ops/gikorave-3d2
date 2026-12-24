@@ -177,6 +177,11 @@ function frontPoint({x,z,yaw}, offset, distance) {
   return { x:x+offset*c+distance*s, z:z-offset*s+distance*c }
 }
 
+test('the clock tower stands squarely on the building below it', async () => {
+  const { clockTower } = await import('../src/landmarks.js')
+  const below = g.solids.find(b => b.w > 2 && Math.abs(b.x-clockTower.x) < b.w && Math.abs(b.z-clockTower.z) < b.d)
+  assert.ok(below && Math.abs(below.x-clockTower.x) < .02 && Math.abs(below.z-clockTower.z) < .5, JSON.stringify(below))
+})
 test('shop doors, vending controls and double-sided signs have usable standing room', () => {
   for (const d of g.doors) {
     for (const x of [-.75,0,.75]) for (const depth of [0,.6,1.25]) {
@@ -510,7 +515,7 @@ test('the upper street joins the quay and the lookout, with real edges and no wa
   }
   // Nobody walks off a railing, through a shopfront or into the water.
   for (const [x,z,dx,dz] of [[31,-9,1,0],[25.6,-13.2,0,-1],[29.4,-5.8,.1,1],[23.4,-2.9,0,1],[34,-9.7,-1,0],[27,-15.9,0,1],
-    [20,-9.6,1,.6],[21.2,-4.6,-1,0],[21.2,-2,1,0],[31.4,13.4,1,0],[36.4,12.75,-1,0],[34.9,8.2,0,1],[33.5,11,0,1],[33.5,11,0,-1]]) {
+    [21,-9.6,1,.6],[21.2,-4.6,-1,0],[21.2,-2,1,0],[31.4,13.4,1,0],[36.4,12.75,-1,0],[33.2,8.2,0,1],[33.5,11,0,1],[33.5,11,0,-1]]) {
     const p={x,z}, from=height(x,z)
     assert.ok(g.can(x,z), 'start '+[x,z])
     for (let i=0;i<60;i++) g.advance(p,dx*.05,dz*.05)
@@ -521,10 +526,15 @@ test('the upper street joins the quay and the lookout, with real edges and no wa
   // The lookout keeps its view: nothing solid on the mall tops its handrail.
   for (const b of g.solids) if (b.x>mall.x0 && b.x<mall.x1 && b.z<mall.lane && b.z>mall.z0 && b.base>=mall.deck) assert.ok(b.h<5.45, JSON.stringify(b))
   // Room for thumbs on a phone: half widths kept clear along the way.
-  for (const [r,...way] of [[.8,[31.4,-3.15],[25.5,-3.15]],[.8,[24,-3.4],[24,-4.7]],[.8,[21.25,-1],[21.25,-4.7]],[1.7,[27.1,-6.2],[27.1,-11.6]],
+  for (const [r,...way] of [[.8,[31.4,-3.15],[25.5,-3.15]],[.8,[24,-3.4],[24,-4.7]],[1.1,[20.65,-.8],[20.65,-5.2]],[1.1,[20.65,-5.2],[23.5,-5.2]],[.9,[33,-.93],[27.2,-.93]],[1.1,[26.7,7],[26.7,10.6]],[1.7,[27.1,-6.2],[27.1,-11.6]],
     [1.15,[33.4,3],[33.4,-4]],[1.6,[36,6.2],[39,6.2]],[1.2,[26.7,1.6],[26.7,7]]]) {
     const [a,b]=way
     for (let i=0;i<=40;i++) assert.ok(g.can(a[0]+(b[0]-a[0])*i/40,a[1]+(b[1]-a[1])*i/40,r), 'clearance '+[r,a,b,i])
+  }
+  // The whole width of the stair is raised, right up to its western rail.
+  for (const x of [link.x0+.4,20,link.x1-.4]) {
+    assert.ok(Math.abs(height(x,link.z1+.02)-mall.deck)<.03 && Math.abs(height(x,link.end-.12)-4.5)<.09, String(x))
+    assert.equal(height(x,link.z0+.5), mall.deck)
   }
   for (const stall of stalls) assert.ok(g.can(stall.x,stall.z) && walk(g,harbor,stall), stall.name)
   // A wall or a whole storey between body and door hides its button.
@@ -906,6 +916,10 @@ test('all twelve loungers can be used from the foot or the outer edge and return
     }
   }
 })
+// Raised staff need something solid of exactly that height under their feet.
+const footing=({ground,host})=>ground.platformHeight
+  ? ground.solids.some(b=>Math.abs(b.x-host.x)<b.w && Math.abs(b.z-host.z)<b.d && Math.abs(b.h-ground.platformHeight)<.001)
+  : ground.can(host.x,host.z)
 test('arcade warp is within reach of the station and the studio has listening seats', () => {
   const point = places.find((p) => p.id === 'arcade')
   const door = g.doors.find((d) => d.name === 'ラヂヲ局')
@@ -913,6 +927,7 @@ test('arcade warp is within reach of the station and the studio has listening se
   const studio = room(scene, category(door.name))
   assert.ok(studio.screen)
   assert.ok(studio.ground.seats.length >= 4)
+  assert.ok(footing(studio))
 })
 test('the studio listener follows the current track, even with AI disabled', () => {
   const npc = { name: 'ひびき', room: 'inside' }
@@ -946,7 +961,9 @@ test('38 distinct shop signs and playable interiors keep the service aisle clear
     if(name==='ラヂヲ局')continue
     const shop=merchant(scene,name),ground=shop.ground
     assert.ok(walk(ground,{x:0,z:-86.45},{x:0,z:-90}),name)
-    assert.ok(ground.can(shop.host.x,shop.host.z),name)
+    assert.ok(footing(shop),name)
+    const staff=actor('ほたる',0,shop.host.x,shop.host.z,{clerk:true})
+    assert.ok(visitPoint(staff,ground,[staff]),name+' talk')
     for(const s of ground.seats){
       assert.ok(ground.can(s.x,s.z),name)
       assert.ok(walk(ground,{x:0,z:-86.45},s),name+' '+s.x+' '+s.z)

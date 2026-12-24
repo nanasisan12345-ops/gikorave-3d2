@@ -118,7 +118,7 @@ export function room(scene, style) {
         }
       }
     }
-    g.platformHeight = studio ? 0.89 : 0.47
+    g.platformHeight = studio ? 0.62 : 0.47
     k.box(0, g.platformHeight / 2, -3.56, 3.31, g.platformHeight, 1.64, wood)
     g.block(0, -93.56, 3.31, 1.64, g.platformHeight)
     const tx = food ? 6.83 : 4.75
@@ -224,7 +224,8 @@ export function room(scene, style) {
   const light = new T.PointLight(pub ? 0xff8a62 : 0xffd4ab, 22, 13, 1.8)
   light.position.set(0, 3.4, -90)
   group.add(light)
-  return { group, ground: g, floor, kit: k, screen, animate:(...args)=>updates.forEach(f=>f(...args)) }
+  // Staff stand on the platform drawn behind the counter.
+  return { group, ground: g, host: { x: 0.69, z: -93.29 }, floor, kit: k, screen, animate:(...args)=>updates.forEach(f=>f(...args)) }
 }
 
 // Two cushions, piping, a recessed wooden plinth and a high upholstered back.

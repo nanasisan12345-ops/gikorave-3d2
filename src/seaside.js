@@ -129,16 +129,16 @@ export function promenade(k,g,scene,models,windows) {
   // The seaward strip continues behind the wheel, with a clear crosswalk to the ferry.
   railing(k,shore,north,seaEdge,north,12)
   railing(k,seaEdge,north,seaEdge,z-span,20)
-  for(const [a,b] of [[24.24,-25.28],[41.46,-25.28],[41.46,-16],[41.46,-7.45],[24.24,-15.1],[31.3,-.42]])
+  for(const [a,b] of [[24.24,-25.28],[41.46,-25.28],[41.46,-16],[41.46,-7.45],[24.24,-15.1],[31.5,.5]])
     lamp(k,g,a,y,b,.16)
-  for(const [a,b] of [[24.24,-24],[35.3,-24.6],[41.32,-15],[41.32,-6.55],[25.4,-15.1],[31.25,-15.05],
-    [31.5,8.72],[35.62,15.3],[36.1,13.6]]) pot(k,a,y,b,1.12,g)
+  for(const [a,b] of [[24.24,-24],[35.3,-24.6],[41.32,-15],[41.32,-8.3],[25.4,-15.1],[31.25,-15.05],
+    [31.36,9.3],[35.66,15.66],[30.5,15.5]]) pot(k,a,y,b,1.12,g)
   stoneSteps(k,g,planter)
   warehouses(k,g,models,windows)
   floors.push(inletFront(k,g,models))
   monument(k,g,models.sign)
-  terrace(k,g,31.95,6.3,1)
-  terrace(k,g,33.85,7.85,-1)
+  terrace(k,g,31.95,6.2,1)
+  terrace(k,g,34.1,7.85,-1)
   grandPiano(k,g,models.grand)
   garland(k,41.46,-7.45,41.46,-16,3.66)
   garland(k,41.46,-16,41.46,-25.28,3.66)

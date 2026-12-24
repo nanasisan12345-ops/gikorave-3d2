@@ -130,7 +130,7 @@ export function club(k, g, scene, speaker) {
       k.cyl(s * 1.415, 1.61, -0.69, 0.047, 0.163, '!#ffba64', 12)
       k.beam([s * 1.42, 1.66, -0.96], [s * 1.18, 1.74, -0.71], 0.04, '#d89555')
     }
-    k.plane(0, 1.024, -0.404, 1.49, 0.433, label('DJ  MOCO', '#ffe1ad', '#191328'))
+    k.plane(0, 1.024, -0.404, 1.49, 0.433, label('DJ  MOCO', '#ffe1ad', '#191328', 70, false))
   })
   // The DJ stands on the low platform. The desk and speakers obstruct different
   // lines of sight, with a clear view of the DJ over the mixing console.

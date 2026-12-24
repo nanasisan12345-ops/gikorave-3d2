@@ -44,6 +44,16 @@ export function painting(theme) {
 // One local coordinate system for models, click targets and seating.
 // Inward faces close the room behind the tracking camera. Keep the facade
 // one-sided so that a camera just outside the entry can follow the player.
+// A slatted step behind a tall counter, so that whoever serves there is seen
+// over it. Its top is what the keeper stands on.
+export function footboard(room,h=.32){
+  const {x,z}=room.host,k=new Kit(room.group)
+  for(const s of [-1,1])k.box(x+s*.42,(h-.05)/2,z,.08,h-.05,.6,'#5c3a26')
+  for(let i=0;i<5;i++)k.box(x,h-.025,z-.26+i*.13,1.06,.05,.11,i%2?'#a8764a':'#b58355')
+  k.finish()
+  room.ground.block(x,z,1.06,.64,h)
+  room.ground.platformHeight=h
+}
 export function enclosure(k,X,Z){
   const m=flat('#432b32')
   for(let i=0;i<4;i++)k.group(0,0,0,i*half,()=>{

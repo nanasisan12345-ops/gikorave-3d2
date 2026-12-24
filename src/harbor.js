@@ -98,7 +98,8 @@ function gangway(scene,ship) {
 
 function landing(k, g) {
   const y = wharf.level
-  const x = 26.68
+  // West of the alley between the warehouses, so its posts leave that way open.
+  const x = 24.75
   for (const s of [-1, 1]) {
     const z = wharf.z + s * 2.05
     k.cyl(x, y + 1.99, z, .12, 3.98, hullBlue, 8)
@@ -168,12 +169,12 @@ export function harborFront(k,g,scene,models) {
   railing(k,turn,tip,end,tip,4)
   lamp(k,g,31.62,level,15.74,.42)
   lifebuoy(k,31.77,level+1.21,15.74,half)
-  for(const at of [3.47,17.35]) lamp(k,g,41.55,level,at,.49)
+  for(const at of [6.98,17.35]) lamp(k,g,41.55,level,at,.49)
   for(const x of [turn+.4,end-.4]) lamp(k,g,x,level,tip-.4,.42)
   garland(k,41.55,17.35,41.6,27.6,3.55)
   garland(k,36.4,27.6,41.6,27.6)
   k.group(end-.15,level,8.35,-half,()=>{
-    for (const a of [-.84,.84]) k.box(a,.92,0,.08,1.84,.1,hullBlue)
+    for (const a of [-.84,.84]) k.box(a,.92,0,.08,1.84,.08,hullBlue)
     k.box(0,1.42,0,2.22,1.32,.1,brass)
     k.plane(0,1.73,.06,2.14,.595,label('灯台行き',white,hullBlue,98))
     k.plane(0,1.285,.06,2.14,.286,label('乗船から14秒後に出航',hullBlue,white,76))
@@ -184,7 +185,7 @@ export function harborFront(k,g,scene,models) {
   // Keep the original seat order before adding promenade seats.
   for(const at of [20,25]) bench(k,g,turn+.7,level,at,half)
   bench(k,g,41.34,level,5.73,-half)
-  bench(k,g,30.45,level,14.62,half)
+  bench(k,g,35.75,level,14.35,half)
   const windows=flat(0x879b9c)
   const wheel=observationWheel(k,scene,g)
   const floors=promenade(k,g,scene,models,windows)

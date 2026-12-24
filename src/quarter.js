@@ -13,7 +13,7 @@ export const mall = {
   street: 24.6, west: [-14.4, -6.9], sea: [30.1, 32], house: [-14.4, -10.9], boards: 28.9,
 }
 // From the lookout, down a dozen treads and across to the upper street.
-export const link = { x0: 20.3, x1: 22.2, z0: -5.6, z1: -3.75, end: -0.5, treads: 12 }
+export const link = { x0: 19.1, x1: 22.2, z0: -6.7, z1: -3.75, end: -0.5, treads: 12 }
 export const sheds = { z0: 0.1, z1: 8.9, land: [22.5, 25.3], sea: [28.1, 31] }
 export const inlet = { x0: 32, x1: 35.1, z0: 9, z1: 16 }
 export const bridge = { x: 33.5, z: 11, reach: 3.2, half: 1.2, rise: 0.7 }

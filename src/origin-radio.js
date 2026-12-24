@@ -51,7 +51,7 @@ function lobby(p,updates){
   // Left wall: street entrance and the station name with a raised microphone.
   k.group(0,0,0,half,()=>{
     wallRun(k,left,-Z-beyond,Z,-X)
-    framed(k,-.6,2.2,-X,2.7,.95,'#1d1d22',(r,t)=>{r(0,0,2.7,.95,'#c90d12');r(0,.8,2.7,.15,'#8f0609');t('ラヂヲ局',1.62,.42,.42,'#fff8e6')})
+    framed(k,-.6,2.2,-X,2.7,.95,'#1d1d22',(r,t)=>{r(0,0,2.7,.95,'#c90d12');r(0,.8,2.7,.15,'#8f0609');t('ラヂヲ局',1.62,.4,.42,'#fff8e6')})
     k.group(-1.5,2.2,-X+.1,0,()=>{
       k.cyl(0,.17,.05,.15,.2,'#e9e9ec',14);k.ball(0,.27,.05,.15,.13,.15,'#e9e9ec');for(const y of [.14,.21,.28])box(0,y,.2,.2,.02,.02,'#7d7f85')
       box(0,-.08,.05,.06,.3,.05,'#2b2b30');box(0,-.24,.05,.34,.05,.12,'#2b2b30')
@@ -93,9 +93,9 @@ function gakuya(p){
   k.group(0,f-.01,3,0,()=>{const mat=rushMats(k);for(const x of [-2,2])for(const z of [-2,0,2])mat(x,z,4,2)})
   k.shade(0,f+.03,3,8.6,3);place(k,'radio-lowtable',0,f+.02,3);solid(p,0,3,7.1,1.8,.6)
   place(k,'radio-flask',-2.6,f+.55,3.1,.35)
-  k.group(-2.6,f+.55,3.1,.02,()=>k.plane(0,.215,.222,.34,.12,sheet(.34,.12,(r,t)=>{r(0,0,.34,.12,'#1a63d8');t('もちつけ',.17,.063,.075,'#fff')})))
+  k.group(-2.6,f+.55,3.1,.02,()=>k.plane(0,.215,.222,.34,.12,sheet(.34,.12,(r,t)=>{r(0,0,.34,.12,'#1a63d8');t('もちつけ',.17,.06,.075,'#fff')})))
   place(k,'squid-plate',.1,f+.54,3.1,.5)
-  k.plane(2.55,f+.551,3.42,1.5,.32,flat(0xffffff,{transparent:true,depthWrite:false,map:canvas(480,100,c=>{c.font='bold 62px '+sans;c.textBaseline='middle';c.fillStyle='#4c4103';c.fillText('テラワロスwww',8,52,464)})}),0,-half)
+  k.plane(2.55,f+.551,3.42,1.5,.32,flat(0xffffff,{transparent:true,depthWrite:false,map:canvas(480,100,c=>{c.font='bold 62px '+sans;c.textBaseline='middle';c.fillStyle='#4c4103';c.fillText('テラワロスwww',8,50,464)})}),0,-half)
   for(const [z,dir] of [[1.32,0],[4.68,Math.PI]])for(let i=0;i<5;i++){
     const x=-3+i*1.5
     k.shade(x,f+.03,z,1.35,1.35);place(k,'radio-cushion',x,f+.02,z,dir);g.seat({x,z:z-90,dir,kind:'座布団',height:.27,forward:0})
@@ -111,11 +111,11 @@ function gakuya(p){
     }))
   })
   place(k,'radio-plain',-X,0,-2.25,half,'!#f4ead6')
-  k.group(0,0,0,half,()=>framed(k,2.25,2.68,-X,1,.3,'#1d1d22',(r,t)=>{r(0,0,1,.3,'#1d1d22');t('舞台裏',.5,.16,.2,'#ffe08a')},.02))
+  k.group(0,0,0,half,()=>framed(k,2.25,2.68,-X,1,.3,'#1d1d22',(r,t)=>{r(0,0,1,.3,'#1d1d22');t('舞台裏',.5,.15,.2,'#ffe08a')},.02))
   // Right wall: back to the lobby, running order, shoe lockers.
   k.group(0,0,0,-half,()=>{
     wallRun(k,side,-Z,Z+beyond,-X);place(k,'radio-plain',-2.25,0,-X,0,'!#dde2bf')
-    framed(k,-2.25,2.68,-X,1,.3,'#1d1d22',(r,t)=>{r(0,0,1,.3,'#c90d12');t('ロビー',.5,.16,.2,'#fff8e6')},.02)
+    framed(k,-2.25,2.68,-X,1,.3,'#1d1d22',(r,t)=>{r(0,0,1,.3,'#c90d12');t('ロビー',.5,.15,.2,'#fff8e6')},.02)
     framed(k,.55,2.35,-X,1.9,1.35,'#8b613b',(r,t)=>{
       r(0,0,1.9,1.35,'#c99a62');for(const [i,[a,b,col]] of [['一番','もなカル','#fffdf4'],['二番','モララーズ','#fdeaa8'],['三番','G-Squid','#cfe8f4']].entries()){const y=.12+i*.4;r(.12,y,1.66,.33,col);r(.9,y-.03,.08,.08,'#c90d12');t(a,.38,y+.18,.18,'#c0181c');t(b,1.18,y+.18,.19,'#26221f',{max:1})}
     })
@@ -165,7 +165,7 @@ function studio(p){
   ceiling(p,h,paint('#efede2'));panels(p,h,[-3.6,3.6],[-3.6,.4,4.4])
   k.group(0,0,0,Math.PI,()=>{
     k.plane(1.4,1.9,-Z+.03,3.9,1.95,sheet(3.9,1.95,(r,t)=>{
-      r(0,0,3.9,1.95,'#6d4a2c');r(.07,.07,3.76,1.81,'#fffdf4');r(.07,.07,3.76,.42,'#c90d12');t('公開放送のおやくそく',1.95,.29,.25,'#fffdf4')
+      r(0,0,3.9,1.95,'#6d4a2c');r(.07,.07,3.76,1.81,'#fffdf4');r(.07,.07,3.76,.42,'#c90d12');t('公開放送のおやくそく',1.95,.28,.25,'#fffdf4')
       for(const [i,s] of ['赤いランプがついたら しずかに','拍手は司会の合図で','飛び入りの一曲も歓迎'].entries()){r(.32,.72+i*.38,.2,.2,'#f0a91c');t(String(i+1),.42,.83+i*.38,.17,'#fff');t(s,.68,.83+i*.38,.22,'#26221f',{align:'left',max:3})}
     }))
     const wedge=sheet(2.5,2.5,(r,t,c)=>{for(let i=0;i<10;i++)for(let j=0;j<10;j++){const x=i*.25,y=j*.25;for(const [a,b,col] of [[[0,0],[.25,0],'#8f7f72'],[[.25,0],[.25,.25],'#5b504b'],[[.25,.25],[0,.25],'#463c3a'],[[0,.25],[0,0],'#6b5e57']]){c.fillStyle=col;c.beginPath();c.moveTo(x+a[0],y+a[1]);c.lineTo(x+b[0],y+b[1]);c.lineTo(x+.125,y+.125);c.fill()}}})
@@ -203,7 +203,7 @@ function beat(p){
   place(k,'radio-decks',nx,H,sz+.1);k.shade(nx,H+.004,sz+.1,2.6,1.6);solid(p,nx,sz+.1,1.9,.86,1.3)
   place(k,'radio-beat',1.35,3.05,-Z);k.glow(2.6,3.05,-Z+.5,5.2,0x6a4bff,.34)
   place(k,'radio-plain',-4.85,H,-Z,0,'#9a9ba2')
-  k.group(0,0,0,0,()=>framed(k,-4.85,3.18,-Z,1.2,.34,'#1d1d22',(r,t)=>{r(0,0,1.2,.34,'#14142c');t('舞台裏',.6,.18,.22,'#fff200')},.02))
+  k.group(0,0,0,0,()=>framed(k,-4.85,3.18,-Z,1.2,.34,'#1d1d22',(r,t)=>{r(0,0,1.2,.34,'#14142c');t('舞台裏',.6,.17,.22,'#fff200')},.02))
   // Bar down the right wall, lit recess behind it.
   const cz=3.1,cx=4.2
   k.group(0,0,0,-half,()=>pierced(k,blue,-Z,Z+beyond,-X,[3.4,1.45,6,1.24]))
@@ -236,12 +236,12 @@ function backstage(p){
   k.group(0,0,0,-half,()=>wallRun(k,pale,-Z,Z+beyond,-X))
   // Three ways out on the right. Tape on the floor points to each.
   const tape=(color,text)=>flat(0xffffff,{transparent:true,depthWrite:false,map:canvas(256,128,c=>{
-    c.fillStyle=color;c.fill(new Path2D('M8 44H150V14L246 64L150 114V84H8Z'));c.fillStyle='#fffdf4';c.font='900 40px '+sans;c.textAlign='center';c.textBaseline='middle';c.fillText(text,88,66,140)
+    c.fillStyle=color;c.fill(new Path2D('M8 44H150V14L246 64L150 114V84H8Z'));c.fillStyle='#fffdf4';c.font='900 40px '+sans;c.textAlign='center';c.textBaseline='middle';c.fillText(text,88,64,140)
   })})
   for(const [z,n,text,color] of [[4.5,0,'楽屋','#2f7d4f'],[0,'2','第２','#c90d12'],[-4.5,'3','第３','#c90d12']]){
     k.group(X,0,z,-half,()=>{
       if(n){place(k,'radio-double',0,0,0);numbered(k,n,0,2.98,0)}
-      else{place(k,'radio-plain',0,0,0,0,'!#f4ead6');framed(k,0,2.72,0,.9,.34,'#1d1d22',(r,t)=>{r(0,0,.9,.34,'#2f7d4f');t('楽屋',.45,.18,.23,'#fff8e6')},.02)}
+      else{place(k,'radio-plain',0,0,0,0,'!#f4ead6');framed(k,0,2.72,0,.9,.34,'#1d1d22',(r,t)=>{r(0,0,.9,.34,'#2f7d4f');t('楽屋',.45,.17,.23,'#fff8e6')},.02)}
       k.box(0,3.6,.16,.4,.18,.3,'#2b2b30');k.box(0,3.5,.16,.3,.03,.22,'!#ffe9b8')
     })
     k.light(X-1,0,z,2.8,3,0xffe2b0,.36);k.glow(X-.25,3.45,z,1.5,0xffd890,.4)
@@ -257,7 +257,7 @@ function backstage(p){
   place(k,'radio-ladder',-X,0,-2.15,half);solid(p,-X+.34,-2.15,.66,.66,1.3)
   // Legs of the stage curtain with the call sheet between them.
   for(const s of [-1,1])place(k,'radio-drape',s*2.12,.55,-Z+.16)
-  framed(k,0,2.05,-Z,1.7,1.3,'#2b2b30',(r,t)=>{r(0,0,1.7,1.3,'#fffdf4');r(0,0,1.7,.34,'#1d1d22');t('舞 台 裏',.85,.18,.22,'#ffe08a');t('本番中は お静かに',.85,.62,.17,'#c0181c');t('照明よし　音響よし',.85,.96,.15,'#26221f')},.05)
+  framed(k,0,2.05,-Z,1.7,1.3,'#2b2b30',(r,t)=>{r(0,0,1.7,1.3,'#fffdf4');r(0,0,1.7,.34,'#1d1d22');t('舞 台 裏',.85,.17,.22,'#ffe08a');t('本番中は お静かに',.85,.62,.17,'#c0181c');t('照明よし　音響よし',.85,.96,.15,'#26221f')},.05)
   for(const s of [-1,1]){k.beam([s*1.9,h-.45,-Z],[s*1.9,h-.45,Z],.08,'#3f3f44');k.beam([s*1.4,h-.22,-Z],[s*1.4,h-.22,Z],.05,'#8d3a2c')}
   ceiling(p,h,paint('#4a4a4e'))
   for(const z of [-3.6,2.4]){box(0,h-.3,z,.24,.1,2.2,'#d9d8d2');box(0,h-.36,z,.16,.03,2.1,'!#fff6e0');k.light(0,0,z,4,4.6,0xfff0d8,.18)}

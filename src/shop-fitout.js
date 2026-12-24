@@ -1,5 +1,5 @@
 import {T,half,flat,canvas,TAU,lampTex} from './art.js'
-import {furnish,exitPanel,enclosure,fittings,painting} from './furnish.js'
+import {furnish,footboard,exitPanel,enclosure,fittings,painting} from './furnish.js'
 import {plaque} from './shop-signs.js'
 const oak='#c17b4c',nut='#723c2a',gold='#e7ae58',cream='#fff1cd',blue='#276281',iron='#31273a'
 const metal=()=>new T.MeshPhongMaterial({color:0xe0dbcc,specular:0xdcd8cc,shininess:33})
@@ -388,7 +388,7 @@ export function featureShop(scene,name){
   const room=furnish(scene,style,p=>(bath?sento:galaxy)(p,updates))
   room.shop=true
   room.host=bath?{x:-3.24,z:-89.25}:{x:-1.83,z:-93.38}
-  room.ground.platformHeight=.36
+  footboard(room)
   room.animate=(...args)=>updates.forEach(f=>f(...args))
   return room
 }

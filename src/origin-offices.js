@@ -85,7 +85,7 @@ function bureau(p,updates){
     wallRun(k,plaster,-X,X,-Z);const door=fusuma(1.86,2.52,'#e9e4d2','#b9c9c4')
     for(let i=0;i<4;i++)k.plane(-2.88+i*1.92,1.3,-Z+.02,1.86,2.52,door)
     k.plane(0,2.64,-Z+.05,2*X,.14,flat(oak));k.plane(0,.04,-Z+.05,2*X,.08,flat(oak2))
-    k.plane(0,3.05,-Z+.03,2.2,.5,sheet(2.2,.5,(r,t)=>{r(0,0,2.2,.5,'#6b3a1c');r(.04,.04,2.12,.42,'#f7edd0');t('開 発 局',1.1,.27,.32,'#1d1512',{font:brush})}))
+    k.plane(0,3.05,-Z+.03,2.2,.5,sheet(2.2,.5,(r,t)=>{r(0,0,2.2,.5,'#6b3a1c');r(.04,.04,2.12,.42,'#f7edd0');t('開 発 局',1.1,.25,.32,'#1d1512',{font:brush})}))
   })
 }
 
@@ -180,7 +180,7 @@ function den(p){
   k.group(0,0,0,-half,()=>{
     wallRun(k,wall,-Z,Z+beyond,-X)
     framed(k,-.1,2.62,-X,1.15,.85,'#3a4a50',(r,t,c)=>{r(0,0,1.15,.85,'#7f9aa0');for(let i=1;i<4;i++){r(i*.29,0,.02,.85,'#3a4a50');r(0,i*.21,1.15,.02,'#3a4a50')}r(.1,.4,.34,.36,'#f3ead0');r(.72,.1,.3,.2,'#e0c04a');t('回路図',.27,.58,.09,'#26262a')},.05)
-    framed(k,3.2,2.72,-X,1.5,.6,'#26262a',(r,t)=>{r(0,0,1.5,.6,'#1b2430');t('夜ふかし 可',.75,.31,.24,'#ffd24a')},.05)
+    framed(k,3.2,2.72,-X,1.5,.6,'#26262a',(r,t)=>{r(0,0,1.5,.6,'#1b2430');t('夜ふかし 可',.75,.3,.24,'#ffd24a')},.05)
   })
   // Low table: ten cushions in three washed-out colours.
   const tx=-.75,tz=.35,tints=['#c3dcdb','#e6bfdb','#e8d3b8']

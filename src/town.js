@@ -1,6 +1,6 @@
 import { inPassage } from './station-steps.js'
 import { strandAt } from './swimming.js'
-import { raised, inInlet, onLink } from './quarter.js'
+import { raised, inInlet, onLink, link } from './quarter.js'
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
   ['street', '開発局通り', 0, 13, 0, '局舎・西の商店街・海へ続く並木道'],
@@ -81,7 +81,7 @@ export function height(x, z) {
   if (id === 'island') return .18 - .65 * Math.min(1, Math.max(0, (z + 19.15) / 2.55))
   if (id === 'hill') return 4.5
   if (id === 'stairs') return (x - 5) * 0.5
-  const level = id === 'sea' && x > 20 && raised(x, z)
+  const level = id === 'sea' && x >= link.x0 && raised(x, z)
   if (level) return level
   if (id === 'sea' && onWharf(x, z)) return wharf.level
   if (x > 10) return -0.6 * Math.min(1, (x - 10) / 4)
@@ -92,7 +92,7 @@ export function footHeight(x, z) {
   const id = roomAt(x, z)
   if (id === 'stairs') return Math.min(24, Math.floor((x - 5) / 0.375) + 1) * 0.1875
   if (id === 'club') return 0.118
-  return id === 'sea' && x > 20 && raised(x, z, true) || height(x, z)
+  return id === 'sea' && x >= link.x0 && raised(x, z, true) || height(x, z)
 }
 export class Ground {
   doors = []

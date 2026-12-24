@@ -43,8 +43,10 @@ function clockFace(c, seconds) {
   c.restore()
 }
 
+export const clockTower = { x: 0.81, z: -34.22 }
 function tower(k, face) {
-  k.group(-1.53, 0, -34.22, 0, () => {
+  // Stands on the roof of 宵待. Keep in step with its row in streetscape.js.
+  k.group(clockTower.x, 0, clockTower.z, 0, () => {
     k.box(0, 9.58, 0, 5.52, 0.49, 5.52, enamel)
     k.box(0, 11.66, 0, 4.58, 4.14, 4.58, ivory)
     for (let i = 0; i < 4; i++)

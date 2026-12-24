@@ -137,7 +137,7 @@ function konbini(p,updates){
       const x=i*w/4;c.fillStyle=bg;c.fillRect(x+3,0,w/4-6,h)
       c.fillStyle=fg+'22';c.fillRect(x+3,h*.76,w/4-6,h*.24)
       c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle'
-      c.font='800 42px "Yu Gothic",Meiryo,sans-serif';c.fillText(word,x+w/8,h*.44,w/4-34)
+      c.font='800 42px "Yu Gothic",Meiryo,sans-serif';c.fillText(word,x+w/8,h*.5,w/4-34)
     })
   })}))
   for(let i=-2;i<=2;i++)box(1.1+i*1.53,3.22,-Z+.2,.05,.7,.05,'#5b341e')

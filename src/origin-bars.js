@@ -52,7 +52,7 @@ export const drinkPrint=(name,color,garnish)=>(c,w,h)=>{
   c.fillStyle='#f3e4c4';c.fillRect(0,0,w,h)
   c.fillStyle='#5e0a0c';c.fillRect(0,0,w,h*.17)
   c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f3e4c4';c.font='bold 27px sans-serif'
-  c.fillText('本日の一杯',w/2,h*.09)
+  c.fillText('本日の一杯',w/2,h*.085)
   c.fillStyle=color;c.fill(new Path2D(`M88 ${h*.42}H168L158 ${h*.76}H98Z`))
   c.strokeStyle='#3b2320';c.lineWidth=6;c.lineJoin='round';c.stroke(new Path2D(`M82 ${h*.3}L98 ${h*.77}H158L174 ${h*.3}`))
   c.fillStyle='#ffffffb0';for(const [x,y] of [[106,.45],[134,.5]])c.fillRect(x,h*y,20,20)
@@ -67,7 +67,7 @@ export const catPrint=(bg,fur,word)=>(c,w,h)=>{
   c.fillStyle='#17171a';for(const x of [98,158]){c.beginPath();c.ellipse(x,116,7,12,0,0,7);c.fill()}
   c.stroke(new Path2D('M128 130L116 152H140Z'))
   c.fillStyle='#17171a';c.fillRect(0,h-52,w,52)
-  c.fillStyle='#f4f4f2';c.textAlign='center';c.textBaseline='middle';c.font='bold 32px sans-serif';c.fillText(word,w/2,h-25,w-16)
+  c.fillStyle='#f4f4f2';c.textAlign='center';c.textBaseline='middle';c.font='bold 32px sans-serif';c.fillText(word,w/2,h-26,w-16)
 }
 
 /* --------------------------------------------------------------- small bar */
