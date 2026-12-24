@@ -43,7 +43,7 @@ function starfield(rounds,sky){
   return flat(0xffffff,{map,alphaTest:.6})
 }
 // Open wall bays look onto several shallow layers, all in the local shop frame.
-function outlook(p,Z,coast,updates){
+export function outlook(p,Z,coast,updates){
   const {plane}=p,sky=flat('#8cc9ed'),distant=flat('#7d90ab'),near=flat('#8d7768'),trees=flat('#426a58'),lights=flat('#e1c18e')
   plane(0,-5.3,-Z-11,80,24,sky)
   plane(0,-4.65,-Z-6,58,13,distant)

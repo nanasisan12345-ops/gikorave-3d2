@@ -997,7 +997,7 @@ function visitRoom(index){
   outside.visible=false
   inside.group.visible=true
   for(const link of inside.links){
-    link.label=link.index===11?'改札を通ってホームへ':link.index<0?'地上へ上がる':link.index===16?'奥の扉を調べる':rooms[link.index].name+' へ'
+    link.label??=link.index===11?'改札を通ってホームへ':link.index<0?'地上へ上がる':link.index===16?'奥の扉を調べる':rooms[link.index].name+' へ'
     if(link.index===ground.flight?.to){
       link.label=link.index===11?'階段を降りてホームへ':'階段を上がって地下街へ'
       link.use=takeFlight
@@ -1011,9 +1011,9 @@ function visitRoom(index){
     sitDown(clerk,guide)
     stepSeat(clerk,1)
   }
-  moveDoor(x,z,index===28?Math.PI:index===11?.54:0,'inside')
+  moveDoor(x,z,index===28?Math.PI:index===11?.2:0,'inside')
   pitch=.29
-  zoom=camera.aspect<.8?6.8:7.7
+  zoom=inside.zoom?.[camera.aspect<.8?1:0]??(camera.aspect<.8?6.8:7.7)
 }
 function takeFlight(){
   const {x,z}=ground.flight
@@ -1831,6 +1831,8 @@ function follow(dt) {
     eye.x=T.MathUtils.clamp(eye.x,aboard||doorView?-4.31:.47,aboard&&!doorView?-.49:5.39)
     if(!aboard && sin>.83 && x>2.6)eye.z+=1.38
     eye.y=Math.min(eye.y,aboard?2.236:2.95)
+    // The south end wall is solid. Stay on the platform side of it.
+    eye.z=Math.min(eye.z,-81.42)
     look.y=y+1.17
   }
   const aimHeight = look.y

@@ -1,6 +1,6 @@
 import { samples } from '../src/piano-pieces.js'
 import { publishMusic } from './music.mjs'
-import { loadModel, waterfrontModels } from './model.mjs'
+import { loadModel, originModels, waterfrontModels } from './model.mjs'
 import { build } from 'esbuild'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 const {
@@ -8,6 +8,7 @@ const {
 } = await build({
   entryPoints: ['src/main.js'],
   define: {
+    embeddedOrigin: JSON.stringify(await originModels()),
     embeddedWaterfront: JSON.stringify(await waterfrontModels()),
     embeddedCampus: JSON.stringify(Object.fromEntries(await Promise.all(['academy','gymhall','cubbies','pupildesk','basket','nagaya','corner','copper','schoolslide','schoolwindow'].map(async n=>[n,await loadModel(n)])))),
     embeddedRail: JSON.stringify(Object.fromEntries(await Promise.all(['bay','portal','leaves','gate','stair','machine','access'].map(async n=>[n,await loadModel('rail-'+n)])))),

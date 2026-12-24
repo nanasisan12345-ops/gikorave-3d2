@@ -3,12 +3,14 @@ import { bay } from './shop-fitout.js'
 import { furnish,hues } from './furnish.js'
 import { rooms,neighbors } from './room-list.js'
 import { half,flat,label } from './art.js'
+import { hasOriginSet,originRoom } from './origin-rooms.js'
 
 const dark='#201b29',tan='#985035',red='#ad302c',gold='#e5ad42',milk='#fff3d6',blue='#235571',green='#164849',steel='#78818d'
 export {metroGate} from './metro.js'
 import {concourse,streetView} from './metro.js'
 export function memoryRoom(scene,plan){
   const {i,w,d,name}=plan
+  if(hasOriginSet(i))return originRoom(scene,plan)
   const one=(...a)=>a.includes(i),school=i>=3&&i<=7
   const japanese=one(0,1,2,9,17,20,22,27),bar=one(10,12,13,14,16,24)
   const dim=bar||one(0,15,18,26,27,28)
@@ -23,7 +25,7 @@ export function memoryRoom(scene,plan){
     props.plane(0,5.7,-b,2*a,.6,flat(wall))
   }:undefined
   let animate=school?(...args)=>updates.forEach(update=>update(...args)):undefined
-  const start=i===11?{x:3.11,z:-83.68}:i===28?{x:0,z:-94.4}:{x:0,z:-90+d/2-1.13}
+  const start=i===11?{x:2,z:-87.2}:i===28?{x:0,z:-94.4}:{x:0,z:-90+d/2-1.13}
   const room=furnish(scene,{w,d,wall,trim,dim,sideWindow,sidePassage:one(11,28),shell:i===11?platform:i===28?concourse:undefined,tatami:japanese,window:dim?null:japanese?'月夜':'海'},p=>{
     const {X,Z,k,g,box,ball,cyl,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf}=p
     const rear=-Z+.24

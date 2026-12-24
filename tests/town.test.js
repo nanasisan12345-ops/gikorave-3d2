@@ -1,4 +1,4 @@
-import { loadModel, waterfrontModels } from '../tools/model.mjs'
+import { loadModel, originModels, waterfrontModels } from '../tools/model.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Ground, places, destinations, destinationOf, harbor, wharf, roomAt, footHeight, height } from '../src/town.js'
@@ -983,6 +983,41 @@ test('three platform openings, car aisle, 24 seats and closed track side',async(
   assert(walk(floor,{x:-2.39,z:-97},{x:-2.39,z:-83}))
   assert.equal(floor.seats.filter(s=>s.kind==='ロングシート').length,24)
   room.dispose()
+})
+
+test('rebuilt konbini, gyudon counter and tatami room: aisles are walkable and fittings are solid',async()=>{
+  const {memoryRoom}=await import('../src/memory-rooms.js')
+  const {rooms}=await import('../src/room-list.js')
+  const cases={
+    // Register, coffee, entrance, washroom, chilled case, magazines, freezer.
+    8:{open:[[1.9,-2.2],[-3.2,-4.4],[-5.5,-3.3],[-5.6,1.6],[-3,4.3],[5.3,2.3],[3.6,1.4]],
+      solid:[[-.78,2.2],[3.62,3.02],[1.96,-3.5],[2.35,-5.6],[-4.47,4.42],[6.2,2.35]]},
+    19:{open:[[.6,-2.3],[-7,-2.2],[7.8,-2.2],[-3,6.6],[4.25,6.6]],
+      solid:[[-3.04,4.4],[-1.6,0],[-4.4,0],[4.25,4.4],[2.9,0],[5.6,0],[-1.25,-7],[-8,-3.4]]},
+    20:{open:[[-1.8,-2.2],[3.12,-2.95],[-2.3,0],[-1.8,3.4]],
+      solid:[[1.33,1.33],[-3.4,0],[-3.42,3.36],[-1.4,-3.4]]},
+  }
+  for(const [i,{open,solid}] of Object.entries(cases)){
+    const room=memoryRoom(scene,rooms[i]),floor=room.ground,at=([x,z])=>({x,z:z-90})
+    for(const p of open)assert(walk(floor,room.start,at(p)),rooms[i].name+' '+p)
+    for(const p of solid)assert(!floor.can(at(p).x,at(p).z),rooms[i].name+' '+p)
+    room.dispose()
+  }
+})
+
+test('Blender fittings and goods for the rebuilt rooms export valid geometry and are all placed',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const models=await originModels(),source=await readFile(new URL('../src/origin-rooms.js',import.meta.url),'utf8')
+  assert(Object.keys(models).length>=40)
+  for(const [name,model] of Object.entries(models)){
+    assert(source.includes("'"+name+"'"),name+' is unused')
+    assert(model.length>1,name)
+    for(const part of model){
+      assert(part.mm.length%3===0&&part.mm.every(Number.isFinite),name)
+      assert(part.indices.length>0&&part.indices.every(i=>i>=0&&i<part.mm.length/3),name)
+    }
+  }
+  for(const [,name] of source.matchAll(/'((?:konbini|gyudon|yojouhan|goods)-[a-z]+)'/g))assert(models[name],name+' is missing')
 })
 
 test('Blender shop fittings and train sections export valid indexed geometry',async()=>{

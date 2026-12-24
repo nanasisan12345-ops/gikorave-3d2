@@ -32,3 +32,11 @@
 ## 駅の階段と改札
 - [東京メトロの駅リニューアル事例](https://www.tokyometro.jp/corporate/newsletter/metroNews20150223_52.pdf#page=2)。壁と柱の仕上げをホームと改札でそろえ、緑の帯と黄色い出口案内を配置した。案内図はゲーム内の位置関係を示す。券売機と係員扉は装飾。
 - assets/station.blend と tools/blender/station.py。段の数、高さ、奥行きを変更するときは src/station-steps.js の歩行判定とタップ判定も合わせる。
+
+## 元ネタの部屋の作り直し（試作 コンビニ・吉野家・四畳半）
+- 間取り、家具の並び、色はギコっぽいぽいの公開リポジトリ [iccanobif/gikopoi2](https://github.com/iccanobif/gikopoi2/tree/40c6d8583e9f527a62ec4e6bd2a630a308dffecb/public/rooms) の konbini・yoshinoya・yojouhan と、同じ版の src/backend/rooms の席と扉の位置を参考にした。元の画像は取り込まず、すべて Blender で作り直した。
+- コンビニ　Wikimedia Commons の [Interior of Lawson 01](https://commons.wikimedia.org/wiki/File:Interior_of_Lawson_01.jpg) と [Interior of FamilyMart 01](https://commons.wikimedia.org/wiki/File:Interior_of_FamilyMart_01.jpg)。値札レール付きの棚、壁面の冷蔵ケース、天井の直管照明、レジ上の案内板を参考にした。
+- 牛丼店　[Yoshinoya interior 005](https://commons.wikimedia.org/wiki/File:Yoshinoya_interior_005.jpg) と [U字カウンターを扱った東洋経済の記事](https://toyokeizai.net/articles/-/170427)。客席から見える厨房、カウンター内側の配膳通路、足掛けを参考にした。店のロゴは再現していない。
+- 四畳半　北名古屋市昭和日常博物館の [茶の間の展示 52](https://commons.wikimedia.org/wiki/File:Kitanagoya_City_Museum_of_History_and_Folklore(The_Showa_Era_Lifestyle_Museum)_20230310_52.jpg)。真壁の柱、低い家具の並びを参考にした。畳は[江戸間の寸法](https://smtrc.jp/useful/glossary/detail/n/3752)の縦横比で、中央に半畳を置く四畳半の敷き方。
+- 元ネタにない追加　四辺目の壁（コンビニの窓と雑誌棚・ガラス面、吉野家の窓とガラス面、四畳半の押し入れ）、レジ上の案内板、換気フード、吉野家の厨房機器と時計、座布団、天井と照明。
+- 編集元は assets/konbini.blend、gyudon.blend、yojouhan.blend。tools/blender の同名スクリプトと共通部品 interior.py で再生成する。部屋の組み立ては src/origin-rooms.js。

@@ -1,3 +1,19 @@
+# 試作 2026-12-24　元ネタの部屋（コンビニ・吉野家・四畳半）と電車の入室画面
+
+状態　作業用ブランチ prototype/origin-rooms に保存。main には未反映、公開版は変更なし。利用者の確認待ち。
+
+目的　元ネタのある部屋を、ギコっぽいぽいと同じ間取りと家具で立体化する。最初の3部屋。
+
+結果　3部屋を Blender 製の設備と商品で作り直した。コンビニは幅16→13、四畳半は9×10→8×8で席4→9。吉野家は17×15・26席のまま。部屋は狭くなる方向だけなので Worker の再配置は不要。窓の外は時刻で変わる。電車は入室直後にカメラが南端の壁の裏へ出ていたため、壁の内側に制限し、開始位置を改札寄りへ移した。
+
+変更ファイル　src/origin-rooms.js（新規） src/memory-rooms.js src/room-list.js src/main.js src/shop-fitout.js tools/model.mjs tools/build.mjs tools/blender/{interior,konbini,gyudon,yojouhan}.py assets/{konbini,gyudon,yojouhan,goods}-*.glb assets/{konbini,gyudon,yojouhan}.blend tests/town.test.js SHOP_REFERENCES.md
+
+検証　自動テスト243件成功。Edge の PC とスマホ縦相当で、入店、歩行、着席、注文画面、退室、昼夜を確認。スマホ実機と複数人の同時接続は未確認。比較画像は Build/survey-20261224/（Git管理外）。
+
+元ネタとの違い　コンビニのトイレは前室までで、便座の席1つは省略。店員は未配置。
+
+次の候補　残りの元ネタ部屋、ギコシーサイドの神戸ハーバーランド化、店の外観の作り分け。スマホの軽量化は完成後。
+
 # 一括修正 2026-12-22（順番に実施）
 
 直前の指示書は afb2031 で完了。今回の作業前に公開HTML一致、227件成功、ローカル2画面で22時40分の魚、22時50分の音符、23時のGIKO、カウントダウンと終了を確認。表示時間の変更なし。Neon Club内装・看板と入室ロゴは変更対象外。

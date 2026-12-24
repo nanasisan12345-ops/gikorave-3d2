@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
 // The props use flat colors. Bake the static GLB at build time so offline play
@@ -22,6 +22,14 @@ export async function loadModel(name) {
     })
   })
   return parts
+}
+
+// Fittings and goods for the rooms rebuilt after the original floor plans.
+export async function originModels() {
+  const names = (await readdir(new URL('../assets/', import.meta.url)))
+    .filter((n) => /^(konbini|gyudon|yojouhan|goods)-[a-z]+\.glb$/.test(n))
+    .map((n) => n.slice(0, -4)).sort()
+  return Object.fromEntries(await Promise.all(names.map(async (n) => [n, await loadModel(n)])))
 }
 
 export async function waterfrontModels() {
