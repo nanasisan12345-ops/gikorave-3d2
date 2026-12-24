@@ -1,7 +1,8 @@
 // Playing ネコポイ777: timing, camera, counters and sound around one spin after another.
-// Results are decided and stored first (slot.js, wallet.js); this file only shows them.
+// What a spin may give is drawn and stored at the lever (slot.js, wallet.js); the visitor
+// stops each reel.
 import { T } from './art.js'
-import { bets, bonus, cost, lines, machine as fresh, names, pays, pawPay, spin, symbols } from './slot.js'
+import { bets, bonus, cost, finish, helps, lever, lines, mod, names, pays, pawPay, reachOf, rest, settle, symbols, valid, validTurn, windowAt } from './slot.js'
 import { SlotMachine, symbolImage } from './slot-machine.js'
 import { SlotSound } from './slot-sound.js'
 
@@ -14,7 +15,7 @@ const views = {
   tray: { at: [0, 1.30, .46], box: [1.18, 1.52], lift: .86 },
   far: { at: [0, 1.70, .20], box: [1.7, 2.35], lift: .30 },
 }
-const valid = s => s && Number.isInteger(s.free) && s.free > 0 && s.free <= bonus.most && bets.includes(s.bet) ? { ...fresh(), ...s, played: s.played | 0, bonusWin: s.bonusWin | 0 } : fresh()
+const keep = state => state.free || state.held.length ? state : null
 
 export function slotGame({ panel, toast, wallet, change, sound: audio, volume, leave }) {
   const root = document.createElement('section')
@@ -22,18 +23,28 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
   root.hidden = true
   root.innerHTML = `<div id="slotTop" class="glass"><span>メダル<b id="slotMedals"></b></span><span id="slotWinBox">WIN<b id="slotWin">0</b></span><button id="slotExit">席を立つ</button></div>
     <div id="slotBanner" role="status" aria-live="polite" hidden></div>
-    <div id="slotBar"><div id="slotFree" hidden></div>
+    <div id="slotBar"><div id="slotHeld" hidden></div><div id="slotFree" hidden></div>
+    <div id="slotStops"><button aria-label="左のリールを止める">左<kbd>1</kbd></button><button aria-label="中のリールを止める">中<kbd>2</kbd></button><button aria-label="右のリールを止める">右<kbd>3</kbd></button></div>
     <div id="slotKeys"><button id="slotTable" aria-label="配当表">配当</button>
     <div id="slotBet"><button id="betLess" aria-label="賭ける枚数を減らす">−</button><span>BET<b id="betNow"></b></span><button id="betMore" aria-label="賭ける枚数を増やす">＋</button></div>
     <button id="slotSpin">まわす</button><button id="slotAuto" aria-pressed="false">オート</button></div></div>`
   document.body.append(root)
   const camera = new T.PerspectiveCamera(30, 1, .05, 60), eye = new T.Vector3(), look = new T.Vector3(), spotAt = new T.Vector3()
-  let host, unit, sound, phase, result, state, seen, since, shown, target, bet = 1, auto = false, view, blend, pace = 1, clock = 0, told, wait = 0, hold = 0
+  let host, unit, sound, phase, result, state, seen, since, shown, target, bet = 1, auto = false, view, blend, clock = 0, told, wait = 0, hold = 0, turn, stops = [null, null, null], touched = 0
+  const keys = [...$('slotStops').children]
+  keys.forEach((b, i) => { b.onpointerdown = e => { e.preventDefault(); stopReel(i) }; b.onclick = () => stopReel(i) })
   const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
   function open(machine) {
     host = machine
-    seen = state = valid(wallet().slot)
+    const saved = wallet().slot, left = validTurn(saved?.turn, valid(saved))
+    state = valid(saved)
+    if (left) {
+      const r = complete(state, left)
+      state = r.state
+      if (r.pay) toast('途中だった回転の配当　' + number(r.pay) + '枚')
+    }
+    seen = state
     if (state.free) bet = state.bet
     unit = new SlotMachine({ full: true, stops: machine.unit.position })
     unit.group.position.copy(machine.unit.group.position)
@@ -58,10 +69,16 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     frame(clock, 0)
   }
   function close() {
+    if (phase === 'spin') {
+      const r = complete(state, turn, stops)
+      state = r.state
+      unit.position = [...r.stops]
+      if (r.pay) toast('途中だった回転の配当　' + number(r.pay) + '枚')
+    }
     sound?.stop()
     sound = null
     // The machine keeps showing the symbols it stopped at.
-    if (unit.set === host.unit.set) host.unit.position = unit.position.map(Math.round)
+    if (unit.set === host.unit.set) host.unit.position = unit.position.map((p, i) => mod(Math.round(p), unit.set[i].length))
     host.unit.draw(clock)
     unit.dispose()
     unit = null
@@ -92,7 +109,11 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     $('betNow').textContent = cost(bet) + '枚'
     $('betLess').disabled = free || phase !== 'ready' || bet === bets[0]
     $('betMore').disabled = free || phase !== 'ready' || bet === bets.at(-1)
-    $('slotSpin').textContent = phase === 'spin' ? '止める' : 'まわす'
+    $('slotSpin').disabled = phase === 'spin'
+    buttons()
+    const wants = state.held.map(h => h.kind).sort((a, b) => pays[b] - pays[a]), tip = $('slotHeld')
+    tip.hidden = !wants.length || phase === 'show'
+    if (wants.length) tip.textContent = 'ねらえ！　' + [...new Set(wants)].map(k => names[k] + (wants.filter(v => v === k).length > 1 ? '×' + wants.filter(v => v === k).length : '')).join('・')
     $('slotAuto').setAttribute('aria-pressed', auto)
     const label = $('slotFree')
     label.hidden = !free
@@ -112,7 +133,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
 
   /* ------- one spin */
   function press() {
-    if (phase === 'spin') return unit.hurry(clock)
+    if (phase === 'spin') return stopReel(stops.indexOf(null))
     if (phase === 'show') { if (clock - since > .35 && !result.entered && !result.ended) next(); return }
     if (phase !== 'ready' || wait > 0) return
     const free = state.free > 0, price = free ? 0 : cost(bet)
@@ -125,47 +146,83 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
       else toast('メダルが足りません。ポイがあれば両替できます')
       return refresh()
     }
-    result = spin(state, bet)
-    wallet().settle(price, result.pay, result.state.free ? result.state : null)
-    state = result.state
+    // What this spin may give is drawn and kept now, so closing the page loses nothing.
+    const drawn = lever(state, bet)
+    turn = drawn.turn
+    state = drawn.state
+    wallet().settle(price, 0, { ...state, turn })
+    stops = [null, null, null]
     if (price) {
       unit.insert(clock)
       sound?.drop()
       // The heap in the bin is what the visitor owns, up to what fits in.
-      const over = unit.tray.items.length - heap(wallet().medals - result.pay)
+      const over = unit.tray.items.length - heap(wallet().medals)
       if (over > 0) unit.tray.take(over)
     }
-    shown = target = wallet().medals - result.pay
-    const reach = result.reach, rank = reach ? symbols.indexOf(reach.kind) : 0
-    result.tease = reach ? [0, .5, .6, .9, 1.7, 2.4, 3.2][rank] : 0
-    const quick = auto || result.free ? .78 : 1
-    unit.reaching = result.tease > .8
-    unit.start(result.free ? 'bonus' : 'base', clock, result.stops, [.78 * quick, 1.12 * quick, 1.46 * quick + result.tease])
-    unit.mode = result.free ? 'bonus' : 'spin'
+    shown = target = wallet().medals
+    unit.start(free ? 'bonus' : 'base', clock)
+    unit.mode = free ? 'bonus' : 'spin'
     unit.ready = false
     sound?.lever()
     phase = 'spin'
     told = false
+    touched = clock
     win(0)
     $('slotBanner').hidden = true
+    if (turn.aims.length && !auto && !calm) view = 'reels'
+    if (turn.fresh) {
+      banner('チャンス！', names[turn.fresh] + 'をねらえ', 1.5, 'reach')
+      sound?.chance()
+    }
     refresh()
+  }
+  function stopReel(i) {
+    if (phase !== 'spin' || i < 0 || stops[i] != null || !unit.can(i, clock)) return
+    const at = unit.at(i), { stop, slip } = rest(turn, stops, i, at)
+    stops[i] = stop
+    unit.halt(i, slip, clock)
+    unit.stops[i].userData.press = clock
+    sound?.click()
+    touched = clock
+    buttons()
   }
   function landed(i) {
     sound?.thud(i)
-    if (i === 1 && result.reach && result.tease > .55) {
-      const { kind } = result.reach, rank = symbols.indexOf(kind)
-      unit.mode = 'reach'
-      sound?.duck(true)
-      sound?.reach(Math.max(.3, unit.holds[2] - (clock - unit.began)), rank)
-      if (!calm && rank >= 3) view = 'reels'
-      if (rank >= 4) banner('リーチ！', names[kind], result.tease, 'reach')
-      told = true
-    }
-    if (i === 2) show()
+    touched = clock
+    if (unit.landed.every(Boolean)) return show()
+    if (unit.landed.filter(Boolean).length < 2) return
+    // Two of three are standing: is there still a line to complete?
+    const views = unit.set.map((strip, r) => unit.landed[r] ? windowAt(unit.set, stops.map(s => s ?? 0))[r] : null), reach = reachOf(views, turn.free), rank = reach ? symbols.indexOf(reach.kind) : 0
+    if (rank < 3 || stops.every(s => s != null)) return
+    told = reach.kind
+    unit.mode = 'reach'
+    unit.reaching = rank >= 4
+    sound?.duck(true)
+    sound?.reach(1.5, rank)
+    if (!calm) view = 'reels'
+    if (rank >= 4) banner('リーチ！', names[reach.kind], 1.6, 'reach')
+  }
+  // The automatic play waits for the symbol that is due, like a practised hand.
+  function autoStop() {
+    const i = stops.indexOf(null), waited = clock - touched
+    if (i < 0 || waited < (i ? .30 : .55) || (i && !unit.landed[i - 1]) || !unit.can(i, clock)) return
+    if (waited > 4.5 || helps(turn, stops, i, unit.at(i))) stopReel(i)
+  }
+  function buttons() {
+    keys.forEach((b, i) => { b.disabled = phase !== 'spin' || stops[i] != null || !unit?.can(i, clock) })
+  }
+  // Pay a spin that was left while the reels were turning.
+  function complete(from, unfinished, standing) {
+    const r = settle(from, unfinished, standing)
+    wallet().settle(0, r.pay, keep(r.state))
+    return r
   }
   function show() {
     phase = 'show'
     since = clock
+    result = finish(state, turn, stops)
+    state = result.state
+    wallet().settle(0, result.pay, keep(state))
     const { pay, wins, stake, entered, added } = result, ratio = pay / (stake * lines.length), seven = wins.some(w => w.kind === 'seven')
     $('slotBanner').hidden = true
     sound?.duck(pay > 0 && ratio >= 5)
@@ -185,7 +242,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
       if (tier >= 2 && !calm) view = 'tray'
       result.rest = [.55, .95, 2.0, 3.0, 6.4][tier]
     } else {
-      if (told && symbols.indexOf(result.reach.kind) >= 4) sound?.miss()
+      if (told && symbols.indexOf(told) >= 4) sound?.miss()
       unit.mode = result.free ? 'bonus' : 'idle'
       result.rest = result.free ? .35 : .12
       view = 'play'
@@ -240,6 +297,10 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     sound?.frame()
     if (wait > 0) wait -= dt
     for (const i of unit.update(time, dt, v => sound?.coin(v))) landed(i)
+    if (phase === 'spin') {
+      if (auto) autoStop()
+      if (keys.some((b, i) => b.disabled === (stops[i] == null && unit.can(i, clock)))) buttons()
+    }
     if (phase === 'show') {
       if (shown < target) {
         shown = Math.min(target, shown + Math.max(1, (target - shown) * Math.min(1, dt * 5)))
@@ -253,10 +314,12 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
   }
   /* ------- the eye */
   function aim(dt) {
-    const v = views[view], top = 58, low = $('slotBar').offsetHeight + 14, w = innerWidth, h = innerHeight, room = Math.max(160, h - top - low)
+    // On a phone held sideways the buttons stand beside the machine.
+    const w = innerWidth, h = innerHeight, beside = h <= 500 && w > h, v = views[view]
+    const top = beside ? 6 : 58, low = beside ? 6 : $('slotBar').offsetHeight + 14, side = beside ? $('slotBar').offsetWidth + 14 : 0, room = Math.max(160, h - top - low)
     camera.aspect = w / h
-    const f = Math.tan(camera.fov * Math.PI / 360), far = Math.max(v.box[1] / 2 / f * h / room, v.box[0] / 2 / f / camera.aspect)
-    const goal = { x: v.at[0], y: v.at[1], z: v.at[2], far, lift: v.lift, shift: (low - top) / 2 }
+    const f = Math.tan(camera.fov * Math.PI / 360), far = Math.max(v.box[1] / 2 / f * h / room, v.box[0] / 2 / f * h / (w - side))
+    const goal = { x: v.at[0], y: v.at[1], z: v.at[2], far, lift: v.lift, shift: (low - top) / 2, side: side / 2 }
     if (!blend) blend = { ...goal }
     const k = 1 - Math.exp(-dt * (view === 'reels' ? 1.7 : 3.4))
     for (const n in goal) blend[n] += (goal[n] - blend[n]) * k
@@ -265,7 +328,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     eye.copy(look).add({ x: calm ? 0 : Math.sin(clock * .35) * .035, y: blend.lift, z: Math.sqrt(Math.max(.2, blend.far ** 2 - blend.lift ** 2)) })
     camera.position.copy(eye)
     camera.lookAt(look)
-    camera.setViewOffset(w, h, 0, blend.shift, w, h)
+    camera.setViewOffset(w, h, blend.side, blend.shift, w, h)
     camera.updateProjectionMatrix()
   }
   const ray = new T.Raycaster(), spot = new T.Vector2()
@@ -273,7 +336,12 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     spot.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2)
     camera.updateMatrixWorld()
     ray.setFromCamera(spot, camera)
-    if (ray.intersectObjects([unit.lever, unit.button, unit.glass], false).length || phase === 'spin') press()
+    if (phase === 'spin') {
+      // Tap a cap or the reel itself.
+      const cap = ray.intersectObjects(unit.stops, false)[0], reel = ray.intersectObject(unit.glass, false)[0]
+      if (cap) stopReel(unit.stops.indexOf(cap.object))
+      else if (reel) stopReel(Math.min(2, Math.floor(reel.uv.x * 3)))
+    } else if (ray.intersectObjects([unit.lever, unit.button, unit.glass], false).length) press()
   }
   function table() {
     const icon = k => `<i class="reelIcon" style="background-image:url(${symbolImage()});background-position:${symbols.indexOf(k) % 4 / 3 * 100}% ${Math.floor(symbols.indexOf(k) / 4) * 100}%"></i>`
@@ -282,6 +350,8 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
       `<div>${icon('paw')}<span>左端に肉球</span><b>×${pawPay}</b></div></div>
       <h3>5ライン</h3><div class="lineMaps">${lines.map(dots).join('')}</div>
       <p>賭けた枚数は5本のラインに等しく分かれ、配当は1ライン分の枚数にかかります。</p>
+      <h3>止め方</h3><p>リールは、左・中・右のボタンか、リールそのものをタップして止めます。どの順番でもかまいません。押した所から少しだけ滑って止まります。肉球・魚・毛糸玉・鈴は、当たっていれば自然にそろいます。</p>
+      <p>王冠・猫・金の7が当たると「ねらえ！」と出ます。その絵柄をねらって止めてください。外しても当たりは消えず、次の回転に持ち越します。何回か外すと、引き込む力が強くなります。</p>
       <h3>ネコポイタイム</h3><p>猫が3つそろうとフリースピン${bonus.spins}回。肉球がワイルドになり、配当は${bonus.times}倍。その間に猫がそろうと${bonus.more}回追加。</p>
       <p><small>これまでの最高　${number(wallet().best)}枚</small></p>`)
   }
@@ -303,6 +373,12 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     camera, open, close, frame, click, refresh,
     key(e) {
       if (e.code === 'Escape') return leave()
+      const reel = [['Digit1', 'Numpad1', 'ArrowLeft'], ['Digit2', 'Numpad2', 'ArrowDown'], ['Digit3', 'Numpad3', 'ArrowRight']].findIndex(k => k.includes(e.code))
+      if (phase === 'spin' && reel >= 0) {
+        e.preventDefault()
+        if (!e.repeat) stopReel(reel)
+        return
+      }
       if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
         e.preventDefault()
         if (!e.repeat) press()
@@ -310,7 +386,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
       else if (e.code === 'ArrowRight' || e.code === 'ArrowUp') step(1)
     },
     // For checks from outside: what is on the table right now.
-    look: () => ({ phase, state, result, shown, bet, unit, view }),
+    look: () => ({ phase, state, result, shown, bet, unit, view, turn, stops, clock }),
     set(v) { if (v.view) view = v.view; if (v.press) press() },
   }
 }

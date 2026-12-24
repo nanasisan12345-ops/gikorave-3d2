@@ -167,6 +167,16 @@ export class SlotSound {
     this.hiss(t + .20, .06, .16, 'bandpass', 900)
     this.tone(92, t + .20, .14, .24, { type: 'triangle', slide: 60 })
   }
+  click() {
+    const t = this.c.currentTime
+    this.hiss(t, .018, .16, 'highpass', 3200)
+    this.tone(1250, t, .03, .07, { type: 'square', slide: 700 })
+  }
+  // Something great is waiting to be lined up.
+  chance() {
+    const t = this.c.currentTime + .22
+    ;[76, 83, 88, 95].forEach((n, i) => this.vibes(n, t + i * .075, .15, .9))
+  }
   drop() {
     const t = this.c.currentTime
     for (const [d, f] of [[0, 2900], [.07, 3500], [.13, 2600]]) this.tone(f, t + d, .10, .045, { wet: true })

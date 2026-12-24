@@ -74,16 +74,20 @@ rbox('Mouth dark',-.065,.943,.436,.30,.034,.006,'black',0)
 
 # --- button deck, sloping towards the player
 DECK=(1.105,.60,-1.13)
+STOPS=(-.292,-.165,-.038)     # as in src/slot-machine.js
+def stop_cap():
+    lathe('Cap',[(.045,0),(.045,.014),(.041,.021),(.032,.0245),(0,.027)],'stoplight',26)
+def stop_paw(x=0,y=0,z=.0255):
+    for l in paw_loops(x,y-.0015,.027,0,2,8): cushion('Cap paw',l,z,.004,'ivory',2)
 profile('Deck',[(.36,1.19),(.485,1.175),(.51,1.19),(.506,1.215),(.325,1.342),(.26,1.342)],-W-.006,W+.006,'lacquer',.01)
 pipe('Deck trim',[(-W-.004,1.194,.512),(W+.004,1.194,.512)],.0085,'gold')
 with at(0,1.283,.418,-half+.611):
     outline('Deck line',rounded(1.07,.190,.02,0,0,4),.004,.0035,'gold',4)
-    for i in range(5):
-        x=-.335+i*.107
-        with at(x,-.012,.004,half):
-            lathe('Button ring',[(.046,0),(.046,.010),(.041,.015),(.036,.015),(.035,.010)],'gold',24)
-            lathe('Button',[(.035,.006),(.035,.017),(.030,.022),(0,.024)],'black',20)
-        paw(x,-.014,.0275,.021,'gold',.003)
+    # One stop button for each reel; the lit caps are parts of their own.
+    for x in STOPS:
+        with at(x,0,.002,half): lathe('Stop ring',[(.061,0),(.061,.010),(.056,.016),(.049,.016),(.047,.009),(.047,.004)],'gold',28)
+    plate('Stop plate',[rounded(.40,.150,.030,STOPS[1],0)],.003,'satin',.001,2,0)
+    outline('Stop rim',rounded(.40,.150,.030,STOPS[1],0,5),.003,.0035,'gold',5)
     for x,c in ((-.462,'redlight'),):
         with at(x,-.012,.004,half):
             lathe('Small ring',[(.040,0),(.040,.010),(.034,.014),(.030,.010)],'gold',20)
@@ -135,6 +139,11 @@ with at(0,HEAD[0],HEAD[1],LEAN):
         kitty()
     ball('Seat',0,.965-.145,.02,.17,'velvet',.022,.085,24,8)
 pack('slot-body')
+# The quiet cabinet carries its caps as one piece with the rest.
+with at(0,1.283,.418,-half+.611):
+    for x in STOPS:
+        with at(x,0,.004,half): stop_cap()
+        stop_paw(x,0,.030)
 pack('slot-idle',.24)
 
 # --- parts that move. Their origin is the pivot.
@@ -151,6 +160,11 @@ for i in range(84):
     d=Vector((cos(a),0,sin(a))); up=(Vector(pts[j+1])-p).normalized()
     pipe('Tuft',[p+d*r,p+d*(r+.0035)+up*.012,p+d*(r+.0015)+up*.027],[.0055,.0038,.0006],c,n=4,caps=False)
 pack('slot-lever')
+
+begin('slot-stop')
+with at(rx=half): stop_cap()
+stop_paw()
+pack('slot-stop')
 
 begin('slot-spin')
 with at(rx=half):

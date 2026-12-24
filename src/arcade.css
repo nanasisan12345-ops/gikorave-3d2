@@ -36,8 +36,16 @@
 #slotBanner.bonus { background:linear-gradient(90deg,#4a126000,#4a1260eb 18%,#4a1260eb 82%,#4a126000); }
 #slotBanner.bonus strong { color:#ffb6ef; text-shadow:0 2px 0 #571068,0 0 24px #ff5adfa8; }
 #slotBanner.jackpot strong { font-size:clamp(54px,14vw,112px); color:#ffe27a; }
-#slotBar { align-self:center; width:min(620px,100%); }
+#slotBar { position:relative; align-self:center; width:min(620px,100%); }
 #slotFree { margin:0 auto 8px; width:max-content; max-width:100%; padding:6px 18px; border-radius:99px; font-size:14px; font-weight:bold; color:#fff; background:linear-gradient(90deg,#8d2b9c,#d03a7c); }
+#slotHeld { position:absolute; left:50%; bottom:100%; transform:translateX(-50%); margin:0 0 8px; width:max-content; white-space:nowrap; max-width:100%; padding:6px 18px; border-radius:99px; font-size:15px; font-weight:bold; color:#4a1410; background:linear-gradient(90deg,#ffd76a,#fff1b8,#ffd76a); box-shadow:0 0 16px #ffb93a80; }
+#slotStops { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:0 auto 9px; width:min(430px,100%); }
+#slotStops button { position:relative; justify-content:center; min-height:60px; padding:0; border-radius:18px; font-size:21px; font-weight:bold; color:#fff; background:linear-gradient(#6db7ff,#1f6fe0 60%,#1656b8); box-shadow:inset 0 1px 0 #d9efff,0 4px 0 #0d3570,0 0 18px #3d93ff70; }
+#slotStops button:active { transform:translateY(3px); box-shadow:inset 0 1px 0 #d9efff,0 1px 0 #0d3570; }
+#slotStops button:disabled { color:#8b94a8; background:#1b2233ea; box-shadow:inset 0 1px 0 #ffffff14,0 4px 0 #0b0f19; opacity:1; }
+#slotStops kbd { position:absolute; right:10px; bottom:6px; font:600 11px sans-serif; opacity:.72; }
+@media(hover:none) { #slotStops kbd { display:none; } }
+#slotKeys #slotSpin:disabled { opacity:.45; }
 #slotKeys { display:grid; grid-template-columns:auto minmax(0,1.2fr) minmax(0,1.5fr) auto; gap:8px; }
 #slotKeys > button { min-height:56px; padding:0 14px; font-size:14px; background:#1b1420ea; color:#ffe6b8; }
 #slotBet { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; align-items:center; border-radius:12px; background:#1b1420ea; }
@@ -49,6 +57,7 @@
 #slotKeys #slotSpin:active { transform:translateY(2px); box-shadow:inset 0 1px 0 #fffbe0,0 1px 0 #8c4d12; }
 #slotAuto[aria-pressed=true] { color:#3a1420; background:#ffb8c8; }
 #slot.bonus #slotKeys > button:not(#slotSpin), #slot.bonus #slotBet { background:#371342ea; }
+#slot.bonus #slotKeys > #slotAuto[aria-pressed=true] { background:#ffb8c8; }
 #slot button:focus-visible { outline:2px solid #fff0b0; outline-offset:2px; }
 @media(max-width:480px) {
   #slotKeys { gap:6px; grid-template-columns:auto minmax(0,1.25fr) minmax(0,1.2fr) auto; }
@@ -65,3 +74,14 @@
 .lineMap { display:grid; grid-template-columns:repeat(3,13px); gap:3px; }
 .lineMap i { width:auto; margin:0; box-shadow:none; height:13px; border-radius:3px; background:#ffffff1c; }
 .lineMap i.on { background:var(--gold); }
+/* A phone held sideways: everything to press is beside the machine. */
+@media(max-height:500px) and (orientation:landscape) {
+  #slotTop, #slotBar { width:min(300px,42vw); align-self:flex-end; }
+  #slotTop { padding:5px 6px 5px 14px; gap:6px; }
+  #slotStops button { min-height:74px; }
+  #slotKeys { grid-template-columns:auto minmax(0,1fr); }
+  #slotKeys #slotSpin { order:-1; grid-column:1/-1; }
+  #slotAuto { grid-column:1/-1; }
+  #slotKeys > button, #slotBet button { min-height:44px; }
+  #slotBanner, #slotBanner.reach { left:calc((100% - min(300px,42vw)) / 2); }
+}

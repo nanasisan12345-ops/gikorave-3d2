@@ -56,6 +56,7 @@ export function arcade({ player, panel, toast, sound, volume, wallet, sit, still
   }
   return {
     active: () => !!game,
+    look: () => game?.look?.(),
     get camera() { return game?.camera },
     frame: (time, dt) => game?.frame(time, dt),
     click: (x, y) => game?.click(x, y),

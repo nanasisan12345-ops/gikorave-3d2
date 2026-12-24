@@ -11,6 +11,9 @@ const bin = { x0: -.40, x1: .27, z0: .455, z1: .745, floor: .845, rim: .895 }
 const step = .4524, radius = .42, axis = -.48, across = wide / 3, cellW = .246
 const row = [-1, 0, 1].map(r => -radius * Math.sin(r * step))
 const lineColors = ['#ffe07a', '#ff7f9a', '#7fd8ff', '#9cf08a', '#d6a0ff']
+// Symbols that pass in a second. A symbol takes two seconds round, slow enough to aim at.
+export const pace = 15, slowPace = 10
+const stopX = [-.292, -.165, -.038], tiltDeck = -Math.PI / 2 + .611
 const phone = () => Math.min(innerWidth, innerHeight) < 700
 
 /* ------------------------------------------------------------------ symbols */
@@ -35,7 +38,7 @@ function paintSheet(c, img) {
         const put = (dy, tall = 1) => c.drawImage(img, sx, sy, 256, 256, x + (cw - size) / 2, y + (ch - size * tall) / 2 + dy, size, size * tall)
         if (blurred) {
           c.globalAlpha = .13
-          for (let k = -5; k <= 5; k++) put(k * 17, 1.05)
+          for (let k = -5; k <= 5; k++) put(k * 7, 1.02)
         } else {
           c.shadowColor = '#5a35206e'
           c.shadowBlur = 13
@@ -166,8 +169,17 @@ export class SlotMachine {
       this.buttonGlow = this.button.material.userData.glow
     }
     this.button.position.set(.27, 1.283, .42)
-    this.button.rotation.x = -Math.PI / 2 + .611
+    this.button.rotation.x = tiltDeck
     this.group.add(this.lever, this.button)
+    // One cap for each reel, lit while its reel can be stopped.
+    this.stops = full ? stopX.map(x => {
+      const cap = rich('slot-stop', richMaterial())
+      cap.position.set(x, 1.283, .42)
+      cap.rotation.x = tiltDeck
+      cap.userData.press = -9
+      this.group.add(cap)
+      return cap
+    }) : []
     this.lamps = new T.InstancedMesh(new T.CircleGeometry(.0072, 8), new T.MeshBasicMaterial({ fog: false }), places.length)
     this.halo = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ size: full ? .052 : .07, map: lampTex, vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }))
     this.halo.geometry.setAttribute('position', new T.Float32BufferAttribute(places.flatMap(([x, y, z]) => [x, y, z + .006]), 3))
@@ -230,53 +242,59 @@ export class SlotMachine {
     this.falling = 0
     this.owed = 0
   }
-  /* ------- reels */
-  start(kind, time, stops, holds) {
+  /* ------- reels: they turn until each one is stopped */
+  start(kind, time) {
     this.set = reels[kind]
-    this.goal = stops
+    this.position = this.position.map((p, i) => mod(p, this.set[i].length))
     this.began = time
-    this.holds = [...holds]
+    this.goal = [null, null, null]
+    this.halts = [null, null, null]
     this.landed = [false, false, false]
+    this.caught = [0, 0, 0]
+    this.reaching = false
     this.from = [...this.position]
     this.marks = null
     this.lines?.forEach(l => { l.visible = false })
     this.jumpers?.forEach(j => { j.visible = false })
     this.pull = time
   }
-  // Ask every reel to land as soon as it can.
-  hurry(time) {
-    if (!this.goal) return
-    this.holds = this.holds.map((h, i) => Math.min(h, Math.max(.32 + i * .1, time - this.began + .06 + i * .1)))
+  // The buttons light up once the reels run at full speed.
+  can(i, time) { return !!this.goal && this.goal[i] == null && time - this.began > .42 + i * .05 }
+  // The symbol that would come to the middle next.
+  at(i) { return Math.floor(this.position[i] + 1e-6) }
+  // Stop at the next symbol, or a few further on.
+  halt(i, slip, time) {
+    const stop = this.at(i) - slip
+    this.goal[i] = mod(stop, this.set[i].length)
+    this.halts[i] = { stop, from: this.position[i], time, speed: Math.max(12, this.speed[i], slip / .42) }
   }
-  turn(time) {
+  turn(time, dt) {
     const events = []
-    this.goal?.forEach((stop, i) => {
+    this.goal?.forEach((goal, i) => {
       if (this.landed[i]) {
         // A short overshoot as the reel is caught.
         const t = time - this.caught[i]
-        this.position[i] = stop - (t < .26 ? Math.sin(t / .26 * Math.PI) * .13 * (1 - t / .26) : 0)
+        this.position[i] = goal - (t < .26 ? Math.sin(t / .26 * Math.PI) * .13 * (1 - t / .26) : 0)
         this.speed[i] = 0
         return
       }
-      const t = time - this.began - i * .05, end = this.holds[i]
-      if (t <= 0) return
-      const slow = i === 2 && this.reaching ? 11 : 21
-      if (time - this.began >= end) {
+      const halt = this.halts[i], t = time - this.began - i * .05
+      if (halt) {
+        this.speed[i] = halt.speed
+        this.position[i] = Math.max(halt.stop, halt.from - (time - halt.time) * halt.speed)
+        if (this.position[i] > halt.stop) return
         this.landed[i] = true
-        ;(this.caught ??= [0, 0, 0])[i] = time
-        this.position[i] = stop
+        this.caught[i] = time
+        this.position[i] = goal
         this.speed[i] = 0
         events.push(i)
-      } else if (t < .22) {
+      } else if (t > 0 && t < .3) {
         // A small lift, then down from where the reel stood.
-        this.position[i] = this.from[i] + .16 * Math.sin(Math.min(1, t / .1) * Math.PI) - t * t * 48
-        this.speed[i] = t * 96
-      } else {
-        // Count back from the stopping place, so that the last symbols pass in order.
-        const left = end - (time - this.began)
-        const base = left < .32 ? left * left * slow * 1.56 + left * slow * .5 : left * slow
-        this.position[i] = stop + base
-        this.speed[i] = left < .2 ? 5 : slow
+        this.position[i] = this.from[i] + .16 * Math.sin(Math.min(1, t / .1) * Math.PI) - t * t * pace / .6
+        this.speed[i] = t / .3 * pace
+      } else if (t >= .3) {
+        this.speed[i] += ((this.reaching ? slowPace : pace) - this.speed[i]) * Math.min(1, dt * 5)
+        this.position[i] -= this.speed[i] * dt
       }
     })
     return events
@@ -352,13 +370,17 @@ export class SlotMachine {
     halo.needsUpdate = this.lamps.instanceColor.needsUpdate = true
   }
   update(time, dt, hit) {
-    const events = this.turn(time)
+    const events = this.turn(time, Math.min(dt, .05))
     const t = time - (this.pull ?? -9)
     this.lever.rotation.x = t < .7 ? .62 * Math.sin(Math.min(1, t / .7) * Math.PI) ** .8 : Math.sin(time * 1.1) * .012
     if (this.full) {
       const down = Math.max(0, 1 - Math.abs(t - .06) / .1)
       this.button.position.y = 1.283 - .011 * down
       this.buttonGlow.value = this.ready ? .8 + .35 * Math.sin(time * 3.4) : .35
+      this.stops.forEach((cap, i) => {
+        cap.position.y = 1.283 - .009 * Math.max(0, 1 - Math.abs(time - cap.userData.press - .05) / .1)
+        cap.material.userData.glow.value = this.can(i, time) ? 1.15 + .2 * Math.sin(time * 6) : .12
+      })
       this.material.userData.glow.value = .95 + .1 * Math.sin(time * 2.1)
       this.release(dt, hit)
       this.tray.draw(this.medals)
@@ -412,7 +434,7 @@ export class SlotMachine {
       // Cabinet shapes are shared by every machine and kept for the next visit.
       else if (o.geometry && !o.name) o.geometry.dispose()
     })
-    for (const m of [this.material, this.metal, this.reelPaint, this.lamps.material, this.halo.material, this.glass.material, this.button.material]) m?.dispose()
+    for (const m of [this.material, this.metal, this.reelPaint, this.lamps.material, this.halo.material, this.glass.material, this.button.material, ...this.stops.map(c => c.material)]) m?.dispose()
     this.glass.material.map.dispose()
   }
 }
