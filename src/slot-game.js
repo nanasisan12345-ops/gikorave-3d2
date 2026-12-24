@@ -79,7 +79,12 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
   }
   function refresh() {
     const w = wallet()
-    if (phase === 'ready') shown = target = w.medals
+    if (phase === 'ready') {
+      // Medals changed while sitting here drop into the bin like a win.
+      const more = w.medals > shown ? heap(w.medals) - unit.tray.items.length : 0
+      if (more > 0) unit.pay(more)
+      shown = target = w.medals
+    }
     $('slotMedals').textContent = number(shown)
     // Never tell the result while the reels are still turning.
     if (phase !== 'spin') seen = state
