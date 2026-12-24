@@ -2,7 +2,6 @@ import { moonAt } from './almanac.js'
 import { skyline } from './skyline.js'
 import { lighthouse } from './landmarks.js'
 import { lighthouseDeck } from './town.js'
-import { windowLights } from './houses.js'
 import { T, Kit, TAU, flat, worldPlane } from './art.js'
 const noise = `
  float hash(vec2 p){return fract(sin(dot(p,vec2(51.23,64.29)))*4392.113);}
@@ -346,7 +345,6 @@ export function atmosphere(scene, k, models) {
     sun.color.copy(state.light)
     sun.intensity = state.key
     k.outdoorLights(state.lamps)
-    windowLights(state.lamps)
     dirty = progress < 1
     // Bound full 3072px shadow passes even on a long real-time fade.
     if (dirty && mix - lastShadow < 0.054) return false

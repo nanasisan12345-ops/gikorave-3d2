@@ -24,34 +24,36 @@ export const fronts={
   20:{model:'yojo',height:5.6,light:0xffc987,
     eaves:[[0,.15,6.8,.3,.98,5.44],[-.04,.42,1.9,.84,.3,2.4]],
     dress(k){plate(k,-.72,3.46,.06,2.1,.74,'四畳半','#3f2a1e','#e9d3a0','#7a452c')}},
-  15:{model:'hacker',height:7.2,light:0x9dffd0,
-    eaves:[[0,.38,1.9,.76,.2,2.62]],
-    dress(k){plate(k,0,3.4,.2,5.3,.74,'ハッカーのアジト','#8dffc0','#0f1d20','#39474e')}},
-  12:{model:'bar',height:7.2,light:0xffb060,
-    eaves:[[0,.55,2.3,1.1,.8,2.38]],
+  // As in the original square: violet roof, black door, green window.
+  15:{model:'hacker',height:4.6,light:0xc9b8ff,
+    eaves:[[0,.2,6.8,.4,.5,2.88]],
+    dress(k){plate(k,0,2.63,.09,3.3,.5,'ハッカーのアジト','#8dffc0','#1b1c20','#39474e')}},
+  // As in the original street: a plain brick box, wine slab and yellow light.
+  12:{model:'bar',height:4.6,light:0xffd060,
+    eaves:[[0,.57,2.3,1.15,1,2.5]],
     dress(k){
-      plate(k,0,3.47,.24,2.5,.7,'バー','#ffdf9a','#5e1f27','#d8ab62')
-      // Hanging sign, seen along the street.
-      k.beam([2.98,3.62,.05],[2.98,3.62,.98],.05,'#132639')
-      k.box(2.98,3.16,.56,.09,.72,.74,'#5e1f27')
-      for(const s of [-1,1])k.plane(2.98+s*.05,3.16,.56,.68,.64,label('BAR','#ffdf9a','#5e1f27'),s*half)
+      k.plane(0,3.12,.682,1.36,.5,label('BAR','#3a2c00','#ffe92e',91))
+      plate(k,0,3.86,.09,1.5,.56,'バー','#ffe92e','#2b1512','#5a2d2b')
     }},
-  13:{model:'giko',height:6,light:0xeafff0,
-    eaves:[[0,.58,6.4,1.16,.4,2.8],[-2.3,.17,1.24,.38,4.3,3.18]],
+  // As in the original square: a grey block, a stair down and the lit stand.
+  13:{model:'giko',height:4.1,light:0xffc8b8,
+    eaves:[[0,.06,3.9,.2,.8,2.9]],
     dress(k){
-      plate(k,.66,3.67,.05,4.2,.74,'BARギコ','#ff7a5c','#20282c','#23774c')
-      column(k,-2.3,6.82,.385,.74,'BARギコ','#7dffb4','#20282c')
-      plate(k,1.79,2.4,.13,1.5,.34,'B1・下階 ↓','#fff7db','#23774c')
+      plate(k,0,3.3,.09,3.6,.66,'BARギコ','#e0261c','#fbfbfb','#6d6d6d')
+      k.plane(2.72,.72,.962,.44,.32,label('BAR','#e0261c','#ffffff',91))
+      k.plane(2.72,.4,.962,.44,.28,label('Giko','#e0261c','#ffffff',91))
+      plate(k,1.62,1.62,.04,1.3,.3,'B1・下階 ↓','#4a4a4a','#e9e9e9')
     }},
   8:{model:'mart',height:3.95,light:0xf4fff4,
     eaves:[[0,.24,6.54,.48,1.24,2.7]],
     dress(k){plate(k,0,3.34,.47,3.5,.66,'コンビニ','#fffdf2','#2d9271')}},
-  19:{model:'gyudon',height:5.4,light:0xffc987,
-    eaves:[[0,.32,6.56,.64,1.6,2.68],[0,.65,2.1,1.1,1.3,4.1],[-3.02,.7,.24,.84,1.62,3.94]],
+  // As in the original square: the bent amber band with a name on each face.
+  19:{model:'gyudon',height:4.05,light:0xffd98a,
+    eaves:[[0,.22,6.55,.46,1.4,2.66]],
     dress(k){
-      plate(k,0,3.21,.44,3.3,.66,'吉野家','#fff7db','#d9622b','#fff0d0')
-      for(const s of [-1,1])column(k,-3.02+s*.106,5.1,.7,.7,'牛丼','#c8431f','#fff4dc',s*half)
-      lantern(k,1.62,2.22,.42,.8,true)
+      k.plane(0,3.5,.452,2.7,.72,label('吉野家','#241a08','transparent',91))
+      k.plane(-2.6,3.5,.092,1.1,.6,label('牛丼','#241a08','transparent',91))
+      k.plane(2.6,3.5,.092,1.15,.5,label('24時間','#241a08','transparent',91))
     }},
   17:{model:'mona',height:6.3,light:0xffffff,
     eaves:[[0,.15,3.04,.3,1,1.9]],

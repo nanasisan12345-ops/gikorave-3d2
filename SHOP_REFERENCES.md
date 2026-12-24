@@ -134,3 +134,25 @@
 - 仙台市の店先の看板の資料は、本文を読み取れなかったため使っていない。バー、BARギコ、コンビニ、吉野家、四畳半、アジトの外観は、実在の店の図面や写真に合わせたものではなく、部屋の内装と一般的な店構えの知識で作った。
 - もなちゃと　実在の建物ではない。部屋の中の虹、吹き出し、線画、画面を外観に使った。
 - 街の縮尺　間口6.4m、扉の高さ約2.3m。隣の店との間隔は以前のまま。
+
+## 街の店35軒と北通り4軒の外観
+
+元ネタの外観　[gikopoi2](https://github.com/iccanobif/gikopoi2) の 40c6d85 にある部屋の絵と配置を見て、立体で作り直した。画像やパスは取り込んでいない。
+- admin_st　開発局。切妻の小さな家、欠けた瓦と草、赤い扉、ひびの入った窓、オリーブ色の雨戸、ブロック塀の貼り紙。
+- bar_giko_square　ハッカーのアジト（紫の屋根の家）、BARギコ（灰色の箱、下りる階段、光る立て看板）、吉野家（橙色の折れた帯、全面ガラス）。
+- bar_st　バー。れんがの箱、屋上の貯水タンク、黄色く光る看板、えんじの庇。
+- cafe_st　喫茶☆銀河。青緑の壁、橙色の折れ戸、市松の軒、えんじの日よけ。元ネタの店には部屋が無いため、街の喫茶店に当てはめた。
+- meganeya　めがね。紫の壁、めがねの大看板。
+- koban　交番。平屋、赤い灯、掲示板、開いた入口。
+
+実際の建物　本文を確認した資料。
+- [江戸東京たてもの園 東ゾーン](https://www.tatemonoen.jp/restore/intro/east.php)　子宝湯の唐破風、武居三省堂のタイル貼り、花市生花店、植村邸と丸二商店の銅板、大和屋本店の3階建ての出桁。日和湯、古書店、日用品店、うどんの参考。
+- [江戸東京たてもの園 西ゾーン（英語）](https://www.tatemonoen.jp/english/restore/intro/west.php)　常盤台写真場の2階北側のすりガラス。写真館の参考。
+- [看板建築](https://ja.wikipedia.org/wiki/%E7%9C%8B%E6%9D%BF%E5%BB%BA%E7%AF%89)　平らな正面に銅板やタイルを貼る造り。
+
+検索結果の要約だけを見た資料（本文は未確認）。
+- 東京型の銭湯　[東京都](https://www.toshiseibi.metro.tokyo.lg.jp/ryokuchi_keikan/kekan_kese/keikan/machinami_09/miryokuhasshin/tokyo-sento)、[さんたつ](https://san-tatsu.jp/collects/132537/)
+- 川越の蔵造り　[サライ](https://serai.jp/house/220025)、[国土交通省](https://www.mlit.go.jp/common/000147126.pdf)
+- 長崎の洋館　[文化庁](https://www.bunka.go.jp/seisaku/bunkazai/shokai/hozonchiku/pdf/94428201_115.pdf)、[旧オルト住宅](https://tabi-mag.jp/ns0008/)
+
+それ以外の店（夜ふかし、星見座、たこ焼き、時計堂など）は、店の中身から形を考えた創作で、特定の建物を写していない。

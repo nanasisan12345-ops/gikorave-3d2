@@ -5,115 +5,7 @@ Blender -b --factory-startup --python-exit-code 1 --python tools/blender/shopfro
 """
 from pathlib import Path
 from random import Random
-from mathutils import Matrix
-exec((Path(__file__).parent/'scenery.py').read_text(encoding='utf-8'))
-rnd = Random(12)
-half = pi/2
-
-
-def solid(name, ring, a, b, put, color):
-    """Extrude a ring (u,v) along w; put() turns (u,v,w) into game coordinates."""
-    n = len(ring)
-    if sum(ring[i][0]*ring[(i+1)%n][1]-ring[(i+1)%n][0]*ring[i][1] for i in range(n)) < 0:
-        ring = ring[::-1]
-    faces = [tuple(reversed(range(n))), tuple(range(n,2*n))]
-    faces += [(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
-    return part(name, [put(u,v,w) for w in (a,b) for u,v in ring], faces, color)
-
-
-def front(name, ring, z0, z1, color):
-    """A shape seen from the street, points are (x,y)."""
-    return solid(name, ring, z0, z1, lambda u,v,w:(u,v,w), color)
-
-
-def side(name, ring, x0, x1, color):
-    """A profile seen from the side, points are (z,y)."""
-    return solid(name, [(-z,y) for z,y in ring], x0, x1, lambda u,v,w:(w,v,-u), color)
-
-
-def plan(name, ring, y0, y1, color):
-    """A floor plan, points are (x,z)."""
-    return solid(name, [(x,-z) for x,z in ring], y0, y1, lambda u,v,w:(u,w,-v), color)
-
-
-def block(name, x0, x1, y0, y1, z0, z1, color):
-    return box(name,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,x1-x0,y1-y0,abs(z1-z0),color)
-
-
-def oval(x,y,r,q=None,n=20,a0=0,a1=tau):
-    q=q or r;m=n if a1-a0>6.2 else n+1
-    return [(x+r*cos(a0+(a1-a0)*i/n),y+q*sin(a0+(a1-a0)*i/n)) for i in range(m)]
-
-
-def archway(x,y0,spring,r,n=12):
-    return [(x-r,y0),(x+r,y0)]+oval(x,spring,r,n=n,a0=0,a1=pi)
-
-
-def hoop(name,x,y,r0,r1,z0,z1,color,n=14,foot=None):
-    """Half ring standing on two legs down to foot."""
-    for i in range(n):
-        a,b=pi*i/n,pi*(i+1)/n
-        front(name,[(x+r*cos(t),y+r*sin(t)) for r,t in ((r0,a),(r1,a),(r1,b),(r0,b))],z0,z1,color)
-    if foot is not None:
-        for s in (-1,1):block(name,*sorted((x+s*r0,x+s*r1)),foot,y,z0,z1,color)
-
-
-def post(name,x,y0,y1,z,r,color,n=10,top=None):
-    top=r if top is None else top
-    v=[(x+q*cos(i*tau/n),y,z+q*sin(i*tau/n)) for q,y in ((r,y0),(top,y1)) for i in range(n)]
-    return part(name,v,[(i,i+n,(i+1)%n+n,(i+1)%n) for i in range(n)]+[tuple(range(n)),tuple(range(2*n-1,n-1,-1))],color)
-
-
-def dome(name,x,y,z,r,h,color,n=14,rings=4,lower=False):
-    v=[];s=-1 if lower else 1
-    for j in range(rings):
-        t=half*j/rings
-        v+=[(x+r*cos(t)*cos(i*tau/n),y+s*h*sin(t),z+r*cos(t)*sin(i*tau/n)) for i in range(n)]
-    v.append((x,y+s*h,z));f=[]
-    for j in range(rings-1):
-        for i in range(n):f.append((j*n+i,(j+1)*n+i,(j+1)*n+(i+1)%n,j*n+(i+1)%n))
-    f+=[((rings-1)*n+i,rings*n,(rings-1)*n+(i+1)%n) for i in range(n)]+[tuple(range(n))]
-    return part(name,v,f if not lower else [tuple(reversed(q)) for q in f],color)
-
-
-def window(x,y,z,w,h,cols,rows,frame,light,t=.06,sill=None):
-    """Glass set 8cm into its frame, with real bars standing in front."""
-    box('Glass',x,y,z-.05,w,h,.03,light)
-    for s in (-1,1):
-        box('Jamb',x+s*(w/2+t/2),y,z,t,h+2*t,.16,frame);box('Head',x,y+s*(h/2+t/2),z,w,t,.16,frame)
-    for i in range(1,cols):box('Bar',x+w*(i/cols-.5),y,z,t*.62,h,.07,frame)
-    for i in range(1,rows):box('Bar',x,y+h*(i/rows-.5),z,w,t*.62,.06,frame)
-    if sill:box('Sill',x,y-h/2-t-.04,z+.07,w+.28,.09,.27,sill)
-
-
-def tiled(x0,x1,za,ya,zb,yb,color,roll,step=.27,t=.11):
-    """A roof slope from its ridge (za,ya) to its eave (zb,yb) with round tiles."""
-    side('Slope',[(za,ya),(zb,yb),(zb,yb-t),(za,ya-t)],x0,x1,color)
-    n=round((x1-x0)/step)
-    for i in range(n+1):
-        x=x0+(x1-x0)*i/n;beam('Tile roll',(x,ya+.02,za),(x,yb+.02,zb),.085,roll)
-    beam('Eave',(x0,yb-.03,zb),(x1,yb-.03,zb),.12,roll)
-
-
-def leafpot(x,z,s=1):
-    post('Pot',x,0,.4*s,z,.2*s,'a4553c',9,.27*s)
-    for i in range(7):
-        a=i*2.4;dome('Leaves',x+.13*s*cos(a),.4*s+.05*(i%3),z+.13*s*sin(a),.17*s,.3*s,('4e894a','6fa24b','3d7748')[i%3],6,2)
-
-
-def lean(first,angle,y,z):
-    """Tip everything made since the given part towards the street."""
-    c=Vector((0,-z,y));m=Matrix.Translation(c)@Matrix.Rotation(angle,4,'X')@Matrix.Translation(-c)
-    for obj in list(group.objects)[first:]:obj.data.transform(m)
-
-
-slate,roll='4a5566','5d6a7d'
-offset=[0]
-
-
-def finish(name):
-    offset[0]+=9;export('front-'+name,offset[0])
-
+exec((Path(__file__).parent/'shopkit.py').read_text(encoding='utf-8'))
 
 # 1. Banquet hall: a two-storey restaurant in timber with a rounded porch gable.
 wood,dark,plaster='7a452c','4f2c21','f3e6cf'
@@ -222,165 +114,81 @@ for i in range(5):box('Aerial',-1.7,7.86,-2.75+i*.2,.95-.13*i,.028,.028,steel)
 box('Aerial boom',-1.7,7.86,-2.35,.03,.03,1.0,steel);leafpot(2.72,.76,.9);leafpot(2.96,.15,.6)
 finish('yojo')
 
-# 3. The hackers' den: raw concrete, a half-closed shutter, aerials and cables.
-conc,seam,rust='aeb0a8','8d918c','b4512f'
-begin('Concrete den')
-block('Block behind',-3.18,3.18,0,7.05,-5.9,-.9,conc);block('Upper front',-3.18,3.18,2.95,7.05,-.9,0,conc)
-for a,b in ((-3.18,-2.95),(-1.05,-.72),(.72,.98),(2.95,3.18)):block('Pier',a,b,0,2.95,-.9,0,conc)
-block('Sill wall',.98,2.95,0,.72,-.9,0,conc);block('Den floor',-2.95,-1.05,0,.1,-.9,0,seam)
-for s in (-1,1):block('Rust pillar',*sorted((s*3.02,s*3.24)),0,7.05,-.04,.1,rust)
-for y in (3.94,4.95,5.96):box('Form seam',0,y,.005,6.05,.025,.02,seam)
-for x in (-1.5,0,1.5):box('Form seam',x,5.0,.005,.025,4.05,.02,seam)
-for i in range(6):
-    for j in range(4):front('Tie hole',oval((i-2.5)*1.02+.2,3.43+j*1.02,.045,n=6),-.01,.012,'73776f')
-# Shutter stopped half way; screens glow in the dark behind it.
-for i in range(11):box('Shutter slat',-2.0,2.83-i*.125,-.1,1.9,.1,.07,('8ba0a3','7d9296')[i%2])
-box('Shutter foot',-2.0,1.44,-.08,1.9,.09,.12,'4f5f65');box('Den dark',-2.0,1.4,-.86,1.9,2.7,.03,'1d2b30')
-for x,y,w,h,c in ((-2.55,.96,.6,.42,'glow_7dffb4'),(-1.9,.92,.5,.36,'glow_6fd3ff'),(-1.38,.95,.4,.42,'glow_ff9ad0')):
-    box('Monitor',x,y,-.62,w+.1,h+.1,.24,'2f3b42');box('Screen',x,y,-.49,w,h,.02,c)
-    for i in range(4):box('Code line',x-w*.12+.03*(i%2),y+h*(.3-i*.19),-.476,w*(.58-.12*(i%3)),.02,.008,'173b34')
-box('Desk',-2.0,.62,-.55,1.86,.06,.55,'a2703f');box('Desk drawer',-1.35,.35,-.55,.42,.5,.45,'c78d45')
-# Steel door, camera, keypad.
-box('Door frame',0,1.22,-.04,1.44,2.44,.16,'39474e');box('Steel door',0,1.2,.03,1.2,2.3,.1,'5d7076')
-for y in (.62,1.78):box('Door press',0,y,.085,.9,.78,.02,'6c8187')
-box('Spy hole',0,1.62,.1,.34,.09,.03,'glow_7dffb4');box('Handle',.45,1.14,.13,.07,.34,.1,gold);box('Keypad',.85,1.28,.04,.17,.27,.07,'26343a')
-for i in range(9):box('Key',.805+.045*(i%3),1.34-.05*(i//3),.08,.03,.03,.012,'glow_9dffc8')
-box('Camera arm',-.85,2.62,.12,.06,.06,.3,ink);beam('Camera',(-.85,2.62,.2),(-.72,2.5,.52),.14,'d7dcd8');front('Camera light',oval(-.72,2.49,.03,n=6),.54,.56,'glow_ff4a3a')
-side('Door hood',[(0,2.78),(.75,2.7),(.75,2.64),(0,2.66)],-.95,.95,'4f5f65');box('Bulkhead lamp',0,2.6,.3,.42,.07,.18,'glow_d8ffe6')
-# Window of stacked sets behind a grille.
-box('Set shelf dark',1.96,1.85,-.84,1.94,2.2,.03,'1d2b30')
-for i,(x,y,w,h,c) in enumerate(((1.38,1.0,.66,.5,'glow_ffe28a'),(2.1,.98,.62,.46,'glow_7dffb4'),(2.66,1.0,.4,.5,'glow_6fd3ff'),(1.45,1.62,.56,.46,'glow_6fd3ff'),(2.2,1.64,.8,.52,'glow_ff9ad0'),(1.7,2.24,.7,.46,'glow_7dffb4'),(2.5,2.24,.56,.42,'glow_ffe28a'))):
-    box('Set',x,y,-.5,w,h+.06,.5,('6b5a4b','3b464d','8a8274')[i%3]);box('Set screen',x-.03,y,-.24,w*.74,h*.76,.02,c)
-for i in range(8):box('Grille',1.1+i*.245,1.83,-.03,.03,2.2,.04,ink)
-for y in (.76,1.83,2.9):box('Grille',1.96,y,-.03,1.95,.05,.05,ink)
-# Upper strip windows with crooked blinds.
-for x,w in ((-1.55,2.3),(1.6,2.1)):
-    window(x,5.25,.02,w,1.0,3,1,'39474e','glow_b9ffd6',.07,seam)
-    for i in range(9):beam('Blind',(x-w/2+.04,5.68-i*.095-.03*(i%3==1),.0),(x+w/2-.04,5.68-i*.095+.04*(i%4==2),.0),.052,'c8cbbb')
-for x,y in ((-2.45,4.2),(-1.35,4.2),(2.35,6.35)):
-    box('Cooler',x,y,.24,.84,.56,.36,'d3d8d2');front('Cooler fan',oval(x-.1,y,.21,n=12),.42,.445,'6f7f82');box('Cooler shelf',x,y-.31,.2,.9,.05,.42,steel)
-    beam('Hose',(x+.36,y-.1,.12),(x+.5,y+.72,.05),.06,'eceade')
-for i,c in enumerate((ink,'2f6f5a','b4512f',ink)):
-    x=.12+i*.09;beam('Cable',(x,7.1,.05),(x+.03,4.0+.05*i,.05),.045,c);beam('Cable',(x+.03,4.0+.05*i,.05),(1.0+.05*i,3.75+.05*i,.05),.045,c);beam('Cable',(1.0+.05*i,3.75+.05*i,.05),(1.02+.05*i,2.96,.05),.045,c)
-box('Parapet',0,7.14,-2.95,6.44,.2,6.0,seam);box('Roof',0,7.2,-2.95,6.0,.12,5.5,'7e847f')
-for x,z in ((-2.0,-1.6),(-1.4,-1.6),(-1.7,-2.12)):beam('Mast leg',(x,7.2,z),(-1.7+(x+1.7)*.35,9.5,-1.77+(z+1.77)*.35),.055,rust)
-for i in range(5):
-    t=.12+i*.19;q=1-.65*t;p=[(-1.7+a*q,7.2+2.3*t,-1.77+b*q) for a,b in ((-.3,.17),(.3,.17),(0,-.35))]
-    for j in range(3):beam('Mast tie',p[j],p[(j+1)%3],.035,rust)
-beam('Whip',(-1.7,9.4,-1.77),(-1.7,10.3,-1.77),.03,steel)
-for x,y,z,r in ((1.6,7.95,-1.2,.62),(2.55,7.7,-2.3,.42)):
-    post('Dish stand',x,7.2,y,z,.05,steel,6);v=[(x+q*cos(i*tau/14),y+q*sin(i*tau/14)*.95+.1,z+d-.25*sin(i*tau/14)*q) for q,d in ((0.04,.0),(r*.6,.08),(r,.24)) for i in range(14)]
-    part('Dish',v,[(j*14+i,j*14+(i+1)%14,(j+1)*14+(i+1)%14,(j+1)*14+i)[::k] for j in (0,1) for i in range(14) for k in (1,-1)][::1],'e4e6df')
-    beam('Feed',(x,y+.1,z),(x,y+.12,z+.5),.035,steel)
+# 3. The hackers' den: the original's cream house with a violet hipped roof,
+# black door with a yellow lever and a green cross window.
+violet,cream2,leaf='9a5cf0','f8f0da','5fd02a'
+begin('Violet roof house')
+shell(3.2,3.05,cream2,[(-.68,.68,0,2.3,'glow_7dffb4'),(1.35,2.65,1.0,2.15,'glow_c9c2ff')],1.0)
+hip(-3.42,3.42,-6.02,.4,3.02,5.35,2.35,violet,None,.12)
+part('Shaded slope',[(3.43,3.03,.4),(3.43,3.03,-6.02),(1.08,5.36,-2.81)],[(0,1,2)],'8448e0');beam('Ridge',(-1.1,5.36,-2.81),(1.1,5.36,-2.81),.1,'b583f6')
+for s in (-1,1):beam('Hip line',(s*3.42,3.05,.4),(s*1.07,5.37,-2.81),.07,'b583f6')
+box('Black door',0,1.15,-.06,1.3,2.26,.1,'1b1c20');box('Door sheen',.28,1.5,-.005,.16,1.2,.012,'3a3c44');beam('Lever',(-.5,1.12,.06),(-.22,1.16,.06),.07,'f4d020');box('Lever plate',-.5,1.12,.0,.1,.24,.04,'f4d020');box('Step',0,.05,.12,1.5,.1,.34,'c9c4b4')
+glaze(1.35,2.65,1.0,2.15,2,2,leaf,.02,.12);box('Green sill',2.0,.94,.08,1.5,.09,.2,leaf)
+# What the window lets out: screens, cables, a hobby aerial.
+for x,y,w,h,c in ((1.72,1.35,.5,.36,'glow_7dffb4'),(2.3,1.42,.46,.42,'glow_6fd3ff')):box('Monitor',x,y,-.5,w+.1,h+.1,.2,'2f3b42');box('Screen',x,y,-.39,w,h,.02,c)
+box('Desk',2.0,1.08,-.5,1.3,.05,.5,wood)
+for s in (-1,1):box('Side frame',s*3.21,1.6,-2.9,.06,1.3,1.5,leaf);box('Side glass',s*3.22,1.6,-2.9,.08,1.1,1.3,'glow_c9c2ff');box('Side bar',s*3.24,1.6,-2.9,.08,1.1,.09,leaf);box('Side bar',s*3.24,1.6,-2.9,.08,.09,1.3,leaf)
+beam('Aerial mast',(-1.5,4.3,-2.0),(-1.5,6.3,-2.0),.05,steel)
+for i in range(5):box('Aerial',-1.5,6.15,-2.4+i*.2,.9-.12*i,.028,.028,steel)
+box('Aerial boom',-1.5,6.15,-2.0,.03,.03,1.0,steel)
+for i,c in enumerate((black,'2f6f5a','b4512f')):beam('Cable',(-2.4-.08*i,3.0,.04),(-2.4-.08*i,.3,.04),.035,c)
+box('Junction box',-2.48,1.4,.07,.4,.5,.14,'9aa0a4');box('Status light',-2.38,1.54,.145,.06,.06,.012,'glow_7dffb4')
+leafpot(2.72,.76,.85)
 finish('hacker')
 
-# 4. The bar: brick, round-headed windows, slate mansard and a burgundy awning.
-brick,brick2,ivory,wine='99503f','85402f','ecd9b8','5e1f27'
-begin('Brick bar')
-block('Core',-3.15,3.15,0,5.85,-5.9,-.75,brick)
-# The front wall is cut into piers so the windows are true openings.
-for a,b in ((-3.2,-2.92),(-1.38,-.86),(.86,1.38),(2.92,3.2)):block('Pier',a,b,0,2.85,-.75,.06,brick)
-for x in (-2.15,2.15):
-    block('Under window',x-.77,x+.77,0,.72,-.75,.06,brick)
-    top=[(x+.77*cos(pi*i/12),1.86+.77*sin(pi*i/12)) for i in range(13)]
-    front('Arch wall',[(x+.77,2.85)]+top+[(x-.77,2.85)],-.75,.06,brick)
-    hoop('Voussoirs',x,1.86,.77,.92,.04,.12,ivory,10);front('Keystone',[(x-.09,2.58),(x+.09,2.58),(x+.13,2.88),(x-.13,2.88)],.04,.17,ivory)
-    front('Lit room',archway(x,.72,1.86,.76),-.74,-.7,'glow_ffb765')
-    # Bottles on two shelves behind the window.
-    for j,y in enumerate((.98,1.62)):
-        box('Shelf',x,y,-.5,1.5,.05,.28,wine)
-        for i in range(7):
-            c=('3f7a45','a64a2c','d99b3d','3c5f7f')[(i*3+j)%4];p=x-.6+i*.2;post('Bottle',p,y+.03,y+.29,-.48,.055,c,7);post('Neck',p,y+.29,y+.44,-.48,.022,c,5)
-    box('Mullion',x,1.6,.0,.055,1.95,.07,wine);box('Transom',x,1.86,.0,1.5,.055,.07,wine);hoop('Window frame',x,1.86,.71,.78,-.04,.05,wine,10,.72)
-    box('Window ledge',x,.71,.12,1.76,.11,.28,ivory);box('Dado',x,.36,.09,1.5,.5,.06,wine);box('Dado panel',x,.36,.125,1.2,.3,.02,'7c2f35')
-top=[(.86*cos(pi*i/12),1.98+.86*sin(pi*i/12)*.8) for i in range(13)]
-front('Door arch wall',[(.86,2.95)]+top+[(-.86,2.95)],-.75,.06,brick)
-block('Upper wall',-3.2,3.2,2.84,5.8,-.8,.06,brick)
-box('Threshold',0,.05,-.1,1.7,.1,.5,'8d8580')
-for s in (-1,1):block('Door case',*sorted((s*.6,s*.86)),0,2.7,-.32,-.1,wine)
-box('Bar door',0,1.12,-.2,1.2,2.22,.1,'8c2127');front('Fanlight',archway(0,2.28,2.28,.6,10),-.28,-.2,'glow_ffcf86')
-front('Port ring',oval(0,1.55,.25),-.15,-.1,gold);front('Port glass',oval(0,1.55,.19),-.1,-.085,'glow_ffd58e')
-box('Kick plate',0,.2,-.14,1.0,.22,.02,gold);box('Pull',.42,1.12,-.1,.06,.4,.08,gold)
-for i in range(7):front('Fan bar',[(-.015,2.3),(.015,2.3),(.55*cos(pi*(i+1)/8)+.02,2.3+.55*sin(pi*(i+1)/8)),(.55*cos(pi*(i+1)/8)-.02,2.3+.55*sin(pi*(i+1)/8))],-.2,-.17,wine)
-# Quarter-round awning in wine and gold.
-for i in range(8):
-    x=-1.12+i*.28;pts=[(.06+1.0*sin(t),2.55+.62*cos(t)) for t in (half*j/6 for j in range(7))]
-    side('Awning',pts+[(z-.04 if z>.1 else z,y-.05) for z,y in pts[::-1]],x,x+.28,wine if i%2 else 'd8ab62')
-    side('Valance',[(1.05,2.57),(1.07,2.57),(1.07,2.4),(1.05,2.4)],x,x+.28,wine if i%2 else 'd8ab62')
-# Brick texture and string courses.
-for i in range(120):
-    x,y=rnd.uniform(-3.05,3.05),.12*round(rnd.uniform(24,47))
-    if any(abs(x-a)<.62 and 3.95<y<5.45 for a in (-2.1,0,2.1)):continue
-    box('Brick',x,y,.062,.24,.085,.02,rnd.choice((brick2,'a96150','8f4838')))
-for y,h in ((3.02,.13),(5.68,.2)):box('String course',0,y,.08,6.46,h,.18,ivory)
-for i in range(17):box('Dentil',(i-8)*.385,5.52,.09,.17,.13,.12,ivory)
-for x in (-2.1,0,2.1):
-    front('Upper light',archway(x,4.12,4.95,.36,10),.05,.075,'glow_ffc678' if x else '6f8590');hoop('Upper trim',x,4.95,.36,.48,.05,.13,ivory,10,4.12)
-    box('Upper bar',x,4.62,.09,.04,1.2,.03,wine);box('Upper bar',x,4.72,.09,.7,.04,.03,wine);box('Upper sill',x,4.06,.14,1.1,.1,.26,ivory)
-    for s in (-1,1):
-        box('Shutter',x+s*.63,4.58,.1,.27,.98,.05,wine)
-        for i in range(6):box('Louvre',x+s*.63,4.22+i*.145,.13,.2,.05,.02,'7c2f35')
-# Flower box under the middle window.
-box('Flower box',0,3.95,.26,.98,.2,.22,wine)
-for i in range(9):dome('Flowers',(i-4)*.11,4.04,.27+.05*(i%2),.085,.13,('d9483f','f0b65a','4e894a')[i%3],6,2)
-side('Mansard',[(.12,5.78),(-.75,7.2),(-5.2,7.2),(-6,5.78)],-3.26,3.26,'434b5e')
-for j in range(6):
-    y=5.86+j*.23;z=.12-.613*(y-5.78)
-    for i in range(16):box('Slate',(i-7.5)*.402+.1*(j%2),y,z+.02,.37,.2,.035,('4e586d','596379','465064')[(i+j*2)%3])
-box('Mansard cap',0,7.24,-.74,6.6,.12,.18,ivory)
-for x in (-1.5,1.5):
-    block('Dormer',x-.42,x+.42,5.95,6.6,-1.2,-.04,wine);front('Dormer head',oval(x,6.6,.5,n=10,a0=0,a1=pi),-1.3,.02,'434b5e');front('Dormer glass',oval(x,6.42,.27,n=14),-.04,.0,'glow_ffce87')
-    hoop('Dormer ring',x,6.42,.27,.34,-.04,.03,ivory,10);box('Dormer bar',x,6.42,.01,.04,.52,.02,wine);box('Dormer bar',x,6.42,.01,.52,.04,.02,wine)
-block('Chimney',2.1,2.75,6.9,8.05,-3.3,-2.6,brick);block('Chimney cap',2.02,2.83,8.0,8.14,-3.38,-2.52,ivory)
-for x in (2.28,2.57):post('Chimney pot',x,8.12,8.42,-2.95,.1,'b0603f',8,.08)
-# Wall lamps and a barrel by the door.
+# 4. The bar: the original's windowless brick box with a water tank on the roof,
+# a black door under a wine-red slab, a yellow BAR light and a railed step.
+brick,brick2,wine='6b3935','5a2d2b','8a0a2c'
+begin('Brick box bar')
+shell(3.2,4.35,brick,[(-.68,.68,0,2.35,'2b1512')],.6)
+for j in range(28):
+    y=.1+j*.153
+    for i in range(12):
+        x=-3.0+i*.545+.27*(j%2)
+        if abs(x)<3.05 and not (abs(x)<.98 and y<2.45) and (i*5+j*7)%3:box('Brick',x,y,.004,.5,.125,.02,(brick2,'7a443e','643330')[(i+j*2)%3])
 for s in (-1,1):
-    beam('Lamp arm',(s*1.12,2.18,.06),(s*1.12,2.32,.3),.045,iron);post('Lamp glass',s*1.12,1.98,2.24,.3,.075,'glow_ffe2a0',6,.11);post('Lamp cap',s*1.12,2.24,2.36,.3,.14,iron,6,.02)
-post('Barrel',2.72,.02,.36,.76,.25,'8a5531',12,.32);post('Barrel',2.72,.36,.7,.76,.32,'8a5531',12,.25);post('Lid',2.72,.68,.71,.76,.23,'b57d47',12)
-for y,r in ((.12,.285),(.56,.3)):post('Hoop',2.72,y,y+.06,.76,r,iron,12)
-for x,c in ((2.65,'3f7a45'),(2.82,'a64a2c')):post('Bottle',x,.7,.9,.76,.05,c,7);post('Neck',x,.9,1.02,.76,.02,c,5)
+    for j in range(14):
+        for i in range(6):box('Side brick',s*3.205,.18+j*.306,-.5-i*.95-.4*(j%2),.02,.125,.6,(brick2,'7a443e')[(i+j)%2])
+for a,b,c,d in ((-3.24,3.24,-.32,.05),(-3.24,3.24,-5.95,-5.6),(-3.24,-2.9,-5.7,-.3),(2.9,3.24,-5.7,-.3)):block('Parapet',a,b,4.3,4.68,c,d,'7a443e')
+box('Black door',0,1.17,-.08,1.3,2.3,.1,'17181b');box('Door sheen',.3,1.55,-.025,.14,1.1,.012,'33363d');beam('Lever',(-.5,1.12,.04),(-.2,1.17,.04),.07,'f4d020')
+block('Slab',-1.15,1.15,2.52,2.7,-.02,1.15,wine);box('Slab light',0,2.51,.6,1.6,.02,.1,'glow_ffcf86')
+box('Bar light',0,3.12,.55,1.5,.62,.22,'e0c400');box('Bar light face',0,3.12,.665,1.4,.52,.02,'glow_ffe92e')
+for s in (-1,1):beam('Light leg',(s*.5,2.7,.55),(s*.5,2.85,.55),.06,iron)
+box('Door step',0,.06,.14,1.7,.12,.38,'c4bfb6')
+for i in range(6):box('Step rail',1.02,.55,-.02+i*.06,.03,1.0,.03,iron)
+box('Step rail',1.02,1.05,.14,.05,.05,.38,iron)
+# Tank with a ladder and its overflow pipe.
+post('Tank',-1.35,4.45,6.35,-1.9,.82,'e9eef1',18);dome('Tank top',-1.35,6.35,-1.9,.82,.2,'f8fafb',18,3);post('Tank band',-1.35,4.45,4.62,-1.9,.86,'a9c6cf',18)
+for s in (-1,1):beam('Ladder',(-1.35+s*.17,4.4,-1.02),(-1.35+s*.17,6.6,-1.02),.045,'dfe5e8')
+for i in range(8):box('Rung',-1.35,4.6+i*.25,-1.02,.34,.035,.035,'dfe5e8')
+beam('Overflow',(-2.45,4.4,-1.5),(-2.45,6.75,-1.5),.09,'dfe5e8');beam('Overflow',(-2.45,6.75,-1.5),(-1.6,6.75,-1.8),.09,'dfe5e8')
+block('Hatch',.6,1.6,4.35,4.75,-2.6,-1.8,'5a2d2b');block('Vent box',1.9,2.4,4.35,4.62,-1.6,-1.1,'5a2d2b')
+# Beer crates, one lamp and a round window were added for the street.
+front('Port ring',oval(2.05,1.75,.42,n=18),.0,.1,iron);front('Port glass',oval(2.05,1.75,.33,n=18),.1,.12,'glow_ffb765');box('Port bar',2.05,1.75,.13,.66,.04,.02,iron);box('Port bar',2.05,1.75,.13,.04,.66,.02,iron)
+for i in range(2):
+    box('Beer crate',2.72,.17+i*.34,.76,.5,.3,.4,('e0b400','d9a000')[i])
+    for j in range(4):box('Crate gap',2.72,.17+i*.34,.965,.42-.0*j,.05,.012,'8a6a00') if j==0 else None
+for i in range(6):post('Beer bottle',2.57+.15*(i%3),.62,.86,.67+.18*(i//3),.045,'5b3a1c',6)
 finish('bar')
 
-# 5. BAR Giko: white streamline front with green bands and a cat-eared tower.
-white,green,black='eef1ec','23774c','20282c'
-begin('Streamline bar')
-def rounded(w,z1,r=.75,n=6):
-    p=[(-w,-5.9)]+[(-w+r-r*cos(half*i/n),z1-r+r*sin(half*i/n)) for i in range(n+1)]
-    return p+[(-x,z) for x,z in p[::-1]]
-plan('Upper body',rounded(3.18,0),2.75,5.8,white);block('Back body',-3.18,3.18,0,2.8,-5.9,-1.15,white)
-for a,b in ((-3.18,-2.72),(-.86,-.62),(.62,.86),(2.72,3.18)):plan('Pier',[(a,-1.2),(b,-1.2),(b,0 if b<3 else -.3),(a,0 if a>-3 else -.3)],0,2.8,white)
-for a,b in ((-3.18,-.62),(.62,3.18)):block('Tile dado',a+(.4 if a<-3 else 0),b-(.4 if b>3 else 0),0,.82,-.3,.05,green);block('Black ledge',a+(.4 if a<-3 else 0),b-(.4 if b>3 else 0),.8,.9,-.3,.12,black)
-for s in (-1,1):
-    for i in range(5):box('Tile joint',s*(.98+i*.4),.42,.052,.02,.78,.012,'3c9463')
-    box('Tile joint',s*1.75,.42,.052,2.1,.02,.012,'3c9463')
-    # Counter room seen through the window.
-    x=s*1.79;box('Room glow',x,1.8,-1.12,1.86,1.9,.03,'glow_fff6df');box('Counter front',x,.98,-.82,1.86,.35,.3,green);box('Counter',x,1.18,-.75,1.86,.07,.5,black)
-    for i in range(3):p=x+(i-1)*.58;post('Stool stem',p,.85,1.05,-.42,.03,'cfd4d2',6);post('Stool',p,1.05,1.15,-.42,.16,'d3302c',12)
-    for i in range(5):post('Back bottle',x-.7+i*.35,1.62,1.86,-1.0,.05,('c8342e','2d57a0','8b6a45')[i%3],6)
-    box('Back shelf',x,1.6,-1.0,1.7,.04,.18,black)
-    for i in (-1,1):
-        p=x+i*.45;beam('Pendant wire',(p,2.8,-.5),(p,2.42,-.5),.02,black);post('Pendant',p,2.2,2.42,-.5,.24,'2f9860',10,.05);post('Bulb',p,2.17,2.21,-.5,.16,'glow_fff3c1',8)
-    box('Window head',x,2.72,.02,1.92,.09,.12,black)
-    for i in range(3):box('Window bar',x+(i-1)*.62,1.8,.03,.04,1.76,.05,black)
-box('Door case',0,1.25,-.05,1.3,2.5,.16,black);box('Giko door',0,1.2,.05,1.1,2.3,.08,green)
-front('Port ring',oval(0,1.62,.27),.08,.13,'cfd4d2');front('Port glass',oval(0,1.62,.2),.13,.145,'glow_ffe6b0')
-box('Door panel',0,.68,.095,.8,.66,.02,'1b6140');box('Pull',.4,1.15,.13,.07,.42,.08,'cfd4d2');box('Step',0,.04,.12,1.6,.08,.34,'b8bcb8')
-def lip(w,z,r,y0,y1,c):plan('Canopy',[(-w,-.6)]+[(-w+r-r*cos(half*i/7),z-r+r*sin(half*i/7)) for i in range(8)]+[(w-r+r*sin(half*i/7),z-r+r*cos(half*i/7)) for i in range(8)]+[(w,-.6)],y0,y1,c)
-lip(3.24,1.12,.85,2.84,2.95,black);lip(3.22,1.16,.88,2.95,3.12,green);lip(3.24,1.1,.85,3.12,3.18,white);lip(2.7,.86,.6,2.8,2.845,'glow_fff3d0')
-for y in (4.9,5.1,5.3):plan('Speed line',rounded(3.21,.035,.78),y,y+.09,green)
-plan('Coping',rounded(3.25,.06,.8),5.8,5.96,black);block('Flat roof',-2.9,2.9,5.9,6.0,-5.6,-.4,'9aa29e')
-for x in (.55,1.62,2.55):front('Porthole ring',oval(x,4.53,.31),.0,.07,'cfd4d2');front('Porthole',oval(x,4.53,.24),.07,.085,'glow_fff0c4');box('Porthole bar',x,4.53,.095,.48,.03,.02,black)
-# Sign tower; the letters are fixed by the game.
-block('Tower',-2.86,-1.74,3.1,7.35,-.5,.34,green);block('Tower edge',-2.92,-2.84,3.1,7.35,-.52,.38,white);block('Tower edge',-1.76,-1.68,3.1,7.35,-.52,.38,white)
-block('Tower face',-2.7,-1.9,3.3,7.2,.33,.37,black)
-face=[(-.78,.05),(-.7,-.38),(-.42,-.6),(.42,-.6),(.7,-.38),(.78,.05),(.72,.42),(.78,.98),(.34,.62),(-.34,.62),(-.78,.98),(-.72,.42)]
-front('Cat outline',[(-2.3+x*1.08,7.98+y*1.08) for x,y in face],-.2,.24,black);front('Cat face',[(-2.3+x,7.98+y) for x,y in face],-.26,.3,'glow_fffdf2')
-for s in (-1,1):front('Cat eye',oval(-2.3+s*.33,8.08,.065,.1,10),.3,.33,black)
-front('Cat nose',[(-2.44,7.78),(-2.16,7.78),(-2.3,8.03)],.3,.33,black);front('Cat nose light',[(-2.385,7.81),(-2.215,7.81),(-2.3,7.965)],.33,.34,'glow_fffdf2')
-# Menu stand.
-for z,t in ((.9,-.12),(.62,.12)):beam('Stand leg',(2.5,.0,z),(2.5,.98,z+t),.05,black);beam('Stand leg',(2.94,.0,z),(2.94,.98,z+t),.05,black)
-side('Menu board',[(.89,.18),(.8,.96),(.77,.96),(.86,.18)],2.5,2.94,'1b6140')
-for i in range(4):beam('Chalk',(2.58,.84-i*.14,.835+.016*i),(2.8+.05*(i%2),.84-i*.14,.835+.016*i),.025,cream)
+# 5. BAR Giko: the original's plain grey block, a dark stairway going down and
+# the lit stand with red letters (the letters are fixed by the game).
+grey,grey2='bdbdbd','d4d4d4'
+begin('Grey block bar')
+wall(-3.2,3.2,0,4.1,-1.5,0,grey,[(-.68,.68,0,2.45)]);block('Body',-3.2,3.2,0,4.1,-5.9,-1.5,grey2);block('Roof',-3.2,3.2,4.1,4.16,-5.9,0,'dcdcdc')
+for s in (-1,1):block('Stair cheek',*sorted((s*.6,s*.7)),0,2.45,-1.5,-.02,'8c8c8c')
+for i,c in enumerate(('9a9a9a','7d7d7d','626262','4a4a4a')):box('Stair',0,.1-i*.02,-.16-i*.32,1.2,.05,.3,c)
+box('Stair dark',0,1.25,-1.47,1.3,2.4,.03,'232323');box('Down light',0,.42,-1.42,1.0,.55,.02,'glow_a8402c');box('Stair lamp',0,2.38,-.7,.5,.05,.2,'glow_ffcfa0')
+for s in (-1,1):beam('Hand rail',(s*.55,1.0,-.05),(s*.55,.72,-1.3),.05,'5a5a5a')
+for x in (-2.2,-1.1,1.1,2.2):box('Cast joint',x,2.05,.004,.02,4.1,.012,'a6a6a6')
+for y in (1.36,2.72):
+    for s in (-1,1):box('Cast joint',s*1.95,y,.004,2.5,.02,.012,'a6a6a6')
+for x in (-2.75,-1.65,1.65,2.75):
+    for y in (.68,2.04,3.4):front('Tie hole',oval(x,y,.05,n=6),.0,.012,'8c8c8c')
+box('Gutter',2.95,2.0,.05,.1,4.0,.08,'9a9a9a');box('Wall vent',-2.55,3.35,.03,.5,.34,.06,'8c8c8c')
+for i in range(4):box('Vent slat',-2.55,3.24+i*.075,.065,.44,.025,.02,'6a6a6a')
+box('Kerb',0,.03,.1,1.5,.06,.3,'d4d4d4')
+block('Sign foot',2.42,3.02,0,.07,.5,1.02,'3a3a3a');block('Sign box',2.46,2.98,.09,.98,.58,.94,'6d6d6d');block('Sign face',2.49,2.95,.16,.93,.935,.955,'glow_ffffff')
 finish('giko')
 
 # 6. Convenience store: one storey, all glass, a lit fascia and a stocked room.
@@ -433,52 +241,29 @@ for i,c in enumerate(('d9685a','4f9fd0','6fb45a')):
     x=2.48+i*.24;box('Bin',x,.4,.76,.22,.78,.36,c);box('Bin lid',x,.82,.76,.23,.08,.38,'5f7076');box('Bin mouth',x,.66,.945,.13,.08,.012,black)
 finish('mart')
 
-# 7. Beef bowl shop: orange band, counter seats behind the glass, a giant bowl.
-orange,tile2='d9622b','4c3c39'
+# 7. Beef bowl shop: the original's flat amber roof band, bent forward over the
+# door, with a white line below it, cream walls and full glass.
+orange,tile2='f7ac00','e08a00'
 begin('Beef bowl shop')
-block('Back',-3.2,3.2,0,4.0,-5.9,-1.6,'f0dcc0');block('Upper wall',-3.12,3.12,3.6,5.25,-5.85,-.55,'f0dcc0');block('Shop floor',-3.2,3.2,0,.07,-1.6,.03,'a7a59e')
-for s in (-1,1):block('End pier',*sorted((s*2.95,s*3.22)),0,2.9,-1.6,.08,orange);block('Low wall',*sorted((s*.85,s*2.98)),0,.62,-.1,.06,orange);block('Ledge',*sorted((s*.85,s*2.98)),.6,.68,-.14,.13,cream)
-box('Room glow',0,1.6,-1.57,5.9,2.4,.03,'glow_ffe7bd');block('Ceiling',-3,3,2.68,2.78,-1.6,0,'glow_fff1d2')
-box('Kitchen band',0,2.38,-1.5,5.9,.42,.05,'glow_e8803f')
+block('Back',-3.2,3.2,0,3.0,-5.9,-1.6,'fdfac6');block('Shop floor',-3.2,3.2,0,.07,-1.6,.03,'a7a59e')
+for s in (-1,1):block('End pier',*sorted((s*2.95,s*3.2)),0,2.9,-1.6,.0,'fdfac6')
+box('Room glow',0,1.6,-1.57,5.9,2.4,.03,'glow_fff0c8');block('Ceiling',-3,3,2.68,2.78,-1.6,0,'glow_fff6dc')
+box('Kitchen band',0,2.38,-1.5,5.9,.42,.05,'glow_f7ac00')
 for i in range(13):box('Menu slip',(i-6)*.42,2.38,-1.46,.24,.34,.02,'glow_fff8e6');box('Menu ink',(i-6)*.42,2.38,-1.445,.06,.24,.008,'4c2f25')
 for s in (-1,1):
-    x=s*1.95;block('Counter',x-.95,x+.95,.1,.92,-1.05,-.72,orange);block('Counter top',x-1.0,x+1.0,.92,1.0,-1.15,-.58,'glow_ffe9c4')
+    x=s*1.95;block('Counter',x-.95,x+.95,.1,.92,-1.05,-.72,'c8622a');block('Counter top',x-1.0,x+1.0,.92,1.0,-1.15,-.58,'glow_ffe9c4')
     for i in range(4):
         p=x+(i-1.5)*.5;post('Stool stem',p,.05,.6,-.36,.035,'cfd4d2',6);post('Stool',p,.6,.7,-.36,.16,'cf2f28',12)
         post('Bowl',p,1.0,1.1,-.84,.06,'glow_eef1f4',8,.11)
-    box('Head rail',x,2.62,.02,2.15,.1,.12,wood)
-    for i in range(4):box('Glazing bar',s*(.9+i*.69),1.64,.02,.06,2.0,.08,wood)
-    for y in (1.0,):box('Glazing bar',x,y+.95,.02,2.08,.045,.06,wood)
-for s in (-1,1):
-    box('Door glass frame',s*.42,2.3,-.02,.82,.08,.07,wood);box('Door foot',s*.42,.2,-.02,.82,.26,.07,wood)
-    for x in (.05,.8):box('Door stile',s*x,1.22,-.02,.07,2.26,.07,wood)
-beam('Noren pole',(-.95,2.62,.3),(.95,2.62,.3),.05,wood)
-for i in range(5):
-    x=(i-2)*.37;box('Noren',x,2.28,.3,.35,.62,.025,orange)
-front('Noren mark',oval(0,2.28,.2,n=16),.315,.33,'fff7e6');front('Noren bowl',[(-.13,2.29),(.13,2.29),(.07,2.17),(-.07,2.17)],.33,.342,orange)
-# The band carries the sign. Tiled skirt roof and a low upper storey above it.
-block('Band',-3.25,3.25,2.76,3.66,-.6,.34,orange);block('Band lip',-3.27,3.27,2.7,2.78,-.6,.4,cream);block('Band lip',-3.27,3.27,3.64,3.71,-.6,.4,cream)
-box('Band light',0,2.69,.2,5.9,.03,.12,'glow_fff0c8')
-tiled(-3.28,3.28,-.6,4.28,.62,3.74,tile2,'63504b',.3)
-for s in (-1,1):window(s*2.12,4.82,-.5,1.2,.52,4,1,wood,'glow_ffd996',.06)
-# The bowl: real depth, half of it standing free of the wall.
-bowl=len(group.objects)
-dome('Great bowl',0,4.95,.12,.98,.78,'f4f2ea',20,5,True);post('Bowl rim',0,4.92,5.02,.12,1.02,'315c92',20)
-post('Bowl foot',0,4.1,4.26,.12,.42,'315c92',14,.5)
-for i in range(12):a=pi*(i+.5)/12;front('Bowl pattern',oval(.88*cos(a),4.68,.075,n=8),.12+.88*sin(a)-.03,.12+.88*sin(a)+.02,'315c92') if .25<a<2.9 else None
-dome('Rice',0,4.98,.12,.94,.2,'fff8e8',16,3)
-for i in range(22):
-    a=i*2.4;r=.18+.68*((i*7)%11)/11;dome('Beef',r*cos(a),5.0+.17*(1-r),.12+r*sin(a),.26,.15,('8a4a2e','a45c38','74391f','c98d62')[i%4],6,2)
-dome('Egg white',-.18,5.17,.32,.32,.07,'fffaf0',12,2);dome('Yolk',-.18,5.21,.32,.17,.15,'f6a92c',12,3)
-for i in range(6):box('Ginger',.3+.07*(i%3),5.25+.03*(i%2),.42-.06*(i//2),.16,.04,.04,'d8392f')
-lean(bowl,.5,4.75,.12)
-tiled(-3.32,3.32,-3.2,6.3,-.1,5.18,tile2,'63504b',.34);tiled(-3.32,3.32,-3.2,6.3,-6.1,5.25,tile2,'63504b',.5);box('Ridge',0,6.34,-3.2,6.7,.2,.26,'63504b')
-for s in (-1,1):side('Gable',[(-.55,5.1),(-5.85,5.1),(-3.2,6.15)],*sorted((s*2.98,s*3.12)),'f0dcc0')
-# Projecting sign on the left edge; the letters are fixed by the game.
-for y in (4.15,5.35):beam('Blade arm',(-3.02,y,-.5),(-3.02,y,.42),.06,iron)
-block('Blade',-3.12,-2.92,4.0,5.5,.3,1.1,'glow_fff4dc');block('Blade edge',-3.14,-2.9,5.48,5.56,.28,1.12,orange);block('Blade edge',-3.14,-2.9,3.94,4.02,.28,1.12,orange)
-# Food case on a stand.
-box('Case stand',2.72,.32,.76,.42,.62,.34,wood);box('Case',2.72,.86,.7,.5,.42,.06,'glow_fff1d2');box('Case roof',2.72,1.1,.76,.58,.06,.44,orange)
+    for q in (.72,1.82,2.92):box('Mullion',s*q,1.38,.0,.09,2.62,.12,'77787c')
+    for q in (1.27,2.37):
+        for d in (0,.2):front('Glass shine',[(s*q-.4,.5+d*2.2),(s*q-.4,.62+d*2.2),(s*q+.4,1.62+d*2.2),(s*q+.4,1.5+d*2.2)],.0,.012,'f4f6fb')
+    box('Door rail',s*.36,.12,-.03,.66,.14,.06,'77787c');box('Door stile',s*.04,1.38,-.03,.06,2.5,.06,'77787c');box('Pull',s*.13,1.2,.03,.03,.4,.05,'77787c')
+for y in (.05,2.66):box('Glazing rail',0,y,.0,5.9,.1,.12,'77787c')
+def band(y0,y1,o,c):plan('Band',[(-3.25-o,-6.0),(-3.25-o,.06+o),(-1.95,.06+o),(-1.5,.42+o),(1.5,.42+o),(1.95,.06+o),(3.25+o,.06+o),(3.25+o,-6.0)],y0,y1,c)
+band(3.02,3.98,.02,orange);band(2.86,3.02,.03,'ffffff');band(2.76,2.86,.0,orange);band(2.68,2.76,.04,'ffffff');band(3.98,4.06,.0,'ffc400')
+box('Band light',0,2.67,.25,2.8,.03,.1,'glow_fff0c8');block('Roof cooler',.8,1.8,4.06,4.7,-4.2,-3.4,'cbd2cd')
+box('Case stand',2.72,.32,.76,.42,.62,.34,'8a5a35');box('Case',2.72,.86,.7,.5,.42,.06,'glow_fff1d2');box('Case roof',2.72,1.1,.76,.58,.06,.44,orange)
 for x in (2.55,2.88):post('Sample bowl',x,.64,.74,.8,.05,'315c92',8,.1);dome('Sample',x,.73,.8,.095,.06,'8a4a2e',8,2)
 finish('gyudon')
 

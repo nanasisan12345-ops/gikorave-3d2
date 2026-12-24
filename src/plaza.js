@@ -132,9 +132,9 @@ export function town(k, g, scene) {
     for (let j = -2; j <= 2; j++) k.box(1.28, 0.056, z + j * 0.114, 0.54, 0.012, 0.031, iron)
   }
   office(k, g)
-  house(k, g, -8.63, 14.87, 10.67, half, '月見堂', '#873e56', 1, 2)
-  house(k, g, 9.16, 10.01, 7.6, -half, 'ラムネ', '#12707c', 1, 2)
-  house(k, g, 9.16, 16.96, 5.93, -half, '海風荘', '#aa483f', 0, 2)
+  house(k, g, -8.63, 14.87, 10.67, half, '月見堂', 1, 2)
+  house(k, g, 9.16, 10.01, 7.6, -half, 'ラムネ', 1, 2)
+  house(k, g, 9.16, 16.96, 5.93, -half, '海風荘', 0, 2)
   streetscape(k, g)
   for (const [x, z, s, pink, crown, species] of [
     [-6.42, -0.14, 0.92, 1, 0.69, 'sakura-a'],

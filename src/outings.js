@@ -11,6 +11,8 @@ const evenings = {
 }
 
 // Shop doors are already walkable. Stand to one side, 45 cm further under the awning.
+// Fronts differ, so only a spot with a roof over it counts.
+const dry = (world, p) => world.sight.some(b => b.base > 2 && b.base < 3 && Math.abs(p.x-b.x) < b.w && Math.abs(p.z-b.z) < b.d)
 function shelter(world, p, enter, others) {
   const doors = [...world.doors].sort((a,b) => distance(a,p) - distance(b,p))
   for (const d of doors) {
@@ -18,7 +20,7 @@ function shelter(world, p, enter, others) {
     for (const side of [1.46,-1.46,2.1,-2.1]) {
       const s = Math.sin(d.yaw), c = Math.cos(d.yaw)
       const spot = { x: d.x + side*c - .45*s, z: d.z - side*s - .45*c, yaw: d.yaw }
-      if (world.can(spot.x, spot.z) && !others.some(o => distance(o.outing?.target || o, spot) < 1.1)) return spot
+      if (dry(world, spot) && world.can(spot.x, spot.z) && !others.some(o => distance(o.outing?.target || o, spot) < 1.1)) return spot
     }
   }
 }

@@ -7,7 +7,6 @@ import { lamp, board, tree, bench, strand, rail, pot, wood, cream, iron, brass }
 // A crossing and two parallel shopping streets make a loop. The pier is visible
 // along the cross street, so east is easy to find without opening the map.
 export function streetscape(k, g) {
-  const colors = ['#ad3735', '#155970', '#493951', '#337c70', '#964159', '#c96536', '#313a63']
   function row(x, z, count, yaw, names, w = 7) {
     const words = names.split(' ')
     for (let i = 0; i < count; i++) {
@@ -20,7 +19,6 @@ export function streetscape(k, g) {
         w - 0.2,
         yaw,
         words[i],
-        colors[id],
         [1, 2, 0, 1, 0, 2, 0][id],
         [2, 3, 2, 2, 1, 3, 2][id],
       )
@@ -121,8 +119,9 @@ export function streetscape(k, g) {
   for (const lineX of [-4.92, -30.42]) {
     const start = lineX === -4.92 ? -0.64 : -28.37
     for (let z = start; z < 40; z += 13.15) {
-      // Leave the photo studio entrance clear. Meet the original next pole.
-      const x = z === -28.37 ? -29.82 : lineX
+      // Leave the photo studio entrance clear and stay outside the tea house eaves.
+      const at = (z) => (Math.abs(z + 28.37) < 0.1 ? -29.82 : lineX === -4.92 && Math.abs(z - 12.51) < 0.1 ? -4.4 : lineX)
+      const x = at(z)
       g.block(x, z, 0.23, 0.23, 7.36)
       k.cyl(x, 3.66, z, 0.126, 7.32, '#565566', 9, 0.093)
       k.box(x, 6.81, z, 1.89, 0.106, 0.13, iron)
@@ -132,7 +131,7 @@ export function streetscape(k, g) {
         const xx = x + 0.72 * i
         k.cyl(xx, 6.98, z, 0.076, 0.29, cream, 8)
         if (z + 13.15 >= 40) continue
-        const p = (t) => [xx + (lineX - x) * t, 7.09 - (2.7 + 0.4 * i) * t * (1 - t), z + 13.15 * t]
+        const p = (t) => [xx + (at(z + 13.15) - x) * t, 7.09 - (2.7 + 0.4 * i) * t * (1 - t), z + 13.15 * t]
         for (let j = 0; j < 10; j++) k.beam(p(j * 0.1), p((j + 1) * 0.1), 0.026, iron)
       }
     }

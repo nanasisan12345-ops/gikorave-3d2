@@ -34,7 +34,7 @@ export function northStreet(k,g,root,face){
     g.doors.push({index,name:sign||rooms[index].name,x:x+sin*1.61,z:z+cos*1.61,yaw,radius:1.86,...fronts[index]&&{reach:1.35}})
     if(fronts[index])shopfront(k,g,index,x,z,yaw)
   }
-  for(const [x,z] of [[-7.62,-36.34],[-2.88,-39.14],[-15,-44.04],[-21.57,-43.5],[2.49,-43.72]])
+  for(const [x,z] of [[-7.62,-36.34],[-2.88,-39.14],[-15,-44.04],[-21.57,-44.04],[2.49,-43.72]])
     lamp(k,g,x,0,z,.29)
   board(k,g,-7.49,0,-29.03,0,['学校・神社 ↑','北通り ↑'])
   board(k,g,-8.97,0,-48.96,0,['↑ 学校・校庭','← 神社'])
