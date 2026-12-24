@@ -157,7 +157,8 @@ export function atmosphere(scene, k, models) {
    col+=vec3(.39,.61,.65)*smoothstep(.93,1.,swell)*smoothstep(.56,.83,n)*(.76-.52*night);
    // Keep surf seaward of the visible beach. Suppress it under the north
    // quay, the entrance and the L pier even at grazing camera angles.
-   if ((shore>.01 && p.x<beach-.96) || (p.x<=42. && ((p.y>=-25.9 && p.y<=13.2) ||
+   bool basin=p.x>32.02 && p.x<35.08 && p.y>9.02 && p.y<16.1;
+   if ((shore>.01 && p.x<beach-.96) || (!basin && p.x<=42. && ((p.y>=-25.9 && p.y<=13.2) ||
        (p.x>=30. && p.y>=13.2 && p.y<=16.) || (p.x>=36. && p.y>=16. && p.y<=28.)))) discard;
    if(edge<-.22)discard;
    float crest=mod(p.x-32.+waveTime*3.4+.31*sin(p.y*.6)+n*.41,17.);

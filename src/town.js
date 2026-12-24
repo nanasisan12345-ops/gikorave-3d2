@@ -1,5 +1,6 @@
 import { inPassage } from './station-steps.js'
 import { strandAt } from './swimming.js'
+import { raised, inInlet, onLink } from './quarter.js'
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
   ['street', '開発局通り', 0, 13, 0, '局舎・西の商店街・海へ続く並木道'],
@@ -13,8 +14,8 @@ export const places = [
 export const ramps = [-14, 23]
 // The landing and lookout share the sea chat and sound.
 export const harbor = {
-  id: 'sea', name: 'ギコシーサイド', x: 34.08, z: 11.16, yaw: -Math.PI / 2,
-  hint: '錨の先から灯台へ・海辺の階段と赤レンガの店',
+  id: 'sea', name: 'ギコシーサイド', x: 29.2, z: 11.16, yaw: -Math.PI / 2,
+  hint: 'はね橋を渡って灯台へ・赤レンガ倉庫とギコモザイク',
 }
 export const island = { id: 'island', name: '灯台', x: 55, z: -22, yaw: 0 }
 // The gallery shares the island's chat and broadcast area. Its floor is
@@ -80,6 +81,8 @@ export function height(x, z) {
   if (id === 'island') return .18 - .65 * Math.min(1, Math.max(0, (z + 19.15) / 2.55))
   if (id === 'hill') return 4.5
   if (id === 'stairs') return (x - 5) * 0.5
+  const level = id === 'sea' && x > 20 && raised(x, z)
+  if (level) return level
   if (id === 'sea' && onWharf(x, z)) return wharf.level
   if (x > 10) return -0.6 * Math.min(1, (x - 10) / 4)
   return 0
@@ -89,7 +92,7 @@ export function footHeight(x, z) {
   const id = roomAt(x, z)
   if (id === 'stairs') return Math.min(24, Math.floor((x - 5) / 0.375) + 1) * 0.1875
   if (id === 'club') return 0.118
-  return height(x, z)
+  return id === 'sea' && x > 20 && raised(x, z, true) || height(x, z)
 }
 export class Ground {
   doors = []
@@ -158,7 +161,8 @@ export class Ground {
       if (Math.abs(x)>best || Math.abs(z)>best) continue
       const d = Math.hypot(x,z)
       if (d >= (door.radius ?? best) || d >= best || x*Math.sin(door.yaw)+z*Math.cos(door.yaw)<-.94) continue
-      if (this.obstruct({x:p.x,z:p.z,y:1.12},{x:door.x,z:door.z,y:1.12},.04,true)<1) continue
+      const y = Math.max(0,height(p.x,p.z))+1.12
+      if (Math.abs(height(p.x,p.z)-height(door.x,door.z))>1 || this.obstruct({x:p.x,z:p.z,y},{x:door.x,z:door.z,y},.04,true)<1) continue
       nearest = door
       best = d
     }
@@ -170,6 +174,7 @@ export class Ground {
       Math.abs(z - b.z) < b.d + r &&
       (!b.radius || (x - b.x) ** 2 + (z - b.z) ** 2 < (b.radius + r) ** 2)
     if (x > 47) return onIsland(x, z, r) && !this.solids.some(blocked)
+    if (x > 20 && z > 8 && inInlet(x, z, r)) return false
     if (z < -80)
       return (inPassage(this.flight,x,z,r) || Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r) && !this.solids.some(blocked)
     const town = (x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 42 - r) ||
@@ -183,7 +188,7 @@ export class Ground {
         z > -31 + r &&
         z < 41 - r &&
         (z < -0.67 - r || z > 7.63 + r || x > 22.15 + r)) ||
-      onWharf(x, z, r)
+      onWharf(x, z, r) || onLink(x, z, r)
     if (x > 4.98 && x < 14 && z > -0.68 && z < 6.25 && !path) return false
     if (!(town || path || lookout || beach)) return false
     return !this.solids.some(blocked)

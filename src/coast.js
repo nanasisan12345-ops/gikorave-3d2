@@ -72,16 +72,17 @@ export function coast(k, g, scene, viewer, models) {
     }
   }
   for (const z of [-0.5, 7.5]) {
-    rail(k, 14, z, 22, z, 4.5, 7)
+    // The north rail opens onto the stair down to the harbour mall.
+    rail(k, 14, z, z < 0 ? 20.5 : 22, z, 4.5, z < 0 ? 6 : 7)
     k.box(18, 4.39, z, 8.2, 0.216, 0.35, cream)
-    for (let i = 0; i < 8; i++) k.box(14.5 + i, 1.83, z, 0.2, 5.22, 0.31, '#71667a')
   }
   rail(k, 22, -0.5, 22, 7.5, 4.5, 8)
   rail(k, 14, -0.5, 14, 1.33, 4.5, 2)
   rail(k, 14, 5.19, 14, 7.5, 4.5, 2)
   k.box(22, 4.39, 3.5, 0.35, 0.216, 8.2, cream)
   for (let j = 0; j < 8; j++) k.box(22, 1.9, j, 0.32, 5, 0.16, '#71667a')
-  for (const z of [0.3, 6.7]) lamp(k, g, 21.1, 4.5, z, 0.98)
+  lamp(k, g, 19.55, 4.5, 0.12, 0.98)
+  lamp(k, g, 21.1, 4.5, 6.7, 0.98)
   bench(k, g, 17.85, 4.5, 6.47, Math.PI)
   bench(k, g, 16.33, 4.5, 0.92)
   board(k, g, 14.51, 4.5, 5.96, half + 0.28, ['← 開発局通り', '高 台'])
@@ -148,7 +149,7 @@ export function coast(k, g, scene, viewer, models) {
     k.ball(x, -0.586, z, 0.04 + rand() * 0.1, 0.045, 0.061, i % 2 ? '#fff3d6' : '#bc8a6c')
   }
   board(k, g, 14.61, -0.6, -10.26, -half, ['噴水広場 →', '高台は通り側'])
-  for (const z of [-29.19, -25.66, -18.6, -3, 16, 38]) bench(k, g, 16.7, -0.6, z, half)
+  for (const z of [-29.19, -25.66, -18.6, -2.05, 16, 38]) bench(k, g, 16.7, -0.6, z, half)
   for (const [x, z] of [
     [15.7, -16.7],
     [15.7, -8.63],
@@ -189,5 +190,5 @@ export function coast(k, g, scene, viewer, models) {
   const island=lighthouseIsland(k,g,scene)
   g.seats.push(...extra)
   return { floors: [sand, ...slopes, platform, stairs, ...port.floors, ...island],
-    radio, tick: port.tick, place: port.place }
+    radio, tick: port.tick, place: port.place, windows: port.windows }
 }

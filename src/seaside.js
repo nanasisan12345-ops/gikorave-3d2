@@ -1,8 +1,9 @@
-import { plaque } from './shop-signs.js'
 import { piano } from './attractions.js'
 import { T, TAU, half, flat, tiled, label, worldPlane } from './art.js'
 import { brass, iron, cream, lamp, pot } from './props.js'
 import { wharf } from './town.js'
+import { mall, inlet } from './quarter.js'
+import { warehouses, inletFront, stoneSteps } from './harborland.js'
 
 const y = wharf.level, navy = '#1d405b', ivory = '#fff4da', stone = '#dabda1'
 export function garland(k, x, z, u, v, h = 3.15) {
@@ -26,56 +27,6 @@ export function railing(k,x,z,u,v,n,low=false) {
     k.cyl(a,y+h+.043,b,.084,.081,brass,8)
   }
   for (const f of [.47,1]) k.beam([x,y+h*f,z],[u,y+h*f,v],f===1?.073:.045,ivory)
-}
-
-function steps(k,g) {
-  // Each rise has its own clear approach, offset so nobody sits behind another avatar.
-  for (let i=0; i<3; i++) {
-    const h = .44*(3-i), x = 30.58+i*.74
-    k.box(x,y+(h-.11)/2,3.25,.738,h-.11,3.92,stone)
-    k.box(x,y+h-.05,3.25,.739,.114,3.96,'#b2724e')
-    k.box(x+.373,y+h-.155,3.25,.02,.04,3.68,'!#ffdb91')
-    for (const s of [-1,1]) k.box(x,y+h-.03,3.25+1.94*s,.738,.16,.13,ivory)
-    g.seat({x,z:3.25+(i-1)*1.24,dir:half,kind:'海辺の階段',height:h,forward:33.28-x})
-  }
-  for(const side of [-1,1]){
-    k.group(31.28,y,3.25+side*2.05,0,()=>{
-      planter(k,0,0,2.38)
-      k.cyl(1.14,.42,0,.042,.84,iron)
-      k.ball(1.14,.881,0,.112,.112,.112,'!#ffe9b5')
-      k.glow(1.14,.87,0,1.34)
-    })
-  }
-  g.block(31.32,3.25,2.2,4.47,1.32,y)
-  k.light(32.5,y,3.25,3.2,5.4,0xffae64,.52)
-}
-
-function warehouse(k,g,brick,z,w,name,model,windows) {
-  const x=27.8, front=1.85
-  g.block(x,z,front*2,w,3.89,y)
-  g.overhead(x+2.37,z,1.13,w-.4,.72,y+2.08)
-  g.doors.push({x:x+front+1.04,z,name,yaw:half,radius:1.79})
-  k.group(x,y,z,half,()=>{
-    k.box(0,1.88,0,w,3.76,3.7,brick)
-    k.model(model.map(p=>p.color==='!#ffcf89'?{...p,color:windows}:p))
-    k.plane(0,2.84,-1.948,2.88,.56,plaque(name),Math.PI)
-    for (const side of [-1,1]) {
-      const at=side*w*.234
-      k.box(at,1.52,-1.9,1.56,1.46,.127,navy)
-      k.box(at,1.52,-1.974,1.4,1.29,.055,windows)
-      for (const col of [-.23,.23]) k.box(at+col,1.52,-2.015,.065,1.36,.053,navy)
-      k.box(at,1.75,-2.015,1.39,.064,.053,navy)
-      k.box(at,.765,-1.991,1.71,.098,.28,stone)
-    }
-    k.light(0,0,-2,6.1,3.6)
-    k.plane(0,3.25,2.084,3.23,.625,plaque(name))
-    for(const s of [-1,1]){
-      pot(k,s*(w*.5-.26),0,2.32,.85,g)
-      k.glow(s*(w/2-.38),3.28,2.39,1.86)
-    }
-    k.light(0,0,2.37,7,4)
-    garland(k,-w/2,2.86,w/2,2.86,3.13)
-  })
 }
 
 function planter(k,x,z,w) {
@@ -129,7 +80,7 @@ function grandPiano(k,g,model) {
 }
 
 function terrace(k,g,z,sign) {
-  const x=31.76
+  const x=31.95
   const side=z+.97*sign
   g.round(x,z,.49,.82,y)
   k.cyl(x,y+.41,z,.066,.82,iron)
@@ -166,32 +117,31 @@ export function promenade(k,g,scene,models,windows) {
     floors.push(tile)
   }
   pave(start,joint,z-throat,z+throat)
-  pave(joint,end,z-span,z+span)
+  // The quay is cut away for the inlet and for the mall's own floor.
+  pave(joint,end,z-span,inlet.z0)
+  pave(joint,inlet.x0,inlet.z0,z+span)
+  pave(inlet.x1,end,inlet.z0,z+span)
   pave(turn,end,z+span,tip)
-  pave(shore,joint,north,z-throat)
-  pave(joint,seaEdge,north,z-span)
+  pave(shore,joint,north,mall.z0)
+  pave(shore,joint,mall.z1,z-throat)
+  pave(joint,seaEdge,north,mall.z0)
+  pave(mall.x1,seaEdge,mall.z0,mall.z1)
+  pave(joint,seaEdge,mall.z1,z-span)
   // The seaward strip continues behind the wheel, with a clear crosswalk to the ferry.
   railing(k,shore,north,seaEdge,north,12)
   railing(k,seaEdge,north,seaEdge,z-span,20)
-  for(const [a,b] of [[24.24,-25.28],[41.46,-25.28],[41.46,-16],[41.46,-7.45],[25.43,-14.54],[25.43,-1.38]])
+  for(const [a,b] of [[24.24,-25.28],[41.46,-25.28],[41.46,-16],[41.46,-7.45],[24.24,-15.1],[31.3,-.42]])
     lamp(k,g,a,y,b,.16)
-  for(const [a,b] of [[24.24,-24],[41.4,-24],[41.32,-15],[41.32,-6.55],[25.43,-13.38],[25.43,-2.81],
-    [32.31,15.08],[33.1,15.08],[31.55,15.08]]) pot(k,a,y,b,1.12,g)
-  steps(k,g)
-  const brick=tiled('brick',1.25,1)
-  brick.userData.pavement=false
-  brick.color.set('#d27a65')
-  warehouse(k,g,brick,-10.7,5.94,'波音カフェ',models.cafe,windows)
-  warehouse(k,g,brick,-4.96,5.32,'港の雑貨店',models.goods,windows)
-  // Recessed masonry connects the two warehouses, without coplanar walls.
-  k.box(27.8,y+1.82,-7.674,3.63,3.64,.16,brick)
-  g.block(27.8,-7.67,3.62,.22,3.66,y)
+  for(const [a,b] of [[24.24,-24],[41.4,-24],[41.32,-15],[41.32,-6.55],[25.4,-15.1],[31.25,-15.05],
+    [29.75,9.35],[35.62,15.3],[36.1,13.6]]) pot(k,a,y,b,1.12,g)
+  stoneSteps(k,g,planter)
+  warehouses(k,g,models,windows)
+  floors.push(inletFront(k,g,models))
   monument(k,g,models.sign)
-  terrace(k,g,-12.6,-1)
-  terrace(k,g,-8.82,1)
+  terrace(k,g,2.9,-1)
+  terrace(k,g,.75,-1)
   grandPiano(k,g,models.grand)
   garland(k,41.46,-7.45,41.46,-16,3.66)
   garland(k,41.46,-16,41.46,-25.28,3.66)
-  garland(k,25.43,-14.54,25.43,-1.38,3.66)
   return floors
 }

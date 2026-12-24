@@ -1,3 +1,24 @@
+# 2026-12-24　ギコシーサイド（モザイク・煉瓦倉庫・はねっこ広場）
+
+状態　試作。作業用ブランチ prototype/harborland に保存。利用者の確認と公開の承認を待っている。main には未反映。
+
+目的　ギコシーサイドを、参考にしている神戸ハーバーランドの並びに近づける。6か所の案から利用者が最初の3か所を選んだ。
+
+結果　観覧車、ピアノ、灯台行きの船、灯台の島、砂浜、GIKO SEASIDE の看板は位置も使い方もそのまま残した。
+- モザイク　海を向いた3階建て。外階段か高台の連絡階段で2階の通りへ上がり、店の間と海側デッキを歩ける。屋台4店で注文でき、新しい席は路地を含めて11。
+- 煉瓦倉庫　波音カフェと港の雑貨店を、路地をはさむ低い2棟へ移した。店内は変えていない。
+- はねっこ広場　岸壁に水路を切り、歩いて渡れるはね橋を架けた。海辺の階段席は水路の奥へ移した。
+
+変更ファイル　src/{quarter,harborland}.js（新規） src/{coast,harbor,lookout,main,orders,seaside,shop-signs,sky,town}.js tools/model.mjs tools/blender/harborland.py（新規） assets/{shed-sea,shed-land,haneko-bridge,haneko-boat,mall,mall-table,mall-stool}.glb assets/harborland.blend tests/town.test.js SHOP_REFERENCES.md
+
+注意　席と店の番号は通信に載るため、新しいものは必ず最後に足す（main.js で upperStreet と stalls を最後に呼ぶ）。高さの計算 raised は手元の表示だけに使い、Worker の再配置は不要。古い店のモデル cafe.glb・goods.glb と waterfront.py は残してあるが、読み込んでいない。
+
+検証　自動テスト250件成功、ビルドと差分検査成功。Edge の PC とスマホ縦相当で、橋、外階段、連絡階段の歩行、水路と手すりでの停止、新しい席4か所の着席、屋台2店の注文、2店の入退店、観覧車、ピアノ、船の利用を確認。夜の景色も両方で確認。スマホ実機と複数人の同時接続は未確認。比較画像は Build/survey-20261224/shisaku-7-*.jpg（Git管理外）。
+
+残る点　船着き場から町側を見ると PC で描画回数が約812回（変更前の海辺は最大約653回）。スマホ縦では同じ場所で約349回。公開ファイルは約6.2MBから約8.0MBになる。スマホの軽量化は完成後に行う。GIKO SEASIDE の看板は高台からはモザイクの陰になる。
+
+次の候補　ガス燈通り、旧神戸港信号所、高浜岸壁のクルーズ船、店の外観の作り分け。
+
 # 2026-12-24　元ネタの部屋 第6弾（囲炉裏・宴会場・開発局・忘れられた開発局・ハッカーのアジト・屋根裏）
 
 状態　利用者が試作を確認し、公開を承認。作業用ブランチ prototype/origin-last-rooms から main へ反映。

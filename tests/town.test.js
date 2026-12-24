@@ -138,7 +138,11 @@ test('a blocked studio socket allows leaving, returning from the board and retry
   }
   assert.equal(attempts,2)
 })
-const { radio, tick: tide, place, floors: shoreFloors } = coast(kit, g, scene, viewer, await waterfrontModels())
+const harborModels = await waterfrontModels()
+const { radio, tick: tide, place, floors: shoreFloors, windows: shopWindows } = coast(kit, g, scene, viewer, harborModels)
+const { upperStreet, stalls } = await import('../src/harborland.js')
+const { mall, link, inlet, bridge } = await import('../src/quarter.js')
+shoreFloors.push(...upperStreet(kit, g, scene, harborModels, shopWindows))
 test('radio picking follows the rotated dial and sign and leaves deck clicks alone', () => {
   const origin = new T.Vector3(13.3, 6.65, 4.8)
   const pick = (x, y, z) =>
@@ -313,7 +317,7 @@ test('cats yield to pedestrians, follow briefly or stay by the club and sit besi
   assert.ok(distance(shy,player)>1.8)
   Object.assign(player,{ x:follower.x+1, z:follower.z })
   advance(3)
-  player.x += 3
+  player.x -= 3
   advance(32)
   assert.ok(distance(follower,player)<1.5)
   advance(120)
@@ -442,7 +446,8 @@ test('GIKO SEASIDE connects to the sand, with three clear lanes and no shortcut 
   const pier = { x: 39, z: 27, room: 'sea' }
   assert.equal(destinationOf(pier), harbor)
   assert.equal(harbor.id, 'sea')
-  for (const z of [9.75, 11, 12.25]) {
+  // The three lanes now cross the drawbridge between its hand rails.
+  for (const z of [10.35, 11, 11.65]) {
     const sand = { x: 18, z }, berth = { x: 41, z }
     for (const [a, b] of [[sand, berth], [berth, sand]]) {
       assert.deepEqual(g.route(a, b), [b])
@@ -450,21 +455,22 @@ test('GIKO SEASIDE connects to the sand, with three clear lanes and no shortcut 
     }
     for (const x of [24.3, 27, 30.1, 33, 40]) {
       assert.equal(roomAt(x, z), 'sea')
-      assert.equal(footHeight(x, z), wharf.level)
+      assert.equal(footHeight(x, z), height(x, z))
+      assert.equal(height(x, z) > wharf.level, x === 33)
       const ray = new T.Raycaster(new T.Vector3(x, 8, z), new T.Vector3(0, -1, 0))
       const hit = ray.intersectObjects(shoreFloors, false)[0]
-      assert.ok(hit && Math.abs(hit.point.y - wharf.level) < .02)
+      assert.ok(hit && Math.abs(hit.point.y - height(x, z)) < .02)
     }
   }
-  for (const [x, z] of [[27, -5], [30, 15], [37.73, -1], [42.2, 11], [35, 17], [31, 23], [32.3, 15]]) {
+  for (const [x, z] of [[23.9, 4], [29.5, 4], [33.5, 9.2], [33.5, 14], [30, 15], [37.73, -1], [42.2, 11], [35, 17], [31, 23], [32.3, 15]]) {
     assert.equal(g.can(x, z), false)
   }
   for (const [a, b] of [[harbor, pier], [pier, harbor]]) {
-    assert.ok(g.route(a, b).every(p => p.x > 30 && footHeight(p.x, p.z) === wharf.level))
+    assert.ok(g.route(a, b).every(p => p.x > 28.4 && footHeight(p.x, p.z) < .24))
     assert.ok(walk(g, a, b))
   }
   assert.equal(g.seats.filter(s => s.recline).length, 12)
-  assert.equal(g.seats.filter(s => destinationOf({ ...s, room: 'sea' }) === harbor).length, 13)
+  assert.equal(g.seats.filter(s => destinationOf({ ...s, room: 'sea' }) === harbor).length, 13 + 11)
   for (const x of [38, 39, 40, 40.8]) {
     const a = { x, z: 11 }, b = { x, z: 27 }
     assert.deepEqual(g.route(a,b), [b])
@@ -475,13 +481,48 @@ test('GIKO SEASIDE connects to the sand, with three clear lanes and no shortcut 
 })
 
 test('seaside promenade and the warehouse alley stay connected on both sides of the landmark', () => {
-  const stops=[[19,-19],[26,-19],[27,-23.8],[33,-23.8],[34,-16],[32.24,-10.7],[34.85,-9.12],
-    [33.7,-5],[34.4,-1],[33.4,3.25],[35,7],[39.6,11],[24.5,8],[24.5,-18]]
+  const stops=[[19,-19],[26,-19],[27,-23.8],[33,-23.8],[34,-16],[33.02,-7.65],[34.85,-9.12],
+    [33.7,-5],[34.4,-1],[33.4,3.25],[33,4.8],[36,4.8],[39.6,11],[29.2,11],[26.7,8],[26.7,-.9],[33,-1.2],[34,-16],[24.5,-18]]
   for(const [i,[x,z]] of stops.entries()){
     const [u,v]=stops.at(i-1)
     assert.ok(g.can(x,z) && walk(g,{x:u,z:v},{x,z}), 'walk to '+[x,z])
   }
   assert.equal(g.doorAt({x:34.4,z:-1,room:'sea'})?.name,undefined)
+})
+
+test('the upper street joins the quay and the lookout, with real edges and no way into the inlet', () => {
+  const quay={x:34,z:-2.8}, street={x:26.1,z:-12}, terrace={x:29.6,z:-5.9}, deck={x:31,z:-12}, hill={x:18.5,z:3.3}
+  for (const [a,b] of [[quay,street],[street,hill],[hill,deck],[deck,terrace],[terrace,quay]]) {
+    assert.ok(g.route(a,b).length, JSON.stringify([a,b]))
+    assert.ok(walk(g,a,b) && walk(g,b,a), JSON.stringify([a,b]))
+  }
+  assert.equal(height(street.x,street.z), mall.deck)
+  assert.equal(roomAt(street.x,street.z), 'sea')
+  // Smooth slopes for the body, separate treads for the feet.
+  for (const [a,b] of [[[32,-2.8],[25,-2.8]],[[21.2,-3.6],[21.2,-.45]],[[29,11],[38,11]]]) {
+    let last=height(...a)
+    for (let i=1;i<=200;i++) {
+      const x=a[0]+(b[0]-a[0])*i/200, z=a[1]+(b[1]-a[1])*i/200, now=height(x,z)
+      assert.ok(Math.abs(now-last)<.06, [x,z,now,last].join())
+      assert.ok(Math.abs(footHeight(x,z)-now)<.19, [x,z].join())
+      last=now
+    }
+  }
+  // Nobody walks off a railing, through a shopfront or into the water.
+  for (const [x,z,dx,dz] of [[31,-9,1,0],[26.1,-13.3,0,-1],[29.4,-5.8,.1,1],[23.4,-2.9,0,1],[34,-9.7,-1,0],[27,-15.9,0,1],
+    [20,-9.6,1,.6],[21.2,-4.2,-1,0],[21.2,-2,1,0],[31.4,13.4,1,0],[36.4,12.75,-1,0],[33.5,8.5,0,1],[33.5,11,0,1],[33.5,11,0,-1]]) {
+    const p={x,z}, from=height(x,z)
+    assert.ok(g.can(x,z), 'start '+[x,z])
+    for (let i=0;i<60;i++) g.advance(p,dx*.05,dz*.05)
+    assert.ok(Math.abs(height(p.x,p.z)-from)<.24, JSON.stringify([x,z,p]))
+    assert.ok(!(p.x>inlet.x0 && p.x<inlet.x1 && p.z>inlet.z0 && Math.abs(p.z-bridge.z)>bridge.half), JSON.stringify(p))
+  }
+  assert.ok(link.x1<mall.x0)
+  for (const stall of stalls) assert.ok(g.can(stall.x,stall.z) && walk(g,harbor,stall), stall.name)
+  // A wall or a whole storey between body and door hides its button.
+  assert.equal(g.doorAt({x:26.7,z:-8,room:'sea'}), undefined)
+  assert.equal(g.doorAt({x:26.6,z:4.5,room:'sea'})?.name, '港の雑貨店')
+  assert.equal(g.doorAt({x:32.4,z:4.5,room:'sea'})?.name, '波音カフェ')
 })
 
 test('both moored boats rock within their berths without adding walkable surfaces', () => {
@@ -709,7 +750,7 @@ test('every place to sit is reachable, faces its furniture and has a safe exit',
       assert.ok(walk(terrain, p, start), label + ' exit')
     }
   }
-  check(g, places[0], 75)
+  check(g, places[0], 86)
   for (const style of ['cafe', 'bar', 'office', 'shop', 'vinyl']) {
     check(room(scene, style).ground, { x: 0, z: -86.45 }, ['cafe', 'bar'].includes(style) ? 13 : 4)
   }
@@ -888,11 +929,12 @@ test('record picking uses the visible side, row and column in the studio', async
 test('38 distinct shop signs and playable interiors keep the service aisle clear',async()=>{
   const {shops,plaque,shopKey}=await import('../src/shop-signs.js')
   const {merchant}=await import('../src/merchant.js')
-  assert.equal(Object.keys(shops).length,38)
+  assert.equal(Object.keys(shops).length,38+stalls.length)
   assert.equal(plaque('Neon Club'),undefined)
   for (const name of Object.keys(shops)) {
     assert.ok(plaque(name).map,name)
-    assert.ok(g.doors.some(d=>shopKey(d.name)===name)||name==='レモンソーダ',name)
+    assert.ok(g.doors.some(d=>shopKey(d.name)===name)||name==='レモンソーダ'||stalls.some(s=>s.name===name),name)
+    if(stalls.some(s=>s.name===name))continue
     if(name==='ラヂヲ局')continue
     const shop=merchant(scene,name),ground=shop.ground
     assert.ok(walk(ground,{x:0,z:-86.45},{x:0,z:-90}),name)

@@ -3,6 +3,7 @@ import { T, Kit, half, TAU, canvas, flat, label } from './art.js'
 import { brass, iron, bench, lamp } from './props.js'
 import { promenade, garland, railing } from './seaside.js'
 import { wharf, footHeight } from './town.js'
+import { inlet } from './quarter.js'
 import { sail, seats, timetable } from './cruise.js'
 
 const white = '#fff3d9', hullBlue = '#164564', rope = '#d4ae7c', red = '#e3472d'
@@ -157,15 +158,16 @@ export function harborFront(k,g,scene,models) {
   railing(k,25,z+throat,joint,z+throat,3)
   g.block(25.5,z+throat,1.1,.13,1.12,level)
   railing(k,joint,z+throat,joint,south,2)
-  railing(k,joint,south,turn,south,4)
+  railing(k,joint,south,inlet.x0,south,2)
+  railing(k,inlet.x1,south,turn,south,1)
   railing(k,turn,south,turn,tip,7,true)
   railing(k,end,south,end,tip,7)
   railing(k,end,north,end,9.6,3,true)
   railing(k,end,12.45,end,south,3,true)
 
   railing(k,turn,tip,end,tip,4)
-  lamp(k,g,30.46,level,14.82,.42)
-  lifebuoy(k,30.61,level+1.21,14.82,half)
+  lamp(k,g,31.62,level,15.74,.42)
+  lifebuoy(k,31.77,level+1.21,15.74,half)
   for(const at of [3.47,17.35]) lamp(k,g,41.55,level,at,.49)
   for(const x of [turn+.4,end-.4]) lamp(k,g,x,level,tip-.4,.42)
   garland(k,41.55,17.35,41.6,27.6,3.55)
@@ -182,11 +184,11 @@ export function harborFront(k,g,scene,models) {
   // Keep the original seat order before adding promenade seats.
   for(const at of [20,25]) bench(k,g,turn+.7,level,at,half)
   bench(k,g,41.34,level,5.73,-half)
-  bench(k,g,34.93,level,15.15,Math.PI)
+  bench(k,g,30.45,level,14.62,half)
   const windows=flat(0x879b9c)
   const wheel=observationWheel(k,scene,g)
   const floors=promenade(k,g,scene,models,windows)
-  dockMark(k,36.46,level,z)
+  dockMark(k,39.1,level,z)
   for(const [x,at] of [[41.8,7.78],[41.8,14.22],[36.15,18.95],[36.15,24.45]]) {
     k.cyl(x,level+.16,at,.149,.32,iron,8)
     k.cyl(x,level+.36,at,.211,.092,brass,8)
@@ -293,5 +295,5 @@ export function harborFront(k,g,scene,models) {
     Object.assign(p.seat.slot.center, { x: p.x, z: p.z })
     p.seat.slot.dir = p.dir
   }
-  return { floors, tick, place }
+  return { floors, tick, place, windows }
 }

@@ -85,3 +85,14 @@
 - 元ネタとの違い　宴会場の額は別の文面「大漁祝賀会」、水着のポスターは飲み物のポスターにした。アジトの缶と開発局の掛け軸も、実在の銘柄や元の文面を使わない。宴会場の二階は歩いて上がれず、下の廊下の席から座る。
 - 元ネタにない追加　囲炉裏の蓑と笠・水がめ・薪・干し柿・雨戸・天井の丸太、宴会場の二階席への階段（飾り）・品書き・格天井・松の襖、開発局の作業机・予定表・掲示板・縁側と生け垣、忘れられた開発局のふさいだ窓・段ボール箱・裸電球・クモの巣・外した畳の下の床組み、アジトの工具板・配線図・心得・玄関扉、屋根裏の双六・星図・本棚・はしご口2か所・季節で変わる丸窓の景色、各部屋の入口側の壁と天井。
 - 編集元は assets/irori.blend、enkai.blend、bureau.blend（開発局2部屋）、hacker.blend、loft.blend。tools/blender の同名スクリプトで再生成する。座布団・スリッパ・小皿は seating.py を共用。部屋の組み立ては src/origin-inn.js（囲炉裏・宴会場・屋根裏）と src/origin-offices.js（開発局2部屋・アジト）。
+
+## ギコシーサイド（神戸ハーバーランドを参考にしたモザイク・煉瓦倉庫・はねっこ広場）
+- 写真を画面で見て形を確かめたもの（Wikimedia Commons。画像は取り込まず、すべて Blender とコードで作り直した）
+  - はねっこ橋　[Hanekko-bashi.jpg](https://commons.wikimedia.org/wiki/File:Hanekko-bashi.jpg)、[Hanekko-bashi2.JPG](https://commons.wikimedia.org/wiki/File:Hanekko-bashi2.JPG)。白い鋼の門型の柱、上に渡した釣合い桁、桁から橋桁へ下がる鎖、低い白い手すりを参考にした。
+  - 煉瓦倉庫　[Rengasoko-restaurant-gai000.jpg](https://commons.wikimedia.org/wiki/File:Rengasoko-restaurant-gai000.jpg)、[001](https://commons.wikimedia.org/wiki/File:Rengasoko-restaurant-gai001.jpg)、[002](https://commons.wikimedia.org/wiki/File:Rengasoko-restaurant-gai002.jpg)、[神戸煉瓦倉庫K-wave.jpg](https://commons.wikimedia.org/wiki/File:神戸煉瓦倉庫K-wave.jpg)。低く長い2棟、灰色の金属板の寄棟屋根、間の路地の緑の鉄骨とクリーム色の日よけ、緑のアーチ扉、石やコンクリートの基礎、鉢とベンチを参考にした。
+  - モザイク　Commons の「MOSAIC, Kobe Harborland - panoramio」(1)〜(8)、「Kobe Harbor land - panoramio - kcomiida」(6)(9)(10)、「Harborland (Port of Kobe)」20141008-5・-6、20150920-3。2階の海側デッキ、外階段、色違いの漆喰の家、深い軒、木のバルコニー、通りをまたぐ格子の渡り廊下、テラコッタの舗装を参考にした。
+- 検索結果の要約だけを見たもの（本文は未確認。寸法の根拠にはしていない）　はねっこ橋の長さ21m・幅4.3m（[神戸新聞](https://www.kobe-np.co.jp/news/sougou/202210/0015697204.shtml)）、[るるぶ](https://rurubu.jp/andmore/spot/80029592)、煉瓦倉庫（[ハピエル](https://happyell.co.jp/spot/kobe-brickwarehouse)、[ニッポン旅マガジン](https://tabi-mag.jp/hg0404/)）、モザイク（[ニッポン旅マガジン](https://tabi-mag.jp/hg0044/)、[まっぷる](https://www.mapple.net/article/15925/)）。図面は見つけていない。
+- 寸法　岸壁の空きと観覧車・ピアノ・船着き場の位置、アバターの縮尺に合わせて決めた。実物の寸法の縮小ではない。橋は歩けるよう下りた状態で固定し、跳ね上がる動きは付けていない。
+- 実物との違い　3か所の並びと向きは町の形に合わせた。店名と品物は架空。モザイクの通りは1本だけにし、高台の広場とも階段でつないだ。
+- 入れない場所　モザイクの上の階の家と、1階の「海図と帆船」「帆布かばん」「港の硝子」は棚を見せるだけの店先。注文できるのは浜手ベーカリー、モザイククレープ、港のジェラート、波止場スタンドの4店。
+- 編集元は assets/harborland.blend。tools/blender/harborland.py で再生成する。配置と高さは src/quarter.js、煉瓦壁・水路・当たり判定・席・看板は src/harborland.js。

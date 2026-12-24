@@ -40,6 +40,10 @@ export const shops = {
   星見座:['171d44','ffdf70','star','502934','8c1823'],
   港の雑貨店:['154e71','ffffff','anchor','a06744','224974'],
   波音カフェ:['247d95','ffffff','cup','c38258','297da1'],
+  浜手ベーカリー:['7a4a26','fff0cc','麦','e0b27a','8a5a34'],
+  モザイククレープ:['b8404f','fff4e2','flower','e8a9a2','c4505c'],
+  港のジェラート:['f2f6ee','2c7886','drop','bfe0dc','3b8a96'],
+  波止場スタンド:['a63d31','fff1d8','cup','d59a78','b5483c'],
 }
 export const shopKey = name => name==='はなや'?'緑の店':name.replaceAll(' ','')
 const enamel = new Map()

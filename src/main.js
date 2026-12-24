@@ -41,6 +41,7 @@ import { boardView } from './board-view.js'
 import { matchUI } from './match-ui.js'
 import { wallModels, noticeBoard } from './notice-board.js'
 import { coast } from './coast.js'
+import { upperStreet, stalls } from './harborland.js'
 import { club, moves, toggleDance } from './dance.js'
 import { hillLevel, clubLevel, approach } from './audibility.js'
 import { HillRadio } from './radio.js'
@@ -113,6 +114,9 @@ floors.push(north.floor)
 const reefTick=reef(outside,kit),sandGames=beach(outside,kit,world)
 const hallPreview=metroGate(kit,world)
 wallModels(kit, world)
+// Last, so the seats and doors above keep the numbers already on the wire.
+floors.push(...upperStreet(kit,world,outside,embeddedWaterfront,shore.windows))
+for(const stall of stalls)world.doors.push({...stall,radius:1.6,label:stall.name+'で注文',use:()=>shopsUI.menu(stall.name)})
 kit.finish()
 const climate = localClimate(outside, kit, sky)
 const forecast = weatherFeed(climate)
