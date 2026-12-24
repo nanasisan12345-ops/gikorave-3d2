@@ -80,7 +80,7 @@ export function closeUp() {
 }
 
 export function jukeboxMachine(parent, x, z, yaw) {
-  const root = new T.Group(), k = new Kit(root), calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const root = new T.Group(), k = new Kit(root)
   root.position.set(x, 0, z)
   root.rotation.y = yaw
   parent.add(root)
@@ -152,7 +152,7 @@ export function jukeboxMachine(parent, x, z, yaw) {
       const beat = deck?.playing ? deck.beat() : null, low = beat?.low ?? 0
       if (t > 1.7) spin -= dt * 4.7
       disc.rotation.y = spin
-      drift += dt * (calm ? .01 : on ? .07 + .1 * low : .025)
+      drift += dt * (on ? .07 + .1 * low : .025)
       strip.offset.x = -drift % 1
       light.color.setScalar(on ? .82 + .35 * low : .62)
       amber.color.setRGB(.55 + .3 * low, .16 + .12 * low, .05)

@@ -1716,8 +1716,8 @@ h2 {
 }
 
 #livePanel {
-  position: fixed; top: 85px; left: 24px; max-width: min(304px, 90vw);
-  z-index: 3; font-size: 12px; overflow: auto; max-height: calc(100dvh - 102px);
+  position: fixed; top: 122px; left: 24px; max-width: min(304px, 90vw);
+  z-index: 3; font-size: 12px; overflow: auto; max-height: calc(100dvh - 139px);
 }
 #livePanel button { padding: 7px 10px; }
 #liveToggle { color: #92efd2; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
@@ -1733,8 +1733,8 @@ h2 {
 @media (max-width: 700px) {
   #audioDock {
     position: fixed;
-    inset: 57px 10px auto;
-    max-height: calc(100dvh - 66px);
+    inset: 98px 10px auto;
+    max-height: calc(100dvh - 107px);
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -1756,7 +1756,7 @@ h2 {
 
 #livePanel:has(#liveBody:not([hidden])) {
   width: 316px;
-  max-height: min(64dvh, calc(100dvh - 112px));
+  max-height: min(64dvh, calc(100dvh - 139px));
   z-index: 10;
   background: #111a2bf7;
   scrollbar-width: thin;
@@ -1778,7 +1778,10 @@ h2 {
 .autoOpt input, #arrival .autoOpt input { margin: 0; width: 17px; height: 17px; accent-color: #92efd2; }
 @media (max-width: 700px) {
   #audioDock:has(#liveBody:not([hidden])) { z-index: 10; }
-  #livePanel:has(#liveBody:not([hidden])) { max-height: min(58dvh, calc(100dvh - 162px)); }
+  #livePanel:has(#liveBody:not([hidden])) { max-height: min(58dvh, calc(100dvh - 203px)); }
+}
+@media (max-height: 560px) and (min-width: 701px) {
+  #livePanel { top: 98px; left: 10px; max-height: calc(100dvh - 108px); }
 }
 
 .tag.remote span { background: #113b46eb; color: #e1fff8; border: 1px solid #7cedd4; }
@@ -1803,16 +1806,18 @@ h2 {
 .roomGrid [data-room] span{white-space:nowrap}
 .roomGrid small{color:#8edfd0;white-space:nowrap}
 .roomGrid button:hover{background:#345471}
-#showAlert,#scopeControls {position:fixed;bottom:max(120px,calc(16dvh + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:95vw;pointer-events:auto;color:#ffdea0;border:1px solid #ffd9996b;background:#071a32e8}
+#showAlert,#scopeControls {position:fixed;bottom:max(130px,calc(16dvh + env(safe-area-inset-bottom)));left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:95vw;pointer-events:auto;color:#ffdea0;border:1px solid #ffd9996b;background:#071a32e8}
 #showAlert,#scopeControls button{min-height:44px;padding-inline:15px}
 #scopeControls:not([hidden]) {display:flex;align-items:center;gap:4px}
 #scopeControls button{background:transparent;display:inline-flex}
 #game:has(#scopeControls:not([hidden])) #audioDock{visibility:hidden}
 #game:has(#scopeControls:not([hidden])) #tips {display:none}
 @media(max-width:700px){
- #showAlert,#scopeControls{bottom:auto;top:calc(62px + env(safe-area-inset-top))}
- #game:has(#radio:not([hidden])) #showAlert{top:calc(146px + env(safe-area-inset-top))}
+ #showAlert,#scopeControls{bottom:auto;top:calc(140px + env(safe-area-inset-top))}
+ #game:has(:is(#radio,#music):not([hidden])) #showAlert{top:calc(240px + env(safe-area-inset-top))}
 }
+@media(min-width:701px) and (max-width:1090px){#showAlert{bottom:auto;top:calc(210px + env(safe-area-inset-top))}}
+@media(min-width:701px) and (max-width:1090px) and (max-height:560px){#showAlert{top:calc(62px + env(safe-area-inset-top))}}
 #game:has(#scopeControls:not([hidden])) #door {display:none}
 .atTable :is(#showAlert,#scopeControls){display:none!important}
 .rentals {display:grid;gap:8px;margin:6px 0 16px}

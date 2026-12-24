@@ -2,6 +2,8 @@
 // spectacles, the great record, the cuckoo clock, scissors, weathercock, observatory,
 // speech bubbles, steam and the udon sticks. The parts are Blender models (tools/blender/lively.py), each with its own
 // pivot; the numbers here are places on the front they belong to.
+// They move like the fountain and the big wheel do, also where the system asks for fewer
+// animations: many Windows computers have that set, and there the whole street stood still.
 import { T } from './art.js'
 import { hallSite } from './arcade-front.js'
 
@@ -53,7 +55,7 @@ for (const s of [-1, 1]) for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++)
   swimmers.push({ x: s * 1.98 + i - .5, y: .84 + j * .58, z: -.1, size: .46, color: ['#e8562f', '#fff4ea', '#3a3f48'][(i + j) % 3], pace: .5 + .13 * ((i * 2 + j + (s > 0)) % 4), reach: .2, lift: .035, phase: i * 2.6 + j * 1.3 + s })
 
 export function livelyFronts(kit, root, doors) {
-  const { solid, unlit } = kit, calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const { solid, unlit } = kit
   const fronts = []
   // A frame with the axes of the shop front. The door mat is 1.15 m before the wall.
   const front = (x, z, yaw, build) => {
@@ -366,8 +368,8 @@ export function livelyFronts(kit, root, doors) {
       last = time
       for (const f of fronts) {
         const dx = player.x - f.x, dz = player.z - f.z
-        if (started && (calm || hypot(dx, dz) > 46)) continue
-        f.tick(calm ? 2.6 : time, dt, { x: dx * f.cos - dz * f.sin, z: dx * f.sin + dz * f.cos }, now)
+        if (started && hypot(dx, dz) > 46) continue
+        f.tick(time, dt, { x: dx * f.cos - dz * f.sin, z: dx * f.sin + dz * f.cos }, now)
       }
       started = true
     },

@@ -3,7 +3,7 @@
 import { chance, chips, colorOf, most, nameOf, numbersOf, payout, throwBall, total } from './roulette.js'
 import { run, spot, wheelAt } from './roulette-table.js'
 import { drawChip } from './chips.js'
-import { calm, number, tableFrame, tallScreen } from './table-frame.js'
+import { number, tableFrame, tallScreen } from './table-frame.js'
 
 const views = {
   bet: { x: .42, y: .92, z: .03, w: 1.98, d: 1.14, rise: 1.13 },
@@ -107,7 +107,7 @@ export function rouletteGame({ panel, toast, wallet, change, sound: audio, volum
     ui.win(0)
     ui.quiet()
     ui.sound?.lever()
-    view = calm ? 'all' : 'wheel'
+    view = 'wheel'
     clicked = 0
     refresh()
   }

@@ -33,7 +33,6 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
   let host, unit, sound, phase, result, state, seen, since, shown, target, bet = 1, auto = false, view, blend, clock = 0, told, wait = 0, hold = 0, turn, stops = [null, null, null], touched = 0
   const keys = [...$('slotStops').children]
   keys.forEach((b, i) => { b.onpointerdown = e => { e.preventDefault(); stopReel(i) }; b.onclick = () => stopReel(i) })
-  const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
   function open(machine) {
     host = machine
@@ -169,7 +168,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     touched = clock
     win(0)
     $('slotBanner').hidden = true
-    if (turn.aims.length && !auto && !calm) view = 'reels'
+    if (turn.aims.length && !auto) view = 'reels'
     if (turn.fresh) {
       banner('チャンス！', names[turn.fresh] + 'をねらえ', 1.5, 'reach')
       sound?.chance()
@@ -199,7 +198,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     unit.reaching = rank >= 4
     sound?.duck(true)
     sound?.reach(1.5, rank)
-    if (!calm) view = 'reels'
+    view = 'reels'
     if (rank >= 4) banner('リーチ！', names[reach.kind], 1.6, 'reach')
   }
   // The automatic play waits for the symbol that is due, like a practised hand.
@@ -236,7 +235,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
       win(pay)
       const tier = seven ? 4 : ratio >= 10 ? 3 : ratio >= 4 ? 2 : ratio >= 1 ? 1 : 0
       sound?.win(tier)
-      if (tier >= 3 && !calm) unit.burst(seven ? 90 : 34, clock)
+      if (tier >= 3) unit.burst(seven ? 90 : 34, clock)
       if (seven) banner('777', '大当たり　' + number(pay) + '枚', 5, 'jackpot')
       else if (tier === 3) banner('BIG WIN', number(pay) + '枚', 2.2, 'big')
       else if (tier === 2) banner(number(pay) + '枚', names[wins.reduce((a, b) => pays[b.kind] * (b.count === 3) > pays[a.kind] * (a.count === 3) ? b : a).kind] + 'がそろった', 1.4)
@@ -245,7 +244,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
         unit.pay(Math.min(lucky, room))
         banner('ビギナーズラック！', number(pay) + '枚 ＋ ' + number(lucky) + '枚', 2.8, 'big')
       }
-      if ((tier >= 2 || lucky) && !calm) view = 'tray'
+      if (tier >= 2 || lucky) view = 'tray'
       result.rest = Math.max(lucky ? 2.8 : 0, [.55, .95, 2.0, 3.0, 6.4][tier])
     } else {
       if (told && symbols.indexOf(told) >= 4) sound?.miss()
@@ -286,7 +285,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
       view = 'tray'
       banner('ネコポイタイム終了', '合計 ' + number(state.bonusWin) + '枚', 3.1, 'big')
       sound?.win(state.bonusWin ? 3 : 1)
-      if (state.bonusWin && !calm) unit.burst(30, clock)
+      if (state.bonusWin) unit.burst(30, clock)
       return
     }
     phase = 'ready'
@@ -331,7 +330,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     for (const n in goal) blend[n] += (goal[n] - blend[n]) * k
     const { x, y, z } = host.unit.group.getWorldPosition(spotAt)
     look.set(x + blend.x, y + blend.y, z + blend.z)
-    eye.copy(look).add({ x: calm ? 0 : Math.sin(clock * .35) * .035, y: blend.lift, z: Math.sqrt(Math.max(.2, blend.far ** 2 - blend.lift ** 2)) })
+    eye.copy(look).add({ x: Math.sin(clock * .35) * .035, y: blend.lift, z: Math.sqrt(Math.max(.2, blend.far ** 2 - blend.lift ** 2)) })
     camera.position.copy(eye)
     camera.lookAt(look)
     camera.setViewOffset(w, h, blend.side, blend.shift, w, h)

@@ -4,7 +4,6 @@ import { T } from './art.js'
 import { SlotSound } from './slot-sound.js'
 
 export const number = n => Math.round(n).toLocaleString('ja-JP')
-export const calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' })
 
 export function tableFrame({ id, stake = '賭け', leave, audio, volume }) {
