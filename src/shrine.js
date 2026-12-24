@@ -5,6 +5,7 @@ import {tree} from './props.js'
 import {stand,chance} from './woods.js'
 import {lane,approach,axis,steps,yard,hall,festival} from './shrine-plan.js'
 import {matsuri} from './matsuri.js'
+import {shogiBoard,site} from './shogi-view.js'
 import {brookside} from './brook.js'
 import {siloside} from './silo.js'
 import {gate as way,field} from './brook-plan.js'
@@ -185,9 +186,11 @@ function precinct(k,g,root){
   }
   // Sacred tree at the left of the hall.
   put(k,'tree',-49.7,y,-26.1);g.round(-49.7,-26.1,1.1,1,y);g.overhead(-49.7,-26.1,3.1,3.1,6,y+2.6);k.shade(-49.7,y+.01,-26.1,3.8)
-  // Go board with three stools.
-  put(k,'table',-50,y,-29.8);g.block(-50,-29.8,.86,.86,.55,y);k.shade(-50,y+.01,-29.8,1.7)
-  for(const [x,z,dir] of [[-50,-28.7,face],[-51.1,-29.8,half],[-50,-30.9,0]]){
+  // Shogi board with a stool at either end and one for whoever looks on. Set and
+  // pieces are drawn by shogi-view.js; each stand is at the right hand of its player.
+  const board=shogiBoard(root,y,models());g.block(site.x,site.z,.82,.88,.55,y);k.shade(site.x,y+.01,site.z,1.7)
+  for(const s of [-1,1]){g.block(site.x+s*.578,site.z+s*.232,.29,.37,.5,y);k.shade(site.x+s*.578,y+.01,site.z+s*.232,.6)}
+  for(const [x,z,dir] of [[site.x,-28.7,face],[site.x-1.1,-29.8,half],[site.x,-30.9,0]]){
     put(k,'stool',x,y,z);g.round(x,z,.27,.45,y);g.seat({x,z,dir,kind:'腰掛け',height:.45,forward:-.76})
   }
   // The odd sheet on the ground, also a place to sit.
@@ -234,7 +237,7 @@ function precinct(k,g,root){
   for(const s of [-1,1])for(const z of [-34.6,-31.4]){
     const x=axis+s*2.1;put(k,'lantern',x,y,z);g.round(x,z,.34,1.3,y);k.shade(x,y+.01,z,1.3);k.glow(x,y+1.32,z,2.4,0xffcf80,.5);k.light(x,y+.03,z,4.6,4.6,0xffd08a,.42)
   }
-  return pivot
+  return {pivot,board}
 }
 
 // Trees stand well outside the paths, so they are drawn without obstacles.
@@ -298,14 +301,14 @@ export function shrineQuarter(town,g,scene){
   stair.rotation.x=-half-Math.atan2(yard.level,steps.z1-steps.z0)
   for(const o of [way,stair]){o.visible=false;floors.push(o)}
   alley(k,g);bambooWay(k,g)
-  const bell=precinct(k,g,root);grove(town,k)
+  const {pivot:bell,board}=precinct(k,g,root);grove(town,k)
   const fair=matsuri(town,g,root,{put,tiles,share}),brook=brookside(town,g,root,{put,share})
   // After the meadow, so its seats come last.
   const mill=siloside(g,scene,{put,share})
   floors.push(...fair.floors,...brook.floors,...mill.floors)
   k.finish()
   let rung=-1,now=0
-  return {floors,fair,brook,mill,ring(){rung=now},tick(time,eye,night=0,season='春'){
+  return {floors,fair,brook,mill,board,ring(){rung=now},tick(time,eye,night=0,season='春'){
     now=time
     fair.tick(night)
     mill.tick(time)

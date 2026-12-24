@@ -53,6 +53,7 @@ import { atmosphere } from './sky.js'
 import { town } from './plaza.js'
 import { boardView } from './board-view.js'
 import { matchUI } from './match-ui.js'
+import { shogiUI } from './shogi-ui.js'
 import { wallModels, noticeBoard } from './notice-board.js'
 import { coast } from './coast.js'
 import { upperStreet, stalls } from './harborland.js'
@@ -315,7 +316,9 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   notices,
   match: (...args) => matches.receive(...args),
   matchError: text => matches.failure(text),
-  peersChanged: () => matches.peersChanged(),
+  shogi: (...args) => shogi.receive(...args),
+  shogiError: text => shogi.failure(text),
+  peersChanged: () => { matches.peersChanged(); shogi.peersChanged() },
   drink: (m, name) => street.receive(m, name),
   view,
   music: programs,
@@ -426,7 +429,7 @@ const games=arcade({player,panel,toast,wallet:()=>ownPurse,
   still(){path=[];keyboard.clear();ring.visible=false;drag=null;$('toast').hidden=true}})
 const sing=songBook({panel,toast,close:()=>modal.close(),
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume})
-const busyTable=()=>matches.active()||games.active()
+const busyTable=()=>matches.active()||shogi.active()||games.active()
 world.doors.push(...shrineVisit({player,panel,toast,shrine,chime:()=>music.ambience?.rattle(),gesture:id=>{
   path=[]
   if(player.action==='walk')player.action='idle'
@@ -458,9 +461,8 @@ const photo = photoMode({
   nearby: () => npcs.concat(onlineChat.nearby()),
   cancelInput() { keyboard.clear(); drag = null },
 })
-const matches = matchUI({
-  world, scene, board, player, npcs, online: onlineChat, view, panel, toast,
-  prepare() {
+// Leave whatever is going on, wherever that is, and come back to it after the game.
+function prepareTable() {
     photo.close()
     stopScope()
     keyboard.clear()
@@ -487,8 +489,10 @@ const matches = matchUI({
       }
       if (player.room !== zone) updateZone()
     }
-  },
-})
+}
+const matches = matchUI({world, scene, board, player, npcs, online: onlineChat, view, panel, toast, prepare: prepareTable})
+const shogi = shogiUI({world, board: shrine.board, player, online: onlineChat, panel, toast, prepare: prepareTable,
+  sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume})
 $('close').onclick = () => modal.close()
 // touch pointerup opens a street menu before the browser synthesizes its
 // click. Reject only that click, even if it lands on a newly mounted button.
@@ -540,6 +544,7 @@ function returnToArrival(rename) {
   stopScope()
   seaside.reset()
   matches.stop(false)
+  shogi.stop(false)
   games.close()
   if (player.gallery) changeFloor(false)
   photo.close()
@@ -610,7 +615,7 @@ function go(dest) {
 $('rooms').onclick = () => {
   panel(
     'ルーラ',
-    (playing ? '<button id="indoorList">室内と地下街　→</button><button id="townPlans">街の伝言板</button><button id="tableLink">オセロ</button><div id="liveDirectory"></div>' :
+    (playing ? '<button id="indoorList">室内と地下街　→</button><button id="townPlans">街の伝言板</button><button id="tableLink">オセロ</button><button id="shogiLink">将棋</button><div id="liveDirectory"></div>' :
       '<small>移動すると入室します。近くの配信を自動受信する設定では、直接接続で相手にIPアドレスが伝わる場合があります。入室前に設定を変更できます。</small>') +
     destinations
       .map(
@@ -645,6 +650,7 @@ $('rooms').onclick = () => {
   onlineChat.directory()
   notices.directory()
   matches.directory()
+  shogi.directory()
   document.querySelectorAll('.dest').forEach((b, i) => (b.onclick = () => go(destinations[i])))
 }
 $('time').onclick = () => {
@@ -822,6 +828,7 @@ $('fold').onclick = () => {
   fold.setAttribute('aria-expanded', String(!f))
   $('game').classList.toggle('folded', f)
   matches.layout()
+  shogi.layout()
   if (!f) {
     const town = !$('townPanel').hidden
     const log = $(town ? 'townLog' : 'log')
@@ -1286,7 +1293,7 @@ function locateDoor() {
   const poseHere=player.room==='sea' && player.x<30 && Math.hypot(player.x-28,player.z+18.96)<2.36
   const bath=inside && entrance?.name==='日和湯' && (player.seat?.slot.kind==='湯船' || nearbySeat(ground,player,seatNeighbors()).slot?.kind==='湯船')
   const d = bath?(player.seat?outOfBath:intoBath):hill?telescope:poseHere?poseSpot:swim || (inside ? link || (ground.stair ? ascend : inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : hidden.context() || cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
-    || matches.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby())
+    || matches.nearby() || shogi.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby())
   const status=inside?'':cruise.status() || (player.room==='sea'&&player.gear&&!player.ticket&&!player.activity?
     (player.gear===3?'浮き輪':'サーフボード')+' 貸出中'+(player.swim?' ・ 浜に戻って返却':''):'')
   const ret=$('gearReturn')
@@ -1473,6 +1480,10 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') matches.stop()
     return
   }
+  if (shogi.active()) {
+    if (e.code === 'Escape') shogi.stop()
+    return
+  }
   if (games.active()) return games.key(e)
   if (e.ctrlKey || e.metaKey || e.altKey) return
   if(scope && (e.code==='Escape'||e.code==='KeyE')){
@@ -1553,6 +1564,7 @@ function clickWalk(x, y) {
   if (seat && player.room === 'sea' &&
     Math.hypot(player.x - seat.slot.center.x, player.z - seat.slot.center.z) > 18) seat = null
   if (!inside && matches.click(ray.ray, Math.min(radioDistance,seat?.distance ?? Infinity))) return
+  if (!inside && shogi.click(ray.ray, Math.min(radioDistance,seat?.distance ?? Infinity))) return
   if (!inside && notices.click(ray.ray, ground, Math.min(radioDistance,seat?.distance ?? Infinity))) return
   const clicked = ray
     .intersectObjects(
@@ -1694,7 +1706,7 @@ function setPath(route) {
 let drag
 canvas.oncontextmenu = (e) => e.preventDefault()
 canvas.onpointerdown = (e) => {
-  if (!e.isPrimary || matches.active()) return
+  if (!e.isPrimary || matches.active() || shogi.active()) return
   if (games.active()) return games.click(e.clientX, e.clientY)
   $('sleeveTip').hidden = true
   document.activeElement.blur()
@@ -2072,8 +2084,9 @@ function loop(now) {
     labels = []
   if (playing && !document.hidden) view.update(elapsed)
   matches.frame(now, time, beat)
+  if (!inside) shogi.frame(now, Math.min(.1, elapsed), sky.night)
   games.frame(time, Math.min(.1, elapsed))
-  const lens = matches.active() ? matches.camera : games.active() ? games.camera : camera
+  const lens = matches.active() ? matches.camera : shogi.active() ? shogi.camera : games.active() ? games.camera : camera
   lens.updateMatrixWorld(true)
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
   // Seen through the player's own eyes while a machine is played.
@@ -2099,7 +2112,7 @@ function loop(now) {
   if(!inside){
     reefTick(player,lens.position,sharedTime/1000,elapsed,sky.night)
   if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
-  if(!inside)shrine.tick(time,camera.position,sky.night,climate.season)
+  if(!inside)shrine.tick(time,shogi.active()?lens.position:camera.position,sky.night,climate.season)
   if(playing && !inside)staff.tick(time,player)
   if(!inside)arena.tick(time,elapsed,camera.position,[player,...seatNeighbors()],player,s=>toast(s,true))
     if(player.swim && lens.position.y<-.61 && !matches.active()){

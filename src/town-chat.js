@@ -110,6 +110,7 @@ export function townChat(player, scene, onExit, options) {
     guests.disconnect()
     options.notices?.receive(null,null)
     options.match?.(null,null)
+    options.shogi?.(null,null)
     live.disconnect()
     if (options.music) options.music.shared = false
     const old = socket
@@ -174,6 +175,7 @@ export function townChat(player, scene, onExit, options) {
         guests.connect(self.id)
         options.notices?.receive(m.notes,self.id)
         options.match?.(m.match,self.id)
+        options.shogi?.(m.shogi ?? null,self.id)
         live.connect(self.id)
         options.music?.receive(m)
         options.cruise?.connect(m.departure)
@@ -191,6 +193,11 @@ export function townChat(player, scene, onExit, options) {
         if (m.pose && m.pose.id !== self.id) guests.receive(m.pose)
       } else if (m.type === 'match') {
         options.match?.(m.match, self?.id, m.reason)
+      } else if (m.type === 'shogi') {
+        options.shogi?.(m.match, self?.id, m.reason)
+      } else if (m.type === 'shogiError') {
+        options.toast(m.text)
+        options.shogiError?.(m.text)
       } else if (m.type === 'matchError') {
         options.toast(m.text)
         options.matchError?.(m.text)
@@ -272,6 +279,11 @@ export function townChat(player, scene, onExit, options) {
     match(payload) {
       if (!self || socket?.readyState!==1) return false
       send({type:'match',...payload})
+      return true
+    },
+    shogi(payload) {
+      if (!self || socket?.readyState!==1) return false
+      send({type:'shogi',...payload})
       return true
     },
     note(payload) {

@@ -370,13 +370,6 @@ begin('Way stones')
 for x,h,z in ((-.28,1.35,0),(.28,1.12,.16)):
     stone_block('Stele foot',x,0,z,.5,.12,.42,st3);box('Stele',x,.12+h/2,z,.36,h,.24,st1);extrude('Stele top',[(x-.18,.12+h),(x+.18,.12+h),(x+.1,.26+h),(x-.1,.26+h)],z,.24,st4)
 export('shrine-stele',118)
-begin('Go table')
-yl='dcc56c';box('Table',0,.36,0,.84,.3,.84,yl);box('Table top',0,.515,0,.86,.02,.86,'e2c987')
-for i in range(8):p=-.36+i*.1029;box('Line',p,.527,0,.01,.004,.74,'5a4620');box('Line',0,.527,p,.74,.004,.01,'5a4620')
-for a in (-1,1):
-    for b in (-1,1):turn('Foot',[(0,.03),(.12,.055),(.22,.07)],'c4a94f',a*.32,0,b*.32,8)
-for i,(a,b) in enumerate(((0,1),(1,1),(2,1),(3,0),(1,2),(5,6),(4,5),(3,6),(6,5),(2,4))):ball('Piece',-.309+a*.1029,.545,-.309+b*.1029,.038,.018,.038,'f4f1e6' if i<5 else '2b2422',8,4)
-export('shrine-table',122)
 begin('Round stool')
 turn('Seat',[(.34,.29),(.36,.3),(.43,.3),(.45,.28),(.451,.01)],'c2a552',n=18)
 for i in range(3):a=i*tau/3+.5;turn('Leg',[(0,.05),(.34,.05)],'a88c3e',.18*cos(a),0,.18*sin(a),8)

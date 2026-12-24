@@ -203,3 +203,9 @@
 - [明石公園のトラック](https://japanrunningnews.blogspot.com/2022/05/akashi-parks-track-may-lose.html)と[西オーストラリア州の競技場寸法](https://dlgsc.wa.gov.au/sport-and-recreation/sports-dimensions-guide/athletics-track-events)　レーン幅1.22m、線の引き方。
 - [佐賀県](https://www.pref.saga.lg.jp/kiji00392183/3_92183_10_03_sankou.pdf)、[広島広域公園](https://www.city.hiroshima.lg.jp/living/park-green/1005983/1026355/1018218.html)、[郡山市](https://www.city.koriyama.lg.jp/uploaded/attachment/66743.pdf)の競技場資料　トラックと芝の並び、柵、照明。
 - 編集元は assets/karaoke.blend、karaoke-front.blend、busstop.blend、yane.blend、stadium.blend。
+
+## 神社の将棋盤（2026-12-25）
+- [将棋盤](https://ja.wikipedia.org/wiki/将棋盤)　脚付きの盤は縦1尺2寸、横1尺1寸。盤の縦横の比、くちなしの実の形の脚、星4つに反映。町の体格と丸椅子に合わせて大きくしている。
+- [将棋の駒](https://ja.wikipedia.org/wiki/将棋の駒)　先のとがった五角形。手元が厚く先が薄いくさび形で、駒の種類ごとに大きさを変えた。
+- [脚付き盤と駒台のセット](https://wowma.jp/item/655046174)　盤と駒台の高さの関係。
+- [千日手](https://ja.wikipedia.org/wiki/千日手)、[日本将棋連盟のよくある質問](https://www.shogi.or.jp/faq/rules/)、[反則の一覧](https://bunshun.jp/articles/-/11565?page=2)　規則。

@@ -1,38 +1,45 @@
 import { startGame, move } from '../src/reversi.js'
+import * as shogi from '../src/shogi.js'
 
 const participant = ({id,name}) => ({id,name})
-// One public table. Keep the state on the host socket across hibernation, not
-// in permanent storage. Only the Worker assigns sides and computes flips.
+const reversi = { kind: 'match', startGame, move, refused: 'そこには置けません' }
+export const shogiRules = { kind: 'shogi', startGame: shogi.startGame, move: shogi.move, resign: shogi.resign, refused: 'その手は指せません' }
+// One public table for each game. Keep the state on the host socket across
+// hibernation, not in permanent storage. Only the Worker assigns sides and plays moves.
 export class Matches {
-  constructor(room) { this.room = room }
+  constructor(room, rules = reversi) {
+    this.room = room
+    this.rules = rules
+  }
   find() {
     for (const ws of this.room.members()) {
       const state = ws.deserializeAttachment()
-      if (state.match) return { ws, state, match:state.match }
+      if (state[this.rules.kind]) return { ws, state, match:state[this.rules.kind] }
     }
   }
   save(owner, match, reason = '') {
     const state = owner.deserializeAttachment()
     if (state && owner.readyState===1) {
-      if (match) state.match = match
-      else delete state.match
+      if (match) state[this.rules.kind] = match
+      else delete state[this.rules.kind]
       owner.serializeAttachment(state)
     }
-    this.room.broadcast({type:'match',match,reason})
+    this.room.broadcast({type:this.rules.kind,match,reason})
   }
   expire(now) {
     const current = this.find()
     if (current && current.match.until<=now) this.save(current.ws,null,'対局の待ち時間が過ぎました')
   }
   leave(ws, state) {
-    const current = state.match ? {ws,match:state.match} : this.find()
+    const own = state[this.rules.kind], current = own ? {ws,match:own} : this.find()
     if (!current) return
     const { players, invite } = current.match
     if (players.some(p=>p.id===state.id) || invite===state.id)
       this.save(current.ws,null,'対局相手が退出しました')
   }
   handle(ws, state, msg, now) {
-    const error = text => ws.send(JSON.stringify({type:'matchError',text}))
+    const { kind, startGame, move, resign, refused } = this.rules
+    const error = text => ws.send(JSON.stringify({type:kind+'Error',text}))
     this.expire(now)
     const current = this.find()
     if (msg.act==='offer') {
@@ -41,7 +48,7 @@ export class Matches {
       const guest = msg.invite && this.room.members().find(s=>s!==ws && s.deserializeAttachment().id===msg.invite)
       if (msg.invite && !guest) return error('招待したい相手が見つかりません')
       state.offerAgain = now+10000
-      delete state.match
+      delete state[kind]
       ws.serializeAttachment(state)
       return this.save(ws,{ id:crypto.randomUUID(), players:[participant(state)], invite:guest ? msg.invite : null,
         until:now+120000, game:null, again:[] })
@@ -58,8 +65,10 @@ export class Matches {
       match.game = startGame()
     } else if (msg.act==='move' && side && match.game?.turn===side && msg.ply===match.game.ply) {
       const game = move(match.game,msg.at)
-      if (!game) return error('そこには置けません')
+      if (!game) return error(refused)
       match.game = game
+    } else if (msg.act==='resign' && resign && side && match.game?.turn && msg.ply===match.game.ply) {
+      match.game = resign(match.game,side)
     } else if (msg.act==='again' && side && match.game?.turn===0 && !match.again.includes(state.id)) {
       match.again.push(state.id)
       if (match.again.length===2) {

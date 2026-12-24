@@ -17,7 +17,7 @@ import { ferry } from './ferry.js'
 import { aboard } from '../src/cruise.js'
 import { TokyoCache } from './weather.js'
 import { NoticeWall } from './notices.js'
-import { Matches } from './matches.js'
+import { Matches, shogiRules } from './matches.js'
 import { roomAt, galleryPoint } from '../src/town.js'
 import { canChoose, programAt, snapshot } from '../src/venue-program.js'
 
@@ -39,6 +39,7 @@ const person = ({ id, name }) => ({ id, name })
 export class Town extends DurableObject {
   live = new RoomLive(this)
   matches = new Matches(this)
+  shogi = new Matches(this, shogiRules)
   programs = {}
 
   constructor(ctx, env) {
@@ -106,7 +107,10 @@ export class Town extends DurableObject {
   remove(ws, code) {
     const member = ws.deserializeAttachment()
     if (!member?.expires) return
-    if (member.id) this.matches.leave(ws,member)
+    if (member.id) {
+      this.matches.leave(ws,member)
+      this.shogi.leave(ws,member)
+    }
     this.live.close(ws, member, true)
     ws.serializeAttachment(null)
     if (member.id) this.broadcast({ type: 'left', id: member.id })
@@ -127,6 +131,7 @@ export class Town extends DurableObject {
     }
     await this.live.alarm(now)
     this.matches.expire(now)
+    this.shogi.expire(now)
     const reports = await this.ctx.storage.get('reports')
     const retained = reports?.filter((r) => r.at + 86400000 > now) ?? []
     if (reports && reports.length !== retained.length) {
@@ -159,12 +164,13 @@ export class Town extends DurableObject {
     }
     const notice = (text) => ws.send(JSON.stringify({ type: 'notice', text,
       music: msg?.type === 'music' || undefined, drink: msg?.type === 'drink' || undefined }))
-    if (state.id && msg?.type === 'match') {
+    if (state.id && (msg?.type === 'match' || msg?.type === 'shogi')) {
+      const table = msg.type === 'shogi' ? this.shogi : this.matches
       state.tableActions = (state.tableActions || 0)+1
       ws.serializeAttachment(state)
       if (raw.length > 256 || state.tableActions>24)
-        return ws.send(JSON.stringify({type:'matchError',text:'少し間を空けてください'}))
-      return this.matches.handle(ws,state,msg,now)
+        return ws.send(JSON.stringify({type:msg.type+'Error',text:'少し間を空けてください'}))
+      return table.handle(ws,state,msg,now)
     }
     if (state.id && msg?.type === 'notes') {
       if (raw.length > 512) return
@@ -296,7 +302,7 @@ export class Town extends DurableObject {
       ws.serializeAttachment(state)
       const self = person(state)
       ws.send(JSON.stringify({ type: 'welcome', self, peers, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
-        match:this.matches.find()?.match ?? null, ...this.musicState(msg.sent) }))
+        match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose
         if (pose) ws.send(JSON.stringify(pose))
