@@ -1,3 +1,17 @@
+# 2026-12-24　元ネタの部屋 第4弾の試作（居酒屋 名無し・秘密のバー）
+
+状態　作業用ブランチ prototype/origin-taverns に試作を保存。利用者の承認待ちで、main と公開ページは未変更。
+
+目的　BARギコ 下階と地下街からつながる2部屋を、元ネタの間取りと家具で立体化する。
+
+結果　2部屋を Blender 製の設備で作り直した。居酒屋は13×12→9×9の八畳で、席8→9（元ネタにある酒瓶の横の1席を追加）。秘密のバーは16×14→15×14で席24のまま。広げていないので Worker の再配置は不要。居酒屋は床の間、障子、配膳口があり、入口側の格子戸から地下街へ出る。秘密のバーはカウンターの右端から内側へ入れ、左の壁の本棚が BARギコ 下階への扉。
+
+変更ファイル　src/origin-taverns.js（新規） src/origin-bars.js（共通関数の公開のみ） src/origin-rooms.js src/room-list.js tools/model.mjs tools/blender/{zashiki,hideout}.py assets/{zashiki,hideout}-*.glb assets/{zashiki,hideout}.blend tests/town.test.js SHOP_REFERENCES.md
+
+検証　自動テスト246件成功、ビルドと差分検査成功。Edge の PC とスマホ縦相当で、着席と立ち上がり、2か所の扉を確認。注文はスマホ縦、夜は PC で確認。全29室の表示にエラーなし。スマホ実機と複数人の同時接続は未確認。比較画像は Build/survey-20261224/shisaku-4-*.jpg（Git管理外）。
+
+次の候補　承認後に main へ反映。残りの元ネタ部屋（ラヂヲ局の他の部屋、学校、囲炉裏、宴会場、開発局など）、ギコシーサイドの神戸ハーバーランド化、店の外観の作り分け。
+
 # 2026-12-24　元ネタの部屋 第3弾（バー・BARギコ・BARギコ 下階）
 
 状態　利用者が試作を確認し、公開を承認。作業用ブランチ prototype/origin-bars から main へ反映。

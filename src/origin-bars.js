@@ -7,7 +7,7 @@ import {sit} from './origin-halls.js'
 import {outlook} from './shop-fitout.js'
 
 // Wall with several openings: [centre, bottom, width, height], left to right.
-function openings(k,mat,a,b,edge,holes){
+export function openings(k,mat,a,b,edge,holes){
   let from=a
   for(const [u,v,w,h] of holes){
     wallRun(k,mat,from,u-w/2,edge)
@@ -28,7 +28,7 @@ function board(k,x,y,z,w,h,bg,line,rows){
 }
 // Framed print. The drawing is made here, so each one says what it shows.
 // The wall behind the guests is seen through from outside, so it only takes planes.
-function print(k,x,y,z,yaw,w,h,frame,draw,thin=false){
+export function print(k,x,y,z,yaw,w,h,frame,draw,thin=false){
   k.group(x,y,z,yaw,()=>{
     if(thin)k.plane(0,0,.05,w+.14,h+.14,flat(frame));else k.box(0,0,.03,w+.14,h+.14,.06,frame)
     k.plane(0,0,.066,w,h,flat(0xffffff,{map:canvas(256,Math.round(256*h/w),draw)}))
@@ -48,7 +48,7 @@ function panels(k,a,b,edge,thin=false){
   if(thin){k.plane((a+b)/2,3.72,edge+.012,b-a,.1,flat('#3f0d0e'));return}
   k.box((a+b)/2,1.13,edge+.03,b-a,.08,.06,'#3f0d0e');k.box((a+b)/2,.1,edge+.03,b-a,.2,.06,'#3f0d0e');k.box((a+b)/2,3.72,edge+.03,b-a,.1,.06,'#3f0d0e')
 }
-const drinkPrint=(name,color,garnish)=>(c,w,h)=>{
+export const drinkPrint=(name,color,garnish)=>(c,w,h)=>{
   c.fillStyle='#f3e4c4';c.fillRect(0,0,w,h)
   c.fillStyle='#5e0a0c';c.fillRect(0,0,w,h*.17)
   c.textAlign='center';c.textBaseline='middle';c.fillStyle='#f3e4c4';c.font='bold 27px sans-serif'
@@ -59,7 +59,7 @@ const drinkPrint=(name,color,garnish)=>(c,w,h)=>{
   c.fillStyle=garnish;c.beginPath();c.arc(172,h*.3,19,0,7);c.fill();c.strokeStyle='#fff7e0';c.lineWidth=3;c.stroke()
   c.fillStyle='#3b2320';c.font='bold 30px sans-serif';c.fillText(name,w/2,h*.89,w-20)
 }
-const catPrint=(bg,fur,word)=>(c,w,h)=>{
+export const catPrint=(bg,fur,word)=>(c,w,h)=>{
   c.fillStyle=bg;c.fillRect(0,0,w,h)
   c.fillStyle=fur;c.strokeStyle='#17171a';c.lineWidth=7;c.lineJoin='round'
   const face=new Path2D('M58 190V96L70 44L104 78H152L186 44L198 96V190Z')
