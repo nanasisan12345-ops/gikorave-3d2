@@ -9,7 +9,7 @@ export function attraction(town,ws,m,op,now,track) {
   m.facilityAt=now+300
   ws.serializeAttachment(m)
   const p=m.pose
-  if (!p || p.room!==m.room || m.room!=='sea') return fail('乗り場やピアノのそばで操作してください')
+  if (!p || p.room!==m.room ) return fail('乗り場やピアノのそばで操作してください')
   let pose
   if(op==='leave' && p.activity) {
     pose={...p}

@@ -1,6 +1,7 @@
 // Meadow north of the shrine lane: a winding brook with a plank bridge, a low
 // grass hill and two round wells, after the original rooms river, idoA and idoB.
 // Pure layout, shared by walking, scenery, the relay and tests.
+import { silo, fromSilo, siloCan, siloLevel, atSilo } from './silo-plan.js'
 export const meadow = { x0: -76.5, x1: -39.8, z0: -76, z1: -51.1, level: .42 }
 export const gate = { x0: -52.9, x1: -49.9, z: -49.77 }
 // The drawn ground reaches a little past the walkable part, under the trees.
@@ -18,7 +19,7 @@ export const maple = { x: -48.3, z: -63.1 }, cherry = { x: -60.6, z: -66.6 }
 // The road follows the east bank. Short paths leave it for the bridge and the wells.
 export const roads = [
   [[-51.4, -49.6], [-51.4, -54], [-51.5, -60], [-51.8, -65], [-52, -70.5], [-51, -76.4]],
-  [[-51.6, -62.2], [-53.6, -62.2]], [[-57.4, -62.2], [-60.4, -61.2], [-64, -59.4]],
+  [[-51.6, -62.2], [-53.6, -62.2]], [[-57.4, -62.2], [-60.4, -61.2], [-64, -59.4], [-65.9, -58.7]],
   [[-51.4, -57.2], [-46.4, -57.2]], [[-51.9, -69], [-46.4, -69]],
 ]
 const course = [[-58.4, -80.5], [-56.9, -77.5], [-55.3, -74.5], [-54.7, -71.4], [-55.8, -68.4], [-56, -65.4], [-55.5, -62.2], [-55.9, -59.6], [-58.2, -57], [-61.9, -55.4], [-65.1, -53.4], [-67.2, -50.4], [-68.2, -48]]
@@ -47,6 +48,8 @@ export function fromStream(x, z) {
 export const onBridge = (x, z, r = 0) => Math.abs(x - bridge.x) < bridge.half && Math.abs(z - bridge.z) < bridge.w / 2 - r
 export function inBrook(x, z, r = 0) {
   if (x > gate.x0 + r && x < gate.x1 - r && z > meadow.z1 - 2 && z < gate.z + 2) return true
+  const round = siloCan(x, z, r)
+  if (round !== undefined) return round
   if (x < meadow.x0 + r || x > meadow.x1 - r || z < meadow.z0 + r || z > meadow.z1 - r) return false
   return onBridge(x, z, r) || fromStream(x, z) > water.half + r * .7
 }
@@ -55,10 +58,15 @@ export const isBrook = (x, z) => z < gate.z - .4 && x < field.x1 && x > field.x0
 export function lawn(x, z) {
   const d = Math.hypot(x - hill.x, z - hill.z) / hill.r
   const edge = smooth((x - field.x0) / (meadow.x0 - field.x0)) * smooth((field.x1 - x) / (field.x1 - meadow.x1)) * smooth((z - field.z0) / (meadow.z0 - field.z0))
-  return (meadow.level * smooth((-50.7 - z) / 3) + (d < 1 ? hill.h * Math.cos(d * Math.PI / 2) ** 2 : 0)) * edge
+  const grass = (meadow.level * smooth((-50.7 - z) / 3) + (d < 1 ? hill.h * Math.cos(d * Math.PI / 2) ** 2 : 0)) * edge
+  // Level ground at the foot of the silo.
+  const far = fromSilo(x, z) - silo.out
+  return far < 2.1 ? silo.base + (grass - silo.base) * smooth(far / 2.1) : grass
 }
-export function brookLevel(x, z) {
+export function brookLevel(x, z, tread = false) {
+  const up = siloLevel(x, z, tread)
+  if (up !== undefined) return up
   const rise = onBridge(x, z) ? bridge.rise * Math.min(1, (bridge.half - Math.abs(x - bridge.x)) / .4) : 0
   return lawn(x, z) + rise
 }
-export const brookName = (x, z) => wells.find(w => Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) < 4.1)?.name ?? '小川'
+export const brookName = (x, z) => atSilo(x, z) ? 'サイロ' : wells.find(w => Math.max(Math.abs(x - w.x), Math.abs(z - w.z)) < 4.1)?.name ?? '小川'

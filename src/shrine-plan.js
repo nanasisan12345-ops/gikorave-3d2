@@ -33,7 +33,7 @@ export function inShrine(x, z, r = 0) {
 export const isShrine = (x, z) => (x < -31.6 && z < -44) || x < -45
 // Smooth height for movement. Treads only affect how the feet are drawn.
 export function shrineLevel(x, z, tread = false) {
-  if (isBrook(x, z)) return brookLevel(x, z)
+  if (isBrook(x, z)) return brookLevel(x, z, tread)
   if (x < yard.x0) return x >= festival.x0 - .5 && z >= festival.z0 - .5 && z <= festival.z1 + .5 ? yard.level : 0
   if (x > yard.x1 || z < steps.z0) return 0
   if (z < yard.z0) {

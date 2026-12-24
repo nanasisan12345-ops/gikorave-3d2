@@ -1,3 +1,4 @@
+import { isPiano } from './attractions.js'
 // Stable wire names. Only the start is sent, never a stream of animation frames.
 export const gestures = {
   wave: ['手を振る', '👋'], bow: ['おじぎ', '🙇'], clap: ['拍手', '👏'],
@@ -23,7 +24,7 @@ export function reaction(p, time, beat) {
     return
   }
   if (p.gesture && time >= p.gesture.start + 1.48) p.gesture = null
-  const id = p.gesture?.id || (p.activity?.kind === 'piano' ? 'piano' : p.applause)
+  const id = p.gesture?.id || (isPiano(p.activity?.kind) ? 'piano' : p.applause)
   if (!id) return
   const age = p.gesture ? time - p.gesture.start : beat / 2
   if (age < 0) return

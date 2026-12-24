@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { pieces, samples, duration, pieceAt, trackFor } from '../src/piano-pieces.js'
 import { arrange, scores } from '../src/piano-score.js'
 import { streetPiano, strike, pianoVolume } from '../src/street-piano.js'
-import { active, piano, gate, reserve, nearFacility, cabin, wheel, lap, spot, pianistStart } from '../src/attractions.js'
+import { active, piano, pianos, exitPoint, gate, reserve, nearFacility, cabin, wheel, lap, spot, pianistStart } from '../src/attractions.js'
 import { attraction } from '../worker/attractions.js'
 
 const start=133000
@@ -68,6 +68,35 @@ test('one player determines the track and the same reservation ends for everyone
   assert.equal(poses[2].activity,undefined)
   assert.equal(pianistStart(360500),360000)
   assert.equal(pianistStart(460000),null)
+})
+test('the roof piano is reserved, heard and left apart from the one at the harbour',async t=>{
+  globalThis.document={hidden:false}
+  t.after(()=>delete globalThis.document)
+  const top={room:'jinja',x:pianos.silo.x,z:pianos.silo.z},poses=[],errors=[]
+  const socket=()=>({serializeAttachment(v){this.value=v},deserializeAttachment(){return this.value},send(s){errors.push(JSON.parse(s).error)}})
+  const a=socket(),b=socket(),c=socket(),town={members:()=>[a,b,c],broadcast:m=>poses.push(m.pose)}
+  for(const w of [a,b]) w.serializeAttachment({room:'jinja',pose:{room:'jinja',x:top.x-.7,z:top.z}})
+  c.serializeAttachment({room:'sea',pose:{...player}})
+  attraction(town,a,a.value,'silo',start,'night')
+  assert.deepEqual(poses[0].activity,{kind:'silo',start,track:'night'})
+  assert.equal(town.pianoUntil,undefined)
+  attraction(town,b,b.value,'silo',start+1000,'day')
+  assert.match(errors[0],/演奏中/)
+  // The harbour piano is free at the same time, and out of reach from the roof.
+  attraction(town,c,c.value,'piano',start+1000,'day')
+  assert.equal(poses[1].activity.kind,'piano')
+  attraction(town,b,b.value,'piano',start+2000,'day')
+  assert.equal(poses.length,2)
+  assert.deepEqual([spot(poses[0].activity,start).x>top.x,exitPoint(poses[0].activity).x<top.x],[true,true])
+  assert.equal(pianoVolume(top,'silo'),1)
+  assert.equal(pianoVolume(top),0)
+  assert.equal(pianoVolume(player,'silo'),0)
+  const music=audio(),tick=streetPiano(music,null,async()=>bank,'silo')
+  assert.equal(tick(start,top,[]),'')
+  const peers=[{activity:poses[0].activity}]
+  tick(start+4000,top,peers);await new Promise(resolve=>setImmediate(resolve));tick(start+4000,top,peers)
+  assert.ok(music.notes.length>0)
+  assert.equal(tick(start+4000,player,peers),'')
 })
 test('late join, range, mute and manual stop all use the current shared performance',async t=>{
   globalThis.document={hidden:false}

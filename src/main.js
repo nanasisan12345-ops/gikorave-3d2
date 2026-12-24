@@ -13,7 +13,7 @@ import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
 import { shops, shopKey } from './shop-signs.js'
 import { trackFor } from './piano-pieces.js'
-import { piano, gate, wheel,nearFacility } from './attractions.js'
+import { piano, pianos, isPiano, pianoNear, gate, wheel } from './attractions.js'
 import { streetPiano } from './street-piano.js'
 import { seasideVisit } from './seaside-visit.js'
 import { createOrbit } from './camera.js'
@@ -139,7 +139,7 @@ const broadcast = station(music, toast)
 const greet = createGreetings()
 const spectators = audience(world, npcs)
 const pianist = actor('奏',indoorAvatar('ほたる'),piano.x,piano.z,{npc:true,hidden:true})
-const playPiano=streetPiano(music,pianist)
+const playPiano=streetPiano(music,pianist),playRoof=streetPiano(music,null,undefined,'silo')
 const showFireworks=display(outside,sky), watchers=beachAudience(world)
 const surfer=actor('しお',indoorAvatar('ほたる'),45,37,{npc:true,swim:1,gear:2,hidden:true})
 // Counter staff stay with their stalls, outside the roaming NPC simulation.
@@ -282,8 +282,8 @@ const seaside = seasideVisit(player,{
     stopScope()
     chat.select(null)
     for (const id of ['sit','dance','style']) $(id).disabled=!!kind
-    yaw=kind==='wheel' ? 1.15:kind==='piano'?-.48:-half
-    pitch=kind==='wheel' ? .22 : kind==='piano' ? .33 : .24
+    yaw=kind==='wheel' ? 1.15:isPiano(kind)?-.48:-half
+    pitch=kind==='wheel' ? .22 : isPiano(kind) ? .33 : .24
     zoom=kind==='wheel'?6.7:6.8
     updateZone()
     if(kind==='wheel') {
@@ -786,7 +786,7 @@ function seatHint() {
   if (player.ticket || seaside.busy || player.gallery) return
   const sitting = player.action === 'sit'
   const { slot, full } = sitting ? {} : nearbySeat(ground, player, seatNeighbors())
-  const label = !sitting && nearFacility(player,'piano')?'ピアノを弾く':sitting
+  const label = !sitting && pianoNear(player)?'ピアノを弾く':sitting
     ? player.seat?.slot.kind==='湯船'?'上がる':player.seat?.slot.recline
       ? '起きる'
       : '立つ'
@@ -823,7 +823,7 @@ function sit(slot) {
 }
 sitButton.onclick = () => {
   if(player.swim)return toast('泳いでいる間は座れません')
-  if(!player.seat && nearFacility(player,'piano'))return seaside.context()?.use()
+  if(!player.seat && pianoNear(player))return seaside.context()?.use()
   path = []
   keyboard.clear()
   if (player.action === 'sit') player.action = 'idle'
@@ -1459,16 +1459,17 @@ function clickWalk(x, y) {
     setPath([pt]);ring.position.y=swimY(player.swim,pt.x,pt.z)+.72;return
   }
   let seat = pickSeat(ground, ray.ray)
-  if(player.room==='sea'&&!player.swim){
-    const stool=ray.ray.intersectBox(new T.Box3(new T.Vector3(piano.x-.35,-.47,piano.z-.5),
-      new T.Vector3(piano.x+.31,.17,piano.z+.5)),new T.Vector3())
+  const keys=Object.values(pianos).find(a=>a.room===player.room)
+  if(keys&&!inside&&!player.swim){
+    const stool=ray.ray.intersectBox(new T.Box3(new T.Vector3(keys.x-.35,keys.y-.51,keys.z-.5),
+      new T.Vector3(keys.x+.31,keys.y+.13,keys.z+.5)),new T.Vector3())
     if(stool && (!seat || camera.position.distanceTo(stool)<seat.distance)){
-      if(nearFacility(player,'piano'))return seaside.context()?.use()
-      const route=world.route(player,{x:piano.x-.94,z:piano.z})
+      if(pianoNear(player))return seaside.context()?.use()
+      const route=world.route(player,{x:keys.x-.94,z:keys.z})
       if(route.length)route.at(-1).keys=true
       return setPath(route)
     }
-    if(seat?.slot.kind==='カフェテラス' && nearFacility(player,'piano'))seat=null
+    if(seat?.slot.kind==='カフェテラス' && pianoNear(player))seat=null
   }
   // A distant bench silhouette can cover the whole tip of the pier on a phone.
   if (seat && player.room === 'sea' &&
@@ -1711,7 +1712,7 @@ function walk(dt) {
     if (Math.hypot(x, z) > 0.126) break
     const arrival = path.shift()
     if (arrival.sit) sit(arrival.sit)
-    if (arrival.keys && nearFacility(player,'piano'))return seaside.context()?.use()
+    if (arrival.keys && pianoNear(player))return seaside.context()?.use()
     if (arrival.water)return enterSea(arrival.water)
     if (arrival.vendor) street.vending()
     x = z = 0
@@ -1995,7 +1996,8 @@ function loop(now) {
   lens.updateMatrixWorld(true)
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
   if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground)
-  const recital=playPiano(sharedTime,playing?player:null,playing?onlineChat.nearby():[],seaside.pianoUntil)
+  const company=playing?onlineChat.nearby():[],listener=playing?player:null
+  const recital=playPiano(sharedTime,listener,company,seaside.pianoUntil)||playRoof(sharedTime,listener,company)
   if($('pianoStatus').textContent!==recital) {
     $('pianoStatus').textContent=recital
     $('pianoStatus').hidden=!recital

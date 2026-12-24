@@ -1,4 +1,4 @@
-import {active, nearFacility, reserve, exitPoint, spot} from './attractions.js'
+import {active, isPiano, pianoNear, nearFacility, reserve, exitPoint, spot} from './attractions.js'
 import {footHeight} from './town.js'
 
 export function placeGuest(person,activity,now) {
@@ -20,7 +20,7 @@ export function placeGuest(person,activity,now) {
   seat.x=seat.slot.center.x=x
   seat.z=seat.slot.center.z=z
   seat.slot.dir=dir
-  seat.slot.keys=activity.kind==='piano'
+  seat.slot.keys=isPiano(activity.kind)
   seat.y=y-footHeight(x,z)
   return true
 }
@@ -43,7 +43,7 @@ export function seasideVisit(player,{now,send,changed,toast,track}) {
   }
   function request(op){
     if(pending>now()) return
-    const piece=op==='piano'?track():undefined
+    const piece=isPiano(op)?track():undefined
     if(send(op,piece)) {
       pending=now()+4500
       return
@@ -53,7 +53,7 @@ export function seasideVisit(player,{now,send,changed,toast,track}) {
     if(a) begin(a)
   }
   function control(label,op) {
-    if(button?.label!==label) button={label,boat:true,use:()=>request(op)}
+    if(button?.label!==label || button.op!==op) button={label,op,boat:true,use:()=>request(op)}
     return button
   }
   return {
@@ -80,7 +80,8 @@ export function seasideVisit(player,{now,send,changed,toast,track}) {
       }
       if(a) return control('演奏を終える','leave')
       if(nearFacility(player,'wheel')) return control('観覧車に乗る','wheel')
-      if(nearFacility(player,'piano')) return control('ピアノを弾く','piano')
+      const keys=pianoNear(player)
+      if(keys) return control('ピアノを弾く',keys)
     }
   }
 }

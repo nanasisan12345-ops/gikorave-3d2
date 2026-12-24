@@ -1,11 +1,12 @@
-import { active, piano, pianistStart } from './attractions.js'
+import { active, pianos, pianistStart } from './attractions.js'
 import { placeGuest } from './seaside-visit.js'
 import { pieces, duration, pieceAt, samples } from './piano-pieces.js'
 import { arrange } from './piano-score.js'
 
 export const range = 14
-export function pianoVolume(listener) {
-  if (listener?.room!=='sea') return 0
+export function pianoVolume(listener,kind='piano') {
+  const piano=pianos[kind]
+  if (listener?.room!==piano.room) return 0
   const {x,z,y=0}=listener.seat || listener
   return Math.max(0,1-Math.hypot(x-piano.x,z-piano.z,y)/range)**2
 }
@@ -13,7 +14,9 @@ export function pianoVolume(listener) {
 // Salamander Grand Piano (Alexander Holm, CC BY 3.0), see piano/CREDITS.txt.
 // Decode two keys at a time on first approach. Four seconds covers the
 // longest sustained key. Do not keep the full tails in memory on phones.
-export async function loadKeys(c) {
+let kept
+export const loadKeys = c => kept??=fetchKeys(c).catch(e=>{kept=null;throw e})
+async function fetchKeys(c) {
   const bank=[]
   let i=0
   async function load() {
@@ -52,7 +55,8 @@ export function strike(c,bus,bank,note,offset) {
   source.stop(release+.38)
 }
 
-export function streetPiano(music,performer,load=loadKeys) {
+// Without a performer the piano stays silent until somebody plays it.
+export function streetPiano(music,performer,load=loadKeys,kind='piano') {
   let bank,loading,retry=0,bus,start,notes,cursor,previous=-1, npcAfter=0
   function silence() {
     if(!bus) return
@@ -62,21 +66,22 @@ export function streetPiano(music,performer,load=loadKeys) {
     bus=null
   }
   return (now,listener,peers,reservedUntil=0)=>{
-    const playing=a=>a?.kind==='piano' && active(a,now)
+    const playing=a=>a?.kind===kind && active(a,now)
     const human=playing(listener?.activity)?listener:peers.find(p=>playing(p.activity))
     // A person taking the stool ends that NPC set, including after
     // a manual stop. Do not restart it halfway through for late arrivals.
     if(human) npcAfter=human.activity.start+duration(human.activity)
     const slot=pianistStart(now)
     const npcStart=slot!==null && slot>=Math.max(npcAfter,reservedUntil)?slot:null
-    performer.hidden=!listener || !!human || npcStart===null
-    if(!performer.hidden){
+    const resident=!!performer && !!listener && !human && npcStart!==null
+    if(performer) performer.hidden=!resident
+    if(resident){
       if(performer.activity?.start!==npcStart)
-        performer.activity={kind:'piano',start:npcStart,track:pieceAt(npcStart)}
+        performer.activity={kind,start:npcStart,track:pieceAt(npcStart)}
       placeGuest(performer,performer.activity,now)
     }
-    const activity=human?.activity ?? (performer.hidden?null:performer.activity)
-    const c=music.ctx, volume=pianoVolume(listener)
+    const activity=human?.activity ?? (resident?performer.activity:null)
+    const c=music.ctx, volume=pianoVolume(listener,kind)
     const audible=volume && music.ambientVolume && c?.state==='running' && !document.hidden
     if(audible && !bank && !loading && now>=retry) {
       loading=load(c).then(keys=>{bank=keys}).catch(()=>{retry=now+30000}).finally(()=>{loading=null})

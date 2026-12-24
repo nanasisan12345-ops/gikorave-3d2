@@ -167,3 +167,15 @@
 - [地下貯蔵庫を改装したラムバー](https://frameweb.com/article/from-basement-to-rum-bar-this-historic-cellar-was-repurposed-as-a-vibrant-social-space)　地下のれんが空間のバー。
 
 酒樽、ガラスブロックの窓、グラスのネオンは創作。
+
+## サイロと風車（2026-12-24）
+
+元ネタ　[gikopoi2](https://github.com/iccanobif/gikopoi2)（40c6d85）の silo。青灰色の円筒、白い縁の平らな屋上、上部の帯、壁のはしご、黒いグランドピアノ、右後ろの3枚羽根の風車。画像は取り込まず、立体で作り直した。
+
+検索結果の要約だけを見た資料（本文は未確認）。
+- [2つのサイロをつなぐ外付けらせん階段（Spiral UK）](https://spiral.uk.com/?p=2737)　曲がった壁に合わせた踊り場。外周の階段の参考。
+- [川崎市　屋外タンクの資料](https://www.city.kawasaki.jp/840/cmsfiles/contents/0000021/21273/g15.pdf)　円筒タンクの回り階段と踊り場の手すり。
+- [1920年代のサイロを改装した催事場](https://thespaces.com/a-1920s-grain-silo-is-repurposed-as-a-palatial-event-space)　眺めのよい屋上テラス。
+- [国土交通省　風力用語集](https://www.mlit.go.jp/kowan/kaihatuka/wind_hp/top/huuryoku_yougo.html)　羽根、ハブ、塔の上の箱（ナセル）の役割。
+
+寸法は町の縮尺に合わせて決めたもので、実在の建物の寸法ではない。

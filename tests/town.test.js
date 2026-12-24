@@ -1007,6 +1007,37 @@ test('all 28 rooms and subway: routed seating, exits, stable indoor IDs and surf
   }
 })
 
+test('the silo is climbed by its winding stair to a fenced roof with a second piano',async()=>{
+  const {shrineQuarter}=await import('../src/shrine.js'),{placeName}=await import('../src/shrine-plan.js')
+  const {silo,roof,around,turbine,roofPiano}=await import('../src/silo-plan.js'),{mill}=await import('../src/town.js'),{pianoNear,exitPoint}=await import('../src/attractions.js')
+  const root=new T.Group(),layout=new Ground(),models=new Kit(root);shrineQuarter(models,layout,root)
+  const mid=(silo.r+silo.out)/2,foot=around(silo.from-8,mid),climb=[]
+  for(let a=silo.from-8;a<=silo.end-15;a+=3)climb.push(around(a,mid))
+  climb.push(around(silo.end-15,silo.r-.8))
+  // One lap with room for two abreast, rising evenly all the way.
+  assert(walk(layout,mill,foot))
+  for(const [i,p] of climb.entries()){assert(layout.can(p.x,p.z,.6),'climb '+i);if(i)assert(walk(layout,climb[i-1],p),'step '+i),assert(walk(layout,p,climb[i-1]),'down '+i)}
+  assert(Math.abs(height(climb.at(-1).x,climb.at(-1).z)-roof)<1e-9)
+  for(let a=silo.from;a<silo.to-1;a+=.5){const p=around(a,mid),n=around(a+.5,mid),up=height(n.x,n.z)-height(p.x,p.z);assert(up>=0&&up<.05);assert(Math.abs(footHeight(p.x,p.z)-height(p.x,p.z))<=silo.rise/silo.treads+1e-9)}
+  // Tapping the roof from the bridge gives a way up, and back down.
+  const top={x:silo.x+1.2,z:silo.z+2.6},far={x:-53,z:-62.2}
+  for(const [a,b] of [[far,top],[top,far]]){const way=layout.route(a,b);assert(way.length>3);let p=a;for(const n of way){assert(walk(layout,p,n));p=n}assert(Math.hypot(p.x-b.x,p.z-b.z)<.4)}
+  // Nobody falls: push outwards from the roof and from the stair at every angle.
+  for(let a=0;a<360;a+=3)for(const d of [3.9,mid]){
+    const p={...around(a+silo.from,d)};if(!layout.can(p.x,p.z))continue
+    const out=around(a+silo.from,1),dx=(out.x-silo.x)*.08,dz=(out.z-silo.z)*.08;let before=height(p.x,p.z)
+    for(let i=0;i<70;i++){layout.advance(p,dx,dz);const now=height(p.x,p.z);assert(Math.abs(now-before)<.23,'fall '+a+' '+d);before=now}
+  }
+  // Railings and wall keep both sides apart, and the bottom step is open.
+  for(let a=silo.from+3;a<silo.open[0]-4;a+=4)for(const d of [silo.r,silo.out]){const p=around(a,d);assert(!layout.can(p.x,p.z,.1))}
+  const seats=layout.seats.slice(-4);assert(seats.every(s=>s.kind==='屋上の長椅子'&&layout.can(s.x,s.z)&&walk(layout,top,s)&&height(s.x,s.z)===roof))
+  const by={x:roofPiano.x-.7,z:roofPiano.z,room:'jinja'};assert.equal(pianoNear(by),'silo');assert.equal(pianoNear({...by,room:'sea'}),undefined);assert(walk(layout,top,by))
+  const off=exitPoint({kind:'silo'});assert(layout.can(off.x,off.z)&&walk(layout,off,top))
+  assert(!layout.can(turbine.x,turbine.z)&&walk(layout,mill,{x:turbine.x+1.6,z:turbine.z}))
+  assert.equal(placeName(silo.x,silo.z),'サイロ');assert.equal(destinationOf({...mill,room:'jinja'}),mill)
+  for(let a=0;a<360;a+=5){const p=around(a,silo.out+.4);assert(p.x>-80&&roomAt(p.x,p.z)==='jinja')}
+})
+
 test('both underground shop fronts are solid and their doors are reached from either side',async()=>{
   const {memoryRoom}=await import('../src/memory-rooms.js')
   const {rooms}=await import('../src/room-list.js')
@@ -1394,10 +1425,10 @@ test('the lane, bamboo approach and precinct join the north street and can be us
   for(const [x,z] of [[-34.6,-28],[-31,-47.8],[-31,-60],[-33,20]])assert.equal(roomAt(x,z),'arcade')
   // The bell swings after a prayer and comes to rest.
   quarter.tick(10,{x:-54,y:3,z:-30});quarter.ring();quarter.tick(10.25,{x:-54,y:3,z:-30})
-  const bell=root.children.at(-1).children.find(o=>o.isGroup)
+  const bell=root.children.at(-2).children.find(o=>o.isGroup)
   assert(Math.abs(bell.rotation.x)>.1);quarter.tick(16,{x:-54,y:3,z:-30});assert.equal(bell.rotation.x,0)
-  quarter.tick(17,{x:0,y:3,z:0});assert(!root.children.at(-1).visible)
-  quarter.tick(18,{x:0,y:3,z:-45});assert(root.children.at(-1).visible)
+  quarter.tick(17,{x:0,y:3,z:0});assert(!root.children.at(-2).visible)
+  quarter.tick(18,{x:0,y:3,z:-45});assert(root.children.at(-2).visible)
 })
 
 test('the festival ground opens off the precinct, with a staff aisle, benches and day and night stalls', async () => {
@@ -1410,7 +1441,7 @@ test('the festival ground opens off the precinct, with a staff aisle, benches an
   const root=new T.Group(),layout=new Ground(),models=new Kit(root),core=town(models,layout,root)
   northStreet(models,layout,root,core.clockFace)
   const quarter=shrineQuarter(models,layout,root),precinct=places.find(p=>p.id==='jinja'),{bays,counter,gate}=festival
-  assert.equal(destinations.at(-2),fair);for(const p of [fair,precinct])assert.equal(destinationOf({x:p.x,z:p.z,room:p.id}),p)
+  assert.equal(destinations.at(-3),fair);for(const p of [fair,precinct])assert.equal(destinationOf({x:p.x,z:p.z,room:p.id}),p)
   assert.equal(roomAt(fair.x,fair.z),'jinja');assert.equal(placeName(fair.x,fair.z),'祭屋台')
   assert(walk(layout,{x:0,z:13},fair)&&walk(layout,fair,precinct))
   // Wide enough for two at the gate, in front of the stalls and behind them.
@@ -1423,7 +1454,7 @@ test('the festival ground opens off the precinct, with a staff aisle, benches an
   assert(festival.x0>-80);for(const [x,z] of [[-79.6,-33],[-70,-28.4],[-70,-38.7],[-62.1,-37],[-62.1,-30],[-72,-25]])assert(!layout.can(x,z),x+','+z)
   for(const x of bays)assert(!layout.can(x,counter),'counter '+x)
   const seats=layout.seats.filter(s=>s.kind==='縁台')
-  assert.equal(seats.length,6);assert.deepEqual(layout.seats.slice(-22,-16),seats)
+  assert.equal(seats.length,6);assert.deepEqual(layout.seats.slice(-26,-20),seats)
   for(const s of seats)assert(layout.can(s.x,s.z)&&walk(layout,fair,s),'bench '+s.x)
   // Each stall is used from its own front, and only while it is open.
   const opened=[],spots=festivalVisit({panel(){},toast(){},modal:{},fair:quarter.fair,menu:n=>opened.push(n)})
@@ -1488,11 +1519,11 @@ test('a visit rings the bell, bows and claps, and fortunes stay well formed', as
 test('the meadow opens off the shrine lane, with a brook to cross and two wells to sit by', async () => {
   const {northStreet}=await import('../src/north.js'),{shrineQuarter}=await import('../src/shrine.js'),{placeName}=await import('../src/shrine-plan.js')
   const {meadow,hill,bridge,wells,wellSize,stream,roads,lawn,waterLevel}=await import('../src/brook-plan.js')
-  const {brook}=await import('../src/town.js')
+  const {brook,mill}=await import('../src/town.js')
   const root=new T.Group(),layout=new Ground(),models=new Kit(root),core=town(models,layout,root)
   northStreet(models,layout,root,core.clockFace)
   const quarter=shrineQuarter(models,layout,root),lane=places.find(p=>p.id==='jinja')
-  assert.equal(destinations.at(-1),brook);assert.equal(destinationOf({x:brook.x,z:brook.z,room:'jinja'}),brook)
+  assert.deepEqual(destinations.slice(-2),[brook,mill]);assert.equal(destinationOf({x:brook.x,z:brook.z,room:'jinja'}),brook)
   assert.equal(roomAt(brook.x,brook.z),'jinja');assert(walk(layout,{x:0,z:13},brook)&&walk(layout,brook,lane))
   assert.deepEqual([[-51.4,-47.8],[-51.4,-56],[-43.9,-60],[-43.9,-66],[-66,-68]].map(p=>placeName(...p)),['鰻道','小川','井戸A','井戸B','小川'])
   // Two people pass each other at the entrance, on the road and on the bridge.
@@ -1504,7 +1535,7 @@ test('the meadow opens off the shrine lane, with a brook to cross and two wells 
   for(let x=-59;x<-52;x+=.1){assert(layout.can(x,bridge.z,.9),'bridge '+x);assert(Math.abs(height(x+.1,bridge.z)-height(x,bridge.z))<.1)}
   // The bridge is the only way over. The hill and the far meadow are reached by it.
   for(const [x,z] of stream)if(z<-51.2&&z>-76&&Math.abs(z-bridge.z)>1.05)assert(!layout.can(x,z),'water '+x+','+z)
-  for(const p of [{x:hill.x,z:hill.z},{x:-74,z:-74},{x:-74,z:-60},{x:-46,z:-74.5}])assert(walk(layout,brook,p),p.x+','+p.z)
+  for(const p of [{x:hill.x,z:hill.z},{x:-74,z:-74},{x:-75,z:-69.2},{x:-46,z:-74.5}])assert(walk(layout,brook,p),p.x+','+p.z)
   assert(height(hill.x,hill.z)>meadow.level+1.4)
   // No cliff on dry land, and the brook lies below both banks and runs downhill.
   for(let x=meadow.x0+.4;x<meadow.x1-.4;x+=.35)for(let z=meadow.z0+.4;z<meadow.z1-.4;z+=.35)if(layout.can(x,z)){
@@ -1513,11 +1544,11 @@ test('the meadow opens off the shrine lane, with a brook to cross and two wells 
   }
   for(let i=1;i<stream.length;i++){const [x,z]=stream[i];if(z<-52&&z>-76)assert(waterLevel(z)<lawn(x,z)-.08);assert(waterLevel(z)<=waterLevel(stream[i-1][1])+1e-9)}
   // Seats of the originals: three on the timber, one by the water, twelve round well A.
-  const seats=layout.seats.slice(-16),count=k=>seats.filter(s=>s.kind===k).length
+  const seats=layout.seats.slice(-20,-4),count=k=>seats.filter(s=>s.kind===k).length
   assert.deepEqual(['角材の腰掛け','水辺の石','折り畳み椅子'].map(count),[3,1,12])
   for(const s of seats)assert(layout.can(s.x,s.z)&&walk(layout,brook,s),s.kind+' '+s.x.toFixed(1)+','+s.z.toFixed(1))
   for(const [i,w] of wells.entries()){const r=i?1.95:3.1;assert(!layout.can(w.x,w.z)&&!layout.can(w.x-wellSize.outer-.2,w.z));for(let a=0;a<6.28;a+=.2)assert(walk(layout,brook,{x:w.x+r*Math.sin(a),z:w.z+r*Math.cos(a)}),w.name+' '+a.toFixed(1))}
-  for(const [x,z] of [[-77,-62],[-60,-76.4],[-39.2,-62],[-60,-50.6],[-45,-50.6]])assert(!layout.can(x,z),x+','+z)
+  for(const [x,z] of [[-77,-68.5],[-60,-76.4],[-39.2,-62],[-60,-50.6],[-45,-50.6]])assert(!layout.can(x,z),x+','+z)
   // The drawing follows the season of the town, and only while it is in view.
   for(const s of ['夏','秋','冬','春']){quarter.tick(1,{x:-52,y:3,z:-56},0,s);assert.equal(quarter.brook.season,s)}
 })

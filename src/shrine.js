@@ -6,12 +6,13 @@ import {stand,chance} from './woods.js'
 import {lane,approach,axis,steps,yard,hall,festival} from './shrine-plan.js'
 import {matsuri} from './matsuri.js'
 import {brookside} from './brook.js'
+import {siloside} from './silo.js'
 import {gate as way,field} from './brook-plan.js'
 
 const models=()=>typeof embeddedCampus==='undefined'?null:embeddedCampus
 const serif='"HGP行書体","Yu Mincho","Hiragino Mincho ProN",serif',sans='"Yu Gothic",Meiryo,sans-serif'
 function put(k,name,x,y,z,yaw=0,stretch=1,colors){
-  let parts=models()?.[/^(fest|brook)-/.test(name)?name:'shrine-'+name]
+  let parts=models()?.[/^(fest|brook|silo)-/.test(name)?name:'shrine-'+name]
   if(!parts)return
   if(colors)parts=parts.map(p=>{const c=colors[p.color.toString(16).padStart(6,'0')];return c?{...p,color:c}:p})
   const save=k.frame
@@ -298,12 +299,15 @@ export function shrineQuarter(town,g,scene){
   alley(k,g);bambooWay(k,g)
   const bell=precinct(k,g,root);grove(town,k)
   const fair=matsuri(town,g,root,{put,tiles,share}),brook=brookside(town,g,root,{put,share})
-  floors.push(...fair.floors,...brook.floors)
+  // After the meadow, so its seats come last.
+  const mill=siloside(g,scene,{put,share})
+  floors.push(...fair.floors,...brook.floors,...mill.floors)
   k.finish()
   let rung=-1,now=0
-  return {floors,fair,brook,ring(){rung=now},tick(time,eye,night=0,season='春'){
+  return {floors,fair,brook,mill,ring(){rung=now},tick(time,eye,night=0,season='春'){
     now=time
     fair.tick(night)
+    mill.tick(time)
     // The lane can be seen all along the north street, the rest only up close.
     root.visible=eye.z< -29||eye.x< -41||eye.y>9
     if(!root.visible)return

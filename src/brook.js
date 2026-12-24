@@ -5,6 +5,7 @@ import {T,Kit,half,flat,canvas,label,lampTex} from './art.js'
 import {tree} from './props.js'
 import {plant} from './woods.js'
 import {meadow,gate,field,bridge,wells,wellSize,bench,shoreStone,maple,cherry,roads,stream,water,waterLevel,fromStream,lawn} from './brook-plan.js'
+import {silo,turbine,fromSilo} from './silo-plan.js'
 
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 const looks={
@@ -131,14 +132,14 @@ export function brookside(town,g,root,{put,share}){
   // Two trees of the original view. They take the colours of the town's trees.
   tree(town,g,cherry.x,lawn(cherry.x,cherry.z)-.03,cherry.z,1.75,true,.82,'sakura-a');tree(town,g,maple.x,lawn(maple.x,maple.z)-.03,maple.z,1.45,false,.72,'kunugi')
   // One tree of each other kind, clear of the paths, the wells and the way west.
-  for(const [name,x,z,s,crown] of [['yanagi',-58.2,-72.6,1.2,.7],['shirakaba',-71.2,-74.3,1.25,.66],['shirakaba',-69.3,-74.9,1.05,.62],['momiji',-67.8,-57.2,1.05,.74],['matsu-a',-41.4,-63.1,1.1,.64],['ichou',-48.3,-74.7,1.2,.66]])tree(town,g,x,lawn(x,z)-.03,z,s,false,crown,name)
+  for(const [name,x,z,s,crown] of [['yanagi',-58.2,-72.6,1.2,.7],['shirakaba',-71.2,-74.3,1.25,.66],['shirakaba',-69.3,-74.9,1.05,.62],['momiji',-58.4,-53.4,1.05,.74],['matsu-a',-41.4,-63.1,1.1,.64],['ichou',-48.3,-74.7,1.2,.66]])tree(town,g,x,lawn(x,z)-.03,z,s,false,crown,name)
   // Slim cedars stand in front of the gymnasium and the back of the houses.
   for(let i=0;i<14;i++){
     const x=-38.75+.1*(i%2),z=-76.7+i*1.86,s=.95+.3*at(i,3.7);plant(town,i%3===1?'sugi-a':'hinoki',x,-.02,z,s*1.08,i%3===1?.72:1.02)
     g.overhead(x,z,1.9,1.9,6.2*s,.9)
   }
   // Flowers on the hill and the east bank.
-  const clear=(x,z,m=1.5)=>fromStream(x,z)>m+.3&&!roads.some((r,n)=>r.some((p,i)=>{if(!i)return false;const [ax,az]=r[i-1],dx=p[0]-ax,dz=p[1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));return Math.hypot(x-ax-dx*t,z-az-dz*t)<(n?1.15:1.6)}))&&wells.every(w=>Math.max(Math.abs(x-w.x),Math.abs(z-w.z))>4.2)&&[cherry,maple].every(t=>Math.hypot(x-t.x,z-t.z)>.7)
+  const clear=(x,z,m=1.5)=>fromStream(x,z)>m+.3&&!roads.some((r,n)=>r.some((p,i)=>{if(!i)return false;const [ax,az]=r[i-1],dx=p[0]-ax,dz=p[1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));return Math.hypot(x-ax-dx*t,z-az-dz*t)<(n?1.15:1.6)}))&&wells.every(w=>Math.max(Math.abs(x-w.x),Math.abs(z-w.z))>4.2)&&[cherry,maple].every(t=>Math.hypot(x-t.x,z-t.z)>.7)&&fromSilo(x,z)>silo.out+.7&&Math.hypot(x-turbine.x,z-turbine.z)>1.4
   for(let i=0;i<150;i++){
     const x=meadow.x0+1+at(i,12.9)*(meadow.x1-meadow.x0-2),z=meadow.z0+1+at(i,78.2)*(meadow.z1-meadow.z0-3.4)
     if(!clear(x,z))continue
@@ -164,7 +165,7 @@ export function brookside(town,g,root,{put,share}){
   // Shrubs close the edges in front of the wood.
   for(let i=0;i<120;i++){
     const side=i%3,t=(Math.floor(i/3)+.2+.6*at(i,3.7))/40,o=at(i,9.3)**2*(side===2?.7:1.7),size=.6+.75*at(i,4.9),x=side===0?meadow.x0+(meadow.x1-meadow.x0)*t:side===1?meadow.x0-size*.8-.1-o:meadow.x1+size*.8+o,z=side===0?meadow.z0-size*.75-o:meadow.z0+(meadow.z1-meadow.z0)*t
-    if(side===0&&fromStream(x,z)<1.9)continue
+    if(side===0&&fromStream(x,z)<1.9||fromSilo(x,z)<silo.out+size*1.1+.3)continue
     k.ball(x,lawn(x,z)+.14*size,z,size,size*(.55+.35*at(i,6.7))*(side===2?2.3:1),size*.85,town.needles[Math.floor(at(i,1.9)*3)])
   }
   for(let i=0;i<26;i++){const x=-75.5+i*1.42;if(x>gate.x0-.9&&x<gate.x1+.9||fromStream(x,-51)<1.5)continue;k.ball(x,lawn(x,-50.75)+.16,-50.72,.7,.4+.1*(i%3),.42,town.needles[i%3])}
