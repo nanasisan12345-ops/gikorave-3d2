@@ -103,14 +103,20 @@ function fountain(k, g, scene) {
   }
 }
 import { streetscape, evening } from './streetscape.js'
-import {aroundGate} from './metro.js'
+import {aroundGate,upper} from './metro.js'
 export function town(k, g, scene) {
   const plaza = worldPlane(scene, 46, 32, tiled('brick', 9.8, 6.85), -13, 0, -16)
   const floors=[plaza]
   aroundGate(-13,21,46,42,(x,z,w,d)=>floors.push(worldPlane(scene,w,d,tiled('stone',w/5,d/5),x,0,z)))
   aroundGate(-15,5,50,78,(x,z,w,d)=>{
-    const h=w<3 && z<0?.13:1.17
-    k.box(x,-.02-h/2,z,w,h,d,'#716163')
+    // Leave the full concourse width clear under the pavement at the stair.
+    const slab=(l,r,h)=>k.box((l+r)/2,-.02-h/2,z,r-l,h,d,'#716163')
+    const l=x-w/2,r=x+w/2
+    const a=Math.max(l,upper.x-6.2),b=Math.min(r,upper.x+6.2)
+    if(a>=b || z>upper.z)return slab(l,r,1.17)
+    if(l<a)slab(l,a,1.17)
+    slab(a,b,.13)
+    if(r>b)slab(b,r,1.17)
   })
   for (let s of [-1, 1]) {
     k.ground(s * 4.3, 0.009, 21, 3.52, 42, tiled('brick', 0.75, 9))

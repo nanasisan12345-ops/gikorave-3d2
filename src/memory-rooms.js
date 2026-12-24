@@ -1,4 +1,4 @@
-import {platform,gates} from './subway.js'
+import {platform,gates,hallFloor} from './subway.js'
 import { bay } from './shop-fitout.js'
 import { furnish,hues } from './furnish.js'
 import { rooms,neighbors } from './room-list.js'
@@ -393,8 +393,7 @@ export function memoryRoom(scene,plan){
         for(let x of [2.55,3.33,4.11]){cyl(x,1.01,rear+1.66,.43,.66,red,16,.43,half);cyl(x,1.01,rear+2.01,.38,.07,milk,16,.38,half);cyl(x,1.89,rear+1.49,.48,.038,gold)}
       }
     } else if(i===28){
-      box(0,.011,0,w-.05,.019,d-.08,'#565564')
-      for(let z=-8;z<=8;z+=2)box(0,.03,z,w,.01,.024,dark)
+      hallFloor(k)
       for(let s of [-1,1]){
         cyl(s*4.99,4.11,0,.17,d,steel,10,.17,half)
         const z=s===-1?-.21:1.08

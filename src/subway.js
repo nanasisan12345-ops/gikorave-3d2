@@ -21,19 +21,21 @@ function tiles(p,l,r,h){
   for(const [y,b,c] of [[.11,.22,navy],[1.21,.17,line],[1.344,.034,'#e3ad55'],[h-.14,.26,navy]])
     box(x,y,-8.941,w,b,.068,c)
 }
-function stationEnd(p,platform){
+function stationEnd(p,platform,preview=false){
   const {box,k,g,X,tag,plane,cyl,block}=p
-  const f=g.flight=stationGate[platform?11:28],x=f.x,h=platform?4.32:5.31
+  const f=stationGate[platform?11:28],x=f.x,h=preview?3.23:platform?4.32:5.31
+  if(!preview)g.flight=f
   tiles(p,platform?.14:-X,x-1.38,h)
   tiles(p,x+1.38,X,h)
   const y=platform?0:-1.71
-  k.group(x,y,platform?-9:-9-stationLength,platform?0:Math.PI,()=>model(k,'stair'))
+  if(preview)box(x,1.51,-9.07,2.82,3.04,.115,navy)
+  else k.group(x,y,platform?-9:-9-stationLength,platform?0:Math.PI,()=>model(k,'stair'))
   for(const s of [-1,1]){
     box(x+s*1.432,1.68,-8.908,.13,3.36,.19,steel)
     block(x+s*1.432,-10,.119,3.89,4.26)
     k.group(x+s*1.124,0,-8.075,0,()=>model(k,'gate'))
     block(x+s*1.124,-8.075,.422,1.534,1.15)
-    box(x+s*.94,3.11,-8.74,.07,1.4,.06,steel)
+    if(!preview)box(x+s*.94,3.11,-8.74,.07,1.4,.06,steel)
   }
   box(x,(h+3.16)/2,-9.05,2.79,h-3.16,.18,'#58626c')
   box(x,2.876,-8.648,3.13,.651,.217,navy)
@@ -41,6 +43,7 @@ function stationEnd(p,platform){
   box(x,2.519,-8.651,2.78,.031,.128,'!#fff8dc')
   box(x,.053,-7.053,2.62,.025,.28,yellow)
   for(let n=-8;n<=8;n++)box(x+n*.14,.072,-7.053,.074,.018,.226,'#ffe581')
+  if(preview)return ticketAlcove(p,true)
   // Distant landing, visible through the opening before the room change.
   const level=platform?1.71:-1.71
   box(x,level-.12,-14.22,3.95,.19,3.64,'#888480')
@@ -53,10 +56,12 @@ function stationEnd(p,platform){
   box(x,level+1.12,-15.09,5.85,.17,.046,line)
   tag(platform?'← 地下街　　地上出口 →':'西商店街　 G03',x,level+1.96,-15.05,2.52,.53,navy,white)
   plane(x,4.97+y,-11.81,3.2,6.52,flat('#3c4b57'),0,half)
-  if(platform)return
+  if(!platform)ticketAlcove(p,false)
+}
+function ticketAlcove({box,tag,block,k,cyl},preview){
   // Concourse ticket alcove and a schematic local guide.
-  box(1.98,3.67,-8.764,7.78,.93,.302,navy)
-  tag('← 居酒屋 名無し　　西商店街　　バー 774 →',1.98,3.66,-8.59,7.48,.616,navy,white)
+  if(!preview)box(1.98,3.67,-8.764,7.78,.93,.302,navy)
+  if(!preview)tag('← 居酒屋 名無し　　西商店街　　バー 774 →',1.98,3.66,-8.59,7.48,.616,navy,white)
   for(let i=0;i<2;i++){
     const u=-.94+i*1.232
     k.group(u,0,-8.519,0,()=>model(k,'machine'))
@@ -77,7 +82,35 @@ function stationEnd(p,platform){
   }
   for(let i=0;i<10;i++)box(3.46+i*.193,.386,-8.851,.088,.77,.112,'#945533')
 }
+// Use the same floor grid and guidance strip on both sides of the scene seam.
+export function hallFloor(k){
+  k.box(0,.011,0,11.95,.019,17.92,'#656475')
+  for(let z=-8;z<=8;z+=2)k.box(0,.027,z,12,.01,.024,'#302d36')
+  for(let x=-5;x<=5;x+=2)k.box(x,.027,0,.018,.01,17.9,'#444252')
+  const guide=(x,z,w,d)=>{
+    k.box(x,.038,z,w,.013,d,'#df9e25')
+    for(let n=-1;n<=1;n++)
+      k.box(x+(w<d?n*.113:0),.05,z+(w>d?n*.113:0),w<d?.046:w,.014,w<d?d:.046,'#ffe477')
+  }
+  guide(0,-2.46,.418,1.91)
+  guide(-1.72,-3.63,3.44,.418)
+  guide(-3.44,-5.277,.418,2.87)
+}
 export function gates(p){stationEnd(p,false)}
+
+// Far side of B1, seen only through the opening in the street. Keep its
+// signs and the Blender assets below the pavement, without a second physics map.
+export function hallBeyondSteps(k){
+  hallFloor(k)
+  stationEnd({k,X:6,block(){},box:k.box.bind(k),cyl:k.cyl.bind(k),
+    tag:(text,x,y,z,w,h,bg,fg)=>k.plane(x,y,z,w,h,label(text,fg,bg,78))},false,true)
+  for(const side of [-1,1]){
+    k.box(side*6,1.51,-3.91,.13,3.05,10.25,'#937e6a')
+    k.box(side*1.43,1.59,5.28,.16,3.2,7.38,'#82969e')
+    k.box(side*1.455,1.57,.97,.21,3.14,.22,'#82969e')
+  }
+}
+
 
 function platformSouth(p){
   const {k,box,tag,X}=p

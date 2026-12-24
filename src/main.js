@@ -5,7 +5,7 @@ import {shopPlay} from './shop-play.js'
 import {avatarIndex} from './characters.js'
 import {beach,beachMenu,counter} from './beach.js'
 import { atIslandShore, landings, lagoon, swimPoint, swimY, embark, waveGap, ride, strandAt, waterAt, depthAt } from './swimming.js'
-import { upper, lower, stepY, ascentView, stairTarget, landing, length as stairLength } from './metro.js'
+import { upper, lower, stepY, ascentView, descentView, stairTarget, landing, length as stairLength } from './metro.js'
 import { northStreet } from './north.js'
 import { stairLevel,stationGate,stationLength,hitFlight } from './station-steps.js'
 import { rooms, streetExit, wings } from './room-list.js'
@@ -110,7 +110,7 @@ const cart = {x:-15.12,z:-21.38,yaw:Math.PI/2,name:'レモンソーダ',radius:1
 world.doors.push(cart)
 floors.push(northStreet(kit,world,outside,core.clockFace))
 const reefTick=reef(outside,kit),sandGames=beach(outside,kit,world)
-metroGate(kit,world)
+const hallPreview=metroGate(kit,world)
 wallModels(kit, world)
 kit.finish()
 const climate = localClimate(outside, kit, sky)
@@ -1794,16 +1794,12 @@ function follow(dt) {
   }
   if(stairs && Math.abs(x-stairs.x)<1.38 && stairs.z-z>-1.2 && stairs.z-z<(stairs===upper?landing+.56:stairLength+1.21)){
     const down=cos>=0
-    const climb=down?null:ascentView(stairs.z-z,zoom)
-    const behind=down?Math.min(3.76,zoom):climb.behind
+    const {behind,ceiling}=(down?descentView:ascentView)(stairs.z-z,zoom)
     eye.x=T.MathUtils.clamp(x+sin*behind,stairs.x-.96,stairs.x+.96)
     eye.z=z+(down?1:-1)*behind*Math.max(.61,Math.abs(cos))
-    eye.y=Math.min(stairs.y+2.24,y+(down?3.16:1.25)+pitch*.74)
-    if(down && eye.z>stairs.z)eye.y+=Math.min(1.3,(eye.z-stairs.z)*.64)
-    if(!down)eye.y=Math.min(stairs.y+climb.ceiling,eye.y)
-    if(stairs===lower && down && eye.z>lower.z-5.25 && z<lower.z-5.25)eye.y=Math.min(lower.y-.34,eye.y)
-    if(stairs===upper && down && z<upper.z-1.8)eye.y=Math.min(eye.y,2.16)
-    look.y=y+(down?.84:.93)
+    eye.y=Math.min(stairs.y+ceiling,y+(down?3.16:1.25)+pitch*.74)
+    if(down && eye.z>stairs.z)eye.y+=Math.min(1.3,(eye.z-stairs.z)*.64)*(1-T.MathUtils.smoothstep(stairs.z-z,.92,2.65))
+    look.y=y+(down?1.04:.93)
     camera.position.copy(eye)
     camera.lookAt(look)
     camera.updateMatrixWorld()
@@ -1981,6 +1977,8 @@ function loop(now) {
     $('dance').classList.toggle('on', dancing)
     $('dance').innerHTML = icon('note') + (dancing ? '止める' : '踊る')
   }
+  hallPreview.visible=!inside && Math.abs(lens.position.x-upper.x)<8 &&
+    Math.abs(lens.position.z-upper.z)<16
   renderer.render(scene, lens)
   requestAnimationFrame(loop)
 }

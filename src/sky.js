@@ -119,7 +119,7 @@ export function atmosphere(scene, k, models) {
   ${noise}
   void main(){
    vec2 p=v.xz; float t=time*.88+travel;
-   if(p.x < -20. && p.x > -32. && p.y>4. && p.y<16.) discard; // below the subway opening
+   if(p.x < -20. && p.x > -32. && p.y>0. && p.y<16.) discard; // below the subway opening
    float shore=1.-smoothstep(44.,52.,abs(p.y-5.));
    float beach=26.28+6.33*smoothstep(16.5,28.,p.y)*(1.-smoothstep(40.8,52.,p.y))-.62*smoothstep(36.,49.,abs(p.y-5.))+.41*sin(.38*p.y)+.16*sin(.92*p.y);
    float wash=.38*sin(t*1.27+.22*p.y)+.18*sin(p.y*.84+t*.6)+.13*sin(p.y*1.42+t*.44);

@@ -1067,3 +1067,25 @@ test('ascending the metro keeps the head visible under the landing and above eve
   const at=o=>stepY(o,o.x,o.z-landing,true)-o.y
   assert.equal(at(upper),at(lower))
 })
+
+test('the ticket hall continues below street level without blocking the stair opening',async()=>{
+  const {upper,lower,landing,length,descentView,metroGate}=await import('../src/metro.js')
+  const floor=new Ground(),root=new T.Group()
+  const hall=metroGate(new Kit(root),floor)
+  const bounds=new T.Box3().setFromObject(hall)
+  assert(bounds.max.y<0)
+  assert.equal(hall.visible,false)
+  assert(Math.abs(hall.position.y+lower.y-upper.y)<1e-8)
+  assert(Math.abs(hall.position.z-1.33-(upper.z-length-.37))<1e-8)
+  assert(hall.children.every(o=>!o.castShadow))
+  const ray=new T.Raycaster(new T.Vector3(upper.x,-2.1,upper.z-length+.45),new T.Vector3(0,0,-1))
+  root.updateMatrixWorld(true)
+  const meshes=[]
+  root.traverse(o=>{if(o.isMesh)meshes.push(o)})
+  const first=ray.intersectObjects(meshes,false)[0]
+  assert(first && first.distance>6 && first.distance<9)
+  for(const zoom of [3.6,6.8,17]){
+    const a=descentView(landing-.01,zoom),b=descentView(landing+.01,zoom)
+    assert(Math.abs(a.behind-b.behind)<.01 && Math.abs(a.ceiling-b.ceiling)<.01)
+  }
+})

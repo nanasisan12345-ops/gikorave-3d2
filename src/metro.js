@@ -1,5 +1,6 @@
 import {subway} from './room-list.js'
-import {half,flat,label} from './art.js'
+import {hallBeyondSteps} from './subway.js'
+import {T,Kit,half,flat,label} from './art.js'
 
 // Same profile in both scenes, with the handoff in the middle of the flat landing.
 // Local depth increases toward the underground corridor (-Z).
@@ -19,6 +20,15 @@ export function ascentView(depth,zoom){
   const tunnel=blend((depth-1.32)/1.19)
   const offset=3.74-.98*blend((depth-.46)/1.63)+.79*blend((depth-2.35)/1.68)
   return {behind:Math.min(zoom,offset),ceiling:1.72-2.7*tunnel}
+}
+// Ease under the lintel before swapping scenes. At the landing the two
+// camera poses differ only by the translation between street and B1.
+export function descentView(depth,zoom){
+  const edge=(a,b)=>T.MathUtils.smoothstep(depth,a,b)
+  const narrow=edge(1.12,3.8)-edge(5.45,8.2)
+  const ceiling=2.24-2.14*edge(1.12,3.75)-.26*edge(3.69,5.25)-.29*edge(6.71,8.46)
+    +.85*(edge(5.02,5.99)-edge(6.3,8.05))
+  return {behind:Math.min(zoom,3.76-.41*narrow),ceiling}
 }
 export function stairTarget(ray,o){
   // Intersect actual horizontal treads and vertical risers, even from below.
@@ -105,9 +115,6 @@ function stair(k,street){
   k.plane(0,.84,-5.128,2.54,.49,label('名無し ・ バー774  ↓', '#fff6c4',navy))
   if(street){
     tactile(k,.38,.012)
-    k.box(0,-2.05,-length-.22,2.9,3.8,.1,navy)
-    k.box(0,-2.61,-length-.14,2.73,1.15,.06,'!#976c46')
-    for(let j=-3;j<=3;j++)k.box(j*.38,-2.21,-length-.07,.31,.8,.08,'!#f8c58c')
     k.box(0,-.164,-6.96,2.84,.026,3.5,ink)
     for(const s of [-1,1])k.box(s*1.27,-.211,-6.89,.083,.044,3.28,'!#ffda92')
   }
@@ -119,6 +126,17 @@ export function metroGate(k,g){
   g.block(x,z-5.19,2.89,.14,5.1,-2)
   g.overhead(x,z-2.59,3,5.3,.17,2.92)
   g.stair=upper
+  const hall=new T.Group()
+  hall.name='地下街・階段の先'
+  hall.position.set(x,y-lower.y,z-(lower.z+90))
+  const preview=new Kit(hall)
+  hallBeyondSteps(preview)
+  tactile(preview,-1.33,.041)
+  preview.finish()
+  for(const mesh of hall.children)mesh.castShadow=false
+  hall.visible=false
+  k.root.add(hall)
+  return hall
 }
 export function concourse({k,g,X,Z}){
   g.stair=lower
