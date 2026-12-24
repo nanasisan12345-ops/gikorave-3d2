@@ -1,15 +1,22 @@
 import { radioTracks } from './catalog.js'
 import { tracks } from './music.js'
+import { songs, fetching } from './jukebox-songs.js'
+import { rooms } from './room-list.js'
 
-export const venues = { hill: radioTracks, club: tracks }
-const duration = new Map([...radioTracks, ...tracks].map(t => [t.src, t.durationMs]))
+// Every place with its own music has a programme here, and so the same song at the same
+// moment for everybody in it. In the bar, fetching the record belongs to every song.
+export const venues = { hill: radioTracks, club: tracks, bar: songs.map(s => ({ ...s, durationMs: s.durationMs + fetching })) }
+export const lead = { bar: fetching }
+// Where the next song may be chosen.
+const homes = { hill: ['hill', 'door17'], club: ['club'], bar: [rooms[12].id] }
+const duration = new Map(Object.values(venues).flat().map(t => [t.src, t.durationMs]))
 export const endsAt = song => song.start + duration.get(song.id)
 
 // A round is always one copy of each track. A clock alone can therefore find
 // the playing round, even after a long sleep or a cold start without a server.
 function shuffle(venue, round) {
   const ids = venues[venue].map(t => t.src)
-  let seed = Math.imul(round, 0x9e3779b1) ^ (venue === 'hill' ? 0x75ba451d : 0x181fa90c)
+  let seed = Math.imul(round, 0x9e3779b1) ^ ({ hill: 0x75ba451d, bar: 0x2c9d11f3 }[venue] ?? 0x181fa90c)
   for (let i = ids.length - 1; i > 0; i--) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
     const j = Math.floor((seed / 4294967296) * (i + 1))
@@ -72,7 +79,7 @@ export function programAt(venue, now, state, command) {
     if (command.op === 'next') {
       start = now
       advance()
-    } else if (venue === 'club' && command.op === 'select' && list.some(t => t.src === command.id)) {
+    } else if (venue !== 'hill' && command.op === 'select' && list.some(t => t.src === command.id)) {
       if (command.id !== queue[0]) {
         history.push(queue.shift())
         const at = queue.indexOf(command.id)
@@ -80,7 +87,7 @@ export function programAt(venue, now, state, command) {
         queue.unshift(command.id)
       }
       start = now
-    } else if (venue === 'club' && command.op === 'previous' && history.length && queue.length <= limit + list.length) {
+    } else if (venue !== 'hill' && command.op === 'previous' && history.length && queue.length <= limit + list.length) {
       queue.unshift(history.pop())
       start = now
     } else return null
@@ -95,7 +102,4 @@ export function snapshot(venue, now, state) {
   return { id, start, next, round, queue, previous: history.at(-1) }
 }
 
-export function canChoose(room, venue) {
-  return (venue === 'hill' && (room === 'hill' || room === 'door17')) ||
-    (venue === 'club' && room === 'club')
-}
+export const canChoose = (room, venue) => Object.hasOwn(homes, venue) && homes[venue].includes(room)

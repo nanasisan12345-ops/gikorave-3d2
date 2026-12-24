@@ -118,7 +118,7 @@ export function jukeboxMachine(parent, x, z, yaw) {
   k.finish()
 
   const loader = new T.TextureLoader(), m = new T.Matrix4(), spot = new T.Vector3()
-  let deck = null, shown = -1, chosen, began = -9, last, spin = 0, warm = 0, needle = 0, drift = 0
+  let deck = null, shown = -1, last, spin = 0, warm = 0, needle = 0, drift = 0
   function show(i) {
     shown = i
     loader.load(songs[i].cover, map => {
@@ -134,18 +134,14 @@ export function jukeboxMachine(parent, x, z, yaw) {
     group: root,
     connect(source) { deck = source },
     tick(time) {
-      const dt = min(.1, max(0, time - (last ?? time))), on = !!deck?.wanted
+      const dt = min(.1, max(0, time - (last ?? time))), on = !!deck?.channel
       last = time
-      if (deck && deck.chosen !== chosen) {
-        // Coming back to a song that is already playing, the record lies there at once.
-        began = chosen === undefined && deck.playing ? time - 9 : time
-        chosen = deck.chosen
-        show(deck.at)
-      }
+      if (on && deck.index !== shown) show(deck.index)
       // The cards change by themselves, but stay with the song that is on.
-      const page = on ? Math.floor(deck.at / cards) : Math.floor(time / 6) % pages.length
+      const page = on ? Math.floor(deck.index / cards) : Math.floor(time / 6) % pages.length
       if (front.map !== pages[page]) front.map = pages[page]
-      const t = time - began, out = on ? ease(t / 1.25) : 0
+      // The same moment for everybody in the bar.
+      const t = on ? deck.channel.since() : 0, out = on ? ease(t / 1.25) : 0
       warm += ((on ? out : 0) - warm) * min(1, dt * 6)
       // Out of the rack on the left, up, over and down on the platter.
       tilt.visible = warm > .02
@@ -154,7 +150,7 @@ export function jukeboxMachine(parent, x, z, yaw) {
       needle += ((on && t > 1.35 ? 1 : 0) - needle) * min(1, dt * 5)
       arm.rotation.set(.3 * needle, -1.05 + .8 * needle, .1 * (1 - needle))
       const beat = deck?.playing ? deck.beat() : null, low = beat?.low ?? 0
-      if (deck?.playing) spin -= dt * 4.7
+      if (t > 1.7) spin -= dt * 4.7
       disc.rotation.y = spin
       drift += dt * (calm ? .01 : on ? .07 + .1 * low : .025)
       strip.offset.x = -drift % 1

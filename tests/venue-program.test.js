@@ -32,7 +32,8 @@ for (const [venue, tracks] of Object.entries(venues)) {
     }
   })
   test(venue + ' ignores foreign IDs and cannot be controlled from another venue', () => {
-    assert(canChoose(venue, venue))
+    assert(canChoose({ bar: 'door72' }[venue] ?? venue, venue))
+    assert(!canChoose('door12', venue))
     assert(!canChoose('street', venue))
     assert(!canChoose(venue === 'club' ? 'hill' : 'club', venue))
     assert.equal(programAt(venue, noon, null, { op: 'select', id: 'https://invalid.test/song' }), null)
@@ -43,6 +44,19 @@ for (const [venue, tracks] of Object.entries(venues)) {
     assert.equal(programAt(venue, noon, song, { op: 'next', start: 0 }).start, noon)
   })
 }
+test('the jukebox: chosen in its bar for everybody there, after the record is fetched', () => {
+  const now = noon + 5000, first = programAt('bar', now), id = venues.bar.find(t => ![first.id, first.next].includes(t.src)).src
+  const choice = programAt('bar', now, first, { op: 'select', id })
+  assert.equal(choice.id, id)
+  assert.equal(choice.start, now)
+  assert.equal(programAt('bar', now + 1, choice, { op: 'previous' }).id, first.id)
+  assert.equal(programAt('hill', now, null, { op: 'previous' }), null)
+  const sync = new VenueSync(), channel = sync.channels.bar
+  channel.song = { ...choice, start: sync.now() - 700 }
+  assert.equal(channel.position(), 0)
+  channel.song = { ...choice, start: sync.now() - 11700 }
+  assert(Math.abs(channel.position() - 10) < .1)
+})
 test('the studio hears the hill feed and the club keeps real back/forward history', () => {
   assert(canChoose('door17', 'hill'))
   assert(!canChoose('door17', 'club'))

@@ -271,7 +271,9 @@ function gikoCellar(p){
 export const bars={
   12:{shell:taproom,snug:true,floor:['#86635d','#76544f',1.5,'#ffffff1c'],start:{x:0,z:5.2},links:[{index:-1,x:5.8,z:0,dir:-half,label:'外に出る'},
     {x:5.5,z:3.4,dir:half,label:'ジュークボックスで曲を選ぶ',juke:true,box:new T.Box3(new T.Vector3(5.9,0,-87.25),new T.Vector3(6.75,1.85,-85.95))},
-    {x:-5.95,z:5.35,dir:-half,label:'はしごで屋上へ',roof:true}]},
+    {x:-5.95,z:5.35,dir:-half,label:'はしごで屋上へ',roof:true},
+  // As in the original, the hatch behind the counter opens on the underground street.
+  {index:28,x:-1.5,z:-3.35,dir:Math.PI,label:'床の扉から地下街へ',arrive:{x:-4.55,z:-94.6,dir:half,yaw:-.62},box:new T.Box3(new T.Vector3(-2.15,0,-94.35),new T.Vector3(-.85,.12,-93.05))}]},
   13:{shell:giko,snug:true,floor:slate,start:{x:0,z:5.1},links:[
     {index:-1,x:9,z:.7,dir:0,label:'外に出る'},{index:14,x:8.6,z:4.4,dir:-half,label:'BARギコ 下階 へ'}]},
   14:{shell:gikoCellar,snug:true,floor:['#9c9ea2','#85878c',1.5,'#ffffff24'],start:{x:-.6,z:6.6},links:[

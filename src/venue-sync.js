@@ -1,4 +1,4 @@
-import { venues, endsAt, programAt, validProgram } from './venue-program.js'
+import { venues, lead, endsAt, programAt, validProgram } from './venue-program.js'
 import { driftLimit } from './audio-recovery.js'
 
 export { driftLimit }
@@ -34,7 +34,9 @@ export class VenueSync {
       } catch {}
       const channel = {
         song: programAt(venue, Date.now(), saved),
-        position: () => Math.max(0, (this.now() - channel.song.start) / 1000),
+        // Seconds since the choice; the sound starts after the lead.
+        since: () => (this.now() - channel.song.start) / 1000,
+        position: () => Math.max(0, channel.since() - (lead[venue] ?? 0) / 1000),
         cue: audio => alignAudio(audio, channel.position(), 0.15),
         get index() {
           return venues[venue].findIndex(t => t.src === this.song.id)

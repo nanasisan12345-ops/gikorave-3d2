@@ -1187,7 +1187,7 @@ test('rebuilt bars: counters are solid, seats and doors are reachable',async()=>
   const {rooms}=await import('../src/room-list.js')
   const cases={
     // Behind the counter, beside the ladder, street door, jukebox.
-    12:{open:[[0,-3],[-5.6,4],[5.8,0],[0,1.4],[5.2,3.4]],solid:[[0,-1.3],[-3.2,-3],[3.2,-3],[-3,3.7],[0,-6.4],[6.5,3.4]],links:[-1,undefined,undefined]},
+    12:{open:[[0,-3],[-5.6,4],[5.8,0],[0,1.4],[5.2,3.4]],solid:[[0,-1.3],[-3.2,-3],[3.2,-3],[-3,3.7],[0,-6.4],[6.5,3.4]],links:[-1,undefined,undefined,28]},
     // Nook, stairs, way down. The nook's staff side is closed to guests.
     13:{open:[[-7.5,-6.5],[2.4,.6],[9,.7],[8.6,4.4],[0,6.8]],solid:[[-5.2,-1],[-.5,1.7],[5,1.7],[2,-4],[-9,-4],[7.1,6.7]],links:[-1,14]},
     // Hidden door, stairs, all round the column.

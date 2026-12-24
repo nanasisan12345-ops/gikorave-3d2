@@ -8,7 +8,7 @@ import { hasOriginSet,originRoom } from './origin-rooms.js'
 const dark='#201b29',tan='#985035',red='#ad302c',gold='#e5ad42',milk='#fff3d6',blue='#235571',green='#164849',steel='#78818d'
 export {metroGate} from './metro.js'
 import {concourse,streetView} from './metro.js'
-import {basementShop} from './basement.js'
+import {basementShop,barLadder} from './basement.js'
 export function memoryRoom(scene,plan){
   const {i,w,d,name}=plan
   if(hasOriginSet(i))return originRoom(scene,plan)
@@ -403,6 +403,8 @@ export function memoryRoom(scene,plan){
         basementShop(p,s,z)
         links.push({index:s===-1?9:10,x:s*4.58,z:z-90,dir:-s*half})
       }
+      barLadder(p,-4.6)
+      links.push({index:12,x:-5.1,z:-94.6,dir:-half,label:'はしごでバーへ上がる',arrive:{x:-.35,z:-93.3,dir:0,yaw:Math.PI}})
       gates(p)
       links.push({index:11,x:-3.44,z:-90+rear+1.61})
       for(let j=0;j<2;j++)box(0,4.58,-6+j*4,2.59,.07,.29,'!#d4e6ff')

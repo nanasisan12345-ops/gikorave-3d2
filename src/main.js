@@ -160,7 +160,7 @@ const music = new Music(programs.channels.club)
 music.proximity = 0
 const radio = new HillRadio(music, renderRadio, programs.channels.hill)
 radio.proximity = 0
-const jukebox = new Jukebox(music, () => jukeMenu.draw())
+const jukebox = new Jukebox(music, () => jukeMenu.draw(), programs.channels.bar)
 const broadcast = station(music, toast)
 const greet = createGreetings()
 const spectators = audience(world, npcs)
@@ -441,7 +441,7 @@ const games=arcade({player,panel,toast,wallet:()=>ownPurse,
 const sing=songBook({panel,toast,close:()=>modal.close(),
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume})
 const jukeShot=closeUp()
-const jukeMenu=jukeboxMenu({jukebox,panel,modal,toast,quiet:()=>!music.volume,watch(){if(!player.seat)jukeShot.start(time)}})
+const jukeMenu=jukeboxMenu({jukebox,panel,modal,toast,quiet:()=>!music.volume,shared:()=>programs.shared,choose:(op,id)=>programs.choose('bar',op,id),watch(){if(!player.seat)jukeShot.start(time)}})
 const busyTable=()=>matches.active()||shogi.active()||games.active()
 world.doors.push(...shrineVisit({player,panel,toast,shrine,chime:()=>music.ambience?.rattle(),gesture:id=>{
   path=[]
@@ -574,6 +574,7 @@ function returnToArrival(rename) {
   programs.stop()
   music.ambience?.silenceBell()
   radio.stop()
+  jukebox.approach(false)
   music.stop()
   music.inside = false
   music.proximity = radio.proximity = 0
@@ -934,6 +935,8 @@ programs.onMode(false)
 // Recovery owns the seek until playback resumes. Normal drift checks then take over.
 programs.channels.club.audio = () => music.recovery?.syncTarget
 programs.channels.hill.audio = () => radio.recovery?.syncTarget
+programs.channels.bar.audio = () => jukebox.recovery?.syncTarget
+programs.channels.bar.change = () => jukebox.changed()
 programs.channels.club.change = () => {
   const continuing = music.wanted
   music.stop()
@@ -944,7 +947,7 @@ programs.channels.hill.change = () => {
   else renderRadio()
 }
 // "ended" can fire on every device at once. Only explicit choices go upstream.
-music.onEnd = radio.onEnd = () => programs.refresh()
+music.onEnd = radio.onEnd = jukebox.onEnd = () => programs.refresh()
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) programs.refresh()
 })
@@ -1051,7 +1054,7 @@ function updateSound(elapsed) {
     jukebox.proximity = near12 ? approach(jukebox.proximity, near12, elapsed) : 0
     jukebox.setVolume(jukebox.volume)
   }
-  if (!near12 && jukebox.wanted) jukebox.stop()
+  jukebox.approach(near12 > 0)
   // The programme continues outside earshot, even during a personal stop.
   const near = club > 0
   if (near !== music.inside) {
@@ -1092,7 +1095,7 @@ $('portView').onclick = () => gallery.aim('port')
 $('closer').onclick = () => gallery.zoom(.78)
 $('wider').onclick = () => gallery.zoom(1/.78)
 $('returnNow').onclick=()=>go(harbor)
-function visitRoom(index){
+function visitRoom(index,arrive){
   if(seaside.busy||cruise.busy)return toast('先に乗り物や演奏を終えてください')
   modal.close()
   if(player.gallery)changeFloor(false)
@@ -1126,7 +1129,7 @@ function visitRoom(index){
         if(player.seat?.slot!==machine.seat && occupied(machine.seat,player,seatNeighbors()))return toast('ほかの人が遊んでいます。となりの台へどうぞ')
         games.open(link.game,machine)
       }
-    }else link.use=()=>visitRoom(link.index)
+    }else link.use=()=>visitRoom(link.index,link.arrive)
   }
   const {x,z}=inside.start
   const guide=index===10?ground.seats.find(s=>s.kind!=='スツール'):ground.seats.find(s=>s.z<z-2 && Math.abs(s.x)>1.5)
@@ -1135,7 +1138,10 @@ function visitRoom(index){
     sitDown(clerk,guide)
     stepSeat(clerk,1)
   }
-  moveDoor(x,z,index===28?Math.PI:index===11?.2:0,'inside')
+  if(arrive){
+    moveDoor(arrive.x,arrive.z,arrive.dir,'inside')
+    yaw=arrive.yaw
+  }else moveDoor(x,z,index===28?Math.PI:index===11?.2:0,'inside')
   pitch=.29
   zoom=inside.zoom?.[camera.aspect<.8?1:0]??(camera.aspect<.8?6.8:7.7)
 }

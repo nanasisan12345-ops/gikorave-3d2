@@ -19,7 +19,7 @@ import { TokyoCache } from './weather.js'
 import { NoticeWall } from './notices.js'
 import { Matches, shogiRules } from './matches.js'
 import { roomAt, galleryPoint } from '../src/town.js'
-import { canChoose, programAt, snapshot } from '../src/venue-program.js'
+import { canChoose, programAt, snapshot, venues } from '../src/venue-program.js'
 
 function clean(value, limit) {
   if (typeof value !== 'string') return ''
@@ -63,10 +63,7 @@ export class Town extends DurableObject {
     const now = Date.now()
     return {
       now, departure: this.departure, sent: Number.isSafeInteger(sent) ? sent : undefined,
-      programs: {
-        hill: snapshot('hill', now, this.programs.hill),
-        club: snapshot('club', now, this.programs.club),
-      },
+      programs: Object.fromEntries(Object.keys(venues).map(v => [v, snapshot(v, now, this.programs[v])])),
     }
   }
 
