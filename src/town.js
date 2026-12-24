@@ -179,7 +179,7 @@ export class Ground {
       const x = p.x-door.x, z = p.z-door.z
       if (Math.abs(x)>best || Math.abs(z)>best) continue
       const d = Math.hypot(x,z)
-      if (d >= (door.radius ?? best) || d >= best || x*Math.sin(door.yaw)+z*Math.cos(door.yaw)<-.94) continue
+      if (d >= (door.radius ?? best) || d >= best || x*Math.sin(door.yaw)+z*Math.cos(door.yaw)<-(door.reach ?? .94)) continue
       const y = Math.max(0,height(p.x,p.z))+1.12
       if (Math.abs(height(p.x,p.z)-height(door.x,door.z))>1 || this.obstruct({x:p.x,z:p.z,y},{x:door.x,z:door.z,y},.04,true)<1) continue
       nearest = door

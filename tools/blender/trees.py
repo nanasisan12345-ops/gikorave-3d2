@@ -100,7 +100,7 @@ for i in range(5):
     a=i*tau/5+.5;mass(.82*cos(a),3.82+.12*(i%2),.82*sin(a),.74,.46,.72,(B,A,C)[i%3],14,.14,.5)
 mass(-.12,4.35,.05,.86,.5,.82,B,15);mass(.5,4.22,-.3,.55,.38,.52,A,12)
 for i in range(7):a=i*tau/7+.4;mass(1.72*cos(a),3.05+.3*(i%2),1.72*sin(a),.26,.17,.25,(B,A)[i%2],8,.2,.6)
-twigs([(1.05*cos(i*tau/6+.3),3.25,1.05*sin(i*tau/6+.3)) for i in range(6)])
+twigs([(1.05*cos(i*tau/6+.3),3.25,1.05*sin(i*tau/6+.3)) for i in range(6)],least=.2)
 finish('sakura-a',0)
 
 begin('Cherry, upright')

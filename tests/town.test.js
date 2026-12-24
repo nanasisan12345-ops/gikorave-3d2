@@ -1244,6 +1244,11 @@ test('the north street and physical wings connect the spawn to all room exits',a
   assert.equal(entrances.length,13)
   for(const d of entrances){
     assert.equal(layout.doorAt(d),d,d.name)
+    // Still offered when the visitor walks right up to a shop door.
+    if(d.reach){
+      const p={x:d.x-1.25*Math.sin(d.yaw),z:d.z-1.25*Math.cos(d.yaw)}
+      assert(layout.can(p.x,p.z)&&layout.doorAt(p)===d,'at the door of '+d.name)
+    }
     assert(walk(layout,spawn,d),'to '+d.name)
     assert(walk(layout,d,spawn),'from '+d.name)
     reachable.add(d.index??wings[d.name])
