@@ -1,7 +1,7 @@
 import { inPassage } from './station-steps.js'
 import { strandAt } from './swimming.js'
 import { raised, inInlet, onLink, link } from './quarter.js'
-import { inShrine, isShrine, shrineLevel, inFestival, isBrook } from './shrine-plan.js'
+import { inShrine, isShrine, shrineLevel, inFestival, isBrook, isStadium } from './shrine-plan.js'
 import { atSilo } from './silo-plan.js'
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
@@ -54,7 +54,12 @@ export const mill = {
   id: 'jinja', name: 'サイロ', x: -63.3, z: -58.9, yaw: 1.45, pitch: .1, zoom: 7.5,
   hint: '小川の西。らせん階段で屋上のピアノへ、うしろに風車',
 }
-export const destinations = [...places, harbor, fair, brook, mill]
+// The athletics ground south-west of the shrine. Arrive beside the start line.
+export const arena = {
+  id: 'jinja', name: '競技場', x: -52.8, z: -14.3, yaw: 1.42, pitch: .22, zoom: 7,
+  hint: '神社の南西の森。ハードルのならぶトラックと芝のコート',
+}
+export const destinations = [...places, harbor, fair, brook, mill, arena]
 export const wharf = {
   shore: 23.6, north: -25.9, seaEdge: 42,
   start: 24, joint: 30, end: 42, z: 11, throat: 2.2, span: 5, level: -0.47, turn: 36, tip: 28,
@@ -72,6 +77,7 @@ export function destinationOf(p) {
   if (p.room === 'sea' && onWharf(p.x, p.z)) return harbor
   if (p.room === 'jinja' && inFestival(p.x, p.z)) return fair
   if (p.room === 'jinja' && atSilo(p.x, p.z)) return mill
+  if (p.room === 'jinja' && isStadium(p.x, p.z)) return arena
   if (p.room === 'jinja' && isBrook(p.x, p.z)) return brook
   return places.find(place => place.id === p.room)
 }

@@ -193,3 +193,13 @@
 - [カジノの柄じゅうたん（Casino.org）](https://www.casino.org/news/vegas-myths-busted-the-first-carpeted-casino-in-las-vegas/)　1930年代の幾何学模様の床。
 
 猫の耳、三毛の番人、しっぽのレバー、肉球の柄、黒猫の両替係は創作。寸法は町の縮尺に合わせた。
+
+## カラオケボックス、バス停、屋根の上、競技場
+元ネタは iccanobif/gikopoi2（40c6d85）の karaoke、busstop、yane、kyougijou。配置と色を手本にし、画像と線は取り込まず作り直した。
+- [カラオケ個室の配置例](https://singa.com/blog/karaoke-room-floor-plans)と[設計の要点](https://singa.com/blog/karaoke-room-design-tips)　画面に向くコの字の席、中央の机、画面脇の機器。
+- [Building of Music（相坂研介設計アトリエ）](https://www.archdaily.com/993691/building-of-music-kensuke-aisaka)　音楽の建物の正面の扱い。
+- [国土交通省 バス停の資料](https://www.mlit.go.jp/sogoseisaku/barrierfree/content/001913511.pdf)　上屋、ベンチ、標識、点字ブロックの位置と歩道の空き。
+- [JAANUS（コロンビア大学）](https://projects.mcah.columbia.edu/jaanus/node/3207)と[白川郷（文化庁）](https://online.bunka.go.jp/suisensyo/shirakawago/MAINTEXT/outline4-j.html)　茅葺きの小屋組、縄の結び、棟の納まり。
+- [明石公園のトラック](https://japanrunningnews.blogspot.com/2022/05/akashi-parks-track-may-lose.html)と[西オーストラリア州の競技場寸法](https://dlgsc.wa.gov.au/sport-and-recreation/sports-dimensions-guide/athletics-track-events)　レーン幅1.22m、線の引き方。
+- [佐賀県](https://www.pref.saga.lg.jp/kiji00392183/3_92183_10_03_sankou.pdf)、[広島広域公園](https://www.city.hiroshima.lg.jp/living/park-green/1005983/1026355/1018218.html)、[郡山市](https://www.city.koriyama.lg.jp/uploaded/attachment/66743.pdf)の競技場資料　トラックと芝の並び、柵、照明。
+- 編集元は assets/karaoke.blend、karaoke-front.blend、busstop.blend、yane.blend、stadium.blend。

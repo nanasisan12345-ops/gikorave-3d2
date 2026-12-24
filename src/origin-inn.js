@@ -89,7 +89,7 @@ function irori(p,updates){
     k.shade(x,.0,z,1.35,1.35);place(k,'irori-cushion',x,.03,z,n*half)
     g.seat({x,z:z-90,dir:n*half+Math.PI,kind:'座布団',height:.19,forward:0})
   }
-  // Left: open stair to the attic, chest, lantern and a tray of sake.
+  // Left: open stair to the thatched roof, chest, lantern and a tray of sake.
   place(k,'irori-stair',-X+.72,0,.55);solid(p,-X+.72,-1.75,1.34,4.6,1.35)
   place(k,'irori-chest',-3.75,0,-Z+.05);solid(p,-3.75,-Z+.45,2,.82,1.2);k.shade(-3.75,0,-Z+.6,2.7,1.7)
   place(k,'irori-tray',-3.7,.03,-3.02,.4);k.shade(-3.7,0,-3.02,1.2,1.2)
@@ -310,7 +310,7 @@ function attic(p,updates){
     k.shade(u,0,v,1.25,1.25);place(k,'loft-mat',u,.02,v,dir);g.seat({x:u,z:v-90,dir,kind:'座布団',height:.1,forward:0})
   }
   k.light(-.7,.01,.35,5.6,5.6,0xffc478,.34)
-  for(const [z,text] of [[2.75,'囲炉裏 ↓'],[-1.05,'もなちゃと ↓']]){
+  for(const [z,text] of [[2.75,'屋根の上'],[-1.05,'もなちゃと ↓']]){
     place(k,'loft-hatch',-X+.72,0,z,half);solid(p,-X+.72,z,1.4,1.4,1.1)
     k.group(-X+.72,0,z,half,()=>k.plane(0,.62,-.6,1.0,.3,sheet(1,.3,(r,t)=>{r(0,0,1,.3,'#efe0b4');t(text,.5,.16,.17,'#3a2116',{max:.92})})))
   }
@@ -337,8 +337,8 @@ function attic(p,updates){
 
 export const inn={
   0:{shell:irori,snug:true,floor:hearthFloor,start:{x:1.15,z:3.6},zoom:[6.4,6.6],links:[
-    {index:18,x:-5.78,z:1.35,dir:0,label:'階段で屋根裏 へ'},{index:-1,x:5.55,z:-2.2,dir:-half,label:'外に出る'}]},
+    {index:31,x:-5.78,z:1.35,dir:0,label:'階段で屋根の上 へ'},{index:-1,x:5.55,z:-2.2,dir:-half,label:'外に出る'}]},
   1:{shell:enkai,floor:hallFloor,start:{x:.7,z:8.15},zoom:[7.7,7.2]},
   18:{shell:attic,snug:true,floor:loftFloor,start:{x:.5,z:3.3},zoom:[6.6,6.6],links:[
-    {index:17,x:-3.1,z:-1.05,dir:half,label:'もなちゃと へ'},{index:0,x:-3.1,z:2.75,dir:half,label:'囲炉裏 へ'}]},
+    {index:17,x:-3.1,z:-1.05,dir:half,label:'もなちゃと へ'},{index:31,x:-3.1,z:2.75,dir:half,label:'屋根の上 へ'}]},
 }

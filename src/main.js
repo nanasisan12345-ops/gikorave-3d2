@@ -4,6 +4,11 @@ import { reef } from './reef.js'
 import {shopPlay} from './shop-play.js'
 import { gameHall } from './arcade-front.js'
 import { arcade } from './arcade-ui.js'
+import { songBook } from './karaoke.js'
+import { karaokeHouse } from './karaoke-front.js'
+import { busStop, busLines } from './busstop.js'
+import { stadium } from './stadium.js'
+import { start as startLine, laneAt } from './stadium-plan.js'
 import { purse } from './wallet.js'
 import { secrets } from './secrets.js'
 import {avatarIndex} from './characters.js'
@@ -129,6 +134,10 @@ for(const stall of stalls)world.doors.push({...stall,radius:1.6,label:stall.name
 const shrine=shrineQuarter(kit,world,outside)
 floors.push(...shrine.floors)
 const hallFront=gameHall(kit,world,outside)
+karaokeHouse(kit,world)
+busStop(kit,world)
+const arena=stadium(kit,world,outside)
+floors.push(...arena.floors)
 kit.finish()
 const climate = localClimate(outside, kit, sky)
 const forecast = weatherFeed(climate)
@@ -415,6 +424,8 @@ const games=arcade({player,panel,toast,wallet:()=>ownPurse,
     stepSeat(player,1)
   },
   still(){path=[];keyboard.clear();ring.visible=false;drag=null;$('toast').hidden=true}})
+const sing=songBook({panel,toast,close:()=>modal.close(),
+  sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume})
 const busyTable=()=>matches.active()||games.active()
 world.doors.push(...shrineVisit({player,panel,toast,shrine,chime:()=>music.ambience?.rattle(),gesture:id=>{
   path=[]
@@ -425,6 +436,17 @@ world.doors.push(...shrineVisit({player,panel,toast,shrine,chime:()=>music.ambie
 }}))
 booths.push(...festivalVisit({panel,toast,modal,fair:shrine.fair,menu:shopsUI.menu}))
 world.doors.push(...booths)
+world.doors.push({x:startLine+1.1,z:laneAt(1.5),yaw:Math.PI/2,radius:2.3,reach:2.3,name:'競技場',label:'位置について（かけっこ）',use(){
+  const others=onlineChat.nearby(),free=[0,1,2,3].filter(i=>!others.some(p=>Math.hypot(p.x-startLine-.6,p.z-laneAt(i))<.8))
+  const lane=(free.length?free:[0]).sort((a,b)=>Math.abs(laneAt(a)-player.z)-Math.abs(laneAt(b)-player.z))[0],{x,z}=arena.ready(lane)
+  player.seat=null
+  path=[]
+  Object.assign(player,{x,z,dir:-Math.PI/2,action:'idle'})
+  yaw=Math.PI/2
+  pitch=.2
+  toast((lane+1)+'レーン　位置について…',true)
+}})
+world.doors.push(busLines({panel,toast,close:()=>modal.close(),go:p=>go(p),places:destinations}))
 const beachAction=beachMenu(player,sandGames,panel,modal,toast,()=>time,openCloset,()=>{
   const route=world.route(player,{...landings[0]})
   if(route.length)route.at(-1).water={x:49.6,z:33.21}
@@ -1066,6 +1088,9 @@ function visitRoom(index){
       link.label=link.index===11?'階段を降りてホームへ':'階段を上がって地下街へ'
       link.use=takeFlight
     }else if(link.change)link.use=games.change
+    else if(link.songs)link.use=()=>sing(inside.machines[0].unit)
+    else if(link.to)link.use=()=>climb(link.to)
+    else if(link.record)link.use=()=>{if(music.volume)music.unlock();toast(inside.machines[0].unit.turn(music.ctx,()=>music.mutedByUser?0:music.volume),true)}
     else if(link.game){
       const machine=inside.machines[link.at]
       link.use=()=>{
@@ -1084,6 +1109,12 @@ function visitRoom(index){
   moveDoor(x,z,index===28?Math.PI:index===11?.2:0,'inside')
   pitch=.29
   zoom=inside.zoom?.[camera.aspect<.8?1:0]??(camera.aspect<.8?6.8:7.7)
+}
+// Up or down a ladder within the same room.
+function climb({x,z,dir}){
+  moveDoor(x,z,dir,'inside')
+  yaw=dir+Math.PI
+  pitch=.24
 }
 function takeFlight(){
   const {x,z}=ground.flight
@@ -1787,7 +1818,7 @@ function walk(dt) {
   }
   if (zone !== player.room) updateZone()
   else if (!inside && !player.gallery && !player.ticket && !player.activity) {
-    const name = player.room==='jinja' ? placeName(player.x,player.z) : player.z< -31&&player.x<10 ? (player.z< -58.9?'ギコ学校 校庭':'北通り') : destinationOf(player).name
+    const name = player.room==='jinja' ? placeName(player.x,player.z) : player.z< -31&&player.x<10 ? (player.z< -58.9&&!(player.x< -24.4&&player.z> -62.5)?'ギコ学校 校庭':'北通り') : destinationOf(player).name
     if ($('where').textContent !== name) $('where').textContent = name
   }
   ring.scale.setScalar(1+.14*Math.sin(time*6))
@@ -1926,7 +1957,7 @@ function follow(dt) {
     eye.z=Math.min(eye.z,-81.42)
     look.y=y+1.17
   }
-  if(inside?.snug){
+  if(inside?.snug && !(sy>2)){
     // Narrow rooms: slide along the side wall, but never press into the player.
     const side=Math.max(ground.bounds.x-.1,Math.abs(x)+2.4)
     eye.x=T.MathUtils.clamp(eye.x,-side,side)
@@ -2070,6 +2101,7 @@ function loop(now) {
   if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
   if(!inside)shrine.tick(time,camera.position,sky.night,climate.season)
   if(playing && !inside)staff.tick(time,player)
+  if(!inside)arena.tick(time,elapsed,camera.position,[player,...seatNeighbors()],player,s=>toast(s,true))
     if(player.swim && lens.position.y<-.61 && !matches.active()){
       const depth=T.MathUtils.smoothstep(-lens.position.y,.55,7.7)
       scene.fog.color.set('#46bec6').lerp(new T.Color('#0a527f'),depth)
@@ -2081,7 +2113,7 @@ function loop(now) {
     music.ambience?.chime(player, mode === 0, climate.season)
   lastMinute = minute
   core.tick(time, towerTime.second, climate, sky.night)
-  inside?.animate?.(time,sky.night,sky.lamps,climate.weather,player)
+  inside?.animate?.(time,sky.night,sky.lamps,climate.weather,player,climate.season,camera.position)
   inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   const dancing = player.action === 'dance'

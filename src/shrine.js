@@ -11,8 +11,8 @@ import {gate as way,field} from './brook-plan.js'
 
 const models=()=>typeof embeddedCampus==='undefined'?null:embeddedCampus
 const serif='"HGP行書体","Yu Mincho","Hiragino Mincho ProN",serif',sans='"Yu Gothic",Meiryo,sans-serif'
-function put(k,name,x,y,z,yaw=0,stretch=1,colors){
-  let parts=models()?.[/^(fest|brook|silo)-/.test(name)?name:'shrine-'+name]
+export function put(k,name,x,y,z,yaw=0,stretch=1,colors){
+  let parts=models()?.[/^(fest|brook|silo|stad)-/.test(name)?name:'shrine-'+name]
   if(!parts)return
   if(colors)parts=parts.map(p=>{const c=colors[p.color.toString(16).padStart(6,'0')];return c?{...p,color:c}:p})
   const save=k.frame
@@ -250,6 +250,7 @@ function grove(k,near){
     if(x>-64.2&&x<-46&&z>-47&&z<-14.6)continue           // approach and precinct
     if(x>-82.6&&x<-60&&z>-41.6&&z<-20.2)continue         // festival ground
     if(x>-61.5&&z>-53&&z<-43.4)continue                  // lane
+    if(x>-83&&z>-18.6||x>-83&&x<-73&&z>-29)continue      // athletics ground and its path
     if(x>field.x0-.6&&x<field.x1+.6&&z<-49)continue      // meadow
     if(x>-46.6&&z>-46&&z<-39.8)continue                  // lane house
     if(x>-39.8&&(z<-60||z>-59.5))continue                // gymnasium, shops
@@ -271,7 +272,7 @@ function grove(k,near){
   // Undergrowth softens the foot of every fence.
   for(let i=0;i<46;i++){
     const side=i%4,t=i*.618%1
-    const [x,z]=side===0?[-58+26*t,-50.6]:side===1?[-63.6,-26.4+8.4*t]:side===2?[-47,-36+18*t]:[-61+13*t,-16.6]
+    const [x,z]=side===0?[-58+26*t,-50.6]:side===1?[-63.6,-26.4+8.4*t]:side===2?[-47,-36+18*t]:[-61+13*t,-17.1]
     if(side===0&&x>way.x0-1&&x<way.x1+1)continue
     k.ball(x,ground(x,z)+.3,z,.75+.3*(i%3)*.5,.6+.12*(i%4),.7,['#4f7a42','#5f8a4a','#42693c'][i%3])
   }

@@ -78,6 +78,7 @@ export function skyline(k,models) {
     building(i%3===1?1:0,-43,z,half,1)
     // The game hall stands here instead of the twelfth garden.
     if(i!==11)verge(-39.79,z+2.9,half)
+    if(i===7)continue // the athletics ground ends here
     building(2,-54,z,half,.63+.5*Math.abs(Math.cos(i*4)))
     if(i%2)building(2,-65,z-2,half,1.14)
   }

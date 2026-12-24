@@ -63,14 +63,15 @@ function street(k,g){
   }))
   k.ground(-21.2,.031,-53.6,6.4,2.1,drawn(6.4,2.1,90,c=>{c.fillStyle='#2f9a6a';c.fillRect(0,0,6.4,2.1);c.strokeStyle='#fbfbf6';c.lineWidth=.08;c.strokeRect(.12,.12,6.16,1.86);c.fillStyle='#fbfbf6';c.font='bold .82px '+sans;c.fillText('スクールゾーン',3.2,1.05,5.8)}))
   // Grey street lamps leaning over the road.
-  for(const [x,z,yaw] of [[-11.4,-57.55,0],[1.9,-57.7,0],[-25.6,-57.55,0],[-1.2,-50.2,Math.PI],[-18.4,-50.2,Math.PI]])streetlight(k,g,x,z,yaw)
+  for(const [x,z,yaw] of [[-11.4,-57.55,0],[3.72,-58.3,0],[-25.6,-57.55,0],[-1.2,-50.2,Math.PI],[-18.4,-50.2,Math.PI]])streetlight(k,g,x,z,yaw)
 }
 
 function boundary(k,g){
-  const run=(a,b,z)=>{const n=Math.max(1,Math.round((b-a)/3)),u=(b-a)/n;for(let i=0;i<n;i++)stretched(k,'yard-fence',a+(i+.5)*u,z,0,u/3);g.block((a+b)/2,z,b-a,.26,1.75)}
-  const side=(x,a,b)=>{const n=Math.max(1,Math.round(Math.abs(b-a)/3)),u=(b-a)/n;for(let i=0;i<n;i++)stretched(k,'yard-fence',x,a+(i+.5)*u,half,Math.abs(u)/3);g.block(x,(a+b)/2,.26,Math.abs(b-a),1.75)}
-  run(west,-24.4,front);run(-20.8,-13.17,front);run(-.13,east,front);run(west,-24,schoolLine-.14)
-  side(west-.1,-57.95,-62.7);side(west-.1,-75.3,schoolLine);side(east+.1,-57.4,-59.4)
+  const run=(a,b,z,h=1.75)=>{const n=Math.max(1,Math.round((b-a)/3)),u=(b-a)/n;for(let i=0;i<n;i++)stretched(k,'yard-fence',a+(i+.5)*u,z,0,u/3);g.block((a+b)/2,z,b-a,.26,h)}
+  const side=(x,a,b,h=1.75)=>{const n=Math.max(1,Math.round(Math.abs(b-a)/3)),u=(b-a)/n;for(let i=0;i<n;i++)stretched(k,'yard-fence',x,a+(i+.5)*u,half,Math.abs(u)/3);g.block(x,(a+b)/2,.26,Math.abs(b-a),h)}
+  run(-20.8,-13.17,front);run(-.13,east,front);run(west,-24,schoolLine-.14)
+  // Forecourt of the karaoke house, cut out of the corner of the yard.
+  run(west+.1,-24.4,-62.5,1.3);side(-24.4,front-.25,-62.5,1.3);side(west-.1,-75.3,schoolLine);side(east+.1,-57.4,-59.4)
   // Hedge behind the open end of the yard.
   for(let i=0;i<7;i++)k.ball(west+.4+i*1.15,.6,schoolLine-1.3-.2*(i%2),.95,1.05+.18*(i%3),.8,['#3f7a4f','#4c8a58','#38704a'][i%3])
   // Stone walls either side of the main gate, with one return on the left.
@@ -172,8 +173,8 @@ function playground(k,g,root){
     for(let i=0;i<Math.floor(len/.24);i++){const u=-len/2+.2+i*.24,v=i%2?.1:-.1;k.box(u,.4,v,.03,.28,.03,'#3f8f3a');k.box(u+.05,.34,v,.09,.14,.02,'#55a84a');k.ball(u,.58,v,.075,.1,.075,k.flowers[i%3])}
   })
   bed(-9.35,-78.2,3,false);g.block(-9.35,-78.2,3,.6,.5);bed(-.9,-78.2,2.4,false);g.block(-.9,-78.2,2.4,.6,.5);bed(3.7,-69.8,3.6,true);g.block(3.7,-69.8,.6,3.6,.5)
-  for(const [x,z,kind] of [[-29.4,-60.9,'sakura-a'],[-18.9,-60.4,'ichou'],[-15.3,-60.6,'sakura-b'],[2.1,-60.5,'sakura-a']])tree(k,g,x,0,z,.894,kind!=='ichou',.69,kind)
-  for(const [x,z] of [[-26.6,-60.4],[-16.9,-62.2]])bench(k,g,x,0,z,Math.PI)
+  for(const [x,z,kind] of [[-25.3,-63.3,'sakura-a'],[-18.9,-60.4,'ichou'],[-15.3,-60.6,'sakura-b'],[2.1,-60.5,'sakura-a']])tree(k,g,x,0,z,.894,kind!=='ichou',.69,kind)
+  for(const [x,z] of [[-27.05,-63.25],[-16.9,-62.2]])bench(k,g,x,0,z,Math.PI)
   // The same grey lamps as on the street, turned to the paths.
   for(const [x,z,yaw] of [[-7.55,-60.6,half],[-3.1,-71.1,-half],[-8.7,-75.9,half],[-28.9,-64.1,half],[-23.4,-75.6,Math.PI]])streetlight(k,g,x,z,yaw)
 

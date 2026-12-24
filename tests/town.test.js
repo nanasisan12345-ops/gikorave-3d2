@@ -987,20 +987,22 @@ test('38 distinct shop signs and playable interiors keep the service aisle clear
     shop.dispose()
   }
 })
-test('all 28 rooms and subway: routed seating, exits, stable indoor IDs and surface gate',async()=>{
+test('all rooms and subway: routed seating, exits, stable indoor IDs and surface gate',async()=>{
   const {rooms,subway,boundsFor}=await import('../src/room-list.js')
   const {memoryRoom,metroGate}=await import('../src/memory-rooms.js')
+  const {daisLevel}=await import('../src/station-steps.js')
   const gate=new Ground()
   metroGate(new Kit(new T.Group()),gate)
   assert.ok(gate.can(subway.x,subway.z)&&g.can(subway.x,subway.z))
-  assert.equal(rooms.length,30)
+  assert.equal(rooms.length,32)
   for(const plan of rooms){
     const r=memoryRoom(scene,plan),floor=r.ground
     assert.equal(boundsFor(plan.id),plan)
     assert.equal(floor.seats.length,plan.count,plan.name)
     assert.ok(floor.can(r.start.x,r.start.z))
     for(const a of [...r.links,...floor.seats]){
-      const end=floor.route(r.start,a).at(-1)??r.start
+      // The ridge of the thatched roof is reached by its ladder only.
+      const from=daisLevel(floor.dais,a.x,a.z)>2?r.links.find(l=>l.to).to:r.start,end=floor.route(from,a).at(-1)??from
       assert.ok(floor.can(a.x,a.z)&&Math.hypot(end.x-a.x,end.z-a.z)<.37,plan.name)
       assert.equal(roomAt(a.x,a.z),'inside')
       assert.equal(height(a.x,a.z),0)
@@ -1265,7 +1267,7 @@ test('rebuilt school: desks, doors, school shop, stage and side rooms',async()=>
 
 test('Blender fittings and goods for the rebuilt rooms export valid geometry and are all placed',async()=>{
   const {readFile}=await import('node:fs/promises')
-  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns','radio','school','inn','offices'].map(n=>readFile(new URL('../src/origin-'+n+'.js',import.meta.url),'utf8')))).join('\n')
+  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns','radio','school','inn','offices'].map(n=>'origin-'+n).concat('karaoke','yane').map(n=>readFile(new URL('../src/'+n+'.js',import.meta.url),'utf8')))).join('\n')
   assert(Object.keys(models).length>=40)
   for(const [name,model] of Object.entries(models)){
     assert(source.includes("'"+name+"'"),name+' is unused')
@@ -1275,7 +1277,7 @@ test('Blender fittings and goods for the rebuilt rooms export valid geometry and
       assert(part.indices.length>0&&part.indices.every(i=>i>=0&&i<part.mm.length/3),name)
     }
   }
-  for(const [,name] of source.matchAll(/'((?:konbini|gyudon|yojouhan|goods|cellar|monachat|squid|taproom|gikobar|zashiki|hideout|radio|school|irori|enkai|bureau|hacker|loft)-[a-z]+)'/g))assert(models[name],name+' is missing')
+  for(const [,name] of source.matchAll(/'((?:konbini|gyudon|yojouhan|goods|cellar|monachat|squid|taproom|gikobar|zashiki|hideout|radio|school|irori|enkai|bureau|hacker|loft|karaoke|yane)-[a-z]+)'/g))assert(models[name],name+' is missing')
 })
 
 test('Blender shop fittings and train sections export valid indexed geometry',async()=>{
@@ -1309,11 +1311,14 @@ test('the north street and physical wings connect the spawn to all room exits',a
   northStreet(models,layout,root,core.clockFace)
   const {gameHall,hallSite}=await import('../src/arcade-front.js')
   gameHall(models,layout,root)
-  assert.equal(layout.doors.at(-1).index,29,'the newest door is the last one')
+  assert.equal(layout.doors.at(-1).index,29)
+  const {karaokeHouse}=await import('../src/karaoke-front.js')
+  karaokeHouse(models,layout)
+  assert.equal(layout.doors.at(-1).index,30,'the newest door is the last one')
   assert(!layout.can(hallSite.x-1,hallSite.z))
   const spawn={x:0,z:13}, reachable=new Set([28])
   const entrances=layout.doors.filter(d=>d.index!=null || wings[d.name]!=null)
-  assert.equal(entrances.length,14)
+  assert.equal(entrances.length,15)
   for(const d of entrances){
     assert.equal(layout.doorAt(d),d,d.name)
     // Still offered when the visitor walks right up to a shop door.
@@ -1326,6 +1331,7 @@ test('the north street and physical wings connect the spawn to all room exits',a
     reachable.add(d.index??wings[d.name])
   }
   for(const i of reachable)for(const next of neighbors[i]??[])reachable.add(next)
+  for(const [i,list] of Object.entries(neighbors))for(const n of list)assert(neighbors[n].includes(+i)||+i===28||n===28,i+' and '+n)
   for(const {name,i} of rooms){
     const exit=streetExit(i,layout.doors)
     assert(reachable.has(i) && exit && layout.can(exit.x,exit.z),name)
@@ -1484,7 +1490,7 @@ test('the festival ground opens off the precinct, with a staff aisle, benches an
   const root=new T.Group(),layout=new Ground(),models=new Kit(root),core=town(models,layout,root)
   northStreet(models,layout,root,core.clockFace)
   const quarter=shrineQuarter(models,layout,root),precinct=places.find(p=>p.id==='jinja'),{bays,counter,gate}=festival
-  assert.equal(destinations.at(-3),fair);for(const p of [fair,precinct])assert.equal(destinationOf({x:p.x,z:p.z,room:p.id}),p)
+  assert.equal(destinations.at(-4),fair);for(const p of [fair,precinct])assert.equal(destinationOf({x:p.x,z:p.z,room:p.id}),p)
   assert.equal(roomAt(fair.x,fair.z),'jinja');assert.equal(placeName(fair.x,fair.z),'祭屋台')
   assert(walk(layout,{x:0,z:13},fair)&&walk(layout,fair,precinct))
   // Wide enough for two at the gate, in front of the stalls and behind them.
@@ -1528,6 +1534,90 @@ test('the festival ground opens off the precinct, with a staff aisle, benches an
   quarter.tick(2,{x:-70,y:3,z:-28},.45);assert(quarter.fair.night);quarter.tick(3,{x:-70,y:3,z:-28},.4);assert(!quarter.fair.night);quarter.tick(4,{x:-70,y:3,z:-28},.45);assert(!quarter.fair.night)
 })
 
+test('the karaoke box: singable songs, a room to sit in and a front with a clear way in',async()=>{
+  const {songs,score,Backing,bars,intro}=await import('../src/karaoke-songs.js'),{originRoom}=await import('../src/origin-rooms.js'),{rooms}=await import('../src/room-list.js')
+  assert.equal(songs.length,3);assert.equal(new Set(songs.map(s=>s.title)).size,3)
+  for(const song of songs){
+    // Seven and five syllables to twelve notes, two bars to a line.
+    assert.equal(song.rhythm.length,12);assert(Math.abs(song.rhythm.reduce((a,b)=>a+b)-bars)<1e-9,song.title)
+    assert(song.tune.every(l=>l.length===12&&l.every(n=>n>=55&&n<=81)))
+    const s=score(song);assert.equal(s.notes.length,12*song.words.length);assert.equal(s.end,intro+bars*song.words.length)
+    for(const [i,n] of s.notes.entries())if(i)assert(n.at>=s.notes[i-1].at+s.notes[i-1].length-1e-9)
+    assert(s.harmony.every(h=>h.chord))
+  }
+  const plan=rooms[30],r=originRoom(new T.Group(),plan),g=r.ground,{unit}=r.machines[0]
+  for(const p of [...g.seats,...r.links])assert(walk(g,r.start,p)&&walk(g,p,r.start),p.label??p.kind)
+  assert.equal(r.links.filter(l=>l.songs&&l.box).length,3)
+  // The words move on with the clock, and the unit goes back to rest by itself.
+  let ended=0;unit.play(1,null,()=>0,()=>ended++);r.animate(1);r.animate(1.1);assert(unit.playing&&unit.clock>0)
+  for(let i=0;i<9000&&!ended;i++)r.animate(1.1+i*.1);assert.equal(ended,1);assert(!unit.playing);r.dispose()
+})
+
+test('the bus stop leaves the pavement open and its lines lead to real places',async()=>{
+  const {northStreet}=await import('../src/north.js'),{busStop,busLines}=await import('../src/busstop.js')
+  const root=new T.Group(),layout=new Ground(),models=new Kit(root),core=town(models,layout,root);northStreet(models,layout,root,core.clockFace)
+  const n=layout.seats.length;busStop(models,layout);const seats=layout.seats.slice(n),spawn={x:0,z:13}
+  assert.equal(seats.length,4)
+  const sign=busLines({places:destinations});layout.doors.push(sign)
+  for(const p of [...seats,sign])assert(layout.can(p.x,p.z)&&walk(layout,spawn,p),p.kind??p.name)
+  assert.equal(layout.doorAt(sign),sign)
+  // From the school gate past the benches to the eastern end, clear of posts and sign.
+  assert(walk(layout,{x:-3.4,z:-57.3},{x:2.4,z:-57.3})&&walk(layout,{x:2.4,z:-57.3},{x:2.4,z:-54.6}))
+  for(let x=-1.1;x<2.3;x+=.1)assert(layout.can(x,-57.15,.42),'along the benches '+x)
+  for(const [x,z] of [[-1.72,-56.62],[-1,-58],[1.2,-58],[-2.2,-58.36]])assert(!layout.can(x,z),x+','+z)
+  for(const name of ['ギコシーサイド','競技場','噴水広場'])assert(destinations.some(d=>d.name===name),name)
+})
+
+test('the thatched roof: ladder both ways, a fenced ridge, a tune and four seasons',async()=>{
+  const {originRoom}=await import('../src/origin-rooms.js'),{rooms}=await import('../src/room-list.js'),{ridge}=await import('../src/yane.js'),{daisLevel}=await import('../src/station-steps.js')
+  const r=originRoom(new T.Group(),rooms[31]),g=r.ground,[up,down]=r.links.filter(l=>l.to)
+  assert(walk(g,r.start,up)&&!walk(g,r.start,down))
+  assert(walk(g,up.to,down)&&!walk(g,up.to,r.start)&&walk(g,down.to,r.start)&&walk(g,down.to,up))
+  assert.equal(daisLevel(g.dais,up.to.x,up.to.z),ridge.y);assert.equal(daisLevel(g.dais,down.to.x,down.to.z),undefined)
+  const high=g.seats.filter(s=>s.kind==='屋根の上');assert.equal(high.length,4)
+  for(const s of high)assert(walk(g,up.to,s)&&daisLevel(g.dais,s.center.x,s.center.z)===ridge.y)
+  // Nobody walks off the ridge, the veranda or into the stair.
+  for(let a=0;a<6.3;a+=.2){const p={...up.to};for(let i=0;i<300;i++)g.advance(p,.06*Math.cos(a),.06*Math.sin(a));assert.equal(daisLevel(g.dais,p.x,p.z),ridge.y,'off the ridge '+a)}
+  for(const [x,z] of [[-3.2,6.1],[3.2,-5],[3.2,5],[5,2.5],[6,-6.6],[6,3.9],[-3.1,-2]])assert(!g.can(x,z-90),x+','+z)
+  for(let x=1.5;x<5.7;x+=.1)assert(g.can(x,-90.7,1.1),'to the veranda '+x)
+  const [inner,outer]=r.group.children.find(o=>o.isGroup).children.filter(o=>o.isGroup).slice(0,2)
+  for(const season of ['春','夏','秋','冬']){
+    r.animate(1,0,0,'晴れ',{x:0,z:-88},season,{x:0,y:3,z:-82});assert(inner.visible&&!outer.visible)
+    r.animate(2,.5,1,'雨',up.to,season,{x:-9,y:7,z:-95});assert(!inner.visible&&outer.visible)
+  }
+  const {unit}=r.machines[0];assert(unit.turn(null,()=>0)&&unit.playing);r.animate(3,0,0,'晴れ',r.start,'夏');unit.turn(null,()=>0);assert(!unit.playing);r.dispose()
+})
+
+test('the athletics ground: way in, hurdles that fall and rise, and a race against the clock',async()=>{
+  const {northStreet}=await import('../src/north.js'),{shrineQuarter}=await import('../src/shrine.js'),{stadium}=await import('../src/stadium.js'),{arena,fair}=await import('../src/town.js')
+  const plan=await import('../src/stadium-plan.js'),{placeName}=await import('../src/shrine-plan.js'),{start,finish,laneAt,hurdles,ground:field,path}=plan
+  const root=new T.Group(),layout=new Ground(),models=new Kit(root),core=town(models,layout,root)
+  northStreet(models,layout,root,core.clockFace);shrineQuarter(models,layout,root)
+  const n=layout.seats.length,sport=stadium(models,layout,root),seats=layout.seats.slice(n)
+  assert.equal(destinations.at(-1),arena);assert.equal(destinationOf({...arena,room:'jinja'}),arena);assert.equal(placeName(arena.x,arena.z),'競技場')
+  assert.equal(seats.length,32);assert(seats.every(s=>s.kind==='ハードル'))
+  assert(walk(layout,fair,arena)&&walk(layout,arena,fair))
+  for(const s of seats)assert(layout.can(s.x,s.z)&&walk(layout,arena,s),s.x+','+s.z)
+  // Room for two along the path, through the gate and beside the lanes; inside the relay's limits.
+  for(let z=-28;z<-14;z+=.2)assert(layout.can((path.x0+path.x1)/2,z,1),'path '+z)
+  for(let x=-76;x<-47;x+=.2)assert(layout.can(x,laneAt(1),.5),'lane '+x)
+  assert(field.x0>-80);for(let x=field.x0;x<field.x1;x+=.7)for(const z of [field.z0+.2,-8,field.z1-.1]){assert.equal(roomAt(x,z),'jinja');assert.equal(height(x,z),field.level)}
+  // Closed all round, whichever way somebody runs.
+  for(let a=0;a<6.3;a+=.15){const p={x:-62,z:-13.6};for(let i=0;i<700;i++){layout.advance(p,.07*Math.cos(a),.07*Math.sin(a));assert.equal(height(p.x,p.z),field.level)}}
+  for(const goal of [{x:-60,z:1},{x:-76,z:3.5},{x:-46.4,z:-14}])assert(walk(layout,arena,goal))
+  // Signal, false start, run, clock and personal best.
+  const said=[],me={id:'me',x:0,z:0},eye={x:-50,y:3,z:-10};let time=10
+  const step=(k=1)=>{for(let i=0;i<k;i++)sport.tick(time+=.05,.05,eye,[me],me,s=>said.push(s))}
+  step();Object.assign(me,sport.ready(1));step(4);me.x=start-.4;step(2);assert.match(said.at(-1),/フライング/);assert.equal(sport.race.state,'idle')
+  Object.assign(me,sport.ready(2));step(70);assert.equal(said.at(-1),'ドン！');assert.equal(sport.race.state,'run')
+  while(me.x>finish-.5){me.x-=.18;step()}
+  assert.equal(sport.race.state,'done');assert.match(said.at(-1),/ゴール.*自己ベスト/);assert(sport.race.time>5&&sport.race.time<6.5)
+  assert.equal(sport.fallen(),8,'one lane of hurdles');step(200);assert.equal(sport.fallen(),0,'they stand up again')
+  // Walking beside the lanes touches nothing.
+  me.x=-51;me.z=-14;step(3);while(me.x>-71){me.x-=.18;step()}assert.equal(sport.fallen(),0)
+  assert.equal(hurdles.length,32);sport.tick(time,.05,{x:0,y:3,z:0},[me],me,()=>{});assert.equal(sport.race.state,'idle')
+})
+
 test('festival games can be won and lost on fair terms', async () => {
   const {drawLot,lots,sightAt,shoot,wear,ballAt}=await import('../src/matsuri-play.js')
   const {prizes}=await import('../src/matsuri.js')
@@ -1566,7 +1656,7 @@ test('the meadow opens off the shrine lane, with a brook to cross and two wells 
   const root=new T.Group(),layout=new Ground(),models=new Kit(root),core=town(models,layout,root)
   northStreet(models,layout,root,core.clockFace)
   const quarter=shrineQuarter(models,layout,root),lane=places.find(p=>p.id==='jinja')
-  assert.deepEqual(destinations.slice(-2),[brook,mill]);assert.equal(destinationOf({x:brook.x,z:brook.z,room:'jinja'}),brook)
+  assert.deepEqual(destinations.slice(-3,-1),[brook,mill]);assert.equal(destinationOf({x:brook.x,z:brook.z,room:'jinja'}),brook)
   assert.equal(roomAt(brook.x,brook.z),'jinja');assert(walk(layout,{x:0,z:13},brook)&&walk(layout,brook,lane))
   assert.deepEqual([[-51.4,-47.8],[-51.4,-56],[-43.9,-60],[-43.9,-66],[-66,-68]].map(p=>placeName(...p)),['鰻道','小川','井戸A','井戸B','小川'])
   // Two people pass each other at the entrance, on the road and on the bridge.
