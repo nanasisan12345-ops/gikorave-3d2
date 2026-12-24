@@ -447,6 +447,7 @@ flank(W,(1.75,),chrome,'glow_ffdf9a',-3.2);post('Stool foot',-2.78,0,.06,.64,.2,
 finish('yofukashi')
 
 # Udon: a tall timber house; chopsticks lift the noodles past two floors.
+# The upper eave stops at the white panel, so the noodles hang clear of it.
 begin('Udon tower')
 cedar,cedar2='a06a3e','6b4128'
 shell(W,8.35,cedar,[(-3.05,-.9,.7,2.4),door,(.9,3.05,.7,2.4)],.8)
@@ -457,9 +458,11 @@ for y in (4.45,7.0):
         window(s*2.53,y,.03,1.36,1.3,1,1,cedar2,'glow_ffe3ae',.07)
         for i in range(5):box('Lattice',s*2.53+(i-2)*.25,y,.06,.045,1.3,.05,cedar2)
     box('White panel',0,y-.05,.02,3.1,2.1,.03,'fbf4e2')
-for y,d in ((3.1,1.05),(5.8,.55)):
-    tiled(-W-.06,W+.06,-.02,y+.42*d+.14,d,y-.04,slate,roll,.31,.1)
-    for i in range(8):box('Out beam',-3.2+i*.914,y-.12,d*.45,.09,.11,d*.9,cedar2)
+for y,d,runs in ((3.1,1.05,((-W-.06,W+.06),)),(5.8,.55,((-W-.06,-1.62),(1.62,W+.06)))):
+    for a,b in runs:tiled(a,b,-.02,y+.42*d+.14,d,y-.04,slate,roll,.31,.1)
+    for i in range(8):
+        x=-3.2+i*.914
+        if any(a<x<b for a,b in runs):box('Out beam',x,y-.12,d*.45,.09,.11,d*.9,cedar2)
 tiled(-W-.1,W+.1,-2.9,9.15,.75,8.3,slate,roll,.31);tiled(-W-.1,W+.1,-2.9,9.15,-5.95,8.4,slate,roll,.6);box('Ridge',0,9.2,-2.9,7.1,.2,.28,roll)
 for s in (-1,1):side('Gable',[(-.4,8.3),(-5.75,8.3),(-2.9,9.05)],*sorted((s*(W-.15),s*(W-.02))),'fbf4e2')
 # Bowl on the first eave, noodles, sticks.

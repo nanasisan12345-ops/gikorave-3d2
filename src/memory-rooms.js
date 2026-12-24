@@ -8,6 +8,7 @@ import { hasOriginSet,originRoom } from './origin-rooms.js'
 const dark='#201b29',tan='#985035',red='#ad302c',gold='#e5ad42',milk='#fff3d6',blue='#235571',green='#164849',steel='#78818d'
 export {metroGate} from './metro.js'
 import {concourse,streetView} from './metro.js'
+import {basementShop} from './basement.js'
 export function memoryRoom(scene,plan){
   const {i,w,d,name}=plan
   if(hasOriginSet(i))return originRoom(scene,plan)
@@ -399,15 +400,8 @@ export function memoryRoom(scene,plan){
       for(let s of [-1,1]){
         cyl(s*4.99,4.11,0,.17,d,steel,10,.17,half)
         const z=s===-1?-.21:1.08
-        portal(s===-1?9:10,s*5.7,z,-s*half,s===-1?'居酒屋 名無し':'バー774')
-        k.group(s*5.7,0,z,-s*half,()=>{
-          box(0,3.21,0,5.32,.91,.22,dark)
-          tag(s===-1?'居酒屋 名無し':'バー 774',0,3.21,.13,4.55,.72,dark,s===-1?'#ffdfa3':'#5defff')
-          for(let j of [-1,1]){
-            lantern(1.66*j,2.32,.51,s<0?'!#ff8642':'!#52e4f9')
-            for(let a=0;a<4;a++)box(j*(1.36+.27*a),1.17,.14,.24,2.15,.14,tan)
-          }
-        })
+        basementShop(p,s,z)
+        links.push({index:s===-1?9:10,x:s*4.58,z:z-90,dir:-s*half})
       }
       gates(p)
       links.push({index:11,x:-3.44,z:-90+rear+1.61})

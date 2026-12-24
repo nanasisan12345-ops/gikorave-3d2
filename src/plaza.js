@@ -107,8 +107,8 @@ import {aroundGate,upper} from './metro.js'
 export function town(k, g, scene) {
   const plaza = worldPlane(scene, 46, 32, tiled('brick', 9.8, 6.85), -13, 0, -16)
   const floors=[plaza]
-  aroundGate(-13,21,46,42,(x,z,w,d)=>floors.push(worldPlane(scene,w,d,tiled('stone',w/5,d/5),x,0,z)))
-  aroundGate(-15,5,50,78,(x,z,w,d)=>{
+  aroundGate(-13,22.5,46,45,(x,z,w,d)=>floors.push(worldPlane(scene,w,d,tiled('stone',w/5,d/5),x,0,z)))
+  aroundGate(-15,6.5,50,81,(x,z,w,d)=>{
     // Leave the full concourse width clear under the pavement at the stair.
     const slab=(l,r,h)=>k.box((l+r)/2,-.02-h/2,z,r-l,h,d,'#716163')
     const l=x-w/2,r=x+w/2
@@ -119,8 +119,8 @@ export function town(k, g, scene) {
     if(r>b)slab(b,r,1.17)
   })
   for (let s of [-1, 1]) {
-    k.ground(s * 4.3, 0.009, 21, 3.52, 42, tiled('brick', 0.75, 9))
-    for (let j = 0; j < 42; j++)
+    k.ground(s * 4.3, 0.009, 22.5, 3.52, 45, tiled('brick', 0.75, 9.64))
+    for (let j = 0; j < 45; j++)
       if (j < 19 || j > 26) k.box(s * 2.59, 0.044, j + 0.5, 0.19, 0.088, 0.98, '#c8b7a3')
     for (let j of [0, 1, 2, 3, 6, 7, 8]) k.box(s * 2.19, 0.014, 2.9 + j * 4.51, 0.068, 0.014, 2.8, '#f2dca8')
   }
@@ -220,6 +220,11 @@ export function town(k, g, scene) {
         j % 2 ? '#337454' : '#528c55',
       )
   }
+  // The last bed runs on to the end of the south alley.
+  g.block(12, 43.5, 3.86, 3, 1.47, -.57)
+  k.box(11.97, -.25, 43.5, 3.95, 1.53, 3, stone)
+  k.box(11.97, .57, 43.5, 4.04, .16, 3, cream)
+  for (let j = 0; j < 9; j++) k.ball(10.9 + .28 * (j * 5 % 8), .792, 42.4 + .31 * j, .74, .48, .65, j % 2 ? '#337454' : '#528c55')
   for (const s of [-1, 1]) {
     k.box(9.5, -.17, 3.25 + s * 2.59, 9, .26, .99, stone)
     k.box(9.5, -0.56, 3.25 + s * 2.44, 9, 1, 1, stone)

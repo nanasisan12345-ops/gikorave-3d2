@@ -213,7 +213,7 @@ test('shop doors, vending controls and double-sided signs have usable standing r
 })
 
 test('clear passage through the south shopping alley and angled approaches to all three doors',()=>{
-  for (const z of [39.92,40.45,41.05]) {
+  for (const z of [39.92,41.45,43.4]) {
     const a={x:-26,z},b={x:.2,z}
     for (const [from,to] of [[a,b],[b,a]]) {
       assert.deepEqual(g.route(from,to),[to])
@@ -1005,6 +1005,21 @@ test('all 28 rooms and subway: routed seating, exits, stable indoor IDs and surf
     r.dispose()
     assert.equal(r.group.parent,null)
   }
+})
+
+test('both underground shop fronts are solid and their doors are reached from either side',async()=>{
+  const {memoryRoom}=await import('../src/memory-rooms.js')
+  const {rooms}=await import('../src/room-list.js')
+  const room=memoryRoom(new T.Scene(),rooms[28]),floor=room.ground
+  for(const [index,side,z] of [[9,-1,-90.21],[10,1,-88.92]]){
+    const link=room.links.find(l=>l.index===index)
+    assert.ok(Math.abs(link.x-side*4.58)<1e-9 && Math.abs(link.z-z)<1e-9)
+    assert(!floor.can(side*5.6,z) && floor.can(side*5.2,z))
+    for(const dz of [-3.4,3])assert(walk(floor,{x:side*4.2,z:z+dz},link),index+' '+dz)
+  }
+  // Paper lantern, casks and the cask table.
+  for(const [x,z] of [[-4.98,-91.93],[-5.24,-88.15],[5.14,-90.97]])assert(!floor.can(x,z),x+','+z)
+  room.dispose()
 })
 
 test('subway flights meet on the landing and each individual tread can be targeted',async()=>{

@@ -156,3 +156,14 @@
 - 長崎の洋館　[文化庁](https://www.bunka.go.jp/seisaku/bunkazai/shokai/hozonchiku/pdf/94428201_115.pdf)、[旧オルト住宅](https://tabi-mag.jp/ns0008/)
 
 それ以外の店（夜ふかし、星見座、たこ焼き、時計堂など）は、店の中身から形を考えた創作で、特定の建物を写していない。
+
+## 地下街の2軒（2026-12-24）
+
+元ネタ　[gikopoi2](https://github.com/iccanobif/gikopoi2)（40c6d85）の basement。赤いれんがの地下通路、紫ののれんと行灯の居酒屋、アーチの黒い扉と紫のネオンの BAR774。画像は取り込まず、立体で作り直した。
+
+検索結果の要約だけを見た資料（本文は未確認）。
+- [ぬる燗 佐藤 渋谷ヒカリエ店](https://mag.tecture.jp/project/20200518-nurukan-sato-shibuya-hikarie/)　共用通路に面した居酒屋で、布で視線をやわらげる造り。
+- [麻布十番 あさごや](https://mag.tecture.jp/project/20231201-asagoya/)　のれんの使い分け。
+- [地下貯蔵庫を改装したラムバー](https://frameweb.com/article/from-basement-to-rum-bar-this-historic-cellar-was-repurposed-as-a-vibrant-social-space)　地下のれんが空間のバー。
+
+酒樽、ガラスブロックの窓、グラスのネオンは創作。

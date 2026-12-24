@@ -15,15 +15,15 @@ export const prizes=[
 export const tiers=[[.7,-2.13],[1.02,-2.31],[1.34,-2.44]]
 const day=[
   {cloth:'#f2b22e',ink:'#7a2614',text:'やきそば',front:'#ffb43c',top:'#e0a514',goods:'yakisoba'},
-  {cloth:'#dd1c17',target:true,front:'#f54545',top:'#cf5048',goods:'kuji'},
+  {cloth:'#dd1c17',ink:'#fff3d8',text:'くじ',target:true,front:'#f54545',top:'#cf5048',goods:'kuji'},
   {cloth:'#4fc9c8',ink:'#f4ffff',text:'わたあめ',front:'#8bd0f7',top:'#b9b9b9',goods:'wataame'},
   {cloth:'#ec9150',ink:'#4c2716',text:'たいやき',front:'#fb7ea6',top:'#a13a4b',goods:'taiyaki'},
-  {cloth:'#ab6cc4',front:'#f9c38c',top:'#e6ac6b',goods:'jaga',word:'じゃがバター',wordInk:'#944a2c'},
+  {cloth:'#ab6cc4',ink:'#fff6e0',text:'じゃがバター',front:'#f9c38c',top:'#e6ac6b',goods:'jaga',word:'じゃがバター',wordInk:'#944a2c'},
 ]
 const night=[
   null,
-  {cloth:'#b81f1b',target:true,front:'#8a5a5a',top:'#8a3a36',goods:'guns'},
-  {cloth:'#59636f',front:'#2b4a86',top:'#1f6390',goods:'kakigori'},
+  {cloth:'#b81f1b',ink:'#fff3d8',text:'射的',target:true,front:'#8a5a5a',top:'#8a3a36',goods:'guns'},
+  {cloth:'#59636f',ink:'#f7fbff',text:'かき氷',at:[.27,.64],front:'#2b4a86',top:'#1f6390',goods:'kakigori'},
   {cloth:'#c9702f',ink:'#4a2413',text:'たこやき',front:'#8f3a2b',top:'#8a5030',goods:'tako'},
   {cloth:'#a5992c',ink:'#4d3012',text:'チョコバナナ',front:'#1c7040',top:'#7a5c60',goods:'kyuri',word:'冷やしきゅうり',wordInk:'#bfe3c4'},
 ]
@@ -53,7 +53,10 @@ function valance(s,w,h,dark,front){
     if(s.target)for(const [r,col] of [[.225,'#7b1c14'],[.19,'#f6f2ec'],[.145,'#8e2116'],[.1,'#f6f2ec'],[.055,'#8e2116']]){c.fillStyle=col;c.beginPath();c.arc(w/2,h/2-.025,r,0,7);c.fill()}
     if(s.text){
       c.font='bold .4px '+brush;c.fillStyle=s.ink
-      const u=2.3/s.text.length;for(const [i,t] of [...s.text].entries())c.fillText(t,w/2+(i-(s.text.length-1)/2)*u,h/2-.03,u*.96)
+      // Two letters stand either side of the target. The ice flag hangs on the
+      // left, so that name moves clear of its cords.
+      const [mid,u]=s.at||[0,s.target?1.36:2.3/s.text.length]
+      for(const [i,t] of [...s.text].entries())c.fillText(t,w/2+mid+(i-(s.text.length-1)/2)*u,h/2-.03,Math.min(u*.96,.44))
     }
   },dark)
 }

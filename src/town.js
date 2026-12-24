@@ -196,7 +196,7 @@ export class Ground {
     if (x > 20 && z > 8 && inInlet(x, z, r)) return false
     if (z < -80)
       return (inPassage(this.flight,x,z,r) || Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r) && !this.solids.some(blocked)
-    const town = (x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 42 - r) ||
+    const town = (x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 45 - r) ||
       (x >= -31.48 + r && x <= 4.02 - r && z >= schoolLine + r && z <= -30) || (x < -30 && inShrine(x, z, r))
     const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
     const lookout = x >= 14 && x < 21.85 - r && z > -0.38 + r && z < 7.35 - r
@@ -283,7 +283,7 @@ export class Ground {
     const indoor = from.z < -80
     if (!g.size)
       for (let i = islet ? 95 : indoor ? -24 : -160; i <= (islet ? 125 : indoor ? 24 : 89); i++)
-        for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 83); j++) {
+        for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 90); j++) {
           const x = i * 0.5,
             z = j * 0.5
           if (this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })

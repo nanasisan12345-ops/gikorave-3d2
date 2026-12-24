@@ -39,8 +39,8 @@ export function streetscape(k, g) {
   row(-8.63, 35.81, 2, half, 'カステラ 古書店', 6.08)
   row(9.16, 29.56, 2, -half, '日用品店 和菓子', 6.17)
   row(-17.65, 29.62, 2, -half, '珈琲豆 星見座', 6.16)
-  // Set these shopfronts one metre back from the service wall opposite.
-  row(6.46, 45.12, 6, Math.PI, '青果店 風見亭 時計堂 たこ焼き 緑の店 夕映え', 7.5)
+  // Six metres from the service wall opposite, so a whole front fits in view.
+  row(6.46, 48.12, 6, Math.PI, '青果店 風見亭 時計堂 たこ焼き 緑の店 夕映え', 7.5)
   row(-16.67, -3.54, 1, half, 'レコード', 7.03)
   // The two rows meet along a service wall. No inaccessible alleys or gaps.
   for (const [z, d] of [

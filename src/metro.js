@@ -154,7 +154,9 @@ export function concourse({k,g,X,Z}){
     })
     k.plane(s*X,2.65,0,18,5.34,flat('#938477'),-s*half)
     for(let i=0;i<16;i++)k.box(s*5.972,.82,-8.51+i,.05,1.62,.985,i%2?ink:navy)
-    k.box(s*5.92,1.68,0,.16,.096,18,'#cc9252')
+    // The dado rail stops at each side of the shop front on this wall.
+    const shop=s<0?-.21:1.08
+    for(const [a,b] of [[-9,shop-3.05],[shop+3.05,9]])k.box(s*5.92,1.68,(a+b)/2,.16,.096,b-a,'#cc9252')
   }
   g.block(0,-81.49,2.9,.86,4.2)
   k.plane(0,5.31,-3.9,12,10.2,flat('#313944'),0,half)

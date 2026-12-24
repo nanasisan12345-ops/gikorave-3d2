@@ -81,7 +81,7 @@ export function skyline(k,models) {
     if(i%2)building(2,-65,z-2,half,1.14)
   }
   for(const s of [-1,1]) {
-    const end=s<0?-87:42, yaw=s<0?0:Math.PI
+    const end=s<0?-87:45, yaw=s<0?0:Math.PI
     k.box(-7.15,-1.31,end+s*23,55.7,2.2,46,land)
     k.box(-9.2,-.21,end+s*2.24,56.1,.071,3.81,road)
     for(let i=0;i<8;i++){
@@ -94,7 +94,7 @@ export function skyline(k,models) {
     }
     // Sloping dune, then a broken stone edge at the waterline.
     for(let j=0;j<(s<0?18:12);j++){
-      const z=(s<0?-31:end)+s*(1.85+j*3.74)
+      const z=(s<0?-31:42)+s*(1.85+j*3.74)
       k.ball(21,-1.23,z,5.11,1.6+Math.min(2,j*.37),3.81,'#6d8e5d')
       if(j>2) k.ball(25.86,-.86,z,1.41+.54*Math.cos(j),1.29+.34*Math.sin(j),2.8,'#918678')
       if(j%2===1) stand(k,pick(['matsu-a','matsu-b'],j,s),20.8,.15+Math.min(2,j*.37),z,2.9+.9*chance(j,s),1.25+.4*chance(j,s,2))
