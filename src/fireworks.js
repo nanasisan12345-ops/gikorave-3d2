@@ -103,7 +103,7 @@ export function display(root,sky){
 export function beachAudience(world) {
   const steps=world.seats.filter(s=>s.kind==='海辺の階段')
   const guests=[['ひかり',12,21,27,24,28],['ゆう',13,20,24,23.9,25.7],
-    ['すな',1,34,8,33.46,4.45],['ひより',16,34,7,33.31,2.04]].map(([name,id,x,z,tx,tz])=>
+    ['すな',1,34.2,-12.6,39.2,-23.74],['ひより',16,34.2,-11.4,39.2,-21.26]].map(([name,id,x,z,tx,tz])=>
       actor(name,id,x,z,{npc:true,hidden:true,home:{x,z},goal:{x:tx,z:tz}}))
   return {guests,update(now,time,people){
     const event=festival(now)

@@ -79,8 +79,7 @@ function grandPiano(k,g,model) {
   g.block(piano.x,z,.53,.87,.56,y)
 }
 
-function terrace(k,g,z,sign) {
-  const x=31.95
+function terrace(k,g,x,z,sign) {
   const side=z+.97*sign
   g.round(x,z,.49,.82,y)
   k.cyl(x,y+.41,z,.066,.82,iron)
@@ -132,14 +131,14 @@ export function promenade(k,g,scene,models,windows) {
   railing(k,seaEdge,north,seaEdge,z-span,20)
   for(const [a,b] of [[24.24,-25.28],[41.46,-25.28],[41.46,-16],[41.46,-7.45],[24.24,-15.1],[31.3,-.42]])
     lamp(k,g,a,y,b,.16)
-  for(const [a,b] of [[24.24,-24],[41.4,-24],[41.32,-15],[41.32,-6.55],[25.4,-15.1],[31.25,-15.05],
-    [29.75,9.35],[35.62,15.3],[36.1,13.6]]) pot(k,a,y,b,1.12,g)
+  for(const [a,b] of [[24.24,-24],[35.3,-24.6],[41.32,-15],[41.32,-6.55],[25.4,-15.1],[31.25,-15.05],
+    [31.5,8.72],[35.62,15.3],[36.1,13.6]]) pot(k,a,y,b,1.12,g)
   stoneSteps(k,g,planter)
   warehouses(k,g,models,windows)
   floors.push(inletFront(k,g,models))
   monument(k,g,models.sign)
-  terrace(k,g,2.9,-1)
-  terrace(k,g,.75,-1)
+  terrace(k,g,31.95,6.3,1)
+  terrace(k,g,33.85,7.85,-1)
   grandPiano(k,g,models.grand)
   garland(k,41.46,-7.45,41.46,-16,3.66)
   garland(k,41.46,-16,41.46,-25.28,3.66)

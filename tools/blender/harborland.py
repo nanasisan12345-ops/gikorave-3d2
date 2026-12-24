@@ -212,7 +212,7 @@ export('haneko-boat',8)
 
 
 # --- Mall. Origin at the middle of the block on the quay; +Z is south. ---
-D=3.47
+D=3.17
 def pierced(w, h, holes, z, t, color, base=0):
     """Wall with real openings: holes are (x,half width,sill,head)."""
     cuts=[-w/2]+[v for x,r,_,_ in holes for v in (x-r,x+r)]+[w/2]
@@ -317,61 +317,45 @@ def tiled_roof(w, d, y, rise, over=.42, base=0, color=roof):
     for s in (-1,1): extrude('Gable',[(-d/2,y),(d/2,y),(0,y+rise*(d/2)/z+.02)],0,.1,'d9c3a0').data.transform(Matrix.Translation((s*w/2,0,0))@Matrix.Rotation(pi/2,4,'Z'))
 
 
-def house(w, d, tone, shop, kind, cloth, rear='window', h2=2.55, h3=2.05, balcony_at=0, shutter='3f6b61', pavilion=False):
-    """Shop below, rooms above. Local +Z is the street front, floor at 0."""
+def house(w, d, tone, shop, kind, cloth, h=2.28, shutter='3f6b61', color=roof, rise=.4):
+    """One low shop. Local +Z is the street front, floor at 0."""
     f=d/2
-    if pavilion:
-        for x in (-w/2+.11,w/2-.11):
-            for z in (-f+.11,f-.11):
-                box('Timber post',x,h2/2,z,.18,h2,.18,timber)
-                for t in (-1,1):
-                    if abs(x+t*.5)<w/2: beam('Post brace',(x,h2-.6,z),(x+t*.45,h2-.08,z),.08,timber)
-        box('Coffered ceiling',0,h2-.04,0,w,.1,d,'c79a68')
-        for i in range(5): box('Ceiling joist',-w/2+w*(i+.5)/5,h2-.13,0,.09,.1,d,timber)
-        for x in (-w/4,w/4):
-            box('Lantern rod',x,h2-.28,0,.025,.3,.025,ink)
-            turn('Lantern',[(0,.09),(.05,.13),(.2,.13),(.25,.05)],warm,x,h2-.66,0,8)
+    r=w/2-.42
+    sill=.86 if shop else .5
+    pierced(w,h,[(0,r,sill,1.78)],f-.06,.12,tone)
+    shelfbay(0,r,sill,1.78,f-.02,kind,.62)
+    for s in (-1,1): box('Side wall',s*(w/2-.06),h/2,0,.12,h,d,tone)
+    pierced(w,h,[(0,.5,.85,1.85)],-f+.06,.12,tone)
+    with Placed(0,0,0,pi): window(0,1.35,.5,1.0,f,cream);shutters(0,1.35,.5,1.0,f,shutter);flowers(0,.72,f+.14,1.2)
+    if shop:
+        box('Counter top',0,.9,f+.16,2*r+.2,.08,.42,'dcae74')
+        box('Counter front',0,.46,f+.06,2*r+.06,.78,.12,cloth)
+        for i in range(round(2*r/.2)): box('Tongue and groove',-r+.1+i*.2,.46,f+.128,.03,.74,.02,cream)
+        box('Goods case',-r*.45,1.1,f+.14,r*.8,.32,.3,'glass_cfe9ea')
+        for i in range(5): turn('Cake',[(0,.05),(.07,.05),(.09,.02)],['e8b86f','d66b64','f3e3c0','8c5a3c','9fbf78'][i],-r*.45+(i-2)*r*.15,.95,f+.14,7)
+        for i in range(3): box('Menu stand',r*.45+(i-1)*.17,1.06,f+.17,.13,.2,.03,[cream,'f0b45a','8fc0b8'][i])
     else:
-        r=w/2-.42
-        pierced(w,h2,[(0,r,.86 if shop else .5,2.05)],f-.06,.12,tone)
-        shelfbay(0,r,.86 if shop else .5,2.05,f-.02,kind,.62)
-        for s in (-1,1): box('Side wall',s*(w/2-.06),h2/2,0,.12,h2,d,tone)
-        pierced(w,h2,[(0,.5,.95,1.95)],-f+.06,.12,tone)
-        with Placed(0,0,0,pi): window(0,1.45,.5,1.0,f,cream);shutters(0,1.45,.5,1.0,f,shutter)
-        if shop:
-            box('Counter top',0,.9,f+.16,2*r+.2,.08,.42,'dcae74')
-            box('Counter front',0,.46,f+.06,2*r+.06,.78,.12,cloth)
-            for i in range(round(2*r/.2)): box('Tongue and groove',-r+.1+i*.2,.46,f+.128,.03,.74,.02,cream)
-            box('Goods case',-r*.45,1.1,f+.14,r*.8,.32,.3,'glass_cfe9ea')
-            for i in range(5): turn('Cake',[(0,.05),(.07,.05),(.09,.02)],['e8b86f','d66b64','f3e3c0','8c5a3c','9fbf78'][i],-r*.45+(i-2)*r*.15,.95,f+.14,7)
-            for i in range(3): box('Menu stand',r*.45+(i-1)*.17,1.06,f+.17,.13,.2,.03,[cream,'f0b45a','8fc0b8'][i])
-        awning(0,2*r+.3,2.42,f,.62,cloth,cream)
-        box('Shop sign',0,2.62,f+.05,min(2.3,2*r+.1),.36,.09,timber)
-    box('Belt course',0,h2+.02,0,w+.08,.14,d+.1,timber)
-    pierced(w,h3,[(0,.62,.18,1.6)],f-.06,.12,tone,h2)
-    window(0,.89,.62,1.42,f,cream,h2)
-    for s in (-1,1): box('Upper side',s*(w/2-.06),h2+h3/2,0,.12,h3,d,tone)
-    pierced(w,h3,[(-w*.22,.36,.55,1.55),(w*.22,.36,.55,1.55)],-f+.06,.12,tone,h2)
-    with Placed(0,0,0,pi):
-        for x in (-w*.22,w*.22): window(x,1.05,.36,1.0,f,cream,h2)
-        flowers(0,.36,f+.13,w*.62,h2)
-    if balcony_at: balcony(0,.1,min(w-.3,2.3),.55,f,h2);flowers(0,.56,f+.6,1.5,h2)
-    else: shutters(0,.89,.62,1.42,f,shutter,h2);flowers(0,.42,f+.14,1.3,h2)
-    # End walls: a side window, climbing plants and a tie band, never a blank slab.
+        # Bay window seat with planting where there is no counter.
+        box('Bay ledge',0,.46,f+.1,2*r+.16,.09,.3,'dcae74')
+        for s in (-1,0,1): box('Bay mullion',s*r*.66,1.14,f-.03,.05,1.28,.06,cream)
+        flowers(0,.2,f+.16,2*r)
+    awning(0,2*r+.3,1.98,f,.62,cloth,cream)
+    box('Shop sign',0,2.1,f+.06,1.84,.29,.09,timber)
+    box('Eave course',0,h-.03,0,w+.06,.1,d+.06,timber)
+    # Carriage lamps and climbers keep the corners lively at eye level.
     for s in (-1,1):
+        box('Lamp arm',s*(w/2-.17),1.72,f+.09,.03,.03,.2,ink)
+        turn('Carriage lamp',[(0,.05),(.05,.08),(.18,.08),(.24,.02)],warm,s*(w/2-.17),1.46,f+.18,6)
         with Placed(0,0,0,s*pi/2):
             e=w/2+.005
-            for h,q in ((1.42,.92),(h2+.98,.92)):
-                if pavilion and h<h2: continue
-                window(0,h,.34,q,e+.1,cream);shutters(0,h,.34,q,e,shutter);flowers(0,h-q/2-.12,e+.14,.8)
-            for t in (-1,1):
-                if not pavilion: box('Corner board',t*(f-.05),h2/2,e+.02,.1,h2,.05,timber)
-                box('Corner board',t*(f-.05),h2+h3/2,e+.02,.1,h3,.05,timber)
-            if not pavilion:
-                for i in range(11):
-                    a=-.1+.13*sin(i*1.9)
-                    turn('Climber',[(0,.05),(.09,.13),(.2,.02)],leaf if i%3 else lime,-f+.26+a*.6,.1+i*.2,e+.05,5)
-    tiled_roof(w,d,h2+h3,.62)
+            window(0,1.35,.34,.92,e+.1,cream);shutters(0,1.35,.34,.92,e,shutter);flowers(0,.76,e+.14,.8)
+            for t in (-1,1): box('Corner board',t*(f-.05),h/2,e+.02,.1,h,.05,timber)
+            for i in range(10):
+                a=-.1+.13*sin(i*1.9)
+                turn('Climber',[(0,.05),(.09,.13),(.2,.02)],leaf if i%3 else lime,-f+.26+a*.6,.1+i*.2,e+.05,5)
+    tiled_roof(w,d,h,rise,.36,0,color)
+    # A louvred vent on the ridge gives each roof its own small crown.
+    box('Ridge vent',0,h+rise-.1,0,.5,.2,.34,cream)
 
 
 case=material('glass_cfe9ea')
@@ -379,21 +363,21 @@ case.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=.3
 begin('mall')
 yellow,wine,cocoa='e7bb63','9c4a43','7a4a3a'
 # Quay-level shops under the upper street, seen from the promenade.
-with Placed(4.8,0,-.8,pi/2):
-    bays=[(-4.05,.98,.5,2.35),(-1.35,.98,.86,2.35),(1.35,.98,.5,2.35),(4.05,.98,.5,2.35)]
-    pierced(10.8,D-.2,bays,-.14,.16,yellow)
+with Placed(4.8,0,-1.15,pi/2):
+    bays=[((i-1.5)*2.525,.94,.86 if i==1 else .5,2.0) for i in range(4)]
+    pierced(10.1,D-.2,bays,-.14,.16,yellow)
     for i,(x,r,s,q) in enumerate(bays):
         shelfbay(x,r,s,q,-.1,['ship','bread','bag','glass'][i],.6)
-        awning(x,2*r+.3,2.78,-.06,.5,['2f7280','b5483c','6a7f45','2f7280'][i],cream)
-        box('Name board',x,2.98,-.02,1.72,.32,.08,timber)
-    box('Counter',-1.35,.9,.06,2.1,.08,.4,'dcae74');box('Counter front',-1.35,.45,0,2.0,.8,.12,'b5483c')
-    for i in range(9): box('Tongue and groove',-2.15+i*.2,.46,.068,.03,.74,.02,cream)
-    for x in (-5.3,-2.7,0,2.7,5.3):
+        awning(x,2*r+.3,2.33,-.06,.5,['2f7280','b5483c','6a7f45','2f7280'][i],cream)
+        box('Name board',x,2.53,-.02,1.72,.32,.08,timber)
+    box('Counter',-1.262,.9,.06,2.0,.08,.4,'dcae74');box('Counter front',-1.262,.45,0,1.92,.8,.12,'b5483c')
+    for i in range(9): box('Tongue and groove',-2.062+i*.2,.46,.068,.03,.74,.02,cream)
+    for x in (-4.95,-2.525,0,2.525,4.95):
         box('Timber pier',x,(D-.15)/2,0,.2,D-.15,.2,timber)
         box('Pier foot',x,.2,.01,.32,.4,.3,granite)
         beam('Deck bracket',(x,D-.75,.05),(x,D-.2,.42),.1,timber)
-    for i in range(24): box('Joist end',-5.3+i*.46,D-.14,.28,.1,.12,.5,timber)
-    box('Fascia',0,D-.1,.5,10.9,.2,.07,timber)
+    for i in range(22): box('Joist end',-4.83+i*.46,D-.14,.28,.1,.12,.5,timber)
+    box('Fascia',0,D-.1,.5,10.2,.2,.07,timber)
 # North side.
 with Placed(0,0,-6.2,pi):
     holes=[(-3.3,.62,.8,2.1),(-.9,.62,.8,2.1),(1.5,.62,.8,2.1),(3.7,.5,.8,2.1)]
@@ -407,11 +391,11 @@ with Placed(-4.8,0,-1.5,-pi/2):
     for x,r,s,q in holes: window(x,1.4,r,1.4,0,cream);shutters(x,1.4,r,1.4,0,wine);awning(x,1.9,2.5,.02,.42,wine,cream)
     box('Base',0,.22,.02,9.4,.44,.1,granite);box('Cornice',0,D-.1,.05,9.4,.18,.2,timber)
     for x in (-1.57,1.57): box('Pilaster',x,D/2,.03,.22,D,.1,'d3a551')
-box('Landing wall west',-4.74,D/2,5.45,.12,D,1.5,yellow)
+box('Landing wall west',-4.74,D/2,5.2,.12,D,2.0,yellow)
 # South face under the stair: stepped masonry with blind arches of ivy.
 x0,x1=-2.14,4.8
 extrude('Stair wall',[(-4.8,0),(x1,0),(x1,.12),(x0,D-.05),(-4.8,D-.05)],6.14,.12,yellow)
-extrude('Stair wall back',[(x0,0),(x1,0),(x1,.12),(x0,D-.05)],4.66,.1,yellow)
+extrude('Stair wall back',[(x0,0),(x1,0),(x1,.12),(x0,D-.05)],3.96,.1,yellow)
 extrude('Stair base',[(-4.86,0),(x1,0),(x1-.8,.4),(-4.86,.4)],6.2,.08,granite)
 window(-3.45,1.6,.55,1.2,6.2,cream);shutters(-3.45,1.6,.55,1.2,6.2,wine);flowers(-3.45,.86,6.36,1.2)
 for x,r,h in ((-1.05,.62,2.05),(.75,.52,1.35),(2.25,.38,.78)):
@@ -423,11 +407,11 @@ for i in range(N):
     h=(i+1)*D/N
     x=x1-(i+.5)*(x1-x0)/N
     w=(x1-x0)/N
-    box('Tread',x,h-.03,5.4,w+.02,.06,1.5,terra if i%2 else 'd18e66')
-    box('Riser',x+w/2-.01,h-D/N/2-.02,5.4,.03,D/N,1.46,granite)
-    for z in (4.68,6.12):
+    box('Tread',x,h-.03,5.05,w+.02,.06,2.2,terra if i%2 else 'd18e66')
+    box('Riser',x+w/2-.01,h-D/N/2-.02,5.05,.03,D/N,2.16,granite)
+    for z in (3.98,6.12):
         if i%2==0: box('Stair baluster',x,h+.42,z,.045,.86,.045,ink)
-for z in (4.68,6.12):
+for z in (3.98,6.12):
     beam('Stair rail',(x1-.17,.17+.86,z),(x0+.17,D+.86,z),.075,timber)
     beam('Stair lower rail',(x1-.17,.17+.2,z),(x0+.17,D+.2,z),.04,ink)
     turn('Newel cap',[(0,.1),(.1,.1),(.17,.02)],gold,x1-.1,1.18,z,8)
@@ -442,53 +426,52 @@ def balustrade(a, b, y=D):
             box('Rail post',x,y+.5,z,.11,1.02,.11,timber);box('Post cap',x,y+1.03,z,.15,.05,.15,gold)
         else: box('Rail baluster',x,y+.5,z,.035,.76,.035,timber)
     for h,t in ((.12,.06),(.92,.09)): beam('Top rail',(a[0],y+h,a[1]),(b[0],y+h,b[1]),t,timber)
-balustrade((4.74,-6.14),(4.74,4.6))
-balustrade((4.74,4.6),(-2.0,4.6))
-balustrade((-2.4,-6.14),(.2,-6.14))
-balustrade((2.1,-6.14),(4.74,-6.14))
+balustrade((4.74,-2.7),(4.74,3.9))
+balustrade((4.74,3.9),(-2.0,3.9))
+balustrade((-2.6,-6.14),(2.9,-6.14))
+balustrade((-4.74,1.3),(-4.74,2.65))
 balustrade((-4.74,6.14),(-2.14,6.14))
-balustrade((-4.74,4.7),(-4.74,6.14))
-# Houses above. Different plaster, eaves and openings give each its own face.
-with Placed(-3.6,D,-4.63,pi/2): house(3.13,2.4,'e8c06a',True,'bread','8a5a34',balcony_at=0,shutter='74543c')
-with Placed(-3.6,D,-1.5,pi/2): house(3.13,2.4,'dd7f78',True,'crepe','c4505c',h2=2.7,h3=2.3,balcony_at=1)
-with Placed(-3.6,D,1.63,pi/2): house(3.13,2.4,'efe4cb',True,'glass','3b8a96',h2=2.45,h3=1.9,shutter='2f7280')
-with Placed(1.15,D,-4.45,-pi/2): house(3.5,1.9,'d98d4e',False,'ship','7b3340',h2=2.6,h3=2.1,balcony_at=1)
-with Placed(1.15,D,.1,-pi/2): house(3.0,1.9,'f0d9a6',False,'bag','6a7f45',h2=2.6,h3=1.95,pavilion=True,balcony_at=0)
-# Lattice footbridge joining the upper rooms across the street.
+balustrade((-4.74,4.45),(-4.74,6.14))
+# Low houses above. Different plaster, tiles and cloth give each its own face,
+# and every ridge stays under the handrail of the lookout next door.
+with Placed(-3.7,D,-4.95,pi/2): house(2.5,2.2,'e8c06a',True,'bread','8a5a34',2.2,'74543c','a8583f',.34)
+with Placed(-3.7,D,-2.45,pi/2): house(2.5,2.2,'dd7f78',True,'crepe','c4505c',2.24,'3f6b61',roof,.32)
+with Placed(-3.7,D,.05,pi/2): house(2.5,2.2,'efe4cb',True,'glass','3b8a96',2.18,'2f7280','567a72',.36)
+with Placed(3.85,D,-4.45,-pi/2): house(3.5,1.9,'d98d4e',False,'ship','7b3340',2.22,'3f6b61','a8583f',.33)
+# Vine-covered lattice across the street, in place of a second storey.
 for s in (-1,1):
-    box('Bridge chord',-1.1,D+2.66,-3.0+s*.5,2.7,.12,.1,timber);box('Bridge chord',-1.1,D+3.55,-3.0+s*.5,2.7,.1,.1,timber)
-    for i in range(9):
-        a=-2.4+i*.3
-        beam('Lattice',(a,D+2.7,-3.0+s*.5),(a+.3,D+3.52,-3.0+s*.5),.045,timber);beam('Lattice',(a+.3,D+2.7,-3.0+s*.5),(a,D+3.52,-3.0+s*.5),.045,timber)
-box('Bridge floor',-1.1,D+2.68,-3.0,2.7,.08,1.0,plank)
-quad('Bridge roof',[(-2.5,D+4.05,-3.0),(-2.5,D+3.68,-2.2),(.3,D+3.68,-2.2),(.3,D+4.05,-3.0)],roof)
-quad('Bridge roof',[(.3,D+4.05,-3.0),(.3,D+3.68,-3.8),(-2.5,D+3.68,-3.8),(-2.5,D+4.05,-3.0)],roof)
-for i in range(3): turn('Hanging lamp',[(0,.08),(.04,.12),(.18,.12),(.23,.04)],warm,-1.9+i*.8,D+2.3,-3.0,8);box('Lamp rod',-1.9+i*.8,D+2.6,-3.0,.02,.16,.02,ink)
+    box('Pergola beam',.15,D+2.24,-3.2+s*.5,5.5,.12,.1,timber)
+    for x,t in ((-2.6,1),(2.9,-1)): beam('Pergola strut',(x,D+1.8,-3.2+s*.5),(x+t*.5,D+2.2,-3.2+s*.5),.08,timber)
+for i in range(16): box('Pergola slat',-2.45+i*.347,D+2.33,-3.2,.06,.07,1.3,timber)
+for i in range(26):
+    turn('Pergola vine',[(0,.06),(.07,.14),(.14,.02)],leaf if i%3 else lime,-2.45+i*.208,D+2.36,-3.2+.45*sin(i*2.4),5)
+    if i%3==0: box('Bloom',-2.45+i*.208,D+2.47,-3.2+.4*sin(i*2.4),.08,.07,.08,['ff8a70','fff2dd','e79ac0'][i//3%3])
+for i in range(4): turn('Hanging lamp',[(0,.06),(.04,.1),(.14,.1),(.18,.04)],warm,-1.65+i*1.2,D+1.98,-3.2,8)
 # The link from the lookout: masonry pier, landing and nine treads.
-box('Link pier',-5.75,D/2-.05,3.95,1.9,D-.1,1.5,'a5503c')
+box('Link pier',-5.85,D/2-.05,3.525,2.1,D-.1,1.85,'a5503c')
 def coursed(w, h, z):
     """Laid brick faces with a stone foot, for the small piers."""
     for r in range(int((h-.45)/.16)):
         for j in range(int(w/.42)):
             box('Brick',-w/2+.24+j*.42+(r%2)*.12,.53+r*.16,z,.36,.12,.02,['b45d45','96452f','bf7256'][(r*2+j)%3])
     box('Stone foot',0,.21,z,w+.06,.42,.08,granite)
-with Placed(-5.75,0,3.95,pi): coursed(1.9,D-.1,.76)
-with Placed(-5.75,0,3.95,-pi/2):
-    coursed(1.5,D-.1,.96)
-    extrude('Blind arch',[(-.42,.42),(.42,.42)]+arc(0,.42,1.7,.4),.985,.03,'6a5f63')
-    for a,b in zip(arc(0,.46,1.7,.44),arc(0,.46,1.7,.44)[1:]): beam('Arch ring',(*a,1.0),(*b,1.0),.1,'dcc6a4')
-    for i in range(6): turn('Ivy',[(0,.08),(.1,.13),(.22,.02)],leaf if i%2 else lime,-.36+i*.14,.45+.12*(i*3%4),1.02,5)
-for i in range(9):
-    h=D+(i+1)*(4.97-D)/9
-    z=4.7+(i+.5)*3/9
-    box('Link tread',-6.0,h-.03,z,1.4,.06,.35,terra if i%2 else 'd18e66')
-    box('Link masonry',-6.0,h/2-.05,z,1.36,h-.1,.34,'a5503c')
-    for r in range(int((h-.4)/.32)): box('Brick',-6.69,.5+r*.32+(i%2)*.16,z,.02,.13,.3,['b45d45','96452f','bf7256'][(r+i)%3])
-for x in (-6.66,-5.34):
-    if x<-6: balustrade((x,3.25),(x,4.7))
-    beam('Link rail',(x,D+.92,4.7),(x,4.97+.92,7.66),.08,timber)
-    for i in range(12): box('Link baluster',x,D+.5+(4.97-D)*(i+.5)/12,4.7+2.96*(i+.5)/12,.04,.86,.04,timber)
-balustrade((-6.66,3.25),(-4.8,3.25))
+with Placed(-5.85,0,3.525,pi): coursed(2.1,D-.1,.935)
+with Placed(-5.85,0,3.525,-pi/2):
+    coursed(1.85,D-.1,1.06)
+    extrude('Blind arch',[(-.42,.42),(.42,.42)]+arc(0,.42,1.7,.4),1.085,.03,'6a5f63')
+    for a,b in zip(arc(0,.46,1.7,.44),arc(0,.46,1.7,.44)[1:]): beam('Arch ring',(*a,1.1),(*b,1.1),.1,'dcc6a4')
+    for i in range(6): turn('Ivy',[(0,.08),(.1,.13),(.22,.02)],leaf if i%2 else lime,-.36+i*.14,.45+.12*(i*3%4),1.12,5)
+for i in range(12):
+    h=D+(i+1)*(4.97-D)/12
+    z=4.45+(i+.5)*3.25/12
+    box('Link tread',-5.95,h-.03,z,1.9,.06,.35,terra if i%2 else 'd18e66')
+    box('Link masonry',-5.95,h/2-.05,z,1.86,h-.1,.34,'a5503c')
+    for r in range(int((h-.4)/.32)): box('Brick',-6.89,.5+r*.32+(i%2)*.16,z,.02,.13,.3,['b45d45','96452f','bf7256'][(r+i)%3])
+for x in (-6.86,-5.04):
+    if x<-6: balustrade((x,2.65),(x,4.45))
+    beam('Link rail',(x,D+.92,4.45),(x,4.97+.92,7.66),.08,timber)
+    for i in range(16): box('Link baluster',x,D+.5+(4.97-D)*(i+.5)/16,4.45+3.21*(i+.5)/16,.04,.86,.04,timber)
+balustrade((-6.86,2.65),(-4.8,2.65))
 export('mall',0)
 
 begin('mall-table')

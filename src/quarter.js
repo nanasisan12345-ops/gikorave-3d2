@@ -1,17 +1,19 @@
 // Harbour quarter: a two level mall, two brick warehouses, and an inlet with
 // a small drawbridge. Pure layout, shared by walking, scenery and tests.
-// Every point has one height, so the upper street has shops below it instead
+// The lookout (4.5) stays the highest place here: every mall roof ends below
+// its handrail. Every point has one height, so the upper street has shops below it instead
 // of a second walkable floor.
 const quay = -0.47
 export const mall = {
-  x0: 22.4, x1: 32, z0: -14.4, z1: -2, deck: 3,
+  x0: 22.4, x1: 32, z0: -14.4, z1: -2, deck: 2.7,
   // Outside stair along the south face, twenty treads up from the quay.
-  top: 25.06, lane: -3.6, treads: 20,
-  // Upper street between the west and east houses.
-  street: [24.8, 27.4], west: [-14.4, -5], east: [27.4, 29.3], shop: [-14.4, -10.9], pavilion: [-9.6, -6.6],
+  top: 25.06, lane: -4.3, treads: 20,
+  // One broad upper street. West houses, a single house on the sea edge, and
+  // terracotta giving way to boards where people sit rather than walk.
+  street: 24.6, west: [-14.4, -6.9], sea: [30.1, 32], house: [-14.4, -10.9], boards: 28.9,
 }
-// From the lookout, down eight treads and across to the upper street.
-export const link = { x0: 20.5, x1: 21.9, z0: -5, z1: -3.5, end: -0.5, treads: 9 }
+// From the lookout, down a dozen treads and across to the upper street.
+export const link = { x0: 20.3, x1: 22.2, z0: -5.6, z1: -3.75, end: -0.5, treads: 12 }
 export const sheds = { z0: 0.1, z1: 8.9, land: [22.5, 25.3], sea: [28.1, 31] }
 export const inlet = { x0: 32, x1: 35.1, z0: 9, z1: 16 }
 export const bridge = { x: 33.5, z: 11, reach: 3.2, half: 1.2, rise: 0.7 }

@@ -73,7 +73,7 @@ export function coast(k, g, scene, viewer, models) {
   }
   for (const z of [-0.5, 7.5]) {
     // The north rail opens onto the stair down to the harbour mall.
-    rail(k, 14, z, z < 0 ? 20.5 : 22, z, 4.5, z < 0 ? 6 : 7)
+    rail(k, 14, z, z < 0 ? 20.3 : 22, z, 4.5, z < 0 ? 6 : 7)
     k.box(18, 4.39, z, 8.2, 0.216, 0.35, cream)
   }
   rail(k, 22, -0.5, 22, 7.5, 4.5, 8)

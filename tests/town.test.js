@@ -491,7 +491,7 @@ test('seaside promenade and the warehouse alley stay connected on both sides of 
 })
 
 test('the upper street joins the quay and the lookout, with real edges and no way into the inlet', () => {
-  const quay={x:34,z:-2.8}, street={x:26.1,z:-12}, terrace={x:29.6,z:-5.9}, deck={x:31,z:-12}, hill={x:18.5,z:3.3}
+  const quay={x:34,z:-2.8}, street={x:26.1,z:-12}, terrace={x:29.6,z:-5.9}, deck={x:31.4,z:-9}, hill={x:18.5,z:3.3}
   for (const [a,b] of [[quay,street],[street,hill],[hill,deck],[deck,terrace],[terrace,quay]]) {
     assert.ok(g.route(a,b).length, JSON.stringify([a,b]))
     assert.ok(walk(g,a,b) && walk(g,b,a), JSON.stringify([a,b]))
@@ -499,7 +499,7 @@ test('the upper street joins the quay and the lookout, with real edges and no wa
   assert.equal(height(street.x,street.z), mall.deck)
   assert.equal(roomAt(street.x,street.z), 'sea')
   // Smooth slopes for the body, separate treads for the feet.
-  for (const [a,b] of [[[32,-2.8],[25,-2.8]],[[21.2,-3.6],[21.2,-.45]],[[29,11],[38,11]]]) {
+  for (const [a,b] of [[[32,-2.8],[25,-2.8]],[[21.2,-3.8],[21.2,-.45]],[[29,11],[38,11]]]) {
     let last=height(...a)
     for (let i=1;i<=200;i++) {
       const x=a[0]+(b[0]-a[0])*i/200, z=a[1]+(b[1]-a[1])*i/200, now=height(x,z)
@@ -509,8 +509,8 @@ test('the upper street joins the quay and the lookout, with real edges and no wa
     }
   }
   // Nobody walks off a railing, through a shopfront or into the water.
-  for (const [x,z,dx,dz] of [[31,-9,1,0],[26.1,-13.3,0,-1],[29.4,-5.8,.1,1],[23.4,-2.9,0,1],[34,-9.7,-1,0],[27,-15.9,0,1],
-    [20,-9.6,1,.6],[21.2,-4.2,-1,0],[21.2,-2,1,0],[31.4,13.4,1,0],[36.4,12.75,-1,0],[33.5,8.5,0,1],[33.5,11,0,1],[33.5,11,0,-1]]) {
+  for (const [x,z,dx,dz] of [[31,-9,1,0],[25.6,-13.2,0,-1],[29.4,-5.8,.1,1],[23.4,-2.9,0,1],[34,-9.7,-1,0],[27,-15.9,0,1],
+    [20,-9.6,1,.6],[21.2,-4.6,-1,0],[21.2,-2,1,0],[31.4,13.4,1,0],[36.4,12.75,-1,0],[34.9,8.2,0,1],[33.5,11,0,1],[33.5,11,0,-1]]) {
     const p={x,z}, from=height(x,z)
     assert.ok(g.can(x,z), 'start '+[x,z])
     for (let i=0;i<60;i++) g.advance(p,dx*.05,dz*.05)
@@ -518,6 +518,14 @@ test('the upper street joins the quay and the lookout, with real edges and no wa
     assert.ok(!(p.x>inlet.x0 && p.x<inlet.x1 && p.z>inlet.z0 && Math.abs(p.z-bridge.z)>bridge.half), JSON.stringify(p))
   }
   assert.ok(link.x1<mall.x0)
+  // The lookout keeps its view: nothing solid on the mall tops its handrail.
+  for (const b of g.solids) if (b.x>mall.x0 && b.x<mall.x1 && b.z<mall.lane && b.z>mall.z0 && b.base>=mall.deck) assert.ok(b.h<5.45, JSON.stringify(b))
+  // Room for thumbs on a phone: half widths kept clear along the way.
+  for (const [r,...way] of [[.8,[31.4,-3.15],[25.5,-3.15]],[.8,[24,-3.4],[24,-4.7]],[.8,[21.25,-1],[21.25,-4.7]],[1.7,[27.1,-6.2],[27.1,-11.6]],
+    [1.15,[33.4,3],[33.4,-4]],[1.6,[36,6.2],[39,6.2]],[1.2,[26.7,1.6],[26.7,7]]]) {
+    const [a,b]=way
+    for (let i=0;i<=40;i++) assert.ok(g.can(a[0]+(b[0]-a[0])*i/40,a[1]+(b[1]-a[1])*i/40,r), 'clearance '+[r,a,b,i])
+  }
   for (const stall of stalls) assert.ok(g.can(stall.x,stall.z) && walk(g,harbor,stall), stall.name)
   // A wall or a whole storey between body and door hides its button.
   assert.equal(g.doorAt({x:26.7,z:-8,room:'sea'}), undefined)

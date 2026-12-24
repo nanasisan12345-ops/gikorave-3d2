@@ -56,7 +56,7 @@ export function warehouses(k, g, models, windows) {
   g.overhead(sheds.land[1]+.58,4.5,1.16,8.2,.5,y+2.1)
   g.overhead(sheds.sea[1]+.52,4.5,1.04,2.5,.5,y+2.1)
   k.shade(26.7,y,4.5,3.4,10.4)
-  for (const [x,z,s] of [[27.72,.4,.8],[25.68,.6,.8]]) pot(k,x,y,z,s,g)
+  pot(k,25.62,y,.2,.8,g)
   masonry(k,brick,7.9,4.62,[],.05,22.2,3.55,half)
   // The lookout's blank retaining walls get the same brick and blind arches.
   for (const [x,z,w,yaw,holes] of [[18,7.7,8.1,0,[-2.6,0,2.6]],[17.2,-.7,6.5,Math.PI,[-1.9,1.9]]]) {
@@ -99,6 +99,14 @@ export function inletFront(k, g, models) {
   }
   k.box((x0+x1)/2,y+.045,z0-.14,x1-x0+.58,.09,.3,coping)
   k.box((x0+x1)/2,y-.3,z0-.03,x1-x0,.6,.08,'#8f8a86')
+  // The head of the basin is open to the cafe side, so it needs its own rail.
+  for (let i=0;i<=4;i++) {
+    const x=x0-.14+(x1-x0+.28)*i/4
+    k.cyl(x,y+.3,z0-.14,.05,.52,iron,8)
+    k.ball(x,y+.59,z0-.14,.075,.075,.075,brass)
+  }
+  for (const h of [.27,.48]) k.beam([x0-.14,y+h,z0-.14],[x1+.14,y+h,z0-.14],.035,iron)
+  k.light(bridge.x,y,7.4,5,3.6,0xffc07a,.45)
   k.group(bridge.x,y,bridge.z,0,()=>k.model(models['haneko-bridge']))
   for (const s of [-1,1]) {
     const x=bridge.x+s*2.05
@@ -107,6 +115,8 @@ export function inletFront(k, g, models) {
       k.glow(x,2.4,bridge.z+t*1.45,2.1,0xffd89a,.38)
     }
     g.overhead(x,bridge.z,.36,3.3,.8,y+2.72)
+    // Counterweight, high over the quay. The camera has to clear it.
+    g.overhead(bridge.x+s*4.12,bridge.z,.6,3,.6,y+3.75)
     k.plane(x+s*.145,y+3.28,bridge.z,1.24,.25,label('はねっこ橋','#ffffff','#36565c',90),s*half)
     k.plane(x-s*.145,y+3.28,bridge.z,1.24,.25,label('はねっこ橋','#ffffff','#36565c',90),-s*half)
     k.light(bridge.x+s*3.3,y,bridge.z,3.6,4.4,0xffd08a,.5)
@@ -124,37 +134,41 @@ export function inletFront(k, g, models) {
   return arch
 }
 
-// Broad stone steps at the head of the inlet, looking down it to the bridge.
+// Broad stone steps on the open north quay. They face the sea and the
+// lighthouse, with nothing but the promenade in between.
 export function stoneSteps(k, g, planter) {
-  const x=bridge.x
-  for (let i=0;i<3;i++) {
-    const h=.44*(3-i), z=6.2+i*.74
-    k.box(x,y+(h-.11)/2,z,3.92,h-.11,.738,'#cfc8bd')
-    for (let j=-3;j<=3;j++) k.box(x+j*.55+(i%2)*.2,y+(h-.11)/2,z+.372,.018,h-.13,.008,'#9b948d')
-    k.box(x,y+h-.05,z,3.96,.114,.739,'#b2724e')
-    k.box(x,y+h-.155,z+.373,3.68,.04,.02,'!#ffdb91')
-    g.seat({x:x+(i-1)*1.24,z,dir:0,kind:'海辺の階段',height:h,forward:8.5-z})
-  }
-  // A planted brick back instead of a bare slab, seen from the wheel.
-  k.box(x,y+.62,5.74,4.1,1.24,.22,'#a5503c')
-  for (let r=0;r<7;r++) for (let j=0;j<9;j++) k.box(x-1.86+j*.45+(r%2)*.16,y+.1+r*.17,5.622,.4,.13,.02,['#b45d45','#96452f','#bf7256'][(r*2+j)%3])
-  k.box(x,y+1.27,5.74,4.24,.09,.32,'#cfc8bd')
-  for (let i=0;i<16;i++) k.ball(x-1.9+i*.253,y+1.4,5.74,.19,.17,.17,i%3?'#4c7d4c':'#86a653')
+  const back=36.2, z=-22.5
+  // Local +Z runs out to sea, local X along the quay.
+  k.group(back,y,z,half,()=>{
+    for (let i=0;i<3;i++) {
+      const h=.44*(3-i), v=.46+i*.74
+      k.box(0,(h-.11)/2,v,3.92,h-.11,.738,'#cfc8bd')
+      for (let j=-3;j<=3;j++) k.box(j*.55+(i%2)*.2,(h-.11)/2,v+.372,.018,h-.13,.008,'#9b948d')
+      k.box(0,h-.05,v,3.96,.114,.739,'#b2724e')
+      k.box(0,h-.155,v+.373,3.68,.04,.02,'!#ffdb91')
+      g.seat({x:back+v,z:z+(i-1)*1.24,dir:half,kind:'海辺の階段',height:h,forward:2.76-v})
+    }
+    // A planted brick back instead of a bare slab, seen from the quay.
+    k.box(0,.62,0,4.1,1.24,.22,'#a5503c')
+    for (let r=0;r<7;r++) for (let j=0;j<9;j++) k.box(-1.86+j*.45+(r%2)*.16,.1+r*.17,-.118,.4,.13,.02,['#b45d45','#96452f','#bf7256'][(r*2+j)%3])
+    k.box(0,1.27,0,4.24,.09,.32,'#cfc8bd')
+    for (let i=0;i<16;i++) k.ball(-1.9+i*.253,1.4,0,.19,.17,.17,i%3?'#4c7d4c':'#86a653')
+  })
   for (const s of [-1,1]) {
-    k.group(x+s*2.2,y,6.94,half,()=>planter(k,0,0,2.2))
-    k.cyl(x+s*2.2,y+.42,7.92,.042,.84,iron)
-    k.ball(x+s*2.2,y+.88,7.92,.112,.112,.112,'!#ffe9b5')
-    k.glow(x+s*2.2,y+.87,7.92,1.34)
+    k.group(back+1.2,y,z+s*2.2,0,()=>planter(k,0,0,2.2))
+    k.cyl(back+2.18,y+.42,z+s*2.2,.042,.84,iron)
+    k.ball(back+2.18,y+.88,z+s*2.2,.112,.112,.112,'!#ffe9b5')
+    k.glow(back+2.18,y+.87,z+s*2.2,1.34)
   }
-  g.block(x,6.86,4.86,2.42,1.32,y)
-  k.light(x,y,8.4,5.4,3.2,0xffae64,.52)
+  g.block(back+1.12,z,2.42,4.86,1.32,y)
+  k.light(back+2.66,y,z,3.2,5.4,0xffae64,.52)
 }
 
 export const stalls = [
-  {name:'浜手ベーカリー',x:25.75,z:-12.83,yaw:half},
-  {name:'モザイククレープ',x:25.75,z:-9.7,yaw:half},
-  {name:'港のジェラート',x:25.75,z:-6.57,yaw:half},
-  {name:'波止場スタンド',x:33.02,z:-7.65,yaw:half},
+  {name:'浜手ベーカリー',x:25.6,z:-13.15,yaw:half},
+  {name:'モザイククレープ',x:25.6,z:-10.65,yaw:half},
+  {name:'港のジェラート',x:25.6,z:-8.15,yaw:half},
+  {name:'波止場スタンド',x:33.02,z:-8.09,yaw:half},
 ]
 
 export function upperStreet(k, g, scene, models, windows) {
@@ -168,10 +182,8 @@ export function upperStreet(k, g, scene, models, windows) {
     for (let i=0;i<uv.count;i++) uv.setXY(i,(a+w*uv.getX(i))/scale,(h*uv.getY(i)-d)/scale)
     floors.push(tile)
   }
-  floor(x0,mall.east[0],z0,lane,terra,3.2)
-  floor(mall.east[0],mall.east[1],z0,mall.pavilion[1],terra,3.2)
-  floor(mall.east[1],x1,z0,mall.pavilion[1],boards,2)
-  floor(mall.east[0],x1,mall.pavilion[1],lane,boards,2)
+  floor(x0,mall.boards,z0,lane,terra,3.2)
+  floor(mall.boards,x1,z0,lane,boards,2)
   floor(x0,top,lane,z1,terra,3.2)
   floor(link.x0,x0,link.z0,link.z1,terra,3.2)
   const stair=worldPlane(scene,Math.hypot(x1-top,deck-y),z1-lane,hidden,(x1+top)/2,(deck+y)/2,(lane+z1)/2)
@@ -193,31 +205,26 @@ export function upperStreet(k, g, scene, models, windows) {
   const edge=(a,b,c,d,h=1,base=deck)=>g.block((a+c)/2,(b+d)/2,Math.max(.1,Math.abs(a-c)),Math.max(.1,Math.abs(b-d)),h,base)
   edge(x1,z0,x1,lane); edge(x0,z0,x1,z0)
   edge(top,lane,x1,lane); edge(x0,z1,top,z1); edge(top,z1,x1,z1,.5,y+.4)
-  edge(x0,link.z1,x0,z1); edge(link.x0,link.z0,x0,link.z0)
+  edge(x0,link.z1,x0,z1); edge(x0,mall.west[1],x0,link.z0); edge(link.x0,link.z0,x0,link.z0)
   edge(link.x0,link.z0,link.x0,link.end); edge(link.x1,link.z1,link.x1,link.end)
   edge(link.x1,link.z1,x0,link.z1)
-  // Two storeys over the shops, plus deep eaves that only the camera meets.
+  // One storey over the shops, kept below the lookout's handrail.
   const body=(a,b,c,d,h)=>g.block((a+b)/2,(c+d)/2,b-a,d-c,h,deck)
-  body(x0,mall.street[0],...mall.west,5.1)
-  body(...mall.east,...mall.shop,5.2)
-  const [p0,p1]=mall.pavilion
-  g.overhead(28.35,(p0+p1)/2,1.9,p1-p0,2.6,deck+2.5)
-  for (const x of [27.51,29.19]) for (const z of [p0+.11,p1-.11]) g.block(x,z,.2,.2,2.5,deck)
-  g.overhead(26.1,-11.2,2.7,1.1,1.5,deck+2.55)
+  body(x0,mall.street,...mall.west,2.62)
+  body(...mall.sea,...mall.house,2.62)
+  g.overhead(27.35,-11.4,5.5,1.1,.3,deck+2.2)
 
   // Names. Each stall shares its plaque with its menu.
-  const sign=(x,z,yaw,h,w,mat,out)=>k.group(x,0,z,yaw,()=>k.plane(0,h,out,w,.31,mat))
-  for (const s of stalls.slice(0,3)) sign(mall.street[0],s.z,half,deck+2.62,2.16,plaque(s.name),.102)
-  sign(mall.east[0],-12.65,-half,deck+2.62,2.16,label('海図と帆船',ivory,'#7b3340',88),.102)
-  sign(mall.east[0],-8.1,-half,deck+2.62,2.1,label('海の広場 →',ivory,navy,88),.102)
-  sign(mall.east[1],-8.1,half,deck+2.62,2.1,label('← 店の通り',ivory,navy,88),.102)
+  const sign=(x,z,yaw,h,w,mat,out)=>k.group(x,0,z,yaw,()=>k.plane(0,h,out,w,.144*w,mat))
+  for (const s of stalls.slice(0,3)) sign(mall.street,s.z,half,deck+2.1,1.72,plaque(s.name),.112)
+  sign(mall.sea[0],-12.65,-half,deck+2.1,1.72,label('海図と帆船',ivory,'#7b3340',88),.112)
   for (const [i,name] of ['海図と帆船','波止場スタンド','帆布かばん','港の硝子'].entries()) {
-    const z=-9-(-4.05+i*2.7)
-    sign(x1,z,half,y+2.98,1.64,i===1?plaque(name):label(name,ivory,['#2f7280','','#5b7038','#2f7280'][i],88),.03)
+    const z=-9.35-(i-1.5)*2.525
+    sign(x1,z,half,y+2.53,1.64,i===1?plaque(name):label(name,ivory,['#2f7280','','#5b7038','#2f7280'][i],88),.03)
   }
   k.group(x1+.12,y,(lane+z1)/2,half,()=>{
-    for (const s of [-1,1]) { k.box(s*.98,1.5,0,.12,3,.12,wood); k.ball(s*.98,3.06,0,.1,.1,.1,brass) }
-    k.box(0,2.7,0,2.3,.52,.12,wood)
+    for (const s of [-1,1]) { k.box(s*1.22,1.5,0,.12,3,.12,wood); k.ball(s*1.22,3.06,0,.1,.1,.1,brass) }
+    k.box(0,2.7,0,2.6,.52,.12,wood)
     // Glazed tesserae frame the name on both faces.
     for (const s of [-1,1]) {
       k.plane(0,2.7,s*.066,1.94,.34,label('ギコモザイク',ivory,navy,100),s>0?0:Math.PI)
@@ -225,33 +232,36 @@ export function upperStreet(k, g, scene, models, windows) {
     }
     k.glow(0,2.3,.3,1.8)
   })
-  g.overhead(x1+.12,(lane+z1)/2,.2,2.3,.6,y+2.44)
-  for (const z of [-3.78,-1.82]) g.round(x1+.12,z,.08,3,y)
+  g.overhead(x1+.12,(lane+z1)/2,.2,2.6,.6,y+2.44)
+  for (const z of [-4.37,-1.93]) g.round(x1+.12,z,.08,3,y)
 
   // Lamps and planting on the street, boardwalk and landings.
-  lamp(k,g,31.55,deck,-4,1)
-  lamp(k,g,22.85,deck,-2.45,1.1)
-  for (const [x,z,s] of [[31.6,-14,.85],[29.65,-14,.8],[24.95,-14.02,.8],[27.2,-14.02,.8],[31.6,-6.4,.8]]) pot(k,x,deck,z,s,g)
-  for (const [x,z] of [[26.1,-12.83],[26.1,-9.7],[26.1,-6.57],[30.6,-10],[29.8,-5.1]]) k.light(x,deck,z,3.4,3.4)
-  for (const z of [-12.83,-9.7,-6.57]) k.glow(24.95,deck+1.9,z,2.1,0xffc37c,.36)
-  for (const z of [-13.05,-10.35,-7.65,-4.95]) { k.light(x1+1,y,z,3.4,3); k.glow(x1+.1,y+2.1,z,1.7,0xffc37c,.32) }
-  for (const [a,b,c,d] of [[24.9,-13.6,27.3,-13],[24.9,-8.4,27.3,-7.6],[25.2,-5,29.2,-6.5],[29.2,-6.5,31.5,-4]]) garland(k,a,b,c,d,6.05)
+  lamp(k,g,31.6,deck,-4.62,1.35)
+  lamp(k,g,22.85,deck,-2.45,1.35)
+  for (const [x,z,s] of [[29.72,-13.98,.8],[25.05,-14.02,.8],[31.65,-6.5,.75],[22.85,-6.45,.8]]) pot(k,x,deck,z,s,g)
+  for (const [x,z] of [[26.4,-13.1],[26.4,-10.2],[26.4,-7.3],[30.4,-9],[30.4,-5.6]]) k.light(x,deck,z,3.4,3.4)
+  for (const z of [-13.15,-10.65,-8.15]) k.glow(24.75,deck+1.7,z,2.1,0xffc37c,.36)
+  for (const z of [-13.14,-10.61,-8.09,-5.56]) { k.light(x1+1,y,z,3.4,3); k.glow(x1+.1,y+1.9,z,1.7,0xffc37c,.32) }
+  for (const [a,b,c,d] of [[24.8,-13.4,30,-12.9],[24.8,-9.2,31.92,-8.5],[24.8,-7.1,31.92,-8.5],[31.92,-8.5,31.6,-4.62]]) garland(k,a,b,c,d,5.75)
+  // A mast on the rail carries the strings, leaving the street itself clear.
+  k.cyl(31.95,deck+1.32,-8.5,.06,2.64,wood,8)
+  k.ball(31.95,deck+2.68,-8.5,.1,.1,.1,brass)
 
   // New seats go last: every earlier index is already in use on the wire.
-  bench(k,g,29.92,deck,-12.65,half)
-  bench(k,g,28.2,deck,-8.1,half)
-  for (const [x,z] of [[30.2,-4.65],[27.6,-4.65]]) {
+  bench(k,g,27.4,deck,-13.85,0)
+  bench(k,g,30.7,deck,-10.45,0)
+  for (const [x,z] of [[30.5,-7.6],[30.5,-5.2]]) {
     k.group(x,deck,z,0,()=>{ k.shade(0,0,0,2.4); k.model(models['mall-table']) })
     g.round(x,z,.5,.78,deck)
     g.overhead(x,z,1.7,1.7,.45,deck+1.95)
     for (const s of [-1,1]) {
-      if (x<29 && s<0) continue
+      if (z>-6 && s<0) continue
       k.group(x+s*.78,deck,z,0,()=>k.model(models['mall-stool']))
       g.block(x+s*.78,z,.3,.3,.5,deck)
       g.seat({x:x+s*.78,z,kind:'海の広場',height:.5,dir:-s*half,forward:0,side:-s*.62})
     }
   }
-  bench(k,g,27.62,y,2.1,-half)
-  bench(k,g,27.62,y,6.95,-half)
+  bench(k,g,40.3,y,-17.8,half)
+  bench(k,g,40.3,y,-12.9,half)
   return floors
 }
