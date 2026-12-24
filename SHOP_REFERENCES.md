@@ -48,3 +48,12 @@
 - もなちゃと　実在の部屋ではないため、元ネタの絵だけを参考にした。壁の線画は写さず、太陽・猫・家並みのオリジナルの絵にした。
 - 元ネタにない追加　バー774のダーツ盤・黒板・吊り照明と入口の扉、もなちゃとの左の壁と屋根裏へのはしご、G-SQUIDの左の壁と防音扉・公演ポスター・舞台右前の段・客席の照明。
 - 編集元は assets/cellar.blend、monachat.blend、squid.blend。tools/blender の同名スクリプトで再生成する。部屋の組み立ては src/origin-halls.js、共通部品は src/origin-parts.js。舞台の床高さと段の判定は src/station-steps.js の daisLevel。
+
+## 元ネタの部屋の作り直し（試作 バー・BARギコ・BARギコ 下階）
+- 間取り、家具の並び、色はギコっぽいぽいの公開リポジトリ [iccanobif/gikopoi2](https://github.com/iccanobif/gikopoi2/tree/40c6d8583e9f527a62ec4e6bd2a630a308dffecb/public/rooms) の bar・bar_giko・bar_giko2 と、同じ版の src/backend/rooms の席と扉の位置を参考にした。元の画像は取り込まず、すべて Blender で作り直した。
+- バー　えんじ色の艶のあるカウンターとからし色の丸い座面の組み合わせは、改装事例 [Capital City Diner（Dezeen）](https://www.dezeen.com/2025/03/29/parts-and-labor-design-capital-city-diner-albany/) の写真と説明で確かめた。金属の足、艶のある幕板も同じ事例を参考にした。
+- カウンターの高さは東京都ユニークベニューの備品資料 [11606](https://uniquevenues-en.metro.tokyo.lg.jp/decoration_pdf/11606.pdf)（高さ1000〜1080mm）、丸椅子の座面は[カウンターチェアの商品寸法](https://item.rakuten.co.jp/double-oo/25-384/)（座面約70cm）を目安にした。カウンターの奥行きと椅子の間隔は [Foyr のバー平面図の解説](https://foyr.com/learn/bar-floor-plan/) などの一般的な寸法より、アバターの大きさに合わせて広くした。
+- BARギコ両階　S字の脚、黒い天板、赤い座面、壁の掘り込み棚は元ネタの絵だけを参考にした。実在の店には合わせていない。
+- 元ネタにない追加　バーのジュークボックス・壁の絵・腰壁・右の扉の丸窓・カウンター内の流し、BARギコの左の窓・吊り照明・看板・品書き・従業員用の扉、下階の輪のカウンター中央の酒瓶台・壁の絵・腰壁、各部屋の入口側の壁と天井。
+- 見えるだけで使えないもの　バーの屋上へのはしごと床の地下ハッチ（つながる先の部屋がないため）、BARギコの従業員用の扉。
+- 編集元は assets/taproom.blend（バー）、gikobar.blend（BARギコ両階）。tools/blender の同名スクリプトで再生成する。酒瓶と皿は barware.py を共用。部屋の組み立ては src/origin-bars.js。

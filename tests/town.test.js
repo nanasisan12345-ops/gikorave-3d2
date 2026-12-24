@@ -1039,9 +1039,29 @@ test('rebuilt bar, chat lounge and live house: aisles, seats and doors are reach
   }
 })
 
+test('rebuilt bars: counters are solid, seats and doors are reachable',async()=>{
+  const {memoryRoom}=await import('../src/memory-rooms.js')
+  const {rooms}=await import('../src/room-list.js')
+  const cases={
+    // Behind the counter, beside the ladder, street door, jukebox.
+    12:{open:[[0,-3],[-5.6,4],[5.8,0],[0,1.4],[5.2,3.4]],solid:[[0,-1.3],[-3.2,-3],[3.2,-3],[-3,3.7],[0,-6.4],[6.5,3.4]],links:[-1]},
+    // Nook, stairs, way down. The nook's staff side is closed to guests.
+    13:{open:[[-7.5,-6.5],[2.4,.6],[9,.7],[8.6,4.4],[0,6.8]],solid:[[-5.2,-1],[-.5,1.7],[5,1.7],[2,-4],[-9,-4],[7.1,6.7]],links:[-1,14]},
+    // Hidden door, stairs, all round the column.
+    14:{open:[[-4.5,-8.2],[9.7,-8.2],[0,-2.5],[-2,.5],[2.5,0],[5,.5],[0,7.8]],solid:[[0,0],[-5.2,4.5],[-5.2,2.7],[5,-7.3],[-9.8,0],[9.8,0],[-7.1,-6.2]],links:[13,16]},
+  }
+  for(const [i,{open,solid,links}] of Object.entries(cases)){
+    const room=memoryRoom(scene,rooms[i]),floor=room.ground,at=([x,z])=>({x,z:z-90})
+    for(const p of open)assert(walk(floor,room.start,at(p)),rooms[i].name+' '+p)
+    for(const p of solid)assert(!floor.can(at(p).x,at(p).z),rooms[i].name+' '+p)
+    assert.deepEqual(room.links.map(l=>l.index),links)
+    room.dispose()
+  }
+})
+
 test('Blender fittings and goods for the rebuilt rooms export valid geometry and are all placed',async()=>{
   const {readFile}=await import('node:fs/promises')
-  const models=await originModels(),source=(await Promise.all(['rooms','halls'].map(n=>readFile(new URL('../src/origin-'+n+'.js',import.meta.url),'utf8')))).join('\n')
+  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars'].map(n=>readFile(new URL('../src/origin-'+n+'.js',import.meta.url),'utf8')))).join('\n')
   assert(Object.keys(models).length>=40)
   for(const [name,model] of Object.entries(models)){
     assert(source.includes("'"+name+"'"),name+' is unused')
@@ -1051,7 +1071,7 @@ test('Blender fittings and goods for the rebuilt rooms export valid geometry and
       assert(part.indices.length>0&&part.indices.every(i=>i>=0&&i<part.mm.length/3),name)
     }
   }
-  for(const [,name] of source.matchAll(/'((?:konbini|gyudon|yojouhan|goods|cellar|monachat|squid)-[a-z]+)'/g))assert(models[name],name+' is missing')
+  for(const [,name] of source.matchAll(/'((?:konbini|gyudon|yojouhan|goods|cellar|monachat|squid|taproom|gikobar)-[a-z]+)'/g))assert(models[name],name+' is missing')
 })
 
 test('Blender shop fittings and train sections export valid indexed geometry',async()=>{

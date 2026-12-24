@@ -1,3 +1,17 @@
+# 2026-12-24　元ネタの部屋 第3弾の試作（バー・BARギコ・BARギコ 下階）
+
+状態　作業用ブランチ prototype/origin-bars に試作を保存。利用者の承認待ちで、main と公開ページは未変更。
+
+目的　見た目がよく似ていた3部屋を、元ネタの間取りと家具で作り分ける。
+
+結果　3部屋を Blender 製の設備で作り直した。バーは16×14→13.5×13.5で席19のまま、BARギコは19×16→19×15.75で席41のまま、BARギコ 下階は23×18→20.8×18で席58のまま。広げていないので Worker の再配置は不要。バーはカウンターの内側に入れる。BARギコはL字に折れた店で、右奥の階段が出口、右の扉が下階。下階は柱と輪のカウンターがあり、奥の猫印の扉が秘密のバーへ続く。
+
+変更ファイル　src/origin-bars.js（新規） src/origin-halls.js src/origin-rooms.js src/room-list.js tools/model.mjs tools/blender/{barware,taproom,gikobar}.py assets/{taproom,gikobar}-*.glb assets/{taproom,gikobar}.blend tests/town.test.js SHOP_REFERENCES.md
+
+検証　自動テスト245件成功、ビルドと差分検査成功。Edge の PC とスマホ縦相当で、カウンター席とテーブル席の着席と立ち上がり、全5か所の扉、スマホ縦で3部屋の注文を確認。夜は PC で確認。全29室の表示にエラーなし。スマホ実機と複数人の同時接続は未確認。比較画像は Build/survey-20261224/shisaku-3-*.jpg（Git管理外）。
+
+次の候補　承認後に main へ反映。残りの元ネタ部屋（居酒屋、秘密のバー、ラヂヲ局の他の部屋、学校など）、ギコシーサイドの神戸ハーバーランド化、店の外観の作り分け。
+
 # 2026-12-24　元ネタの部屋 第2弾（バー774・もなちゃと・G-SQUID）
 
 状態　利用者が試作を確認し、公開を承認。作業用ブランチ prototype/origin-halls から main へ反映。

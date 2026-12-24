@@ -15,7 +15,7 @@ function shaded(stops,{lit=false,w=512,h=256,to=[1,0],draw}={}){
   return lit?new T.MeshLambertMaterial({map}):flat(0xffffff,{map})
 }
 // Seat with a free side: the approach sits beside the furniture it faces.
-function sit(p,name,x,z,dir,{kind,height,side=0,forward=side?0:-.72,size=.46,y=0}){
+export function sit(p,name,x,z,dir,{kind,height,side=0,forward=side?0:-.72,size=.46,y=0}){
   const {k,g}=p
   k.shade(x,y,z,size*2,size*2)
   if(library)place(k,name,x,y,z,dir)
@@ -24,7 +24,7 @@ function sit(p,name,x,z,dir,{kind,height,side=0,forward=side?0:-.72,size=.46,y=0
   g.seat({x,z:z-90,dir,kind,height,side,forward})
 }
 // Entrance wall. Only faces towards the room, so the entry view stays clear.
-function backWall(p,wall,x,door,sign,[fg,bg]){
+export function backWall(p,wall,x,door,sign,[fg,bg]){
   const {k,X,Z}=p
   k.group(0,0,0,Math.PI,()=>{
     wallRun(k,wall,-X,X,-Z)
