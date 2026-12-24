@@ -42,4 +42,6 @@ test('only cart drinks can be carried through the town and never while swimming'
   }
   assert(!visibleOrder('plaza',false,'tako',1))
   assert(visibleOrder('door60',false,'tako',1))
+  // Festival food is eaten on the ground beside the stalls.
+  assert(visibleOrder('jinja',false,'cloud',2)&&!visibleOrder('jinja',true,'cloud',2))
 })

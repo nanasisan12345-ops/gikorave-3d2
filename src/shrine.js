@@ -2,13 +2,15 @@
 // Models come from tools/blender/shrine.py.
 import {T,Kit,half,flat,canvas,label,worldPlane} from './art.js'
 import {tree} from './props.js'
-import {lane,approach,axis,steps,yard,hall} from './shrine-plan.js'
+import {lane,approach,axis,steps,yard,hall,festival} from './shrine-plan.js'
+import {matsuri} from './matsuri.js'
 
 const models=()=>typeof embeddedCampus==='undefined'?null:embeddedCampus
 const serif='"HGP行書体","Yu Mincho","Hiragino Mincho ProN",serif',sans='"Yu Gothic",Meiryo,sans-serif'
-function put(k,name,x,y,z,yaw=0,stretch=1){
-  const parts=models()?.['shrine-'+name]
+function put(k,name,x,y,z,yaw=0,stretch=1,colors){
+  let parts=models()?.[name.startsWith('fest-')?name:'shrine-'+name]
   if(!parts)return
+  if(colors)parts=parts.map(p=>{const c=colors[p.color.toString(16).padStart(6,'0')];return c?{...p,color:c}:p})
   const save=k.frame
   k.frame=save.clone().multiply(new T.Matrix4().makeRotationY(yaw).setPosition(x,y,z)).multiply(new T.Matrix4().makeScale(stretch,1,1))
   k.model(parts);k.frame=save
@@ -147,7 +149,7 @@ function bambooWay(k,g){
     g.block(axis+s*1.67,-37.5,.34,1.8,1.1,0)
   }
   const angle=Math.atan2(1.1,yard.level),soil=sandy(6,1.42)
-  for(const [a,b] of [[-63,steps.x0-.34],[steps.x1+.34,-47.4]])k.plane((a+b)/2,yard.level/2,-37.15,b-a,Math.hypot(1.1,yard.level),soil,Math.PI,-angle)
+  for(const [a,b] of [[-62.3,steps.x0-.34],[steps.x1+.34,-47.4]])k.plane((a+b)/2,yard.level/2,-37.15,b-a,Math.hypot(1.1,yard.level),soil,Math.PI,-angle)
 }
 
 function precinct(k,g,root){
@@ -215,8 +217,9 @@ function precinct(k,g,root){
     const x=-49.1-(i%4)*.56-(i>3?.22:0),v=y+(i>3?.8:1.27),z=-18.13-(i>3?.03:0)
     k.plane(x,v,z,.4,.52,cloth(s,i>3?'#cf1512':'#7a4fa0'),face);k.box(x,v+.28,z,.46,.05,.05,'#8d7448')
   }
-  // Bamboo fences close both sides.
-  for(const x of [x0-.14,x1+.14]){const m=8,w=(z1-z0-.06)/m;for(let i=0;i<m;i++)put(k,'bamboofence',x,y,z0+(i+.5)*w,half,w/2.4);g.block(x,(z0+z1)/2,.2,z1-z0+.4,1.45,y)}
+  // Bamboo fences close both sides, with a way through to the festival ground.
+  const {gate}=festival
+  for(const [x,a,b,m] of [[x1+.14,z0+.03,z1-.03,8],[x0-.14,z0+.03,gate.z0-.2,1],[x0-.14,gate.z1+.2,z1-.03,6]]){const w=(b-a)/m;for(let i=0;i<m;i++)put(k,'bamboofence',x,y,a+(i+.5)*w,half,w/2.4);g.block(x,(a+b)/2,.2,b-a+.1,1.45,y)}
   // Low stone benches along the edge, under the bamboo.
   for(const [a,b,list] of [[-52.2,-48.75,[-51.6,-50.5,-49.4]],[-61.65,-55.8,[-56.4,-57.38,-58.36,-59.34,-60.32,-61.2]]]){
     k.box((a+b)/2,y+.19,z0+.34,b-a,.38,.42,'#7f8085');k.box((a+b)/2,y+.4,z0+.34,b-a+.06,.06,.5,'#a4a5a8')
@@ -231,21 +234,22 @@ function precinct(k,g,root){
 
 // Trees stand well outside the paths, so they are drawn without obstacles.
 function grove(k,near){
-  const away={round(){},overhead(){}},ground=(x,z)=>x>-42||z<-36.7?0:z>-6?-.2:.86
+  const away={round(){},overhead(){}},ground=(x,z)=>x>-42||z<(x<-62.3?-42:-36.7)?0:z>-6?-.2:.86
   const cedar=(x,z,s)=>k.group(x,ground(x,z),z,x*7%6,()=>{
     k.cyl(0,1.3*s,0,.2*s,2.6*s,k.bark,6,.14*s)
     for(let i=0;i<4;i++)k.cyl(0,(2.5+i*1.35)*s,0,(1.9-i*.42)*s,2.1*s,k.needles[(i+Math.round(-x))%3],8,.02)
   })
-  for(let i=0;i<9;i++)for(let j=0;j<19;j++){
+  for(let i=-4;i<9;i++)for(let j=0;j<19;j++){
     const x=-79+i*4.4+1.5*Math.sin(i*5.1+j*2.3),z=-73.5+j*4.4+1.4*Math.cos(i*3.7+j*4.1)
     if(x>-64.2&&x<-46&&z>-47&&z<-14.6)continue           // approach and precinct
+    if(x>-82.6&&x<-60&&z>-41.6&&z<-20.2)continue         // festival ground
     if(x>-61.5&&z>-53&&z<-43.4)continue                  // lane
     if(x>-46.6&&z>-46&&z<-39.8)continue                  // lane house
     if(x>-39.8&&(z<-60||z>-59.5))continue                // gymnasium, shops
     if(x>-43.6&&z>-34)continue                           // backs of the western shops
     cedar(x,z,(z>-15?1.35:1.05)+.38*Math.abs(Math.sin(i*2.7+j*1.9)))
   }
-  for(const [x,z,pink] of [[-46,-33.2,true],[-45.6,-22.6,false],[-64.3,-22.2,true],[-63.9,-34.2,false],[-46.4,-40.2,false]])tree(k,away,x,ground(x,z),z,1.02,pink,.62)
+  for(const [x,z,pink] of [[-46,-33.2,true],[-45.6,-22.6,false],[-64.3,-22.2,true],[-46.4,-40.2,false]])tree(k,away,x,ground(x,z),z,1.02,pink,.62)
   const clump=(x,z,yaw,b,s=1)=>put(near,b?'take-b':'take',x,ground(x,z),z,yaw,s)
   for(const [i,z] of [-34.8,-31.9,-29,-26.2,-23.4,-20.6,-17.8].entries()){clump(-47.3,z,-half+.2*(i%3-1),i%2);cedar(-44.6-.3*(i%2),z+1.2,.98+.1*(i%3))}
   // Leaning over the approach, over the benches and behind the lane wall.
@@ -258,7 +262,7 @@ function grove(k,near){
   // Undergrowth softens the foot of every fence.
   for(let i=0;i<46;i++){
     const side=i%4,t=i*.618%1
-    const [x,z]=side===0?[-58+26*t,-50.6]:side===1?[-63.3,-36+18*t]:side===2?[-47,-36+18*t]:[-61+13*t,-16.6]
+    const [x,z]=side===0?[-58+26*t,-50.6]:side===1?[-63.6,-26.4+8.4*t]:side===2?[-47,-36+18*t]:[-61+13*t,-16.6]
     k.ball(x,ground(x,z)+.3,z,.75+.3*(i%3)*.5,.6+.12*(i%4),.7,['#4f7a42','#5f8a4a','#42693c'][i%3])
   }
 }
@@ -268,9 +272,11 @@ export function shrineQuarter(town,g,scene){
   // are shared, so lamps, snow and close-up cutaways follow the town.
   const root=new T.Group(),k=new Kit(root)
   scene.add(root)
-  for(const key of ['solid','unlit','hot','signs','trees','needles','bark','flowers','flag','lanterns'])k[key]=town[key]
+  const share=kit=>{for(const key of ['solid','unlit','hot','signs','trees','needles','bark','flowers','flag','lanterns'])kit[key]=town[key];return kit}
+  share(k)
   // The wood stands on the same level as the precinct, a step above the lane.
-  town.ground(-56,.008,-56.3,49,39.4,litter(49,39.4));town.box(-61,.33,-21.3,38,1.06,30.6,'#4c6a3e');town.ground(-61,yard.level-.035,-21.3,38,30.6,litter(38,30.6))
+  town.ground(-56,.008,-56.3,49,39.4,litter(49,39.4));town.box(-52.15,.33,-21.3,20.3,1.06,30.6,'#4c6a3e');town.ground(-52.15,yard.level-.035,-21.3,20.3,30.6,litter(20.3,30.6))
+  town.box(-79.15,.33,-24,33.7,1.06,36,'#4c6a3e');town.ground(-79.15,yard.level-.035,-24,33.7,36,litter(33.7,36))
   const w=lane.x1-lane.x0,d=lane.z1-lane.z0
   const floors=[worldPlane(root,w,d,paving(w,d),lane.x0+w/2,.026,(lane.z0+lane.z1)/2),
     worldPlane(root,yard.x1-yard.x0,yard.z1-yard.z0,sandy(yard.x1-yard.x0,yard.z1-yard.z0),(yard.x0+yard.x1)/2,yard.level,(yard.z0+yard.z1)/2)]
@@ -282,10 +288,13 @@ export function shrineQuarter(town,g,scene){
   for(const o of [way,stair]){o.visible=false;floors.push(o)}
   alley(k,g);bambooWay(k,g)
   const bell=precinct(k,g,root);grove(town,k)
+  const fair=matsuri(town,g,root,{put,tiles,share})
+  floors.push(...fair.floors)
   k.finish()
   let rung=-1,now=0
-  return {floors,ring(){rung=now},tick(time,eye){
+  return {floors,fair,ring(){rung=now},tick(time,eye,night=0){
     now=time
+    fair.tick(night)
     // The lane can be seen all along the north street, the rest only up close.
     root.visible=eye.z< -29||eye.x< -41||eye.y>9
     if(!root.visible)return

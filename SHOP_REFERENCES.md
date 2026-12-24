@@ -105,3 +105,13 @@
 - 元ネタとの違い　鰻道は33マスのうち約22マス分に縮めた。塀の続きは、進む向きの左側だけでなく右側にも竹垣を足した。社殿は左右対称にした。石碑の文字は「鎮守の森」「参道」に変えた。
 - 元ネタにない追加　石灯籠4基、鰻道の行灯、境内の両脇の竹垣、周りの杉林、奥の「鰻道」ののぼり、囲炉裏の看板。
 - 編集元は assets/shrine.blend。tools/blender/shrine.py で再生成する。
+
+## 祭屋台
+- 並び、色、品物、昼と夜の違いはギコっぽいぽいの公開リポジトリ [iccanobif/gikopoi2](https://github.com/iccanobif/gikopoi2/tree/40c6d8583e9f527a62ec4e6bd2a630a308dffecb/public/rooms/matsuri) の matsuri と、同じ版の src/backend/rooms/matsuri.ts を参考にした。元の画像は取り込まず、すべて Blender とコードで作り直した。
+- 屋台　[イベント21 お祭り屋台](https://event21.co.jp/mat925_yatai.htm)の写真と寸法（屋根 幅2.7×奥行2.3×高さ2.3m、作業台 幅1.82×奥行0.85×高さ0.63m、のれん 正面2.7m・両脇1.8m・丈0.6m）。横へ回り込むのれん、裾の金色の房、幕を結ぶひも、金属の枠の台を参考にした。
+- 射的　[イベント21 射的セット](https://event21.co.jp/mat_010.htm)。3段の棚の段差と奥行き、撃つ台と景品の間を2〜3m空けること。ゲームの棚は台から約2m。
+- 灯籠の山車　[日立連合ねぶた委員会 ねぶたができるまで](https://www.hitachi.co.jp/about/corporate/area/tohoku/nebuta/about/making/index.html)。角材の柱と針金の枠、枠に沿って貼る紙、中の電球、台車に載せる作り。
+- 検索結果の要約だけを見たもの（寸法の根拠にはしていない）　[福岡市の屋台の規格](https://www.city.fukuoka.lg.jp/keizai/yatai/shisei/documents/01_rule.pdf)。縁日の「三寸」の骨組みの図面は見つけていない。
+- 実物・元ネタとの違い　屋台の奥行きは、裏を人が歩けるよう約3.5mに伸ばした。山車は実物のねぶたより小さく、幅約5.6m・高さ約3.9m。わたあめの袋の絵は、元ネタのものを写さず顔文字に変えた。
+- 元ネタにない追加　やきそばの幕の文字、天幕、裸電球、縁台、入口の門柱と「祭屋台」の札、周りの低い縄の柵、遊びの中身。
+- 編集元は assets/matsuri.blend。tools/blender/matsuri.py で再生成する。

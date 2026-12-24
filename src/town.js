@@ -1,7 +1,7 @@
 import { inPassage } from './station-steps.js'
 import { strandAt } from './swimming.js'
 import { raised, inInlet, onLink, link } from './quarter.js'
-import { inShrine, isShrine, shrineLevel } from './shrine-plan.js'
+import { inShrine, isShrine, shrineLevel, inFestival } from './shrine-plan.js'
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
   ['street', '開発局通り', 0, 13, 0, '局舎・西の商店街・海へ続く並木道'],
@@ -38,7 +38,12 @@ export function onIsland(x, z, r = 0) {
   return (x - 55) ** 2 + (z + 26.4) ** 2 < (7.25 - r) ** 2 ||
     (Math.abs(x - 55) < 2 - r && z >= -21 && z < -13.6 - r)
 }
-export const destinations = [...places, harbor]
+// The festival ground shares the shrine's chat, one step west of the precinct.
+export const fair = {
+  id: 'jinja', name: '祭屋台', x: -70.6, z: -32.4, yaw: 0, pitch: .16, zoom: 5.4,
+  hint: '神社の西どなり。昼と夜で屋台が変わる縁日',
+}
+export const destinations = [...places, harbor, fair]
 export const wharf = {
   shore: 23.6, north: -25.9, seaEdge: 42,
   start: 24, joint: 30, end: 42, z: 11, throat: 2.2, span: 5, level: -0.47, turn: 36, tip: 28,
@@ -54,6 +59,7 @@ export function onWharf(x, z, margin = 0) {
 export function destinationOf(p) {
   if (p.room === 'island') return island
   if (p.room === 'sea' && onWharf(p.x, p.z)) return harbor
+  if (p.room === 'jinja' && inFestival(p.x, p.z)) return fair
   return places.find(place => place.id === p.room)
 }
 const seatOffset = 0.77
@@ -270,7 +276,7 @@ export class Ground {
       g = islet ? (this.islandGrid ??= new Map()) : (this.grid ??= new Map())
     const indoor = from.z < -80
     if (!g.size)
-      for (let i = islet ? 95 : indoor ? -24 : -125; i <= (islet ? 125 : indoor ? 24 : 89); i++)
+      for (let i = islet ? 95 : indoor ? -24 : -160; i <= (islet ? 125 : indoor ? 24 : 89); i++)
         for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 83); j++) {
           const x = i * 0.5,
             z = j * 0.5

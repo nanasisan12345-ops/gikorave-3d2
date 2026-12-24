@@ -35,6 +35,7 @@ import { T, Kit, half } from './art.js'
 import { placeName } from './shrine-plan.js'
 import { shrineQuarter } from './shrine.js'
 import { shrineVisit } from './shrine-visit.js'
+import { festivalVisit } from './matsuri-play.js'
 import { places, destinations, destinationOf, harbor, island, Ground, roomAt, height, atLighthouseDoor } from './town.js'
 import { panorama } from './gallery.js'
 import { passengers } from './passengers.js'
@@ -387,6 +388,7 @@ world.doors.push(...shrineVisit({player,panel,toast,shrine,chime:()=>music.ambie
   onlineChat.gesture(id)
   return true
 }}))
+world.doors.push(...festivalVisit({panel,toast,modal,fair:shrine.fair,menu:shopsUI.menu}))
 const beachAction=beachMenu(player,sandGames,panel,modal,toast,()=>time,openCloset,()=>{
   const route=world.route(player,{...landings[0]})
   if(route.length)route.at(-1).water={x:49.6,z:33.21}
@@ -532,9 +534,9 @@ function go(dest) {
       street: 9.3,
       jinja: 5.2,
     }[dest.id] ?? 7.75
-  if (dest === harbor) {
-    pitch = harbor.pitch
-    zoom = harbor.zoom
+  if (dest.zoom) {
+    pitch = dest.pitch
+    zoom = dest.zoom
   }
   if (!playing) enter()
   keyboard.clear()
@@ -1996,7 +1998,7 @@ function loop(now) {
   if(!inside){
     reefTick(player,lens.position,sharedTime/1000,elapsed,sky.night)
   if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
-  if(!inside)shrine.tick(time,camera.position)
+  if(!inside)shrine.tick(time,camera.position,sky.night)
     if(player.swim && lens.position.y<-.61 && !matches.active()){
       const depth=T.MathUtils.smoothstep(-lens.position.y,.55,7.7)
       scene.fog.color.set('#46bec6').lerp(new T.Color('#0a527f'),depth)

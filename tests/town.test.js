@@ -1380,6 +1380,60 @@ test('the lane, bamboo approach and precinct join the north street and can be us
   quarter.tick(18,{x:0,y:3,z:-45});assert(root.children.at(-1).visible)
 })
 
+test('the festival ground opens off the precinct, with a staff aisle, benches and day and night stalls', async () => {
+  const {northStreet}=await import('../src/north.js')
+  const {shrineQuarter}=await import('../src/shrine.js')
+  const {festival,yard,shrineLevel,placeName}=await import('../src/shrine-plan.js')
+  const {festivalVisit}=await import('../src/matsuri-play.js')
+  const {menus}=await import('../src/orders.js')
+  const {fair}=await import('../src/town.js')
+  const root=new T.Group(),layout=new Ground(),models=new Kit(root),core=town(models,layout,root)
+  northStreet(models,layout,root,core.clockFace)
+  const quarter=shrineQuarter(models,layout,root),precinct=places.find(p=>p.id==='jinja'),{bays,counter,gate}=festival
+  assert.equal(destinations.at(-1),fair);for(const p of [fair,precinct])assert.equal(destinationOf({x:p.x,z:p.z,room:p.id}),p)
+  assert.equal(roomAt(fair.x,fair.z),'jinja');assert.equal(placeName(fair.x,fair.z),'祭屋台')
+  assert(walk(layout,{x:0,z:13},fair)&&walk(layout,fair,precinct))
+  // Wide enough for two at the gate, in front of the stalls and behind them.
+  for(let x=festival.x1-1;x<yard.x0+1;x+=.2)assert(layout.can(x,(gate.z0+gate.z1)/2,1),'gate '+x)
+  for(let x=festival.x0+1;x<festival.x1-1;x+=.5)assert(layout.can(x,-33.4,1),'front '+x)
+  for(let x=-78;x<-64;x+=.25)assert(layout.can(x,counter-1.18,.7),'aisle '+x)
+  for(const x of [-78.7,-63.4])for(let z=-37.5;z<-34.5;z+=.25)assert(layout.can(x,z,.55),'end '+x+' '+z)
+  // Level floor, inside the area the relay accepts, closed at every edge.
+  for(let x=festival.x0;x<yard.x0+1;x+=.3)assert.equal(shrineLevel(x,-34.1),yard.level)
+  assert(festival.x0>-80);for(const [x,z] of [[-79.6,-33],[-70,-28.4],[-70,-38.7],[-62.1,-37],[-62.1,-30],[-72,-25]])assert(!layout.can(x,z),x+','+z)
+  for(const x of bays)assert(!layout.can(x,counter),'counter '+x)
+  const seats=layout.seats.filter(s=>s.kind==='縁台')
+  assert.equal(seats.length,6);assert.deepEqual(layout.seats.slice(-6),seats)
+  for(const s of seats)assert(layout.can(s.x,s.z)&&walk(layout,fair,s),'bench '+s.x)
+  // Each stall is used from its own front, and only while it is open.
+  const opened=[],spots=festivalVisit({panel(){},toast(){},modal:{},fair:quarter.fair,menu:n=>opened.push(n)})
+  assert.equal(spots.length,10)
+  layout.doors.push(...spots)
+  for(const night of [0,1]){
+    quarter.tick(1,{x:-70,y:3,z:-28},night);assert.equal(quarter.fair.night,!!night)
+    const here=bays.map(x=>layout.doorAt({x,z:counter+1.4}))
+    assert.deepEqual(here,spots.slice(night*5,night*5+5))
+    for(const d of here){assert(layout.can(d.x,d.z));if(!/くじ|射的|スーパー/.test(d.name)){d.use();assert(menus[opened.at(-1)].length>1)}}
+  }
+  // The half light of evening does not make the goods flicker.
+  quarter.tick(2,{x:-70,y:3,z:-28},.45);assert(quarter.fair.night);quarter.tick(3,{x:-70,y:3,z:-28},.4);assert(!quarter.fair.night);quarter.tick(4,{x:-70,y:3,z:-28},.45);assert(!quarter.fair.night)
+})
+
+test('festival games can be won and lost on fair terms', async () => {
+  const {drawLot,lots,sightAt,shoot,wear,ballAt}=await import('../src/matsuri-play.js')
+  const {prizes}=await import('../src/matsuri.js')
+  assert.equal(lots.reduce((n,l)=>n+l[1],0),100)
+  assert.deepEqual([0,.05,.2,.4,.99].map(v=>drawLot(()=>v).rank),['1等','2等','3等','4等','5等'])
+  // The moving sight passes over every prize, and a fallen one is not hit twice.
+  const hit=new Set();for(let t=0;t<90;t+=.05){const r=shoot(sightAt(t),new Map());if(r.hit>=0)hit.add(r.hit)}
+  assert.equal(hit.size,prizes.length)
+  const t=Array.from({length:2000},(_,i)=>i*.05).find(v=>shoot(sightAt(v),new Map()).hit>=0),first=shoot(sightAt(t),new Map()).hit
+  assert.notEqual(shoot(sightAt(t),new Map([[first,0]])).hit,first)
+  // Three to seven balls to a sheet of paper; balls stay in the water.
+  assert(wear(.28,()=>0)*7>1&&wear(.7,()=>1)*3<1)
+  for(let i=0;i<40;i++){const p=ballAt({phase:i,lane:.09,speed:.5},i);assert(Math.abs(p.x)<.98&&Math.abs(p.y)<.68)}
+})
+
 test('a visit rings the bell, bows and claps, and fortunes stay well formed', async () => {
   const {shrineVisit,draw,ranks}=await import('../src/shrine-visit.js')
   const {spots}=await import('../src/shrine.js')

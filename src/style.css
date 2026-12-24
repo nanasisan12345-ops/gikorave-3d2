@@ -1840,6 +1840,14 @@ h2 {
   font: 700 46px/1.2 'Yu Mincho', 'Hiragino Mincho ProN', serif;
   letter-spacing: 0.12em;
 }
+.fair canvas {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.fair p { min-height: 2.9em; margin: 10px 0 8px; text-align: center; }
 .fortune p { color: inherit; }
 .fortune dl { margin: 12px 0 0; }
 .fortune dl div {

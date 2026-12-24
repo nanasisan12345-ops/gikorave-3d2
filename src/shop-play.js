@@ -1,4 +1,4 @@
-import {menus,bite,serve,finished} from './orders.js'
+import {menus,bite,serve,finished,servedIn} from './orders.js'
 import {wings} from './room-list.js'
 import {radioTracks} from './catalog.js'
 
@@ -174,7 +174,7 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom){
     update(name,annex){
       shop=annex&&wings[name]!=null?'':name
       if(p.meal){
-        if(p.swim||p.ticket||p.activity||(!p.meal.takeaway&&!shop&&p.room!=='sea'))p.meal=null
+        if(p.swim||p.ticket||p.activity||(!p.meal.takeaway&&!shop&&!servedIn(p.room)))p.meal=null
         else if(finished(p,clock())){
           toast(p.meal.name+'、ごちそうさま！',true)
           p.meal=null

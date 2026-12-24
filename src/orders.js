@@ -33,6 +33,13 @@ export const menus={
   バー:[['レモンジンジャー','lemon'],['夜空ソーダ','blue']],
   BARギコ:[['ギコスカッシュ','blue'],['メロンクリーム','cream']],
   秘密のバー:[['夜更けのミント','mint'],['ピーチフィズ','pink']],
+  やきそば屋台:[['ソースやきそば','soba'],['目玉焼きのせ','sobaegg']],
+  わたあめ屋台:[['白いわたあめ','cloud'],['いちごわたあめ','cloudpink']],
+  たいやき屋台:[['つぶあん','taiyaki'],['カスタード','taiyaki']],
+  じゃがバター屋台:[['じゃがバター','potato'],['塩じゃがバター','potato']],
+  かき氷屋台:[['レモン','icelemon'],['メロン','icemelon'],['ブルーハワイ','iceblue'],['ぶどう','icegrape'],['いちご','ice']],
+  たこやき屋台:[['ソースたこやき','tako'],['ねぎだこ','negi']],
+  冷やしきゅうり屋台:[['冷やしきゅうり','cucumber'],['チョコバナナ','banana'],['冷えたラムネ','ramune']],
 }
 menus.BARギコ下階=menus.BARギコ
 const styles=new Set(Object.values(menus).flat().map(item=>item[1]))
@@ -40,9 +47,11 @@ const drinks=new Set('lemon blue mint sunset ramune pink cream coffee latte milk
 export function validOrder(kind,left){
   return styles.has(kind)&&Number.isInteger(left)&&left>=0&&left<=3
 }
+// Indoors, on the beach and round the festival stalls a dish stays in the hand.
+export const servedIn=room=>room.startsWith('door')||room==='sea'||room==='jinja'
 export function visibleOrder(room,swim,kind,left){
   if(swim || !validOrder(kind,left))return false
-  if(room.startsWith('door') || room==='sea')return true
+  if(servedIn(room))return true
   return menus.レモンソーダ.some(item=>item[1]===kind)
 }
 export function serve(p,[name,kind]){
