@@ -2,13 +2,13 @@
 // Fittings come from tools/blender/{zashiki,hideout}.py.
 import {T,half,flat,canvas,label} from './art.js'
 import {enclosure} from './furnish.js'
-import {place,paint,beyond,tall,wallRun,runOn,ceiling,solid} from './origin-parts.js'
+import {place,paint,beyond,wallRun,runOn,ceiling,solid} from './origin-parts.js'
 import {sit,backWall} from './origin-halls.js'
 import {openings,print,drinkPrint,catPrint} from './origin-bars.js'
 
 /* ---------------------------------------------------------------- izakaya */
 const oak='#c98640',oak2='#9c5f28'
-function rushMats(k){
+export function rushMats(k){
   const straw=canvas(128,128,c=>{
     c.fillStyle='#a3bf7c';c.fillRect(0,0,128,128)
     for(let i=0;i<128;i+=3){c.fillStyle=i%2?'#94b06d':'#b0ca8b';c.fillRect(0,i,128,1)}

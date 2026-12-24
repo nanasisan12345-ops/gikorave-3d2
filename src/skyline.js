@@ -62,10 +62,11 @@ export function skyline(k,models) {
     })
   }
   const land='#6f8763', road='#656370'
-  k.box(-7.15,-1.31,-48,55.7,2.2,34,land)
-  k.box(-61,-1.31,5,52,2.2,168,land)
-  k.box(-37.28,-.21,5,4.14,.071,119,road)
-  for(let i=0;i<13;i++){
+  // The land runs on behind the school, 22 m beyond the shopping street.
+  k.box(-7.15,-1.31,-59,55.7,2.2,56,land)
+  k.box(-61,-1.31,-31,52,2.2,240,land)
+  k.box(-37.28,-.21,-6,4.14,.071,141,road)
+  for(let i=-3;i<13;i++){
     const z=-39+i*7.15
     building(i%3===1?1:0,-43,z,half,1)
     verge(-39.79,z+2.9,half)
@@ -73,7 +74,7 @@ export function skyline(k,models) {
     if(i%2)building(2,-65,z-2,half,1.14)
   }
   for(const s of [-1,1]) {
-    const end=s<0?-65:42, yaw=s<0?0:Math.PI
+    const end=s<0?-87:42, yaw=s<0?0:Math.PI
     k.box(-7.15,-1.31,end+s*23,55.7,2.2,46,land)
     k.box(-9.2,-.21,end+s*2.24,56.1,.071,3.81,road)
     for(let i=0;i<8;i++){
@@ -85,7 +86,7 @@ export function skyline(k,models) {
       k.ball(x,-2.24,end+s*16,5.2,3.46,3.41,'#536f56')
     }
     // Sloping dune, then a broken stone edge at the waterline.
-    for(let j=0;j<12;j++){
+    for(let j=0;j<(s<0?18:12);j++){
       const z=(s<0?-31:end)+s*(1.85+j*3.74)
       k.ball(21,-1.23,z,5.11,1.6+Math.min(2,j*.37),3.81,'#6d8e5d')
       if(j>2) k.ball(25.86,-.86,z,1.41+.54*Math.cos(j),1.29+.34*Math.sin(j),2.8,'#918678')

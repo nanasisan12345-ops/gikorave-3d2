@@ -192,11 +192,14 @@ export function atmosphere(scene, k, models) {
   sun.position.set(24, 32, 12)
   sun.castShadow = true
   sun.shadow.mapSize.set(3072, 3072)
-  Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 61, bottom: -59, near: 0.5, far: 170 })
+  Object.assign(sun.shadow.camera, { left: -63, right: 63, top: 61, bottom: -59, near: 0.5, far: 170 })
   sun.shadow.bias = -0.00023
   sun.shadow.normalBias = 0.026
   sun.shadow.camera.updateProjectionMatrix()
-  scene.add(hemi, sun)
+  // Centred between the island pier and the school at the northern end.
+  sun.target.position.set(0, 0, -12)
+  sun.position.z -= 12
+  scene.add(hemi, sun, sun.target)
   // Night, sunset, daytime and dawn. Keep the palette in display space
   // for the custom sky/sea shaders and in linear space for Three's lights.
   const moods = [
@@ -347,7 +350,7 @@ export function atmosphere(scene, k, models) {
     // Bound full 3072px shadow passes even on a long real-time fade.
     if (dirty && mix - lastShadow < 0.054) return false
     lastShadow = mix
-    sun.position.copy(state.direction)
+    sun.position.copy(state.direction).add(sun.target.position)
     sun.shadow.needsUpdate = true
     return true
   }

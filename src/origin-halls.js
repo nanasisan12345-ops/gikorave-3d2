@@ -2,7 +2,7 @@
 // Fittings come from tools/blender/{cellar,monachat,squid}.py.
 import {T,half,flat,canvas,label} from './art.js'
 import {enclosure} from './furnish.js'
-import {library,place,paint,beyond,tall,wallRun,pierced,ceiling,solid} from './origin-parts.js'
+import {library,place,paint,beyond,wallRun,pierced,ceiling,solid} from './origin-parts.js'
 
 // Canvas shading along a wall or floor. Stops run from left to right, or at a slant.
 function shaded(stops,{lit=false,w=512,h=256,to=[1,0],draw}={}){
@@ -15,10 +15,10 @@ function shaded(stops,{lit=false,w=512,h=256,to=[1,0],draw}={}){
   return lit?new T.MeshLambertMaterial({map}):flat(0xffffff,{map})
 }
 // Seat with a free side: the approach sits beside the furniture it faces.
-export function sit(p,name,x,z,dir,{kind,height,side=0,forward=side?0:-.72,size=.46,y=0}){
+export function sit(p,name,x,z,dir,{kind,height,side=0,forward=side?0:-.72,size=.46,y=0},tint){
   const {k,g}=p
   k.shade(x,y,z,size*2,size*2)
-  if(library)place(k,name,x,y,z,dir)
+  if(library)place(k,name,x,y,z,dir,tint)
   else k.cyl(x,y+height/2,z,size/2,height,'#5a6270')
   g.block(x,z-90,size,size,height)
   g.seat({x,z:z-90,dir,kind,height,side,forward})

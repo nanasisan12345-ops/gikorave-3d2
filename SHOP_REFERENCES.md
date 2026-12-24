@@ -66,3 +66,12 @@
 - 元ネタとの違い　居酒屋の右奥の暗い開口は配膳口とし、奥に厨房の棚を作った。転がった酒瓶の銘柄は実在のものを使わず「名無し」にした。秘密のバーの出口は元ネタでは左手前の角にあるが、入室時に見えるよう左の壁の中ほどへ移した。
 - 元ネタにない追加　居酒屋の瓶棚・提灯・短冊・下足箱・天井の灯り・料理・入口の格子戸、秘密のバーの鏡板の壁・蓄音機・壁の灯りと絵・緞帳・天井。
 - 編集元は assets/zashiki.blend（居酒屋）、hideout.blend（秘密のバー）。tools/blender の同名スクリプトで再生成する。椅子はバーの taproom-barstool・taproom-stool を共用。部屋の組み立ては src/origin-taverns.js。
+
+## 元ネタの部屋の作り直し（ラヂヲ局・学校）と校庭の新設
+- 間取り、家具の並び、色はギコっぽいぽいの公開リポジトリ [iccanobif/gikopoi2](https://github.com/iccanobif/gikopoi2/tree/40c6d8583e9f527a62ec4e6bd2a630a308dffecb/public/rooms) の radio・radio_gakuya・radio_room1・radio_room2・radio_backstage・school・school_international・taiikukan・school_pc・school_rouka・school_ground・school_st と、同じ版の src/backend/rooms の席と扉の位置を参考にした。元の画像は取り込まず、すべて Blender で作り直した。
+- 第1スタジオ　[TOKYO FM渋谷スペイン坂スタジオ](https://mikan.co.jp/?p=1343) の説明（本文を確認）にある、ガラス越しに見えるスタジオと、白いスタジオの背後の黒い調整ブースという構成を参考に、右の壁へ調整ブースの窓を作った。
+- 検索結果の要約だけを見たもの（本文は未確認。寸法の根拠にはしていない）　[東北放送新社屋](https://www2.panasonic.biz/jp/solution/office/works/tbc-c-site.html)、[ドイツの私設ラジオ局](https://inspiration.detail.de/en/article/studio-of-a-private-radio-station-2243)、[武蔵野市の普通教室資料](https://www.city.musashino.lg.jp/_res/projects/default_project/_page_/001/024/352/hutuu.pdf)、[文部科学省の学校施設資料](https://www.mext.go.jp/b_menu/shingi/chousa/shisetu/001/toushin/05092001/all.pdf)、[調布市の体育館設計図](https://www.city.chofu.lg.jp/documents/14402/202500196sekkeizu.pdf)、[世田谷区の学校施設資料](https://www.city.setagaya.lg.jp/documents/31591/siryou3.pdf)、[国土交通省の遊具の安全指針](https://www.mlit.go.jp/common/001047051.pdf)、森のホール21 小ホールの楽屋備品とレイアウト図。PDF はこの環境で開けなかった。
+- 寸法　部屋と遊具の大きさ、間隔はアバターの縮尺と動線に合わせて決めた。実際の遊具の安全基準に合わせたものではない。
+- 元ネタにない追加　ロビーの番組表と自動扉、楽屋の衣装ラックと出演順、第1スタジオの調整ブースと吸音パネル、舞台裏の機材箱とはしご、教室の窓・ロッカー・掲示、廊下の下足箱と消火栓、体育館の得点板と放送室と器具庫の用具、校庭のトラック・朝礼台・水飲み場・旗・桜・ベンチ・体育館への渡り廊下、各部屋の入口側の壁と天井。
+- 元ネタとの違い　校庭と学校前の通りは、別々の画面ではなく町の北側へ続く一つの場所にした。
+- 編集元は assets/radio.blend、school.blend、schoolyard.blend。tools/blender の同名スクリプトで再生成する。校舎（academy.glb）と体育館の外観（gymhall.glb）も schoolyard.py が作る。組み立ては src/origin-radio.js、src/origin-school.js、src/schoolyard.js。

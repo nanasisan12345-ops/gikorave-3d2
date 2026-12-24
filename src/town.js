@@ -61,6 +61,8 @@ export const shoreBenches = {
 }
 // The mixing desk, stage and resident DJ share one centre line facing the floor.
 export const clubStage = { x: -18, z: -14, dir: Math.PI / 2, djHeight: 1.1 }
+// Inner face of the school house, at the far side of the playground.
+export const schoolLine = -78.6
 export const plazaLampX = { north: 8.92, south: 6.12 }
 export function roomAt(x, z) {
   if (x > 47 && onIsland(x, z)) return 'island'
@@ -171,7 +173,7 @@ export class Ground {
     if (z < -80)
       return (inPassage(this.flight,x,z,r) || Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r) && !this.solids.some(blocked)
     const town = (x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 42 - r) ||
-      (x >= -31.48 + r && x <= 4.02 - r && z >= -58.3 + r && z <= -30)
+      (x >= -31.48 + r && x <= 4.02 - r && z >= schoolLine + r && z <= -30)
     const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
     const lookout = x >= 14 && x < 21.85 - r && z > -0.38 + r && z < 7.35 - r
     const beach =
@@ -257,7 +259,7 @@ export class Ground {
     const indoor = from.z < -80
     if (!g.size)
       for (let i = islet ? 95 : indoor ? -24 : -71; i <= (islet ? 125 : indoor ? 24 : 89); i++)
-        for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -117; j <= (islet ? -27 : indoor ? -162 : 83); j++) {
+        for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 83); j++) {
           const x = i * 0.5,
             z = j * 0.5
           if (this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })

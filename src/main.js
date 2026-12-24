@@ -108,7 +108,8 @@ const core = town(kit, ground, outside),
 const cart = {x:-15.12,z:-21.38,yaw:Math.PI/2,name:'レモンソーダ',radius:1.66,
   label:'レモンソーダを注文',use:()=>shopsUI.menu(cart.name)}
 world.doors.push(cart)
-floors.push(northStreet(kit,world,outside,core.clockFace))
+const north=northStreet(kit,world,outside,core.clockFace)
+floors.push(north.floor)
 const reefTick=reef(outside,kit),sandGames=beach(outside,kit,world)
 const hallPreview=metroGate(kit,world)
 wallModels(kit, world)
@@ -555,7 +556,7 @@ $('rooms').onclick = () => {
       '地点。歩いて移動することもできます。</small></p>',
   )
   if ($('indoorList')) $('indoorList').onclick=()=>{
-    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると学校です。地下街へは西の商店街の階段から。</p><div class="roomGrid">'+rooms.map(r=>
+    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。</p><div class="roomGrid">'+rooms.map(r=>
       '<button data-room="'+r.i+'">'+r.name.replace('地下街 居酒屋 名無し','地下街<br><span>居酒屋 名無し</span>')+(r.count?' <small>'+r.count+'席</small>':'')+'</button>').join('')+'</div>')
     document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>visitRoom(+b.dataset.room))
   }
@@ -1700,7 +1701,7 @@ function walk(dt) {
   }
   if (zone !== player.room) updateZone()
   else if (!inside && !player.gallery && !player.ticket && !player.activity) {
-    const name = player.z< -31&&player.x<10 ? (player.z< -50.15?'ギコ学校':'北通り') : destinationOf(player).name
+    const name = player.z< -31&&player.x<10 ? (player.z< -58.9?'ギコ学校 校庭':'北通り') : destinationOf(player).name
     if ($('where').textContent !== name) $('where').textContent = name
   }
   ring.scale.setScalar(1+.14*Math.sin(time*6))
@@ -1969,6 +1970,7 @@ function loop(now) {
   if (sky.tick(time, camera, elapsed, !!inside, player.gallery, sharedTime)) renderer.shadowMap.needsUpdate = true
   if(!inside){
     reefTick(player,lens.position,sharedTime/1000,elapsed,sky.night)
+  if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
     if(player.swim && lens.position.y<-.61 && !matches.active()){
       const depth=T.MathUtils.smoothstep(-lens.position.y,.55,7.7)
       scene.fog.color.set('#46bec6').lerp(new T.Color('#0a527f'),depth)

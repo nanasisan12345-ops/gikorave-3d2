@@ -85,4 +85,29 @@ export function ceiling(p,h,mat){p.k.plane(0,h,beyond/2,2*p.X,2*p.Z+beyond,mat,0
 // Built in room coordinates. Heights stay below the camera test, so shelves
 // block walking without making the view jump.
 export const solid=(p,x,z,w,d,h=1.3)=>p.g.block(x,z-90,w,d,Math.min(h,1.35))
-
+// Printed sheet, drawn in metres from its top left corner.
+export const sans='"Yu Gothic",Meiryo,sans-serif',brush='"HGP行書体","Yu Mincho","Hiragino Mincho ProN",serif'
+export function sheet(w,h,draw,px=200){
+  return flat(0xffffff,{map:canvas(Math.round(w*px),Math.round(h*px),c=>{
+    c.scale(px,px);c.textAlign='center';c.textBaseline='middle'
+    const r=(x,y,a,b,color)=>{c.fillStyle=color;c.fillRect(x,y,a,b)}
+    const t=(text,x,y,size,color,{font=sans,weight='bold',max,align='center'}={})=>{c.textAlign=align;c.fillStyle=color;c.font=`${weight} ${size}px ${font}`;c.fillText(text,x,y,max)}
+    draw(r,t,c)
+  })})
+}
+// Shallow framed board on a wall, facing local +Z.
+export function framed(k,x,y,z,w,h,frame,draw,rim=.06){
+  k.box(x,y,z+.025,w+rim*2,h+rim*2,.05,frame)
+  k.plane(x,y,z+.054,w,h,sheet(w,h,draw))
+}
+export function panels(p,h,xs,zs,color=0xfff0d2){
+  for(const x of xs)for(const z of zs){
+    p.box(x,h-.04,z,1.3,.07,1.3,'#d9d8d2');p.box(x,h-.08,z,1.16,.02,1.16,'!#fffdf4');p.k.light(x,0,z,3.6,3.6,color,.1)
+  }
+}
+export function skirting(p,color,line){
+  const {box,X,Z}=p,long=2*Z+beyond
+  box(0,.07,-Z+.02,2*X,.14,.04,color)
+  for(const s of [-1,1])box(s*(X-.02),.07,beyond/2,.04,.14,long,color)
+  if(line){box(0,line[1],-Z+.02,2*X,.05,.04,line[0]);for(const s of [-1,1])box(s*(X-.02),line[1],beyond/2,.04,.05,long,line[0])}
+}

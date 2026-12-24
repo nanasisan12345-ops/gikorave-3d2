@@ -1,4 +1,5 @@
-"""Original school and shopping street models. References in SHOP_REFERENCES.md.
+"""School furniture and shopping street models. References in SHOP_REFERENCES.md.
+The school building and the gymnasium are made by schoolyard.py.
 Blender -b --factory-startup --python-exit-code 1 --python tools/blender/campus.py
 """
 from pathlib import Path
@@ -14,62 +15,6 @@ def panes(x,y,z,w,h,n,shade):
         box('Glass',a,y,z+.077,w/n-.058,h,.041,shade)
     box('Transom',x,y+h*.24,z+.118,w,.047,.036,steel)
     box('Sill',x,y-h*.5-.058,z+.095,w+.19,.102,.26,white)
-
-def doors(z):
-    box('Reveal',0,1.397,z,3.65,2.79,.22,ink)
-    for i in [-1.5,-.5,.5,1.5]:
-        x=.844*i
-        box('Sliding door',x,1.33,z+.136,.82,2.52,.074,steel)
-        for y,h in [(1.774,1.397),(.655,.596)]:
-            box('Safety glass',x,y,z+.181,.706,h,.041,'57818b' if abs(i)<1 else '91b0ac')
-        if abs(i)<1:box('Pull',x*.3,1.19,z+.245,.052,.65,.088,gold)
-    box('Landing',0,.048,z+.4,4.57,.096,.97,stone)
-    box('Tactile strip',0,.108,z+.681,3.82,.02,.28,'e6ac39')
-
-begin('Giko school')
-box('Three storeys',0,4.65,-3.4,19.4,9.3,6.8,wall)
-for i in range(3):
-    y=i*3.05
-    for j in range(-3,4):
-        x=j*2.726
-        if i or abs(j)>1:
-            panes(x,y+1.748,.066,2.29,1.86,4,sky if (i+j)%4 else 'glow_eac992')
-        if j:
-            box('Column',x-(1 if j>0 else -1)*1.36,y+1.52,.129,.176,3.01,.292,white)
-    box('Eave',0,y+3.013,.207,19.69,.184,.776,white)
-    box('Apron',0,y+.165,.05,19.52,.327,.23,stone)
-    for s in [-1,1]:
-        for j in range(4):
-            box('End glass',s*9.713,y+1.86,-4.57+.78*j,.069,1.49,.711,sky)
-        box('Downpipe',s*9.46,y+1.52,.31,.133,3.06,.123,steel)
-box('Flat roof',0,9.401,-3.19,19.98,.198,7.89,steel)
-box('Stair head',-4.43,10.12,-4.51,4.42,1.49,3.72,wall)
-box('Cap',-4.43,10.91,-4.51,4.65,.15,3.91,steel)
-for i in range(-9,10):box('Fence',i,10.025,-.44,.046,1.09,.047,steel)
-for y in [9.88,10.537]:box('Rail',0,y,-.44,18.19,.049,.049,steel)
-for s in [-1,1]:
-    panes(2.77*s,1.45,.09,1.386,2.2,2,'glow_efc282')
-    box('Post',s*3.56,1.6,1.115,.269,3.2,.28,wood)
-    box('Foot',s*3.56,.29,1.115,.323,.58,.346,stone)
-doors(.16)
-box('Covered entrance',0,3.226,.961,8.01,.382,2.029,wood)
-box('Copper fascia',0,3.417,.968,8.18,.128,2.13,teal)
-for i in range(-14,15):box('Soffit',i*.257,3.02,.933,.142,.077,1.82,ochre)
-for s in [-1,1]:box('Lamp',2.14*s,2.971,1.2,1.738,.049,.154,warm)
-export('academy',0)
-
-begin('Field house')
-box('Hall',0,3.42,-4.1,11.26,6.84,8.2,wall)
-extrude('Gable',[(-5.63,6.82),(5.63,6.82),(0,8.178)],-4.1,8.2,wall)
-for s in [-1,1]:
-    beam('Verge',(0,8.25,.36),(s*5.98,6.82,.36),.21,steel)
-    verts=[(0,8.28,.43),(0,8.28,-8.6),(s*6.03,6.84,-8.6),(s*6.03,6.84,.43)]
-    part('Roof',verts,[(0,1,2,3) if s<0 else (3,2,1,0)],'386471')
-    for i in range(6):box('Wooden louvres',s*(2.751+.423*i),1.81,.173,.169,3.586,.281,ochre)
-    panes(s*3.38,5.468,.071,3.673,1.52,5,sky)
-box('Eave',0,3.35,.626,5.45,.272,1.401,teal)
-doors(.08)
-export('gymhall',-18)
 
 begin('School shoe racks')
 for j in range(6):box('Birch shelf',0,.101+j*.344,0,3.59,.063,.511,ochre)

@@ -1,3 +1,19 @@
+# 2026-12-24　元ネタの部屋 第5弾（ラヂヲ局5部屋・学校5部屋・校庭）
+
+状態　利用者が作業中に公開を指示。作業用ブランチ prototype/origin-radio-school から main へ反映。比較画像は公開作業の直前に提示しており、画像を見たうえでの感想はまだ聞いていない。
+
+目的　ラヂヲ局の残りと学校を元ネタの間取りと家具で立体化し、これまで無かった校庭を作る。
+
+結果　10部屋を Blender 製の設備で作り直した。広げた部屋は無いので Worker の再配置は不要。町の北側に、学校前の通り、校門、砂の校庭、L字の校舎、体育館を作った。校庭はブランコ（座ると揺れる）、ジャングルジムの上、みかん箱、砂場、動物の遊具、ベンチに座れる。猫の時計は実時刻を示す。昇降口は廊下へ、体育館の扉は体育館へつながる。影の範囲と北側の遠景も校庭に合わせて広げた。
+
+変更ファイル　src/{origin-radio,origin-school,schoolyard}.js（新規） src/{origin-parts,origin-halls,origin-taverns,origin-rooms,room-list,north,town,main,sky,skyline}.js tools/{model,build}.mjs tools/blender/{radio,school,schoolyard}.py（新規） tools/blender/campus.py（旧校舎と旧体育館の書き出しを削除） assets/{radio,school,yard}-*.glb assets/{academy,gymhall,catclock}.glb assets/{radio,school,schoolyard}.blend tests/town.test.js SHOP_REFERENCES.md
+
+検証　自動テスト249件成功、ビルドと差分検査成功。Edge の PC で10部屋の着席と立ち上がり、24か所の扉を確認。PC とスマホ縦相当で校門から校庭への歩行、遊具7か所の着席、昇降口と体育館への入室を確認。夜の校庭は PC で確認。全29室の表示はスマホ縦相当でエラーなし。スマホ実機と複数人の同時接続は未確認。比較画像は Build/survey-20261224/shisaku-5-*.jpg（Git管理外）。
+
+残る点　校舎側から町を振り返ると描画回数が約890回になる。北通りから南を見ても約710回あり、町側の負荷が主な原因。スマホの軽量化は完成後に行う。
+
+次の候補　残りの元ネタ部屋（囲炉裏、宴会場、開発局、忘れられた開発局、ハッカーのアジト、屋根裏など）、ギコシーサイドの神戸ハーバーランド化、店の外観の作り分け。
+
 # 2026-12-24　元ネタの部屋 第4弾（居酒屋 名無し・秘密のバー）
 
 状態　利用者が試作を確認し、公開を承認。作業用ブランチ prototype/origin-taverns から main へ反映。

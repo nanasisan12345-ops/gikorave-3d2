@@ -1077,9 +1077,54 @@ test('rebuilt izakaya and secret bar: table, counter, seats and doors',async()=>
   }
 })
 
+test('rebuilt radio station: studio doors, mirrors, listeners, bar and stage',async()=>{
+  const {memoryRoom}=await import('../src/memory-rooms.js')
+  const {rooms}=await import('../src/room-list.js')
+  const {daisLevel}=await import('../src/station-steps.js')
+  const cases={
+    21:{open:[[-3.35,-3.9],[2.35,-3.9],[0,0],[5.4,0],[-5.4,-2.8]],solid:[[-3.9,2.55],[3.9,2.55],[-3.9,1.2]],links:[23,24,25,22,-1]},
+    // Round the platform and between the mirrors and the mats.
+    22:{open:[[-5.4,3],[0,-1.5],[5.6,-2.25],[-5.6,-2.25],[0,1.3],[5,5.6]],solid:[[6.3,3.7],[0,3],[3,3],[0,-5.8],[-3,-4.6]],links:[26,21]},
+    23:{open:[[-5.8,2.4],[5.9,-3.2],[0,-5.5],[4,5.2]],solid:[[-.8,4.15],[-5.6,-4.5],[.8,.7]],links:[21]},
+    // Up the steps to the decks and both light floors; staff side of the bar.
+    24:{open:[[-.7,-2.2],[-.7,-5.4],[-4.2,-4.5],[2.8,-4.5],[-4.85,-6],[5.5,3],[1.3,6]],solid:[[-.7,-3.75],[4.2,3],[-4.5,2.4],[-3.5,-.75],[3,-.75],[4.6,.8]],links:[21,26]},
+    26:{open:[[0,-5.6],[1.9,0],[1.9,-4.5],[1.9,4.5],[0,5.8]],solid:[[-2.2,4.95],[-2.2,-4.05],[-2.5,.3],[-2.7,-2.15]],links:[24,25,22]},
+  }
+  for(const [i,{open,solid,links}] of Object.entries(cases)){
+    const room=memoryRoom(scene,rooms[i]),floor=room.ground,at=([x,z])=>({x,z:z-90})
+    for(const p of open)assert(walk(floor,room.start,at(p)),rooms[i].name+' '+p)
+    for(const p of solid)assert(!floor.can(at(p).x,at(p).z),rooms[i].name+' '+p)
+    assert.deepEqual(room.links.map(l=>l.index),links)
+    if(i==='24'){assert.equal(daisLevel(floor.dais,-.7,-95),.45);assert.equal(daisLevel(floor.dais,0,-89),undefined)}
+    room.dispose()
+  }
+})
+
+test('rebuilt school: desks, doors, school shop, stage and side rooms',async()=>{
+  const {memoryRoom}=await import('../src/memory-rooms.js')
+  const {rooms}=await import('../src/room-list.js')
+  const {daisLevel}=await import('../src/station-steps.js')
+  const cases={
+    3:{open:[[0,-4.8],[5.6,-4.1],[5.6,3.4],[-1.5,0],[-5.4,1]],solid:[[0,0],[3,.92],[-4.4,-4.3],[-6.3,0]],links:[7,7]},
+    4:{open:[[0,-5],[6.6,3.7],[-6.5,0],[3,0]],solid:[[1.5,-.3],[-6.2,-4.9],[7.3,-1.3]],links:[7]},
+    // Stage deck, both side rooms and the floor under the gallery.
+    5:{open:[[-3,-4.7],[0,-7.8],[3.8,-8],[-6.8,-6.3],[6.6,-6.4],[-7.6,5.7],[7.6,5.7],[0,0]],solid:[[1,-4.95],[-4.85,-5.29],[4.6,-7],[0,-6.5],[-6.6,-8.2],[6.6,-8.6],[7.95,-3.6]],links:[7,-1]},
+    6:{open:[[0,-5],[-6.6,3.9],[-6.5,-1],[3,0]],solid:[[1.5,-.3],[7.1,-1.6]],links:[7]},
+    7:{open:[[0,-5.4],[-3,2.4],[-3,-2.4],[3,2.7],[3,-2.9],[0,5.6]],solid:[[3.7,-.1],[1.2,-6.3]],links:[4,3,5,6,-1]},
+  }
+  for(const [i,{open,solid,links}] of Object.entries(cases)){
+    const room=memoryRoom(scene,rooms[i]),floor=room.ground,at=([x,z])=>({x,z:z-90})
+    for(const p of open)assert(walk(floor,room.start,at(p)),rooms[i].name+' '+p)
+    for(const p of solid)assert(!floor.can(at(p).x,at(p).z),rooms[i].name+' '+p)
+    assert.deepEqual(room.links.map(l=>l.index),links)
+    if(i==='5'){assert.equal(daisLevel(floor.dais,0,-97),.6);assert(Math.abs(daisLevel(floor.dais,-3,-95)-.2)<1e-9);assert.equal(daisLevel(floor.dais,0,-94),undefined)}
+    room.dispose()
+  }
+})
+
 test('Blender fittings and goods for the rebuilt rooms export valid geometry and are all placed',async()=>{
   const {readFile}=await import('node:fs/promises')
-  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns'].map(n=>readFile(new URL('../src/origin-'+n+'.js',import.meta.url),'utf8')))).join('\n')
+  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns','radio','school'].map(n=>readFile(new URL('../src/origin-'+n+'.js',import.meta.url),'utf8')))).join('\n')
   assert(Object.keys(models).length>=40)
   for(const [name,model] of Object.entries(models)){
     assert(source.includes("'"+name+"'"),name+' is unused')
@@ -1089,11 +1134,11 @@ test('Blender fittings and goods for the rebuilt rooms export valid geometry and
       assert(part.indices.length>0&&part.indices.every(i=>i>=0&&i<part.mm.length/3),name)
     }
   }
-  for(const [,name] of source.matchAll(/'((?:konbini|gyudon|yojouhan|goods|cellar|monachat|squid|taproom|gikobar|zashiki|hideout)-[a-z]+)'/g))assert(models[name],name+' is missing')
+  for(const [,name] of source.matchAll(/'((?:konbini|gyudon|yojouhan|goods|cellar|monachat|squid|taproom|gikobar|zashiki|hideout|radio|school)-[a-z]+)'/g))assert(models[name],name+' is missing')
 })
 
 test('Blender shop fittings and train sections export valid indexed geometry',async()=>{
-  for(const asset of ['kyusu','barber','longcase','refractor','rose','bellows','horn','udon','kissacup','chochin','pendant','rail-bay','rail-portal','rail-leaves','rail-gate','rail-stair','rail-machine','rail-access','academy','gymhall','cubbies','pupildesk','copper','corner','nagaya','basket','schoolslide','schoolwindow']){
+  for(const asset of ['kyusu','barber','longcase','refractor','rose','bellows','horn','udon','kissacup','chochin','pendant','rail-bay','rail-portal','rail-leaves','rail-gate','rail-stair','rail-machine','rail-access','academy','gymhall','catclock','yard-animal','yard-coop','yard-fence','yard-flag','yard-gate','yard-hen','yard-jungle','yard-lamp','yard-mikan','yard-platform','yard-sandpit','yard-swing','yard-swingseat','yard-trough','yard-walkway','yard-wall','cubbies','pupildesk','copper','corner','nagaya','basket','schoolslide','schoolwindow']){
     const model=await loadModel(asset)
     assert(model.length>1,asset)
     for(const part of model){
@@ -1138,6 +1183,25 @@ test('the north street and physical wings connect the spawn to all room exits',a
   assert.equal(streetExit(3,layout.doors).index,7)
   assert.equal(streetExit(27,layout.doors).name,'開発局')
   assert.equal(streetExit(26,layout.doors).name,'ラヂヲ局')
+})
+
+test('the playground: gate, toys and seats are reachable, swings carry their riders',async()=>{
+  const {northStreet}=await import('../src/north.js')
+  const root=new T.Group(),layout=new Ground(),models=new Kit(root)
+  const core=town(models,layout,root),{tick}=northStreet(models,layout,root,core.clockFace)
+  const spawn={x:0,z:13},yard=layout.seats.filter(s=>s.center.z< -58.9)
+  const count=kind=>yard.filter(s=>s.kind===kind).length
+  assert.deepEqual(['ブランコ','ジャングルジム','段ボール箱','砂場','動物の遊具','ベンチ'].map(count),[2,2,1,6,2,4])
+  for(const s of yard)assert(layout.can(s.x,s.z)&&walk(layout,spawn,s),s.kind+' '+s.x.toFixed(1)+','+s.z.toFixed(1))
+  // Through the main and side gates, under the covered way, into the sandpit.
+  for(const [x,z] of [[-5.35,-58.9],[-22.6,-58.9],[-27,-77.35],[-9.7,-64.2],[-20,-68],[2.4,-76.6],[-1,-60.6]])assert(walk(layout,spawn,{x,z}),x+','+z)
+  for(const [x,z] of [[-10.6,-58.9],[-17,-58.9],[-1.4,-58.9],[-5.35,-79],[4.3,-70],[-32,-69],[-10,-73.1],[3,-64.7]])assert(!layout.can(x,z),x+','+z)
+  const swing=yard.find(s=>s.kind==='ブランコ'),rest=swing.center.z,rider={action:'sit',seat:{slot:swing}}
+  let reach=0
+  for(let i=0;i<400;i++){tick(i/30,1/30,[rider]);reach=Math.max(reach,Math.abs(swing.center.z-rest));assert(swing.height>=.53&&swing.height<.75)}
+  assert(reach>.6&&reach<.9)
+  for(let i=0;i<300;i++)tick(i/30,1/30,[])
+  assert.equal(swing.center.z,rest)
 })
 
 test('platform and concourse have a bounded walkable flight with nine distinct treads',async()=>{
