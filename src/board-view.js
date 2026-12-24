@@ -4,6 +4,9 @@ export { opening }
 
 export const table = { x: 3.4, z: 7.38, top: .623 }
 export const cell = .14
+// The game is watched from straight above. Lights strung across the street
+// hang between that camera and the board, so it only sees below the ceiling.
+export const lens = { y: 6.6, ceiling: 3.7 }
 const flipTime = .29, delay = .068
 export const flipDuration = flips => flips.length ? flipTime + (flips.length - 1) * delay : 0
 

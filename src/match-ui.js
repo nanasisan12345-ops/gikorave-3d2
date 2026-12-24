@@ -2,7 +2,7 @@ import { T } from './art.js'
 import { actor } from './actors.js'
 import { makeVisual } from './avatar.js'
 import { seated, sitDown } from './seating.js'
-import { table, cell, opening, flipDuration } from './board-view.js'
+import { table, cell, lens, opening, flipDuration } from './board-view.js'
 import { choose, move, options, score, startGame } from './reversi.js'
 
 const $ = id => document.getElementById(id)
@@ -39,9 +39,9 @@ function record(name,level,result) {
 export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,prepare}) {
   const dialog = $('modal')
   const seats = world.seats.filter(s=>s.kind==='対局席').sort((a,b)=>b.center.z-a.center.z)
-  const camera = new T.OrthographicCamera(-1,1,1,-1,.03,60)
+  const camera = new T.OrthographicCamera(-1,1,1,-1,lens.y-lens.ceiling,60)
   camera.table = true
-  camera.position.set(table.x,6.6,table.z)
+  camera.position.set(table.x,lens.y,table.z)
   const root = document.createElement('section')
   root.id = 'match'
   root.hidden = true

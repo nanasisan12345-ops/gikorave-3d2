@@ -62,7 +62,7 @@ const g = new Ground(),
   scene = new T.Scene(),
   kit = new Kit(scene)
 town(kit, g, scene)
-const { boardView, table, opening } = await import('../src/board-view.js')
+const { boardView, table, lens, opening } = await import('../src/board-view.js')
 const { wallModels } = await import('../src/notice-board.js')
 wallModels(kit,g)
 const board = boardView(kit, await loadModel('reversi'), await loadModel('reversi-stone'))
@@ -1005,6 +1005,24 @@ test('all 28 rooms and subway: routed seating, exits, stable indoor IDs and surf
     r.dispose()
     assert.equal(r.group.parent,null)
   }
+})
+
+test('nothing hangs between the overhead camera and the reversi board',()=>{
+  const root=new T.Group(),layout=new Ground(),models=new Kit(root);town(models,layout,root);models.finish?.();root.updateMatrixWorld(true)
+  const over=[],p=new T.Vector3()
+  root.traverse(o=>{
+    const at=o.geometry?.attributes.position;if(!o.isMesh||!at||o.isInstancedMesh)return
+    const index=o.geometry.index,n=index?index.count:at.count
+    for(let i=0;i<n;i+=3){
+      const box=new T.Box3();for(let j=0;j<3;j++)box.expandByPoint(p.fromBufferAttribute(at,index?index.getX(i+j):i+j).applyMatrix4(o.matrixWorld))
+      // The board with a chair at each end, as framed on screen.
+      if(box.min.x<table.x+.9&&box.max.x>table.x-.9&&box.min.z<table.z+1.3&&box.max.z>table.z-1.3&&box.max.y>1.4)over.push([box.min.y,box.max.y])
+    }
+  })
+  // The strings are still up in the street, wholly above what the game sees.
+  assert(over.some(([,top])=>top<lens.y),'street lights over the table')
+  assert.deepEqual(over.filter(([low])=>low<lens.ceiling+.2),[])
+  assert(lens.ceiling>table.top+1.5&&lens.ceiling<lens.y)
 })
 
 test('the silo is climbed by its winding stair to a fenced roof with a second piano',async()=>{
