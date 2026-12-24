@@ -1396,7 +1396,7 @@ test('the festival ground opens off the precinct, with a staff aisle, benches an
   // Wide enough for two at the gate, in front of the stalls and behind them.
   for(let x=festival.x1-1;x<yard.x0+1;x+=.2)assert(layout.can(x,(gate.z0+gate.z1)/2,1),'gate '+x)
   for(let x=festival.x0+1;x<festival.x1-1;x+=.5)assert(layout.can(x,-33.4,1),'front '+x)
-  for(let x=-78;x<-64;x+=.25)assert(layout.can(x,counter-1.18,.7),'aisle '+x)
+  for(let x=-78;x<-64;x+=.25)assert(layout.can(x,counter-1.41,.52),'aisle '+x)
   for(const x of [-78.7,-63.4])for(let z=-37.5;z<-34.5;z+=.25)assert(layout.can(x,z,.55),'end '+x+' '+z)
   // Level floor, inside the area the relay accepts, closed at every edge.
   for(let x=festival.x0;x<yard.x0+1;x+=.3)assert.equal(shrineLevel(x,-34.1),yard.level)
@@ -1415,6 +1415,21 @@ test('the festival ground opens off the precinct, with a staff aisle, benches an
     assert.deepEqual(here,spots.slice(night*5,night*5+5))
     for(const d of here){assert(layout.can(d.x,d.z));if(!/くじ|射的|スーパー/.test(d.name)){d.use();assert(menus[opened.at(-1)].length>1)}}
   }
+  // A keeper stands on the step behind every counter, day and night, and serves that stall.
+  const {stallStaff}=await import('../src/matsuri-staff.js'),{validOutfit}=await import('../src/outfit.js')
+  const staff=stallStaff(quarter.fair,spots),guest={x:bays[2],z:counter+1.25,room:'jinja'}
+  assert.equal(staff.people.length,5)
+  for(const night of [0,1]){
+    quarter.tick(1,{x:-70,y:3,z:-28},night);staff.tick(night*9,guest)
+    for(const [i,p] of staff.people.entries()){
+      assert.equal(p.room,'jinja');assert.equal(p.dir,0);assert.equal(staff.counter(p),spots[night*5+i])
+      assert(Math.abs(p.x-bays[i])<festival.step.w/2-.3&&p.z<counter-.42&&!layout.can(p.x,p.z))
+      assert(!validOutfit(p.outfit),'the happi coat is for staff only')
+    }
+  }
+  assert.equal(staff.people[2].gesture.id,'wave');assert(!staff.people[0].gesture)
+  staff.tick(20,{...guest,meal:{}});assert.equal(staff.people[2].gesture.id,'bow')
+  assert(walk(layout,fair,{x:bays[1],z:counter-1.41}))
   // The half light of evening does not make the goods flicker.
   quarter.tick(2,{x:-70,y:3,z:-28},.45);assert(quarter.fair.night);quarter.tick(3,{x:-70,y:3,z:-28},.4);assert(!quarter.fair.night);quarter.tick(4,{x:-70,y:3,z:-28},.45);assert(!quarter.fair.night)
 })

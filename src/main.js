@@ -36,6 +36,7 @@ import { placeName } from './shrine-plan.js'
 import { shrineQuarter } from './shrine.js'
 import { shrineVisit } from './shrine-visit.js'
 import { festivalVisit } from './matsuri-play.js'
+import { stallStaff } from './matsuri-staff.js'
 import { places, destinations, destinationOf, harbor, island, Ground, roomAt, height, atLighthouseDoor } from './town.js'
 import { panorama } from './gallery.js'
 import { passengers } from './passengers.js'
@@ -144,7 +145,8 @@ const surfer=actor('しお',indoorAvatar('ほたる'),45,37,{npc:true,swim:1,gea
 // Counter staff stay with their stalls, outside the roaming NPC simulation.
 const sodaSeller=actor('ゆず',avatarIndex('bear'),cart.x-1.74,cart.z,{npc:true,dir:half,stand:.62})
 const beachSeller=actor('なぎ',avatarIndex('fox'),counter.x-1.86,counter.z-.89,{npc:true,dir:half,stand:.39})
-const actors = [player, ...npcs, pianist,surfer,...watchers.guests,sodaSeller,beachSeller],
+const booths=[],staff=stallStaff(shrine.fair,booths)
+const actors = [player, ...npcs, pianist,surfer,...watchers.guests,sodaSeller,beachSeller,...staff.people],
   visuals = actors.map((p) => makeVisual(p, scene, view))
 let time = 0,
   playing = false,
@@ -345,6 +347,17 @@ function chooseNPC(p) {
     if(Math.hypot(player.x-front.x,player.z-front.z)<14)return setPath(world.route(player,front))
     return toast('カウンターの前に来てね')
   }
+  if (p.stall !== undefined) {
+    if (inside || player.ticket || player.activity || player.seat) return
+    const front = staff.counter(p)
+    if (world.doorAt(player) === front) {
+      path = []
+      keyboard.clear()
+      return front.use()
+    }
+    if (Math.hypot(player.x - front.x, player.z - front.z) < 14) return setPath(world.route(player, { x: front.x, z: front.z }))
+    return toast('屋台の前に来てね')
+  }
   if (p===pianist) return toast('奏がピアノを演奏中です♪')
   if (!canTalkTo(p)) {
     toast('同じ場所でもう少し近づいてください')
@@ -388,7 +401,8 @@ world.doors.push(...shrineVisit({player,panel,toast,shrine,chime:()=>music.ambie
   onlineChat.gesture(id)
   return true
 }}))
-world.doors.push(...festivalVisit({panel,toast,modal,fair:shrine.fair,menu:shopsUI.menu}))
+booths.push(...festivalVisit({panel,toast,modal,fair:shrine.fair,menu:shopsUI.menu}))
+world.doors.push(...booths)
 const beachAction=beachMenu(player,sandGames,panel,modal,toast,()=>time,openCloset,()=>{
   const route=world.route(player,{...landings[0]})
   if(route.length)route.at(-1).water={x:49.6,z:33.21}
@@ -1472,7 +1486,7 @@ function clickWalk(x, y) {
     .find((a) => a.uv.x > 0.12 && a.uv.x < 0.88)
   if (clicked && clicked.distance < Math.min(radioDistance, seat?.distance ?? Infinity)) {
     const p = actors[visuals.findIndex((v) => v.mesh === clicked.object)]
-    if(p===sodaSeller || p===beachSeller)return chooseNPC(p)
+    if(p===sodaSeller || p===beachSeller || p.stall!==undefined && player.room===p.room)return chooseNPC(p)
     // A distant resident in a narrow street must not swallow a tap on the path beyond.
     if (!p.hidden && p.room==='sea' && p.room===player.room && !seat) {
       const goal=p.seat || p.life?.seat || p
@@ -1999,6 +2013,7 @@ function loop(now) {
     reefTick(player,lens.position,sharedTime/1000,elapsed,sky.night)
   if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
   if(!inside)shrine.tick(time,camera.position,sky.night)
+  if(playing && !inside)staff.tick(time,player)
     if(player.swim && lens.position.y<-.61 && !matches.active()){
       const depth=T.MathUtils.smoothstep(-lens.position.y,.55,7.7)
       scene.fog.color.set('#46bec6').lerp(new T.Color('#0a527f'),depth)

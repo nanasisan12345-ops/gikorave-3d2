@@ -156,6 +156,11 @@ export function matsuri(town,g,root,{put,tiles,share}){
     // Counters, poles and the pool share one obstacle, so nobody is caught when the goods change.
     const deep=i?[-.42,.56]:[-.42,.74]
     g.block(x,cz+(deep[0]+deep[1])/2,W+.02,deep[1]-deep[0],.8,y);g.overhead(x,cz-.91,W,3.5,.22,y+2.46)
+    // A slatted step behind each counter, for the keeper to stand on.
+    const {back:sb,w:sw,d:sd,h:sh}=festival.step
+    for(let j=0;j<4;j++)k.box(x,y+sh-.02,cz-sb+(j-1.5)*.106,sw,.036,.092,j%2?'#a9814f':'#b88f5b')
+    for(const a of [-1,0,1])k.box(x+a*(sw/2-.12),y+(sh-.038)/2,cz-sb,.07,sh-.038,sd-.03,'#7f5c36')
+    g.block(x,cz-sb,sw,sd,sh,y)
     // The front cloth and the ice flag stop the camera, so the view south never starts inside a stall.
     g.overhead(x,cz+.95,W+.04,.16,1.4,y+1.12)
   }

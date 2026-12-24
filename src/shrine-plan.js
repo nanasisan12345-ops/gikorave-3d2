@@ -10,7 +10,7 @@ export const yard = { x0: -61.8, x1: -48.6, z0: steps.z1, z1: -18.2, level: .9 }
 // Festival ground on the same terrace, through a gap in the precinct's west fence.
 // Five stalls face south; the staff aisle runs behind their counters.
 export const festival = {
-  x0: -79.4, x1: -62.4, z0: -38.15, z1: -28.5, counter: -36.2, bays: [-76.55, -73.85, -71.15, -68.45, -65.75],
+  x0: -79.4, x1: -62.4, z0: -38.15, z1: -28.5, counter: -36.2, step: { back: .65, w: 2.3, d: .42, h: .2 }, bays: [-76.55, -73.85, -71.15, -68.45, -65.75],
   gate: { z0: -35.3, z1: -32.95 }, float: { x: -72.2, z: -25 }, bench: -29.2, benches: [-77.9, -66.2, -63.95],
 }
 export const inFestival = (x, z) => x < yard.x0 - .3 && z >= festival.z0 - .5 && z <= festival.z1 + .5

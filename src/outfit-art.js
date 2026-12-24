@@ -41,6 +41,16 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
         pen('M96 139V161 M69 149L83 153 M109 153L122 149', ink, 2.1)
         for (const y of [144, 154]) oval(101, y, 3, 3, gold)
       }
+    } else if (shirt === 3) {
+      // Festival staff only: a happi coat with white collar bands and a sash.
+      shape('M68 109H124L136 124L131 169Q96 176 58 169L54 124Z')
+      if (back) {
+        disc(95, 134, 13, white)
+        disc(95, 134, 6, color)
+      } else {
+        shape('M71 108L82 108L97 141L110 108L121 108L103 151V170H90V151Z', white, 2.4)
+      }
+      shape('M57 150Q95 157 133 150L132 159Q95 166 57 159Z', ink, 1)
     }
     if (!neck) return
     const x = side ? 113 : 96
@@ -103,6 +113,16 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
         for (const x of [60, 80, 100, 120, 140]) pen('M' + x + ' 27l-5 14', white, 3)
         shape('M39 42Q94 34 152 42L154 57Q96 50 37 57Z')
         disc(95, 13, 10, white)
+      } else if (hat === 5) {
+        // Festival staff only: a twisted headband, knotted at one side.
+        shape('M146 40Q160 22 168 27Q170 37 154 47Z', white, 2.8)
+        shape('M148 46Q168 43 171 52Q164 61 148 53Z', white, 2.8)
+        shape('M39 39Q95 29 152 39Q157 47 152 54Q95 44 40 54Q34 47 39 39Z', white)
+        for (const x of [50, 67, 84, 101, 118, 135]) {
+          const y = 34 + Math.abs(x - 95) * .06
+          pen('M' + (x + 7) + ' ' + y + 'l-9 13', color, 4)
+        }
+        disc(150, 46, 6, white)
       } else {
         shape('M38 46Q64 6 115 9Q143 9 164 49L132 33L141 49Z')
         shape('M40 41Q92 29 141 41Q155 56 137 58Q93 49 43 57Q30 57 40 41Z', white)
