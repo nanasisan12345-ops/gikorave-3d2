@@ -1,4 +1,5 @@
 import { T, half, TAU, rand, label } from './art.js'
+import { plant, pick, sizes } from './woods.js'
 export const wood = '#783e30',
   brass = '#cf934d',
   iron = '#26324a',
@@ -40,67 +41,21 @@ export function bench(k, g, x, y, z, yaw = 0) {
     }
   })
 }
+const habits = {
+  cherry: ['sakura-a', 'sakura-b'], maple: ['keyaki', 'momiji', 'kunugi', 'ichou', 'shirakaba'],
+  pine: ['matsu-a', 'matsu-b'], cedar: ['momi'],
+}
+// species is one of the habits above, or a single kind from woods.js.
 export function tree(k, g, x, y, z, s = 1, pink = false, crown = 0.69, species = pink ? 'cherry' : 'maple') {
-  const evergreen = species === 'pine' || species === 'cedar'
-  const palette = evergreen ? k.needles : k.trees.slice(pink ? 5 : 0, pink ? 10 : 5)
   // Keep the branch height while thinning the crown beside signs and awnings.
-  const spread = s * crown
+  const spread = s * crown, name = habits[species] ? pick(habits[species], x, z) : species
   g.round(x, z, 0.27 * s, 4.1 * s, y)
   g.overhead(x, z, 5.55 * spread, 5.55 * spread, 1.34 * s + 2.4 * spread, y + 3.16 * s - 1.2 * spread)
-  k.group(x, y, z, rand() * TAU, () => {
-    k.shade(0, 0, 0, 5 * spread)
-    k.cyl(0, 1.6 * s, 0, 0.23 * s, 3.2 * s, k.bark, 8, 0.111 * s)
-    for (let i = 0; i < 6; i++) {
-      const a = (i * TAU) / 6,
-        r = (i === 0 ? 0 : 1.18) * spread,
-        h = (i === 0 ? 4.5 : 3.16 + rand() * 0.91) * s
-      const x = Math.cos(a) * r,
-        z = Math.sin(a) * r
-      const tip = [x, h, z]
-      k.beam([0, s * 1.57, 0], tip, s * 0.157, k.bark)
-      if (!evergreen) {
-        for (const side of [-1, 1]) {
-          const b = a + side * (0.52 + (i % 3) * 0.25)
-          const fork = [x + Math.cos(b) * spread, h + spread * (0.61 + side * 0.18), z + Math.sin(b) * spread]
-          k.beam(tip, fork, s * 0.086, k.bark)
-          k.beam(fork, [fork[0] + spread * Math.cos(a) * 0.38, fork[1] + spread * 0.58,
-            fork[2] + spread * Math.sin(a) * 0.38], s * 0.04, k.bark)
-          k.beam(tip, [x + spread * Math.cos(b) * 0.32, h + spread * 1.06, z + spread * Math.sin(b) * 0.32], s * 0.053, k.bark)
-        }
-      }
-      if (species === 'cedar') {
-        k.cyl(0, (2.54 + 0.5 * i) * s, 0, (2.19 - i * 0.27) * spread, 1.65 * s, palette[i % 3], 9, 0.02)
-        continue
-      }
-      k.ball(x, h, z, 1.52 * spread, (evergreen ? 0.67 : 1.2) * spread, 1.45 * spread, palette[i % palette.length], 1)
-      if (pink)
-        for (let b = 0; b < 26; b++) {
-          const a = b * 2.4,
-            dy = b / 13 - 1,
-            r = Math.sqrt(1 - dy * dy),
-            size = (0.088 + (b % 5) * 0.025) * spread
-          k.ball(
-            x + Math.sin(a) * r * 1.48 * spread,
-            h + dy * 1.16 * spread,
-            z + Math.cos(a) * r * 1.44 * spread,
-            size,
-            size * 0.71,
-            size,
-            palette[(b % 3) + 1],
-          )
-        }
-      for (let j = 0; j < 3; j++)
-        k.ball(
-          x + (rand() - 0.5) * spread * 2,
-          h + rand() * 0.86 * spread,
-          z + (rand() - 0.5) * spread * 2,
-          0.76 * spread,
-          0.72 * spread,
-          0.74 * spread,
-          palette[(i + j) % palette.length],
-        )
-    }
-  })
+  // The same number of draws as ever, so everything built later stays put.
+  const yaw = rand() * TAU
+  for (let i = species === 'cedar' ? 5 : 59; i--;) rand()
+  k.shade(x, y, z, 5 * spread)
+  plant(k, name, x, y, z, s, 2.7 * spread / Math.max(1.9, sizes[name][0]), yaw)
 }
 export function pot(k, x, y, z, s = 1, ground) {
   if (ground) {

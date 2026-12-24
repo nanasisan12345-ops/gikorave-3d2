@@ -2,6 +2,7 @@
 // Models come from tools/blender/shrine.py.
 import {T,Kit,half,flat,canvas,label,worldPlane} from './art.js'
 import {tree} from './props.js'
+import {stand,chance} from './woods.js'
 import {lane,approach,axis,steps,yard,hall,festival} from './shrine-plan.js'
 import {matsuri} from './matsuri.js'
 import {brookside} from './brook.js'
@@ -238,10 +239,11 @@ function precinct(k,g,root){
 // Trees stand well outside the paths, so they are drawn without obstacles.
 function grove(k,near){
   const away={round(){},overhead(){}},ground=(x,z)=>x>-42||z<(x<-62.3?-42:-36.7)?0:z>-6?-.2:.86
-  const cedar=(x,z,s)=>k.group(x,ground(x,z),z,x*7%6,()=>{
-    k.cyl(0,1.3*s,0,.2*s,2.6*s,k.bark,6,.14*s)
-    for(let i=0;i<4;i++)k.cyl(0,(2.5+i*1.35)*s,0,(1.9-i*.42)*s,2.1*s,k.needles[(i+Math.round(-x))%3],8,.02)
-  })
+  // Kinds take turns, so neighbours differ. Cedar and cypress lead round the
+  // precinct, broadleaf trees join them round the meadow.
+  const precinctWood=['sugi-a','kusu','hinoki','sugi-b','keyaki','sugi-a','matsu-a','hinoki','momi','kunugi','sugi-b','kusu'],
+    meadowWood=['keyaki','sugi-a','shirakaba','kusu','momiji','hinoki','kunugi','matsu-a','ichou','momi','sugi-b','sakura-b','matsu-b']
+  const grow=(x,z,s,name)=>stand(k,name,x,ground(x,z),z,s*(/sugi|hinoki|momi$/.test(name)?7.3:6.1)*(.9+.2*chance(x,z)),s*(name==='hinoki'?1.35:1.9))
   for(let i=-4;i<9;i++)for(let j=0;j<19;j++){
     const x=-79+i*4.4+1.5*Math.sin(i*5.1+j*2.3),z=-73.5+j*4.4+1.4*Math.cos(i*3.7+j*4.1)
     if(x>-64.2&&x<-46&&z>-47&&z<-14.6)continue           // approach and precinct
@@ -251,13 +253,13 @@ function grove(k,near){
     if(x>-46.6&&z>-46&&z<-39.8)continue                  // lane house
     if(x>-39.8&&(z<-60||z>-59.5))continue                // gymnasium, shops
     if(x>-43.6&&z>-34)continue                           // backs of the western shops
-    cedar(x,z,(z>-15?1.35:1.05)+.38*Math.abs(Math.sin(i*2.7+j*1.9)))
+    grow(x,z,(z>-15?1.35:1.05)+.38*Math.abs(Math.sin(i*2.7+j*1.9)),precinctWood[(i*5+j*7+60)%12])
   }
-  for(let i=0;i<24;i++)cedar(-83+i*2.05,-80.2-2.6*(i%2)-.5*Math.sin(i*2.1),1.15+.4*Math.abs(Math.sin(i*1.9)))
-  for(let i=0;i<9;i++)cedar(-82.4-1.4*(i%2),-77+i*3.1,1.1+.3*Math.abs(Math.sin(i*2.3)))
-  for(const [x,z,pink] of [[-46,-33.2,true],[-45.6,-22.6,false],[-64.3,-22.2,true],[-46.4,-40.2,false]])tree(k,away,x,ground(x,z),z,1.02,pink,.62)
+  for(let i=0;i<24;i++)grow(-83+i*2.05,-80.4-2.6*(i%2)-.5*Math.sin(i*2.1),1.15+.4*Math.abs(Math.sin(i*1.9)),meadowWood[i*5%13])
+  for(let i=0;i<9;i++)grow(-82.6-1.4*(i%2),-77+i*3.1,1.1+.3*Math.abs(Math.sin(i*2.3)),meadowWood[(i*4+3)%13])
+  for(const [x,z,kind] of [[-46,-33.2,'shidare'],[-45.6,-22.6,'momiji'],[-64.3,-22.2,'sakura-a'],[-46.4,-40.2,'ichou']])tree(k,away,x,ground(x,z),z,1.02,/sakura|shidare/.test(kind),.62,kind)
   const clump=(x,z,yaw,b,s=1)=>put(near,b?'take-b':'take',x,ground(x,z),z,yaw,s)
-  for(const [i,z] of [-34.8,-31.9,-29,-26.2,-23.4,-20.6,-17.8].entries()){clump(-47.3,z,-half+.2*(i%3-1),i%2);cedar(-44.6-.3*(i%2),z+1.2,.98+.1*(i%3))}
+  for(const [i,z] of [-34.8,-31.9,-29,-26.2,-23.4,-20.6,-17.8].entries()){clump(-47.3,z,-half+.2*(i%3-1),i%2);grow(-44.6-.3*(i%2),z+1.2,.98+.1*(i%3),['sugi-a','hinoki','sugi-b'][i%3])}
   // Leaning over the approach, over the benches and behind the lane wall.
   for(const [i,[x,z]] of [[-56.7,-43.9],[-56.8,-41.7],[-58.4,-39.4],[-57.9,-37.6]].entries())clump(x,z,half-.15+.1*(i%3),i%2)
   for(const [i,z] of [-44.2,-41.4].entries())clump(-48.95,z,-half+.12*i,!(i%2))

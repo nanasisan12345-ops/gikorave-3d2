@@ -87,9 +87,10 @@ export function streetscape(k, g) {
       if (j % 2 === 0 && x === west) strand(k, x, 3.12, gap + 1.84, -22.85, 3.12, eastLamp, 0.47, 11)
       if (j === 6) continue
       if (j === 8 && x !== west)
-        tree(k, g, -24.52, 0, 37.74, 0.83, true, 0.6)
+        tree(k, g, -24.52, 0, 37.74, 0.83, true, 0.6, 'sakura-b')
       else if (j % 2 === 0)
-        tree(k, g, x === west ? -32.1 : -22.37, 0, x === west ? gap : z + 3.22, 0.83, j === 4 || j === 8, 0.6)
+        tree(k, g, x === west ? -32.1 : -22.37, 0, x === west ? gap : z + 3.22, 0.83, j === 4 || j === 8, 0.6,
+          (x === west ? { 0: 'shirakaba', 2: 'momiji', 4: 'sakura-a', 8: 'sakura-b' } : { 0: 'ichou', 2: 'kunugi', 4: 'sakura-b' })[j])
       else if (x === west) bench(k, g, -33.43, 0, gap, half)
       else bench(k, g, -22.37, 0, j === 5 ? 17.72 : z + 3.21, -half)
     }
@@ -99,7 +100,7 @@ export function streetscape(k, g) {
   lamp(k, g, 3.56, 0, 27.6)
   for (let x of [-4.02, 4.38]) {
     lamp(k, g, x, 0, 31.71)
-    tree(k, g, x, 0, 34.02, 0.97, x > 0, 0.56)
+    tree(k, g, x, 0, 34.02, 0.97, x > 0, 0.56, x > 0 ? 'sakura-a' : 'keyaki')
     lamp(k, g, x, 0, 38.38)
   }
   board(k, g, 3.94, 0, 19.79, Math.PI, ['← 海岸・桟橋', '商店街 →'])

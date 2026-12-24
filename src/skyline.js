@@ -1,4 +1,5 @@
 import { T, Kit, half } from './art.js'
+import {stand,pick,chance} from './woods.js'
 
 function facade(k,type,v,far){
   const h=[4.96,9.48,15.36][type], trim=v===1?'#41636a':'#9c4937'
@@ -56,10 +57,10 @@ export function skyline(k,models) {
     k.group(x,-.21,z,yaw,()=>{
       k.cyl(0,1.5,0,.058,3,'#374958',6)
       k.ball(0,3,0,.159,.235,.159,'!#ffdda4')
-      k.cyl(-1.65,.97,0,.13,2,'#714b39',6)
-      k.ball(-1.65,2.43,0,1.11,1.51,1.02,'#417258')
-      k.ball(-2.14,1.94,.1,.92,1.08,.95,'#528368')
     })
+    // Every garden of the outer blocks has a tree of its own kind.
+    const u=x-1.65*Math.cos(yaw),v=z+1.65*Math.sin(yaw)
+    stand(k,pick(['keyaki','kusu','ichou','momiji','matsu-a','shirakaba','sakura-b','hinoki'],u,v),u,-.21,v,3.5+1.1*chance(u,v),1.05+.25*chance(u,v,2))
   }
   const land='#6f8763', road='#656370'
   // The land runs on behind the school, 22 m beyond the shopping street.
@@ -96,7 +97,7 @@ export function skyline(k,models) {
       const z=(s<0?-31:end)+s*(1.85+j*3.74)
       k.ball(21,-1.23,z,5.11,1.6+Math.min(2,j*.37),3.81,'#6d8e5d')
       if(j>2) k.ball(25.86,-.86,z,1.41+.54*Math.cos(j),1.29+.34*Math.sin(j),2.8,'#918678')
-      if(j%2===1) k.cyl(20.8,2.11,z,1.49,3.21,'#315f52',7,.16)
+      if(j%2===1) stand(k,pick(['matsu-a','matsu-b'],j,s),20.8,.15+Math.min(2,j*.37),z,2.9+.9*chance(j,s),1.25+.4*chance(j,s,2))
     }
     for(let i=0;i<8;i++)
       k.ball(15-i*13,-4,end+s*(39+3*Math.sin(i)),15,10+i%3*2.76,12,'#495c69')

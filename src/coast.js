@@ -87,8 +87,8 @@ export function coast(k, g, scene, viewer, models) {
   bench(k, g, 16.33, 4.5, 0.92)
   board(k, g, 14.51, 4.5, 5.96, half + 0.28, ['← 開発局通り', '高 台'])
   const radio = lookout(k, g, viewer)
-  tree(k, g, 14.94, 4.5, -0.08, 0.49, true)
-  tree(k, g, 16.22, 4.5, 7.12, 0.49, false, 0.52, 'pine')
+  tree(k, g, 14.94, 4.5, -0.08, 0.49, true, 0.69, 'sakura-b')
+  tree(k, g, 16.22, 4.5, 7.12, 0.49, false, 0.52, 'matsu-b')
   for (const [x, z] of [
     [18.5, -22.4],
     [19, -9.7],

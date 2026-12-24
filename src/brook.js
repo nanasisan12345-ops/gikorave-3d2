@@ -3,6 +3,7 @@
 // height field with its drawing repainted when the season of the town changes.
 import {T,Kit,half,flat,canvas,label,lampTex} from './art.js'
 import {tree} from './props.js'
+import {plant} from './woods.js'
 import {meadow,gate,field,bridge,wells,wellSize,bench,shoreStone,maple,cherry,roads,stream,water,waterLevel,fromStream,lawn} from './brook-plan.js'
 
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
@@ -128,12 +129,13 @@ export function brookside(town,g,root,{put,share}){
       for(const [n,colors] of [['春'],['夏',{f08a86:'#ff9f3a','6a5fe0':'#ff5f7a'}],['秋',{f08a86:'#c43a4a','6a5fe0':'#b86ad8',fffdf2:'#ffd66a'}],['冬',{'6a5fe0':'#7b6ad0',f08a86:'#e0566a'}]])if(n!=='冬'||i%2===0)put(seasonal[n][1],'brook-flowers',u,y+(n==='冬'?-.1:.02),v,i*1.3,1,colors)}
   }
   // Two trees of the original view. They take the colours of the town's trees.
-  tree(town,g,cherry.x,lawn(cherry.x,cherry.z)-.03,cherry.z,1.75,true,.82);tree(town,g,maple.x,lawn(maple.x,maple.z)-.03,maple.z,1.45,false,.72)
+  tree(town,g,cherry.x,lawn(cherry.x,cherry.z)-.03,cherry.z,1.75,true,.82,'sakura-a');tree(town,g,maple.x,lawn(maple.x,maple.z)-.03,maple.z,1.45,false,.72,'kunugi')
+  // One tree of each other kind, clear of the paths, the wells and the way west.
+  for(const [name,x,z,s,crown] of [['yanagi',-58.2,-72.6,1.2,.7],['shirakaba',-71.2,-74.3,1.25,.66],['shirakaba',-69.3,-74.9,1.05,.62],['momiji',-67.8,-57.2,1.05,.74],['matsu-a',-41.4,-63.1,1.1,.64],['ichou',-48.3,-74.7,1.2,.66]])tree(town,g,x,lawn(x,z)-.03,z,s,false,crown,name)
   // Slim cedars stand in front of the gymnasium and the back of the houses.
   for(let i=0;i<14;i++){
-    const x=-38.8+.1*(i%2),z=-76.7+i*1.86,s=1+.2*at(i,3.7);k.cyl(x,1.5*s,z,.16,3*s,town.bark,7,.1)
-    for(let n=0;n<6;n++)k.cyl(x,(1.75+n*.95)*s,z,(1.1-n*.14)*s,1.75*s,town.needles[(i+n)%3],8,.02)
-    g.overhead(x,z,1.9,1.9,6.6*s,.9)
+    const x=-38.75+.1*(i%2),z=-76.7+i*1.86,s=.95+.3*at(i,3.7);plant(town,i%3===1?'sugi-a':'hinoki',x,-.02,z,s*1.08,i%3===1?.72:1.02)
+    g.overhead(x,z,1.9,1.9,6.2*s,.9)
   }
   // Flowers on the hill and the east bank.
   const clear=(x,z,m=1.5)=>fromStream(x,z)>m+.3&&!roads.some((r,n)=>r.some((p,i)=>{if(!i)return false;const [ax,az]=r[i-1],dx=p[0]-ax,dz=p[1]-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));return Math.hypot(x-ax-dx*t,z-az-dz*t)<(n?1.15:1.6)}))&&wells.every(w=>Math.max(Math.abs(x-w.x),Math.abs(z-w.z))>4.2)&&[cherry,maple].every(t=>Math.hypot(x-t.x,z-t.z)>.7)

@@ -172,7 +172,7 @@ function playground(k,g,root){
     for(let i=0;i<Math.floor(len/.24);i++){const u=-len/2+.2+i*.24,v=i%2?.1:-.1;k.box(u,.4,v,.03,.28,.03,'#3f8f3a');k.box(u+.05,.34,v,.09,.14,.02,'#55a84a');k.ball(u,.58,v,.075,.1,.075,k.flowers[i%3])}
   })
   bed(-9.35,-78.2,3,false);g.block(-9.35,-78.2,3,.6,.5);bed(-.9,-78.2,2.4,false);g.block(-.9,-78.2,2.4,.6,.5);bed(3.7,-69.8,3.6,true);g.block(3.7,-69.8,.6,3.6,.5)
-  for(const [x,z] of [[-29.4,-60.9],[-18.9,-60.4],[-15.3,-60.6],[2.1,-60.5]])tree(k,g,x,0,z,.894,true)
+  for(const [x,z,kind] of [[-29.4,-60.9,'sakura-a'],[-18.9,-60.4,'ichou'],[-15.3,-60.6,'sakura-b'],[2.1,-60.5,'sakura-a']])tree(k,g,x,0,z,.894,kind!=='ichou',.69,kind)
   for(const [x,z] of [[-26.6,-60.4],[-16.9,-62.2]])bench(k,g,x,0,z,Math.PI)
   // The same grey lamps as on the street, turned to the paths.
   for(const [x,z,yaw] of [[-7.55,-60.6,half],[-3.1,-71.1,-half],[-8.7,-75.9,half],[-28.9,-64.1,half],[-23.4,-75.6,Math.PI]])streetlight(k,g,x,z,yaw)

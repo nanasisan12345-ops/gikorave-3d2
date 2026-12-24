@@ -120,3 +120,9 @@
 - [gikopoi2 の rooms](https://github.com/iccanobif/gikopoi2/tree/40c6d8583e9f527a62ec4e6bd2a630a308dffecb/public/rooms)　直接確認。蛇行する小川、板橋、角材の腰掛け、木2本、砂の道、四季の色。丸井戸、椅子12脚、花畑3つ。画像とパスは取り込まず、形を Blender で作り直した。
 - 実物の井戸と木橋の図面は、寸法を直接確認できていない。金沢城の石組みの井戸側（八角形、外径119cm、内径103cm）は[調査報告](https://sitereports.nabunken.go.jp/en/article/122837/pdf_page)の検索要約だけで、本文は開けなかった。鎌倉市の[公園基本設計の資料](https://www.city.kamakura.kanagawa.jp/koen/documents/dai-kihonsekkei03sekkei_01genryu_2.pdf)（木橋と自然石の落差工）も本文を読み取れていない。
 - そのため井戸と橋の寸法は、元ネタのマス数と、街で2人がすれ違える幅から決めた。
+
+## 街と森の木
+- [新潟市の緑化資料](https://www.city.niigata.lg.jp/kurashi/park/shisaku/koukyoushisetu.files/midori_koukyou_2_5.pdf)　検索要約のみ。樹形の分け方（円錐形、卵形、枝垂形、不整形など）と、ヒノキ、シダレヤナギ、松の当てはめ。
+- [世田谷区の樹木資料](https://www.city.setagaya.lg.jp/documents/4728/29589_6.pdf)　検索要約のみ。アカマツの赤褐色の幹と傘状の樹形。
+- [積水ハウスのシダレヤナギの資料](https://www.sekisuihouse.co.jp/planting/shidareyanagi_book.pdf)　検索要約のみ。枝垂れる枝葉を水辺に置くこと。
+- スギ、ケヤキ、イチョウ、シラカバなどの形は、一般的な樹形の知識で作った。
