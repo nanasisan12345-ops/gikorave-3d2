@@ -8,14 +8,14 @@ import {openings,print,drinkPrint,catPrint} from './origin-bars.js'
 
 /* ---------------------------------------------------------------- izakaya */
 const oak='#c98640',oak2='#9c5f28'
-export function rushMats(k){
+export function rushMats(k,{straw:body='#a3bf7c',lit='#b0ca8b',dark='#94b06d',hem='#56795a'}={}){
   const straw=canvas(128,128,c=>{
-    c.fillStyle='#a3bf7c';c.fillRect(0,0,128,128)
-    for(let i=0;i<128;i+=3){c.fillStyle=i%2?'#94b06d':'#b0ca8b';c.fillRect(0,i,128,1)}
+    c.fillStyle=body;c.fillRect(0,0,128,128)
+    for(let i=0;i<128;i+=3){c.fillStyle=i%2?dark:lit;c.fillRect(0,i,128,1)}
     for(let i=0;i<220;i++){c.fillStyle=i%2?'#7d995822':'#d6e6b422';c.fillRect(i*31.7%128,i*17.3%128,11,1)}
   })
   straw.wrapS=straw.wrapT=T.RepeatWrapping;straw.repeat.set(1,2)
-  const mat=new T.MeshLambertMaterial({map:straw}),hem='#56795a'
+  const mat=new T.MeshLambertMaterial({map:straw})
   return (x,z,w,d)=>{
     // The weave runs across each mat; cloth borders follow its long edges.
     k.box(x,.012,z,w-.012,.024,d-.012,'#7f9a5c')

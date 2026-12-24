@@ -82,6 +82,12 @@ export function glassFront(p,{frame,wall,band,trim,updates,text}){
   })
 }
 export function ceiling(p,h,mat){p.k.plane(0,h,beyond/2,2*p.X,2*p.Z+beyond,mat,0,half)}
+// Garden soil outside an opened side wall; darkens with the evening.
+export function garden({k,Z},from,side,updates){
+  const soil=new T.MeshBasicMaterial({color:'#7c9468'}),day=new T.Color('#7c9468'),night=new T.Color('#26382f')
+  k.ground(side*(from+5),-.075,0,10,2*Z+22,soil)
+  updates.push((time,n,lamps)=>soil.color.copy(day).lerp(night,Math.max(n,lamps*.85)))
+}
 // Built in room coordinates. Heights stay below the camera test, so shelves
 // block walking without making the view jump.
 export const solid=(p,x,z,w,d,h=1.3)=>p.g.block(x,z-90,w,d,Math.min(h,1.35))

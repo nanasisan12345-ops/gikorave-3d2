@@ -783,6 +783,9 @@ function sit(slot) {
   }
   if(slot?.kind==='ロングシート'){yaw=slot.dir+(slot.center.z< -90?.43:-.43);pitch=.19;zoom=3.92}
   if(slot?.kind==='湯船'){yaw=-1.38;pitch=.29;zoom=4.28}
+  // High seats: keep the lens on the room side, below the roof.
+  if(slot?.kind==='二階席'){yaw=-1.02;pitch=.14;zoom=5.4}
+  if(slot?.kind==='ハンモック'){yaw=-1.1;pitch=.02;zoom=4.6}
   sitDown(player, slot)
 }
 sitButton.onclick = () => {
@@ -1848,7 +1851,12 @@ function follow(dt) {
   const aimHeight = look.y
   // Cast from below the eaves, and keep the entire figure in a short view.
   look.y = Math.min(aimHeight, y + 1.1)
-  if (player.activity?.kind!=='wheel') resolveCamera(ground, look, eye, dt)
+  if(player.seat?.slot.kind==='二階席'){
+    // The gallery lies beyond the side wall: watch it from inside the hall.
+    eye.x=Math.min(eye.x,ground.bounds.x-2.1)
+    eye.y=Math.min(eye.y,4.9)
+  }
+  else if (player.activity?.kind!=='wheel') resolveCamera(ground, look, eye, dt)
   look.y = T.MathUtils.lerp(look.y, aimHeight, T.MathUtils.smoothstep(eye.distanceTo(look), 3.45, 5.7))
   camera.position.copy(eye)
   camera.lookAt(look)

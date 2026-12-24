@@ -75,3 +75,13 @@
 - 元ネタにない追加　ロビーの番組表と自動扉、楽屋の衣装ラックと出演順、第1スタジオの調整ブースと吸音パネル、舞台裏の機材箱とはしご、教室の窓・ロッカー・掲示、廊下の下足箱と消火栓、体育館の得点板と放送室と器具庫の用具、校庭のトラック・朝礼台・水飲み場・旗・桜・ベンチ・体育館への渡り廊下、各部屋の入口側の壁と天井。
 - 元ネタとの違い　校庭と学校前の通りは、別々の画面ではなく町の北側へ続く一つの場所にした。
 - 編集元は assets/radio.blend、school.blend、schoolyard.blend。tools/blender の同名スクリプトで再生成する。校舎（academy.glb）と体育館の外観（gymhall.glb）も schoolyard.py が作る。組み立ては src/origin-radio.js、src/origin-school.js、src/schoolyard.js。
+
+## 元ネタの部屋の作り直し（囲炉裏・宴会場・開発局・忘れられた開発局・ハッカーのアジト・屋根裏）
+- 間取り、家具の並び、色はギコっぽいぽいの公開リポジトリ [iccanobif/gikopoi2](https://github.com/iccanobif/gikopoi2/tree/40c6d8583e9f527a62ec4e6bd2a630a308dffecb/public/rooms) の irori・enkai・admin・admin_old・nerd_office・yaneura と、同じ版の src/backend/rooms の席と扉の位置を参考にした。元の画像は取り込まず、すべて Blender で作り直した。
+- 囲炉裏　床を正方形に切って木の縁で囲むこと、自在鉤を梁から吊るして鍋や鉄瓶の高さを変えることは [JAANUS の囲炉裏](https://projects.mcah.columbia.edu/jaanus/node/3759) で確かめた。平均は90cm角とあるが、元ネタと同じく12人で囲めるようアバターの縮尺で大きくした。
+- 開発局　段違いの2枚の棚板を短い束でつなぎ、上の棚の端に筆返しを付け、下を引き戸の地袋にする構成は [JAANUS の違い棚](https://projects.mcah.columbia.edu/jaanus/record/chigaidana) と [地袋](https://projects.mcah.columbia.edu/jaanus/record/jibukuro) で確かめた。
+- 屋根裏　梁を見せる天井、板の床、巾木は [古民家の屋根裏改修の記事](https://nlab.itmedia.co.jp/cont/articles/3728956/)（1ページ目のみ確認）を参考にした。
+- 検索結果の要約だけを見たもの（本文は未確認。寸法の根拠にはしていない）　[花巻温泉の宴会場資料](https://www.hanamakionsen.co.jp/files/images/pamphlet/pamph-conference.pdf)、[京都府の梁を見せた住宅の事例](https://www.pref.kyoto.jp/modelforest/woody/documents/kawabata_yurika.pdf)、[57north](https://www.57north.org.uk/our-space)、[Noisebridge](https://magazine.raspberrypi.com/articles/noisebridge-space-of-the-month)、[Circuit Cellar の作業場](https://circuitcellar.com/workspaces/)。宴会場の舞台の寸法は資料が見つからず、アバターの縮尺に合わせた。
+- 元ネタとの違い　宴会場の額は別の文面「大漁祝賀会」、水着のポスターは飲み物のポスターにした。アジトの缶と開発局の掛け軸も、実在の銘柄や元の文面を使わない。宴会場の二階は歩いて上がれず、下の廊下の席から座る。
+- 元ネタにない追加　囲炉裏の蓑と笠・水がめ・薪・干し柿・雨戸・天井の丸太、宴会場の二階席への階段（飾り）・品書き・格天井・松の襖、開発局の作業机・予定表・掲示板・縁側と生け垣、忘れられた開発局のふさいだ窓・段ボール箱・裸電球・クモの巣・外した畳の下の床組み、アジトの工具板・配線図・心得・玄関扉、屋根裏の双六・星図・本棚・はしご口2か所・季節で変わる丸窓の景色、各部屋の入口側の壁と天井。
+- 編集元は assets/irori.blend、enkai.blend、bureau.blend（開発局2部屋）、hacker.blend、loft.blend。tools/blender の同名スクリプトで再生成する。座布団・スリッパ・小皿は seating.py を共用。部屋の組み立ては src/origin-inn.js（囲炉裏・宴会場・屋根裏）と src/origin-offices.js（開発局2部屋・アジト）。

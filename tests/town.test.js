@@ -1124,7 +1124,7 @@ test('rebuilt school: desks, doors, school shop, stage and side rooms',async()=>
 
 test('Blender fittings and goods for the rebuilt rooms export valid geometry and are all placed',async()=>{
   const {readFile}=await import('node:fs/promises')
-  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns','radio','school'].map(n=>readFile(new URL('../src/origin-'+n+'.js',import.meta.url),'utf8')))).join('\n')
+  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns','radio','school','inn','offices'].map(n=>readFile(new URL('../src/origin-'+n+'.js',import.meta.url),'utf8')))).join('\n')
   assert(Object.keys(models).length>=40)
   for(const [name,model] of Object.entries(models)){
     assert(source.includes("'"+name+"'"),name+' is unused')
@@ -1134,7 +1134,7 @@ test('Blender fittings and goods for the rebuilt rooms export valid geometry and
       assert(part.indices.length>0&&part.indices.every(i=>i>=0&&i<part.mm.length/3),name)
     }
   }
-  for(const [,name] of source.matchAll(/'((?:konbini|gyudon|yojouhan|goods|cellar|monachat|squid|taproom|gikobar|zashiki|hideout|radio|school)-[a-z]+)'/g))assert(models[name],name+' is missing')
+  for(const [,name] of source.matchAll(/'((?:konbini|gyudon|yojouhan|goods|cellar|monachat|squid|taproom|gikobar|zashiki|hideout|radio|school|irori|enkai|bureau|hacker|loft)-[a-z]+)'/g))assert(models[name],name+' is missing')
 })
 
 test('Blender shop fittings and train sections export valid indexed geometry',async()=>{
