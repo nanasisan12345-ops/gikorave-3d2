@@ -1,3 +1,17 @@
+# 2026-12-24　元ネタの部屋 第2弾（バー774・もなちゃと・G-SQUID）
+
+状態　試作。作業用ブランチ prototype/origin-halls に保存。main への反映は利用者の承認待ち。
+
+目的　第1弾と同じ作り方で、元ネタの間取りと家具を立体化する。
+
+結果　3部屋を Blender 製の設備で作り直した。バー774は13×12→9×12で席11のまま、もなちゃとは10×10→10×8.75で席6のまま、G-SQUIDは17×16→11.7×15.6で席24→18。広げていないので Worker の再配置は不要。G-SQUIDは舞台に右前の段から上がれ、ドラムとピアノの席に座れる。室内に段差のある床（ground.dais）を追加し、アバター、タップ、行き先の輪、カメラ、席の選択に反映。側壁の扉に向くとカメラが壁の外へ出る不具合を直した。半透明の部品はカメラのすぐ前で消える。
+
+変更ファイル　src/origin-halls.js src/origin-parts.js（新規、共通部品を origin-rooms.js から分離） src/origin-rooms.js src/station-steps.js src/avatar.js src/seat-click.js src/main.js src/art.js src/room-list.js tools/model.mjs tools/blender/{interior,cellar,monachat,squid}.py assets/{cellar,monachat,squid}-*.glb assets/{cellar,monachat,squid}.blend tests/town.test.js SHOP_REFERENCES.md
+
+検証　自動テスト244件成功、ビルドと差分検査成功。Edge の PC とスマホ縦相当で、着席、隣室への扉、舞台の上り下り、バーの注文を確認。スマホ実機と複数人の同時接続は未確認。比較画像は Build/survey-20261224/shisaku-2-*.jpg（Git管理外）。
+
+次の候補　残りの元ネタ部屋（居酒屋、秘密のバー、ラヂヲ局の他の部屋、学校など）、ギコシーサイドの神戸ハーバーランド化、店の外観の作り分け。
+
 # 2026-12-24　元ネタの部屋（コンビニ・吉野家・四畳半）と電車の入室画面
 
 状態　利用者が試作を確認し、公開を承認。作業用ブランチ prototype/origin-rooms から main へ反映。

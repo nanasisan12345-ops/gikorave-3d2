@@ -27,7 +27,7 @@ export async function loadModel(name) {
 // Fittings and goods for the rooms rebuilt after the original floor plans.
 export async function originModels() {
   const names = (await readdir(new URL('../assets/', import.meta.url)))
-    .filter((n) => /^(konbini|gyudon|yojouhan|goods)-[a-z]+\.glb$/.test(n))
+    .filter((n) => /^(konbini|gyudon|yojouhan|goods|cellar|monachat|squid)-[a-z]+\.glb$/.test(n))
     .map((n) => n.slice(0, -4)).sort()
   return Object.fromEntries(await Promise.all(names.map(async (n) => [n, await loadModel(n)])))
 }

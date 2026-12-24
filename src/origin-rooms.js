@@ -1,92 +1,10 @@
 // Rooms laid out after the original Gikopoi floor plans. The original drawings
 // are not embedded. Fittings come from tools/blender/{konbini,gyudon,yojouhan}.py.
 import {T,half,flat,canvas,label} from './art.js'
+import {library,place,paint,flooring,beyond,tall,wallRun,pierced,runOn,glassFront,ceiling,solid} from './origin-parts.js'
+import {halls} from './origin-halls.js'
 import {enclosure,furnish} from './furnish.js'
 import {outlook} from './shop-fitout.js'
-
-const library=typeof embeddedOrigin==='undefined'?null:embeddedOrigin
-const isMarker=c=>typeof c==='number'&&c>>16>250&&(c>>8&255)<6&&(c&255)>250
-function place(k,name,x,y,z,yaw=0,tint){
-  const parts=library?.[name]
-  if(!parts)return
-  k.group(x,y,z,yaw,()=>k.model(tint?parts.map(p=>isMarker(p.color)?{...p,color:tint}:p):parts))
-}
-// Matte paint with only a faint falloff. No dark bands at the ceiling or floor.
-function paint(color,mottle='#ffffff'){
-  return flat(0xffffff,{map:canvas(256,256,(c,w,h)=>{
-    c.fillStyle=color;c.fillRect(0,0,w,h)
-    const wash=c.createLinearGradient(0,0,0,h)
-    for(const [y,a] of [[0,'#fff6e222'],[.55,'#fff6e200'],[1,'#3a1f1a24']])wash.addColorStop(y,a)
-    c.fillStyle=wash;c.fillRect(0,0,w,h)
-    for(let i=0;i<900;i++){
-      c.fillStyle=i%2?mottle+'0d':'#4c322a0b'
-      c.fillRect(i*37.13%w,(i*61.7+i*i*.013)%h,2,1)
-    }
-  })})
-}
-function flooring(color,line,w,d,cell,shine){
-  const map=canvas(256,256,(c,s)=>{
-    c.fillStyle=color;c.fillRect(0,0,s,s)
-    if(shine){
-      const g=c.createLinearGradient(0,0,s,s)
-      for(const [a,b] of [[0,'#ffffff00'],[.45,shine],[.62,'#ffffff22'],[1,'#ffffff00']])g.addColorStop(a,b)
-      c.fillStyle=g;c.fillRect(0,0,s,s)
-    }
-    for(let i=0;i<420;i++){c.fillStyle=i%2?'#ffffff16':'#5f49400d';c.fillRect(i*53.7%s,i*i*.71%s,2,2)}
-    c.strokeStyle=line;c.lineWidth=2;c.strokeRect(0,0,s,s)
-  })
-  map.wrapS=map.wrapT=T.RepeatWrapping
-  map.repeat.set(w/cell,d/cell)
-  return new T.MeshLambertMaterial({map})
-}
-// Walls are single-sided and run on past the entrance, so the trailing camera
-// sees one continuous room instead of the dark backing around it.
-const beyond=9, tall=7
-function wallRun(k,mat,a,b,edge,y0=0,y1=tall){
-  k.plane((a+b)/2,(y0+y1)/2,edge,b-a,y1-y0,mat)
-}
-// Solid wall with one opening: [centre, bottom, width, height].
-function pierced(k,mat,a,b,edge,[u,v,w,h]){
-  wallRun(k,mat,a,u-w/2,edge)
-  wallRun(k,mat,u+w/2,b,edge)
-  if(v>0)wallRun(k,mat,u-w/2,u+w/2,edge,0,v)
-  wallRun(k,mat,u-w/2,u+w/2,edge,v+h)
-}
-function runOn(p,wide,color,line,cell,shine){
-  // The same floor grid continues underneath the camera.
-  const m=flooring(color,line,wide,beyond,cell,shine)
-  p.k.ground(0,-.006,p.Z+beyond/2,wide,beyond,m)
-}
-// Seen after turning round. Only inward faces, so it never blocks the entry view.
-function glassFront(p,{frame,wall,band,trim,updates,text}){
-  const {k,X,Z}=p,edge=flat(frame),face=paint(wall)
-  const glass=flat('#cfe8f4',{transparent:true,opacity:.16,depthWrite:false})
-  k.group(0,0,0,Math.PI,()=>{
-    const e=-Z,open=X-.7
-    wallRun(k,face,-X,-open,e);wallRun(k,face,open,X,e)
-    wallRun(k,face,-open,open,e,2.72)
-    for(const s of [-1,1])wallRun(k,flat(band),s>0?1.25:-open,s>0?open:-1.25,e+.004,0,.5)
-    k.group(0,0,e,0,()=>outlook(p,0,false,updates))
-    k.plane(0,1.36,e+.02,2*open,2.72,glass)
-    const bar=(x,y,w,h,d=.05)=>k.plane(x,y,e+d,w,h,edge)
-    bar(0,2.72,2*open+.1,.12);bar(0,2.36,2*open,.07)
-    for(const s of [-1,1]){
-      bar(s*open,1.36,.1,2.72)
-      bar(s*(open+1.25)/2,1.42,.07,1.95)
-      bar(s*(open+1.25)/2,.5,open-1.25,.08)
-      bar(s*1.22,1.2,.11,2.36,.07)
-      bar(s*.05,1.2,.075,2.3,.09);bar(s*1.12,1.2,.075,2.3,.09)
-      bar(s*.6,.08,1.1,.12,.09);bar(s*.6,2.3,1.1,.08,.09)
-      k.plane(s*.6,1.12,e+.1,1.02,.045,flat(trim));k.plane(s*.6,1.05,e+.1,1.02,.03,flat('#fff7e4'))
-      k.plane(s*.13,1.06,e+.12,.045,.42,flat('#4b535a'))
-    }
-    k.plane(0,2.54,e+.1,1.06,.27,label(text,'#fffbe8','#2c7a52'))
-  })
-}
-function ceiling(p,h,mat){p.k.plane(0,h,beyond/2,2*p.X,2*p.Z+beyond,mat,0,half)}
-// Built in room coordinates. Heights stay below the camera test, so shelves
-// block walking without making the view jump.
-const solid=(p,x,z,w,d,h=1.3)=>p.g.block(x,z-90,w,d,Math.min(h,1.35))
 
 /* ---------------------------------------------------------------- konbini */
 const snack=['#e2574c','#f2c14e','#5f9c56','#d97a2b','#7c4a9c','#3f7fb8','#e98fa8','#8a4a2a']
@@ -443,17 +361,18 @@ function yojouhan(p,updates){
 }
 
 const sets={
+  ...halls,
   8:{shell:konbini,floor:['#e6d3bf','#d9ab78',1.5,'#ffffff4a'],start:{x:1.22,z:4.6},links:[{index:-1,x:-5.55,z:-3.32,dir:half,label:'外に出る'}]},
   19:{shell:gyudon,floor:['#bdbdbe','#9c9ca0',1.4,'#ffffff30'],start:{x:.6,z:6.3}},
   20:{shell:yojouhan,floor:['#8f8850','#8f8850',4],start:{x:-1.35,z:2.75},zoom:[6.1,6.3],links:[{index:-1,x:3.12,z:-2.95,dir:0,label:'外に出る'}]},
 }
 export const hasOriginSet=i=>i in sets
 export function originRoom(scene,plan){
-  const {w,d,i}=plan,{shell,floor,start,links=[],zoom}=sets[i],updates=[]
-  const [color,line,cell,shine]=floor
-  const room=furnish(scene,{w,d,wall:'#fff',trim:'#985035',surface:flooring(color,line,w,d,cell,shine),
+  const {w,d,i}=plan,{shell,floor,start,links=[],zoom,snug}=sets[i],updates=[]
+  const [color,line,cell,shine]=Array.isArray(floor)?floor:[]
+  const room=furnish(scene,{w,d,wall:'#fff',trim:'#985035',surface:Array.isArray(floor)?flooring(color,line,w,d,cell,shine):floor(w,d),
     shell:p=>shell(p,updates)},()=>{})
-  return {...room,plan,zoom,start:{x:start.x,z:start.z-90},
+  return {...room,plan,zoom,snug,start:{x:start.x,z:start.z-90},
     links:links.map(l=>({...l,z:l.z-90})),
     animate:(...args)=>updates.forEach(update=>update(...args))}
 }

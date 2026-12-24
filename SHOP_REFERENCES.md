@@ -40,3 +40,11 @@
 - 四畳半　北名古屋市昭和日常博物館の [茶の間の展示 52](https://commons.wikimedia.org/wiki/File:Kitanagoya_City_Museum_of_History_and_Folklore(The_Showa_Era_Lifestyle_Museum)_20230310_52.jpg)。真壁の柱、低い家具の並びを参考にした。畳は[江戸間の寸法](https://smtrc.jp/useful/glossary/detail/n/3752)の縦横比で、中央に半畳を置く四畳半の敷き方。
 - 元ネタにない追加　四辺目の壁（コンビニの窓と雑誌棚・ガラス面、吉野家の窓とガラス面、四畳半の押し入れ）、レジ上の案内板、換気フード、吉野家の厨房機器と時計、座布団、天井と照明。
 - 編集元は assets/konbini.blend、gyudon.blend、yojouhan.blend。tools/blender の同名スクリプトと共通部品 interior.py で再生成する。部屋の組み立ては src/origin-rooms.js。
+
+## 元ネタの部屋の作り直し（試作 バー774・もなちゃと・G-SQUID）
+- 間取り、家具の並び、色はギコっぽいぽいの公開リポジトリ [iccanobif/gikopoi2](https://github.com/iccanobif/gikopoi2/tree/40c6d8583e9f527a62ec4e6bd2a630a308dffecb/public/rooms) の bar774・monachat・radio_room3 と、同じ版の src/backend/rooms の席と扉の位置を参考にした。元の画像は取り込まず、すべて Blender で作り直した。
+- バー774　カウンターの高さは東京都ユニークベニューの備品資料 [11606](https://uniquevenues-en.metro.tokyo.lg.jp/decoration_pdf/11606.pdf)（バーカウンター 高さ1000〜1080mm）、丸椅子の座面は[カウンターチェアの商品寸法](https://item.rakuten.co.jp/double-oo/25-384/)（座面約70cm）を目安にした。酒瓶のラベルは実在の銘柄を使わず無地と線だけにした。
+- G-SQUID　舞台の並びは Wikimedia Commons の [The Hideout の演奏写真](https://commons.wikimedia.org/wiki/File:LAKE_playing_at_The_Hideout_in_Chicago,_Illinois,_USA_(2025-04-20).jpg) と照合した。中央奥のドラム、両脇の音響機材、前列のマイク、背面の看板。舞台の高さは資料が見つからず、アバターの縮尺に合わせて45cm・3段とした。
+- もなちゃと　実在の部屋ではないため、元ネタの絵だけを参考にした。壁の線画は写さず、太陽・猫・家並みのオリジナルの絵にした。
+- 元ネタにない追加　バー774のダーツ盤・黒板・吊り照明と入口の扉、もなちゃとの左の壁と屋根裏へのはしご、G-SQUIDの左の壁と防音扉・公演ポスター・舞台右前の段・客席の照明。
+- 編集元は assets/cellar.blend、monachat.blend、squid.blend。tools/blender の同名スクリプトで再生成する。部屋の組み立ては src/origin-halls.js、共通部品は src/origin-parts.js。舞台の床高さと段の判定は src/station-steps.js の daisLevel。

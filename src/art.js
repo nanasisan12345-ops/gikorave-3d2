@@ -213,6 +213,7 @@ export class Kit {
       geo.setIndex(indices)
       geo.computeVertexNormals()
       const paint = opacity == null ? color : flat(color, { transparent: true, opacity, depthWrite: false, side: T.DoubleSide })
+      if (opacity != null) nearCutaway(paint)
       this.add(geo, paint, 0, 0, 0, 1, 1, 1)
       geo.dispose()
     }

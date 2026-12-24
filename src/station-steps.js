@@ -14,6 +14,19 @@ export function stairLevel(o,x,z,smooth=false){
   const n=smooth?t:o.sign>0?Math.ceil(t-1e-7):Math.floor(t+1e-7)
   return o.sign*n*rise
 }
+// Stage floor in front of an audience. Steps are cut into its front edge.
+export function daisLevel(o,x,z,smooth=false){
+  if(!o || Math.abs(x-o.x)>o.w/2 || Math.abs(z-o.z)>o.d/2)return
+  const s=o.steps,t=(o.z+o.d/2-z)/s.d
+  if(Math.abs(x-s.x)>s.w/2 || t>1)return o.h
+  return o.h*(smooth?t:Math.min(s.n,Math.floor(t*s.n)+1)/(s.n+1))
+}
+// Where a tap lands on the stage top, rather than on the floor hidden behind it.
+export function hitDais({origin:p,direction:v},o){
+  const t=(o.h-p.y)/v.y,x=p.x+t*v.x,z=p.z+t*v.z
+  if(t>0 && daisLevel(o,x,z)!=null)return {x,y:o.h,z}
+}
+export const indoorLevel=(g,x,z,smooth)=>stairLevel(g.flight,x,z,smooth) ?? daisLevel(g.dais,x,z,smooth)
 export function hitFlight(ray,o){
   const {origin:p,direction:v}=ray
   let nearest=Infinity

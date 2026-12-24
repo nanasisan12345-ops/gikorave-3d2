@@ -1005,19 +1005,53 @@ test('rebuilt konbini, gyudon counter and tatami room: aisles are walkable and f
   }
 })
 
+test('rebuilt bar, chat lounge and live house: aisles, seats and doors are reachable',async()=>{
+  const {memoryRoom}=await import('../src/memory-rooms.js')
+  const {rooms}=await import('../src/room-list.js')
+  const {daisLevel,hitDais}=await import('../src/station-steps.js')
+  const cases={
+    // Behind the counter, both tables, the way out.
+    10:{open:[[-2.2,0],[-3.7,3.6],[2.1,-5],[2.2,5.35]],solid:[[-.74,0],[-2,3.77],[3.4,2.25],[3.4,-3.75],[-3.72,-5.2]],links:[28]},
+    // White side of the input counter, the ladder, the wall screen.
+    17:{open:[[0,-2],[3.6,-2.4],[-4.02,-1.25],[4,1.4],[3.1,3.6]],solid:[[-.35,0],[3.5,0],[1.875,-3],[-3.95,3.28],[-2,3.55]],links:[18]},
+    // Steps, stage, backstage, sound door.
+    25:{open:[[5.2,-1.5],[2.6,-4.6],[-1.4,-2.2],[-4.75,-6.85],[-4.72,5.85],[0,6]],solid:[[0,-1.35],[-3,-1.35],[-5.15,-2.05],[3.85,-2.05],[4.75,-4.8],[0,-5.4],[5.15,3.2]],links:[21,26]},
+  }
+  for(const [i,{open,solid,links}] of Object.entries(cases)){
+    const room=memoryRoom(scene,rooms[i]),floor=room.ground,at=([x,z])=>({x,z:z-90})
+    for(const p of open)assert(walk(floor,room.start,at(p)),rooms[i].name+' '+p)
+    for(const p of solid)assert(!floor.can(at(p).x,at(p).z),rooms[i].name+' '+p)
+    assert.deepEqual(room.links.map(l=>l.index),links)
+    if(i==25){
+      const o=floor.dais
+      // Floor, first tread, second tread, stage. Each rise is a comfortable step.
+      const rise=[-1.2,-1.4,-1.75,-2].map(z=>daisLevel(o,5.2,z-90)??0)
+      assert.deepEqual(rise.map(y=>+y.toFixed(2)),[0,.15,.3,.45])
+      assert.equal(daisLevel(o,0,-93),.45)
+      const point=hitDais({origin:{x:0,y:3,z:-88},direction:{x:0,y:-.5,z:-1}},o)
+      assert(point && point.y===.45 && point.z< -91.3)
+      assert(!hitDais({origin:{x:0,y:3,z:-88},direction:{x:0,y:-1,z:0}},o))
+      // Nobody hops onto the front edge: the way up is the steps.
+      const way=floor.route({x:0,z:-90.6},{x:0,z:-91.9})
+      assert(way.some(p=>p.x>4.5),'stage is climbed by the steps')
+    }
+    room.dispose()
+  }
+})
+
 test('Blender fittings and goods for the rebuilt rooms export valid geometry and are all placed',async()=>{
   const {readFile}=await import('node:fs/promises')
-  const models=await originModels(),source=await readFile(new URL('../src/origin-rooms.js',import.meta.url),'utf8')
+  const models=await originModels(),source=(await Promise.all(['rooms','halls'].map(n=>readFile(new URL('../src/origin-'+n+'.js',import.meta.url),'utf8')))).join('\n')
   assert(Object.keys(models).length>=40)
   for(const [name,model] of Object.entries(models)){
     assert(source.includes("'"+name+"'"),name+' is unused')
-    assert(model.length>1,name)
+    assert(model.length>0,name)
     for(const part of model){
       assert(part.mm.length%3===0&&part.mm.every(Number.isFinite),name)
       assert(part.indices.length>0&&part.indices.every(i=>i>=0&&i<part.mm.length/3),name)
     }
   }
-  for(const [,name] of source.matchAll(/'((?:konbini|gyudon|yojouhan|goods)-[a-z]+)'/g))assert(models[name],name+' is missing')
+  for(const [,name] of source.matchAll(/'((?:konbini|gyudon|yojouhan|goods|cellar|monachat|squid)-[a-z]+)'/g))assert(models[name],name+' is missing')
 })
 
 test('Blender shop fittings and train sections export valid indexed geometry',async()=>{

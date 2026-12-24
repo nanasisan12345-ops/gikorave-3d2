@@ -8,7 +8,7 @@ import { rainGrip, holdUmbrella, rainModel, attachUmbrella } from './umbrella.js
 import { fadeRange, nameDistance, viewDistance } from './visibility.js'
 import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
-import {stairLevel} from './station-steps.js'
+import {indoorLevel} from './station-steps.js'
 import {stepY} from './metro.js'
 import { clubStage, height, footHeight, lighthouseDeck } from './town.js'
 import { pose } from './dance.js'
@@ -456,7 +456,7 @@ export function makeVisual(person, scene, visibility) {
       const bob=.076*Math.sin(time*2+person.phase)
       submerged+=((person.swim===2?1:0)-submerged)*(1-Math.exp(-4.6*Math.min(.15,time-(previous??time))))
       const aquatic=afloat?-.395:gear===3?-.962:gear===1?-.647:T.MathUtils.lerp(-1.18,swimY(2,x,z),submerged)
-      const metroY=stairLevel(ground.flight,x,z) ?? (ground.stair && stepY(ground.stair,x,z))
+      const metroY=indoorLevel(ground,x,z) ?? (ground.stair && stepY(ground.stair,x,z))
       const y =
         (seat?.y || 0) + (person.stand || 0) +
         (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : metroY ?? footHeight(x, z)) +

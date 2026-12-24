@@ -7,7 +7,7 @@ import {beach,beachMenu,counter} from './beach.js'
 import { atIslandShore, landings, lagoon, swimPoint, swimY, embark, waveGap, ride, strandAt, waterAt, depthAt } from './swimming.js'
 import { upper, lower, stepY, ascentView, descentView, stairTarget, landing, length as stairLength } from './metro.js'
 import { northStreet } from './north.js'
-import { stairLevel,stationGate,stationLength,hitFlight } from './station-steps.js'
+import { stairLevel,indoorLevel,stationGate,stationLength,hitFlight,hitDais } from './station-steps.js'
 import { rooms, streetExit, wings } from './room-list.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
@@ -1534,7 +1534,8 @@ function clickWalk(x, y) {
         return setPath(ground.route(player,door))
     }
   }
-  const hit = ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
+  const raised=inside && ground.dais && hitDais(ray.ray,ground.dais)
+  const hit = raised ? {point:raised} : ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
   if (!hit) return toast('歩ける場所を選んでください',true)
   const entrances=inside?inside.links:hit.point.z< -37?ground.doors:null
   if(entrances){
@@ -1571,7 +1572,7 @@ function setPath(route) {
   path = route
   if (path.length) {
     const end = path.at(-1)
-    ring.position.set(end.x, (stairLevel(ground.flight,end.x,end.z) ?? (ground.stair && stepY(ground.stair,end.x,end.z)) ?? height(end.x, end.z)) + (roomAt(end.x, end.z) === 'club' ? 0.14 : 0.07), end.z)
+    ring.position.set(end.x, (indoorLevel(ground,end.x,end.z) ?? (ground.stair && stepY(ground.stair,end.x,end.z)) ?? height(end.x, end.z)) + (roomAt(end.x, end.z) === 'club' ? 0.14 : 0.07), end.z)
   }
 }
 let drag
@@ -1754,7 +1755,7 @@ function follow(dt) {
   waterView=0
   const { x, z } = player.seat || player
   const stairs=ground.stair
-  const sy=stairLevel(ground.flight,x,z,true) ?? (stairs && stepY(stairs,x,z,true))
+  const sy=indoorLevel(ground,x,z,true) ?? (stairs && stepY(stairs,x,z,true))
   const y = (sy ?? height(x, z)) + (player.seat?.y || 0)
   const rest = player.seat?.slot.recline ? player.seat.weight : 0
   // Keep the player under the canopy in frame while preserving manual orbit and zoom.
@@ -1777,6 +1778,9 @@ function follow(dt) {
     const offset=Math.min(1,(z-inside.start.z+2)*.5)
     look.z-=offset*Math.cos(angle)*1.75
     look.x-=offset*Math.sin(angle)*1.75
+    // Facing a door in a side wall, never aim from beyond that wall.
+    const side=Math.max(Math.abs(x),ground.bounds.x-.5)
+    look.x=T.MathUtils.clamp(look.x,-side,side)
   }
   const d = viewZoom * Math.cos(viewPitch)
   eye.set(look.x + sin * d, look.y + viewZoom * Math.sin(viewPitch), z + cos * d)
@@ -1834,6 +1838,11 @@ function follow(dt) {
     // The south end wall is solid. Stay on the platform side of it.
     eye.z=Math.min(eye.z,-81.42)
     look.y=y+1.17
+  }
+  if(inside?.snug){
+    // Narrow rooms: slide along the side wall, but never press into the player.
+    const side=Math.max(ground.bounds.x-.1,Math.abs(x)+2.4)
+    eye.x=T.MathUtils.clamp(eye.x,-side,side)
   }
   const aimHeight = look.y
   // Cast from below the eaves, and keep the entire figure in a short view.

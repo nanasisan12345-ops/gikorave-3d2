@@ -1,5 +1,6 @@
 import { Box3, Ray, Vector3 } from 'three'
 import { height } from './town.js'
+import { daisLevel } from './station-steps.js'
 import { occupied } from './seating.js'
 
 // The furniture is batched by material. Pick its cushion and back in seat-local
@@ -9,7 +10,7 @@ export function pickSeat(ground, ray) {
   let closest
   for (const slot of ground.seats) {
     const { center, dir, kind, recline } = slot
-    const base = height(center.x, center.z)
+    const base = daisLevel(ground.dais, center.x, center.z) ?? height(center.x, center.z)
     const half = slot.capacity > 1 ? 0.73 : kind === '椅子' || recline ? 0.46 : 0.38
     local.origin.copy(ray.origin).sub(hit.set(center.x, base, center.z)).applyAxisAngle(up, -dir)
     local.direction.copy(ray.direction).applyAxisAngle(up, -dir)
