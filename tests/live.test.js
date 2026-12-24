@@ -4,6 +4,7 @@ import { RoomLive } from '../worker/live.js'
 import { TurnPool } from '../worker/turn.js'
 import { acoustics, venue, viewerLimit, listenRadius, leaveRadius } from '../src/live-rooms.js'
 import { selectedPair, quality } from '../src/live-peer.js'
+import { roomAt } from '../src/town.js'
 
 test('broadcast slots are opt-in and do not extend into adjacent streets or unrelated bars', () => {
   for (const room of ['street', 'stairs', 'club', 'arcade', 'door8', 'door18', 'door99', '__proto__'])
@@ -203,4 +204,21 @@ test('no TURN response survives a move while waiting for the provider', async ()
   await pending
   assert.equal(guest.m.room, 'hill')
   assert.ok(!JSON.stringify(guest.inbox).includes('temporary'))
+})
+
+test('the relay accepts every outdoor area a player can walk into', () => {
+  const rooms = new Set()
+  for (let x = -79; x <= 79; x++) for (let z = -109; z <= 79; z++) rooms.add(roomAt(x, z))
+  assert.ok(rooms.has('jinja') && rooms.has('sea') && rooms.has('island'))
+  const live = new RoomLive({ members: () => [], broadcast: () => {} }, {})
+  for (const room of rooms) {
+    // Indoors the client announces the door it used, never the bare word.
+    if (room === 'inside') continue
+    let state = { id: 'walker' }
+    const sent = []
+    const ws = { serializeAttachment: (m) => { state = m }, deserializeAttachment: () => state, send: (s) => sent.push(JSON.parse(s)) }
+    live.handle(ws, state, { op: 'room', room }, 0)
+    assert.equal(state.room, room)
+    assert.ok(sent.every((m) => m.op !== 'error'), room)
+  }
 })
