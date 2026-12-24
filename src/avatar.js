@@ -456,9 +456,10 @@ export function makeVisual(person, scene, visibility) {
       const bob=.076*Math.sin(time*2+person.phase)
       submerged+=((person.swim===2?1:0)-submerged)*(1-Math.exp(-4.6*Math.min(.15,time-(previous??time))))
       const aquatic=afloat?-.395:gear===3?-.962:gear===1?-.647:T.MathUtils.lerp(-1.18,swimY(2,x,z),submerged)
+      const metroY=stairLevel(ground.flight,x,z) ?? (ground.stair && stepY(ground.stair,x,z))
       const y =
         (seat?.y || 0) + (person.stand || 0) +
-        (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : stairLevel(ground.flight,x,z) ?? (ground.stair && stepY(ground.stair,x,z)) ?? footHeight(x, z)) +
+        (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : metroY ?? footHeight(x, z)) +
         (person.clerk && !seat ? (ground.platformHeight ?? 0.47) + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
       const me = person === player
@@ -629,7 +630,7 @@ export function makeVisual(person, scene, visibility) {
       }
       if (move?.spin) mesh.scale.x *= 0.35 + 0.65 * Math.abs(turn)
       const onSteps = person.room === 'stairs'
-      if (onSteps) {
+      if (onSteps || metroY!=null) {
         // Give the paper figure a little depth clearance against the risers.
         // Preserve its projected size and the position of the feet on screen.
         const bias = Math.min(0.18, 0.48 / distance)

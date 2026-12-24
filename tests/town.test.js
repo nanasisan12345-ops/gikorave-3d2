@@ -1050,3 +1050,20 @@ test('platform and concourse have a bounded walkable flight with nine distinct t
     room.dispose()
   }
 })
+
+test('ascending the metro keeps the head visible under the landing and above every tread',async()=>{
+  const {upper,lower,ascentView,stepY,landing}=await import('../src/metro.js')
+  for(const zoom of [3.6,6.8,17])for(let i=0;i<=432;i++){
+    const d=i/100, view=ascentView(d,zoom)
+    const eyeD=d+view.behind
+    assert(view.behind>2.4 && eyeD<8.64)
+    const floor=stepY(upper,upper.x,upper.z-d)-upper.y
+    const head=floor+1.59
+    const at=t=>head+(view.ceiling-head)*(t-d)/view.behind
+    if(eyeD>=5.14)assert(at(5.14)<-.178,'rear wall at '+d)
+    if(eyeD>=6.25)assert(at(6.25)<-.18,'soffit at '+d)
+    assert(view.ceiling>floor+.32)
+  }
+  const at=o=>stepY(o,o.x,o.z-landing,true)-o.y
+  assert.equal(at(upper),at(lower))
+})

@@ -5,7 +5,7 @@ import {shopPlay} from './shop-play.js'
 import {avatarIndex} from './characters.js'
 import {beach,beachMenu,counter} from './beach.js'
 import { atIslandShore, landings, lagoon, swimPoint, swimY, embark, waveGap, ride, strandAt, waterAt, depthAt } from './swimming.js'
-import { upper, lower, stepY, stairTarget, landing, length as stairLength } from './metro.js'
+import { upper, lower, stepY, ascentView, stairTarget, landing, length as stairLength } from './metro.js'
 import { northStreet } from './north.js'
 import { stairLevel,stationGate,stationLength,hitFlight } from './station-steps.js'
 import { rooms, streetExit, wings } from './room-list.js'
@@ -1794,15 +1794,16 @@ function follow(dt) {
   }
   if(stairs && Math.abs(x-stairs.x)<1.38 && stairs.z-z>-1.2 && stairs.z-z<(stairs===upper?landing+.56:stairLength+1.21)){
     const down=cos>=0
-    const behind=down?Math.min(3.76,zoom):Math.min(3.82,zoom)
+    const climb=down?null:ascentView(stairs.z-z,zoom)
+    const behind=down?Math.min(3.76,zoom):climb.behind
     eye.x=T.MathUtils.clamp(x+sin*behind,stairs.x-.96,stairs.x+.96)
     eye.z=z+(down?1:-1)*behind*Math.max(.61,Math.abs(cos))
     eye.y=Math.min(stairs.y+2.24,y+(down?3.16:1.25)+pitch*.74)
     if(down && eye.z>stairs.z)eye.y+=Math.min(1.3,(eye.z-stairs.z)*.64)
-    if(!down && stairs.z-eye.z>5)eye.y=Math.min(stairs.y-.44,eye.y)
+    if(!down)eye.y=Math.min(stairs.y+climb.ceiling,eye.y)
     if(stairs===lower && down && eye.z>lower.z-5.25 && z<lower.z-5.25)eye.y=Math.min(lower.y-.34,eye.y)
     if(stairs===upper && down && z<upper.z-1.8)eye.y=Math.min(eye.y,2.16)
-    look.y=y+(down?.84:1.18)
+    look.y=y+(down?.84:.93)
     camera.position.copy(eye)
     camera.lookAt(look)
     camera.updateMatrixWorld()

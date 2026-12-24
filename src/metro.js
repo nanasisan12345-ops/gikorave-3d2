@@ -12,6 +12,14 @@ export function stepY(origin,x,z,smooth=false){
   const n=Math.min(count,d/run)+Math.max(0,(d-flight-pad)/run)
   return origin.y-rise*(smooth?n:Math.ceil(n-1e-7))
 }
+// Keep a clear sightline beneath the pavement, then raise the eye only
+// after it has passed the rear wall. Both scenes share the landing height.
+export function ascentView(depth,zoom){
+  const blend=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
+  const tunnel=blend((depth-1.32)/1.19)
+  const offset=3.74-.98*blend((depth-.46)/1.63)+.79*blend((depth-2.35)/1.68)
+  return {behind:Math.min(zoom,offset),ceiling:1.72-2.7*tunnel}
+}
 export function stairTarget(ray,o){
   // Intersect actual horizontal treads and vertical risers, even from below.
   const {origin:p,direction:v}=ray
@@ -100,8 +108,8 @@ function stair(k,street){
     k.box(0,-2.05,-length-.22,2.9,3.8,.1,navy)
     k.box(0,-2.61,-length-.14,2.73,1.15,.06,'!#976c46')
     for(let j=-3;j<=3;j++)k.box(j*.38,-2.21,-length-.07,.31,.8,.08,'!#f8c58c')
-    k.box(0,-.21,-6.96,2.84,.17,3.5,ink)
-    k.box(0,-.33,-6.41,2.21,.085,.16,'!#ffda92')
+    k.box(0,-.164,-6.96,2.84,.026,3.5,ink)
+    for(const s of [-1,1])k.box(s*1.27,-.211,-6.89,.083,.044,3.28,'!#ffda92')
   }
 }
 export function metroGate(k,g){
