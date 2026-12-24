@@ -1,3 +1,4 @@
+import { deck, onDeck } from './bar-roof-plan.js'
 import { inPassage } from './station-steps.js'
 import { strandAt } from './swimming.js'
 import { raised, inInlet, onLink, link } from './quarter.js'
@@ -106,6 +107,7 @@ export function roomAt(x, z) {
   return z < 0.15 ? 'plaza' : 'street'
 }
 export function height(x, z) {
+  if (onDeck(x, z)) return deck.level
   const id = roomAt(x, z)
   if (id === 'inside') return 0
   if (id === 'jinja') return shrineLevel(x, z)
@@ -277,7 +279,7 @@ export class Ground {
   }
   // Eight connected grid with corner checks. Built on the first click.
   route(from, to) {
-    const islet = onIsland(from.x, from.z)
+    const islet = onIsland(from.x, from.z), roof = onDeck(from.x, from.z)
     if (islet !== onIsland(to.x, to.z)) return []
     // Keep taps down an open lane on that line. The grid is still used for
     // detours, including when the target itself is obstructed.
@@ -292,14 +294,15 @@ export class Ground {
       y=height(x,z)
     }
     const key = (x, z) => x * 256 + z,
-      g = islet ? (this.islandGrid ??= new Map()) : (this.grid ??= new Map())
+      // The roof of the bar has a grid of its own, so nobody below is sent up to it.
+      g = islet ? (this.islandGrid ??= new Map()) : roof ? (this.roofGrid ??= new Map()) : (this.grid ??= new Map())
     const indoor = from.z < -80
     if (!g.size)
       for (let i = islet ? 95 : indoor ? -24 : -160; i <= (islet ? 125 : indoor ? 24 : 89); i++)
         for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 90); j++) {
           const x = i * 0.5,
             z = j * 0.5
-          if (this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })
+          if (onDeck(x, z) === roof && this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })
         }
     function closest(p) {
       let best = Infinity,

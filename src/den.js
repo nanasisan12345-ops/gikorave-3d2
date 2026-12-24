@@ -121,7 +121,6 @@ function hall(p, updates) {
   k.light(0, 0, 1.1, 7, 7, 0xffc27a, .34)
   k.light(-4.4, 0, -2.3, 4.2, 5.4, 0xffb060, .26)
   k.light(5.35, 0, -1.05, 3.8, 3.8, 0xffd08a, .3)
-  k.light(-5.6, 0, 2.25, 3, 3, 0xff7f8a, .28)
   k.glow(0, 3.98, -Z + .5, 7.4, 0xff4a5e, .28)
   k.glow(0, 4.45, 1.1, 4.6, 0xffc27a, .34)
   for (const s of [-1, 1]) {
@@ -136,9 +135,8 @@ function hall(p, updates) {
   solid(p, 6.42, sofaZ, .84, 3.1, 1)
   solid(p, 3.95, sofaZ, .76, 1.98, .46)
   g.round(5.08, sofaZ - 90, .36, .54, 0)
-  // Counter with its keeper, the exchange machine, the display and the roped-off stage.
+  // Counter with its keeper, the display and the roped-off stage.
   g.block(-5.86, -92.35, 2.28, 3.75, 2.7)
-  solid(p, -6.58, 2.25, .86, 1.0)
   g.round(5.35, -91.05, .74, 1.3, 0)
   g.block(6.3, -94.05, 1.5, 2.75, 3.2)
   for (const [x, z] of [[-6.35, -5.25], [6.35, 5.25], [-6.35, 5.25]]) g.round(x, z - 90, .36, 1.3, 0)
@@ -160,29 +158,6 @@ function hall(p, updates) {
   })
   // At its full height, so that the camera never slips into the cabinets.
   g.block(0, -95.1, 5.5, 1.84, 2.4)
-
-  // The exchange machine explains itself on its little screen.
-  k.group(-X + .42, 0, 2.25, half, () => {
-    const face = canvas(396, 288, (c, w, h) => {
-      const g = c.createLinearGradient(0, 0, 0, h)
-      g.addColorStop(0, '#2a1035')
-      g.addColorStop(1, '#0d0a1c')
-      c.fillStyle = g
-      c.fillRect(0, 0, w, h)
-      c.textAlign = 'center'
-      c.textBaseline = 'middle'
-      const say = (text, y, size, color) => {
-        c.font = `bold ${size}px "Yu Gothic",Meiryo,sans-serif`
-        c.fillStyle = color
-        c.fillText(text, w / 2, y)
-      }
-      say('ポイ　→　メダル', 62, 42, '#ffd27a')
-      say('1ポイ　＝　' + medalsPerPoi + '枚', 146, 50, '#fff6e0')
-      pad(c, w / 2, 236, 62, '#ffb84a')
-    })
-    k.frame.multiply(new T.Matrix4().makeTranslation(0, 1.5, .24).multiply(new T.Matrix4().makeRotationX(-.081)))
-    k.plane(0, 0, 0, .66, .48, flat(0xffffff, { map: face, fog: false }))
-  })
 
   // Giant medal and chips, turning slowly on the velvet.
   const medal = new T.Group(), width = name => { const s = richGeometry(name); s.computeBoundingBox(); return s.boundingBox.max.x - s.boundingBox.min.x }
@@ -258,6 +233,5 @@ export const den = {
   links: [
     ...bank.xs.map((x, i) => ({ x, z: bank.stool + .77, dir: 0, label: 'ネコポイ777で遊ぶ', game: 'slot', at: i, box: box(x, 1.25, bank.z + .2, 1.3, 2.5, 1.5) })),
     { x: -4.2, z: -2.35, dir: half, label: 'メダル両替', change: true, box: box(-5.6, 1.6, -2.35, 1.7, 3.2, 3.8) },
-    { x: -5.55, z: 2.25, dir: half, label: 'メダル両替', change: true, box: box(-6.55, 1.2, 2.25, 1, 2.5, 1.1) },
   ],
 }

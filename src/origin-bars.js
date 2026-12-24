@@ -5,6 +5,7 @@ import {enclosure} from './furnish.js'
 import {place,paint,beyond,tall,wallRun,runOn,ceiling,solid} from './origin-parts.js'
 import {sit} from './origin-halls.js'
 import {outlook} from './shop-fitout.js'
+import {jukeboxMachine} from './jukebox-machine.js'
 
 // Wall with several openings: [centre, bottom, width, height], left to right.
 export function openings(k,mat,a,b,edge,holes){
@@ -71,7 +72,7 @@ export const catPrint=(bg,fur,word)=>(c,w,h)=>{
 }
 
 /* --------------------------------------------------------------- small bar */
-function taproom(p){
+function taproom(p,updates){
   const {k,X,Z,box}=p,h=4.1
   enclosure(k,X,Z)
   runOn(p,2*X,'#86635d','#76544f',1.5,'#ffffff1c')
@@ -108,7 +109,8 @@ function taproom(p){
   // Street door and jukebox on the right.
   place(k,'taproom-door',X-.04,0,0,-half)
   k.plane(X-.17,2.72,0,1.02,.27,label('出 口','#ffe9c8','#3f0d0e',84),-half)
-  place(k,'taproom-jukebox',X-.02,0,3.4,-half);solid(p,X-.32,3.4,.62,1.1,1.3)
+  const unit=jukeboxMachine(k.root,X-.02,3.4-90,-half);solid(p,X-.36,3.4,.72,1.22,1.3)
+  updates.push(time=>unit.tick(time))
   k.glow(X-.8,1.1,3.4,2.4,0xff7a4a,.4);k.light(X-1.1,0,3.4,2.4,2.4,0xff8a5a,.3)
   ceiling(p,h,paint('#5c403c'))
   for(const x of [-4.4,-1.5,1.5,4.4])k.plane(x,h-.02,beyond/2,.2,2*Z+beyond,flat('#3f0d0e'),0,half)
@@ -119,6 +121,7 @@ function taproom(p){
     // Opening hours board, seen when leaving the tables.
     board(k,0,2.2,-Z+.04,2.9,1.36,'#26302d','#7a1412',[['BAR','#ffd98f',104,.37],['ごゆっくりどうぞ','#f5efdc',42,.74]])
   })
+  return [{unit,seat:null}]
 }
 
 /* ---------------------------------------------------------------- bar giko */
@@ -266,7 +269,9 @@ function gikoCellar(p){
 }
 
 export const bars={
-  12:{shell:taproom,snug:true,floor:['#86635d','#76544f',1.5,'#ffffff1c'],start:{x:0,z:5.2},links:[{index:-1,x:5.8,z:0,dir:-half,label:'外に出る'}]},
+  12:{shell:taproom,snug:true,floor:['#86635d','#76544f',1.5,'#ffffff1c'],start:{x:0,z:5.2},links:[{index:-1,x:5.8,z:0,dir:-half,label:'外に出る'},
+    {x:5.5,z:3.4,dir:half,label:'ジュークボックスで曲を選ぶ',juke:true,box:new T.Box3(new T.Vector3(5.9,0,-87.25),new T.Vector3(6.75,1.85,-85.95))},
+    {x:-5.95,z:5.35,dir:-half,label:'はしごで屋上へ',roof:true}]},
   13:{shell:giko,snug:true,floor:slate,start:{x:0,z:5.1},links:[
     {index:-1,x:9,z:.7,dir:0,label:'外に出る'},{index:14,x:8.6,z:4.4,dir:-half,label:'BARギコ 下階 へ'}]},
   14:{shell:gikoCellar,snug:true,floor:['#9c9ea2','#85878c',1.5,'#ffffff24'],start:{x:-.6,z:6.6},links:[

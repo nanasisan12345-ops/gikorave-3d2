@@ -136,23 +136,6 @@ for z,n in ((-2.62,9),(-2.50,5),(-2.38,12),(-2.20,3)): stack(cx+.05,1.125,z,n,.0
 with at(-5.88,1.02,-3.22,0,half,0,3.1): kitty('blackfur','blackfur','blackfur','gold',False,28)
 lathe('Cat stool',[(.30,0),(.30,.03),(.06,.06),(.05,.50),(.26,.53),(.28,.58),(.0,.62)],'gold',24,-5.90,0,-3.22)
 
-# --- exchange machine on the left wall, near the entrance
-with at(-X+.42,0,2.25,0,half):
-    profile('Changer',[(-.40,0),(.30,0),(.30,.86),(.40,.92),(.40,.98),(.24,1.12),(.18,1.86),(-.40,1.86)],-.46,.46,'lacquer',.014)
-    plate('Changer front',[rounded(.80,.70,.04,0,.45)],.014,'red',.005,2,.30); outline('Changer rim',rounded(.80,.70,.04,0,.45,4),.315,.009,'gold',6)
-    for l in paw_loops(0,.55,.30,0,3,12): cushion('Changer paw',l,.313,.024,'gold')
-    with at(0,1.50,.213,-.081):
-        plate('Screen frame',[rounded(.74,.56,.03)],.02,'gold',.007,2); plate('Screen',[rounded(.66,.48,.015)],.004,'black',.001,1,.019)
-    for s in (-1,1): pipe('Changer edge',[(s*.462,.02,.30),(s*.462,.86,.302),(s*.462,.95,.40),(s*.462,1.12,.245),(s*.462,1.86,.182)],.011,'gold',n=6)
-    rbox('Changer cup',0,.17,.33,.34,.12,.08,'deepgold',.012); rbox('Changer cup dark',0,.19,.368,.28,.07,.012,'black',.003)
-    with at(.22,1.045,.325,-.86,0,0):
-        with at(rx=half): lathe('Changer button',[(.055,0),(.055,.012),(.044,.018),(.040,.028),(0,.034)],'gold',22)
-    rbox('Poi slot',-.16,1.045,.325,.16,.018,.022,'black',.002); rbox('Poi slot trim',-.16,1.045,.318,.20,.055,.022,'gold',.006)
-    rbox('Changer head',0,2.06,-.10,.98,.40,.50,'lacquer',.03); outline('Changer head rim',rounded(.98,.40,.03,0,2.06,4),.152,.014,'gold',6)
-    words('両 替',0,2.055,.15,.27,.03,'neon',0,'YuGothB.ttc',1)
-    for s in (-1,1):
-        with at(s*.34,2.24,-.06,0,0,-s*.14): plate('Changer ear',[spline([(-.12,-.02),(-.09,.14),(0,.26),(.09,.14),(.12,-.02)],5,False)],.10,'blackfur',.028,3,-.05); cushion('Changer ear in',spline([(-.07,.02),(-.05,.12),(0,.19),(.05,.12),(.07,.02)],5,False),.05,.006,'pink',2)
-
 # --- showcase of the giant medal and the casino chips, right side
 with at(5.35,0,-1.05):
     lathe('Pedestal',[(.72,0),(.72,.07),(.66,.10),(.60,.14),(.56,.20),(.56,.74),(.60,.79),(.66,.82),(.66,.87),(.63,.89),(0,.89)],'nero',48)

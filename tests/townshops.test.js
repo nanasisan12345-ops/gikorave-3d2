@@ -47,7 +47,8 @@ test('all thirty-five town shops have their own shape and colours and leave the 
       }
     }
     assert.equal(low.length > 0, !!prop, name + ' has a visible object wherever one can be bumped into')
-    assert(top >= height - .1, name)
+    // The octopus on the takoyaki stand moves, so it is a model of its own (lively.js).
+    assert(top >= height - (name === 'たこ焼き' ? 1.4 : .1), name + ' ' + top)
     assert(eaves.every(([, v, , d, , base]) => v + d / 2 < 1.4 && base > 1.95), name)
     assert(sign[1] - sign[4] / 2 > 2.5 && Math.abs(sign[0]) + sign[3] / 2 < half, name)
     outlines.add(grid.map(v => v.toFixed(1)).join())

@@ -16,11 +16,6 @@ def both(f):
     for s in (-1,1):f(s)
 
 
-def fish(x,y,z,s,c='e8562f',d=1):
-    front('Fish',oval(x,y,.3*s,.17*s,10),z,z+.05,c);front('Fish tail',[(x-d*.24*s,y),(x-d*.55*s,y+.2*s),(x-d*.46*s,y),(x-d*.55*s,y-.2*s)],z,z+.04,c)
-    front('Fish eye',oval(x+d*.16*s,y+.04*s,.035*s,n=6),z+.05,z+.06,black)
-
-
 def karahafu(w,y,rise,z0,z1,tile,rolls,board):
     """Porch roof with the bulging bath-house gable."""
     def c(x):return y+rise*(1-(abs(x)/w)**1.9)
@@ -106,11 +101,10 @@ box('Eye chart',-2.97,1.55,.15,.44,1.15,.03,'fbfaf5')
 for j in range(4):
     r=.13-.026*j
     ring('Test ring',-2.97,1.95-j*.26,r*.6,r,.165,.18,black,10);box('Test gap',-2.97+(r*.8 if j%2 else 0),1.95-j*.26+(0 if j%2 else r*.8),.182,r*.42,r*.42,.012,'fbfaf5')
-# Board with the glasses and their watching eyes.
+# Board with the glasses; the watching eyes are in lively.py.
 block('Board',-1.55,1.55,3.72,5.55,.0,.34,'9aa0a4');block('Board face',-1.45,1.45,3.8,5.47,.34,.4,'glow_fbfbf8')
 def eye(s):
     q=[(s*.1,5.12),(s*1.22,5.26),(s*1.2,4.5),(s*.96,4.22),(s*.3,4.26),(s*.14,4.6)];front('Red rim',q,.4,.52,'d5231f')
-    c=(s*.67,4.74);front('Eye',[(c[0]+(x-c[0])*.68,c[1]+(y-c[1])*.68) for x,y in q],.52,.54,'fbfbf8');front('Pupil',oval(c[0]+.12,c[1]+.06,.16,.2,10),.54,.56,'3b3f45')
 both(eye);box('Red bridge',0,4.95,.46,.4,.18,.12,'d5231f')
 for i in range(5):box('Letter',(-.8+i*.4),3.98,.42,.22,.05,.02,'2766b5')
 # Yellow lettering with lenses for the round letters.
@@ -251,12 +245,12 @@ flank(W,(1.6,),'8a5a35');post('Steamer',-2.78,.0,.5,.64,.25,'b98a54',12);dome('S
 finish('yuzuki')
 
 # Goldfish shop: three storeys with red galleries and a tank two floors high.
+# The fish swim: lively.py and src/lively.js.
 begin('Goldfish house')
 red,tilec='c93a2a','3d5560'
 shell(W,8.4,white,[(-3.05,-.9,.5,2.45,'glow_bfe7ee'),door,(.9,3.05,.5,2.45,'glow_bfe7ee'),(-1.15,1.15,3.95,7.45,'glow_3fa3bf')],.7)
 ring_pts=((-1.15,3.95),(1.15,3.95),(1.15,7.45),(-1.15,7.45))
 glaze(-1.27,1.27,3.83,7.57,1,1,red,.05,.14);box('Water line',0,7.2,-.3,2.3,.04,.5,'glow_d9f6fa')
-for x,y,s,c,d in ((-.4,4.7,1.5,'e8562f',1),(.45,5.4,1.3,'fff4ea',-1),(-.35,6.1,1.7,'d9302a',1),(.5,6.75,1.2,'f0944a',-1),(.55,4.35,.9,'2d3138',-1)):fish(x,y,-.3,s,c,d)
 for x,h in ((-.9,1.6),(-.7,1.1),(.85,1.9),(.65,1.2)):
     for i in range(5):dome('Weed',x+.07*(i%2),3.98+h*i/5,-.42,.1,.3,'3f8a5c',5,2)
 for i in range(9):dome('Pebble',-1.0+i*.25,3.95,-.3,.14,.1,('d9c7a0','b59b78')[i%2],6,2)
@@ -264,7 +258,7 @@ def tanks(s):
     x=s*1.98
     for j in range(3):
         for i in range(2):
-            u=x+(i-.5)*1.0;y=.84+j*.58;box('Tank',u,y,-.4,.92,.42,.42,'glow_6cc7d8');box('Tank rim',u,y+.23,-.4,.96,.05,.46,black);fish(u-.1+.2*(i%2),y,-.18,.55,('e8562f','fff4ea','2d3138')[(i+j)%3],1-2*(j%2))
+            u=x+(i-.5)*1.0;y=.84+j*.58;box('Tank',u,y,-.4,.92,.42,.42,'glow_6cc7d8');box('Tank rim',u,y+.23,-.4,.96,.05,.46,black)
     glaze(x-1.07,x+1.07,.5,2.45,1,1,red);box('Sill',x,.46,.1,2.25,.1,.26,red)
     for y in (4.75,6.85):
         window(s*2.3,y,.03,1.5,1.15,1,1,red,'glow_ffe0a8',.09)
@@ -279,7 +273,7 @@ for s in (-1,1):rails(*sorted((s*1.45,s*3.3)),5.92,.3,.42,8,red)
 hip(-W-.12,W+.12,-5.9,.7,8.4,9.35,1.6,tilec,'52707c',.14)
 for s in (-1,1):beam('Corner lift',(s*(W-.4),8.42,.7),(s*(W+.16),8.7,.74),.15,'52707c')
 entry('glass',red,'glow_ffe7bd');flank(W,(1.6,4.6,7.1),red)
-post('Tub',-2.78,0,.42,.64,.22,'3f6fa8',12,.29);post('Water',-2.78,.36,.4,.64,.26,'glow_8ad4e0',12);dome('Tub fish',-2.72,.4,.7,.07,.04,'e8562f',6,2);dome('Tub fish',-2.86,.4,.58,.06,.04,'fff4ea',6,2)
+post('Tub',-2.78,0,.42,.64,.22,'3f6fa8',12,.29);post('Water',-2.78,.36,.4,.64,.26,'glow_8ad4e0',12)
 finish('kingyo')
 
 # Tea house: earthen walls below a thick thatched roof.

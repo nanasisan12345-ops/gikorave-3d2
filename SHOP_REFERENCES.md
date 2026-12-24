@@ -209,3 +209,9 @@
 - [将棋の駒](https://ja.wikipedia.org/wiki/将棋の駒)　先のとがった五角形。手元が厚く先が薄いくさび形で、駒の種類ごとに大きさを変えた。
 - [脚付き盤と駒台のセット](https://wowma.jp/item/655046174)　盤と駒台の高さの関係。
 - [千日手](https://ja.wikipedia.org/wiki/千日手)、[日本将棋連盟のよくある質問](https://www.shogi.or.jp/faq/rules/)、[反則の一覧](https://bunshun.jp/articles/-/11565?page=2)　規則。
+
+## バーの屋上とジュークボックス（2026-12-25）
+- バーの屋上は、利用者が示した元ネタの画面（れんがの建物、屋上の給水塔、出入口、低い箱）を手本にした。画像は取り込まず作り直した。
+- [Wurlitzer 1015（Radiomuseum）](https://www.radiomuseum.org/r/wurlitzer_1015jukebo.html)　1945〜47年の機種。24曲から選び、機構がレコードを取り出して盤に載せてから鳴る順番に反映。
+- [The Wurlitzer 1015（American Heritage）](https://www.americanheritage.com/wurlitzer-1015)　弧を描く樹脂の光る管、泡の上がる管、赤い樹脂とクロームの縁取り、音符の飾り。
+- 曲の題名札、前面の円盤、寸法は町に合わせた創作。編集元は assets/jukebox.blend、shopfronts.blend。店先の動く部品は assets/lively.blend。

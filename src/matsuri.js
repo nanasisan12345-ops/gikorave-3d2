@@ -3,6 +3,7 @@
 // Models come from tools/blender/matsuri.py. Bays run from west to east.
 import {T,Kit,half,flat,canvas,worldPlane} from './art.js'
 import {yard,festival} from './shrine-plan.js'
+import {path} from './stadium-plan.js'
 
 const {bays,counter:cz,gate}=festival,W=2.66,y=yard.level
 const sans='"Yu Gothic",Meiryo,sans-serif',brush='"HGP行書体","Yu Mincho","Hiragino Mincho ProN",serif'
@@ -120,15 +121,19 @@ export function matsuri(town,g,root,{put,tiles,share}){
   const floors=[worldPlane(base,w,h,earth,(x0+x1)/2,y,(back+z1)/2)]
   const link=earth.clone();link.map=earth.map.clone();link.map.repeat.set(.2,.7)
   floors.push(worldPlane(base,yard.x0-x1+.02,gate.z1-gate.z0+.3,link,(yard.x0+x1)/2,y+.004,(gate.z0+gate.z1)/2))
+  // The path to the stadium leaves through the rope on the south side.
+  const way=[path.x0-.15,path.x1+.15]
   for(let i=0;i<44;i++){
     const t=i*.618%1,side=i%3
     const [a,b]=side===0?[x0+w*t,z1+.12]:side===1?[x0-.12,back+h*t]:[x0+w*t,back-.1]
+    if(b>z1&&a>way[0]-.3&&a<way[1]+.3)continue
     k.ball(a,y+.02,b,.26+.1*(i%3),.1+.05*(i%4),.2,['#6d9a4e','#7ba85a','#5c8a48'][i%3])
   }
   // Bamboo rail on the side of the precinct. The way in from the precinct stays open.
   // Pegs and a slack rope keep the view open to the south and west.
-  const pegs=[...Array(13)].map((_,i)=>[x1-i*w/12,z1+.1]).concat([...Array(7)].map((_,i)=>[x0-.1,z1-.9-i*1.45]))
-  for(const [i,[a,b]] of pegs.entries()){
+  const row=(a,b)=>{const m=Math.max(1,Math.round(Math.abs(a-b)/(w/12)));return [...Array(m+1)].map((_,i)=>[a+(b-a)*i/m,z1+.1])}
+  const side=[...Array(7)].map((_,i)=>[x0-.1,z1-.9-i*1.45])
+  for(const pegs of [row(x1,way[1]),way[0]>x0+.3?[...row(way[0],x0),...side]:side])for(const [i,[a,b]] of pegs.entries()){
     k.cyl(a,y+.2,b,.045,.4,'#a08650',7,.04)
     if(!i)continue
     const [p,q]=pegs[i-1],mid=[(a+p)/2,y+.22,(b+q)/2];k.beam([p,y+.34,q],mid,.025,'#d8c79c');k.beam(mid,[a,y+.34,b],.025,'#d8c79c')

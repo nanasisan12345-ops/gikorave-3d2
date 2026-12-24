@@ -78,15 +78,7 @@ for s in (-1,1):
 ring('Halo',0,5.62,1.36,1.46,.0,.10,brass_,32);front('Halo field',oval(0,5.62,1.38,n=32),0,.05,wined)
 for i in range(16):
     a=i*tau/16;beam('Ray',(.98*cos(a),5.62+.98*sin(a),.06),(1.33*cos(a),5.62+1.33*sin(a),.06),.035,brassd)
-f=smooth([(-.52,.12),(-.56,-.14),(-.40,-.38),(-.16,-.48),(.16,-.48),(.40,-.38),(.56,-.14),(.52,.12),(.50,.34),(.52,.62),(.34,.50),(.20,.36),(-.20,.36),(-.34,.50),(-.52,.62),(-.50,.34)],3)
-face=[(1.62*x,5.56+1.62*y) for x,y in f]
-front('Cat face',face,.05,.20,night);tube(face,.22,.055,neon)
-for s in (-1,1):
-    front('Cat eye',oval(s*.38,5.60,.13,.19,14),.20,.24,neon);front('Pupil',oval(s*.38,5.60,.045,.15,10),.24,.26,night)
-    front('Cat ear',[(s*.50,6.14),(s*.58,6.30),(s*.74,6.42),(s*.72,6.16)],.20,.23,neonp)
-    for j in (-1,0,1):beam('Whisker',(s*.46,5.20+.07*j,.25),(s*1.12,5.18+.20*j,.25),.03,neonp)
-    beam('Mouth',(0,5.12,.24),(s*.13,5.04,.24),.03,neonp);beam('Mouth',(s*.13,5.04,.24),(s*.25,5.10,.24),.03,neonp)
-front('Nose',[(-.08,5.26),(.08,5.26),(0,5.15)],.20,.25,neonp)
+# The face itself winks: lively.py and src/lively.js.
 for x,y,s in ((-1.18,4.06,.2),(1.18,4.06,.2),(-1.28,7.28,.2),(1.28,7.28,.2),(0,7.38,.26)):pawmark(x,y,s,.0,brass_)
 # --- side walls: plain, with gold courses
 for s in (-1,1):

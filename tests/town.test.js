@@ -1187,7 +1187,7 @@ test('rebuilt bars: counters are solid, seats and doors are reachable',async()=>
   const {rooms}=await import('../src/room-list.js')
   const cases={
     // Behind the counter, beside the ladder, street door, jukebox.
-    12:{open:[[0,-3],[-5.6,4],[5.8,0],[0,1.4],[5.2,3.4]],solid:[[0,-1.3],[-3.2,-3],[3.2,-3],[-3,3.7],[0,-6.4],[6.5,3.4]],links:[-1]},
+    12:{open:[[0,-3],[-5.6,4],[5.8,0],[0,1.4],[5.2,3.4]],solid:[[0,-1.3],[-3.2,-3],[3.2,-3],[-3,3.7],[0,-6.4],[6.5,3.4]],links:[-1,undefined,undefined]},
     // Nook, stairs, way down. The nook's staff side is closed to guests.
     13:{open:[[-7.5,-6.5],[2.4,.6],[9,.7],[8.6,4.4],[0,6.8]],solid:[[-5.2,-1],[-.5,1.7],[5,1.7],[2,-4],[-9,-4],[7.1,6.7]],links:[-1,14]},
     // Hidden door, stairs, all round the column.
@@ -1267,7 +1267,7 @@ test('rebuilt school: desks, doors, school shop, stage and side rooms',async()=>
 
 test('Blender fittings and goods for the rebuilt rooms export valid geometry and are all placed',async()=>{
   const {readFile}=await import('node:fs/promises')
-  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns','radio','school','inn','offices'].map(n=>'origin-'+n).concat('karaoke','yane').map(n=>readFile(new URL('../src/'+n+'.js',import.meta.url),'utf8')))).join('\n')
+  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns','radio','school','inn','offices'].map(n=>'origin-'+n).concat('karaoke','yane','jukebox-machine').map(n=>readFile(new URL('../src/'+n+'.js',import.meta.url),'utf8')))).join('\n')
   assert(Object.keys(models).length>=40)
   for(const [name,model] of Object.entries(models)){
     assert(source.includes("'"+name+"'"),name+' is unused')
@@ -1590,7 +1590,7 @@ test('the thatched roof: ladder both ways, a fenced ridge, a tune and four seaso
 
 test('the athletics ground: way in, hurdles that fall and rise, and a race against the clock',async()=>{
   const {northStreet}=await import('../src/north.js'),{shrineQuarter}=await import('../src/shrine.js'),{stadium}=await import('../src/stadium.js'),{arena,fair}=await import('../src/town.js')
-  const plan=await import('../src/stadium-plan.js'),{placeName}=await import('../src/shrine-plan.js'),{start,finish,laneAt,hurdles,ground:field,path}=plan
+  const plan=await import('../src/stadium-plan.js'),{placeName}=await import('../src/shrine-plan.js'),{start,finish,laneAt,lanes,hurdles,ground:field,path}=plan
   const root=new T.Group(),layout=new Ground(),models=new Kit(root),core=town(models,layout,root)
   northStreet(models,layout,root,core.clockFace);shrineQuarter(models,layout,root)
   const n=layout.seats.length,sport=stadium(models,layout,root),seats=layout.seats.slice(n)
@@ -1612,7 +1612,24 @@ test('the athletics ground: way in, hurdles that fall and rise, and a race again
   Object.assign(me,sport.ready(2));step(70);assert.equal(said.at(-1),'ドン！');assert.equal(sport.race.state,'run')
   while(me.x>finish-.5){me.x-=.18;step()}
   assert.equal(sport.race.state,'done');assert.match(said.at(-1),/ゴール.*自己ベスト/);assert(sport.race.time>5&&sport.race.time<6.5)
-  assert.equal(sport.fallen(),8,'one lane of hurdles');step(200);assert.equal(sport.fallen(),0,'they stand up again')
+  assert.equal(sport.fallen(),5,'one lane of hurdles');assert.equal(sport.race.clear,0);step(200);assert.equal(sport.fallen(),0,'they stand up again')
+  // In time, every bar is cleared and carries the runner on; too early or too late, it falls.
+  const {leap,hopHeight,racing,rail,grass}=plan
+  const run=lead=>{
+    Object.assign(me,sport.ready(1),{hop:null});step(70);assert.equal(sport.race.state,'run')
+    while(me.x>finish-.5){
+      const v=6.4*sport.pace(time).by*.05,next=hurdles.find((h,i)=>i<racing&&h.z===laneAt(1)&&h.x+.22<me.x)
+      if(next&&me.x-next.x-.22<=lead*6.4*sport.pace(time).by&&sport.jump(me,time))assert(!sport.jump(me,time),'no second leap in the air')
+      me.x-=v;step()
+    }
+    return {...sport.race}
+  }
+  const good=run(leap.time*.5);assert.deepEqual([good.clear,good.nice,good.met],[5,5,5]);assert.match(said.at(-1),/全部ナイスジャンプ/);assert.equal(sport.fallen(),0)
+  const poor=run(.03);assert(poor.clear<3&&poor.time>good.time+.6,poor.clear+' '+poor.time+' '+good.time);step(200)
+  assert.equal(hopHeight(undefined,3),0);assert.equal(hopHeight(3,3+leap.time*.5),leap.high)
+  me.x=-51;me.z=-14;assert(!sport.jump(me,time),'only on the lanes')
+  // From the track straight over the rail to the football pitch, all along but for the camera.
+  for(let x=-64.9;x<-47.6;x+=.3)if(Math.abs(x+58.2)>1.5){const p={x,z:lanes.z1-.4};for(let i=0;i<60;i++)layout.advance(p,0,.07);assert(p.z>grass.z0,'over the rail at '+x)}
   // Walking beside the lanes touches nothing.
   me.x=-51;me.z=-14;step(3);while(me.x>-71){me.x-=.18;step()}assert.equal(sport.fallen(),0)
   assert.equal(hurdles.length,32);sport.tick(time,.05,{x:0,y:3,z:0},[me],me,()=>{});assert.equal(sport.race.state,'idle')

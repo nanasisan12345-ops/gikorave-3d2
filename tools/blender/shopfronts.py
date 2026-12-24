@@ -158,11 +158,27 @@ box('Door step',0,.06,.14,1.7,.12,.38,'c4bfb6')
 for i in range(6):box('Step rail',1.02,.55,-.02+i*.06,.03,1.0,.03,iron)
 box('Step rail',1.02,1.05,.14,.05,.05,.38,iron)
 # Tank with a ladder and its overflow pipe.
-post('Tank',-1.35,4.45,6.35,-1.9,.82,'e9eef1',18);dome('Tank top',-1.35,6.35,-1.9,.82,.2,'f8fafb',18,3);post('Tank band',-1.35,4.45,4.62,-1.9,.86,'a9c6cf',18)
-for s in (-1,1):beam('Ladder',(-1.35+s*.17,4.4,-1.02),(-1.35+s*.17,6.6,-1.02),.045,'dfe5e8')
-for i in range(8):box('Rung',-1.35,4.6+i*.25,-1.02,.34,.035,.035,'dfe5e8')
-beam('Overflow',(-2.45,4.4,-1.5),(-2.45,6.75,-1.5),.09,'dfe5e8');beam('Overflow',(-2.45,6.75,-1.5),(-1.6,6.75,-1.8),.09,'dfe5e8')
-block('Hatch',.6,1.6,4.35,4.75,-2.6,-1.8,'5a2d2b');block('Vent box',1.9,2.4,4.35,4.62,-1.6,-1.1,'5a2d2b')
+# The roof can be walked on (src/bar-roof-plan.js holds the same places).
+tx,tz=-2,-2.95
+post('Tank',tx,4.4,6.35,tz,.82,'e9eef1',22);dome('Tank top',tx,6.35,tz,.82,.2,'f8fafb',22,3);post('Tank band',tx,4.4,4.62,tz,.84,'a9c6cf',22)
+for s in (-1,1):
+    beam('Ladder',(tx+s*.17,4.4,tz+.88),(tx+s*.17,6.62,tz+.88),.045,'dfe5e8')
+    beam('Ladder tie',(tx+s*.17,6.3,tz+.88),(tx+s*.17,6.3,tz+.78),.035,'dfe5e8');beam('Ladder tie',(tx+s*.17,4.9,tz+.88),(tx+s*.17,4.9,tz+.78),.035,'dfe5e8')
+for i in range(8):box('Rung',tx,4.6+i*.25,tz+.88,.34,.035,.035,'dfe5e8')
+beam('Overflow',(-2.8,4.4,-2.3),(-2.8,6.78,-2.3),.09,'dfe5e8');beam('Overflow',(-2.8,6.78,-2.3),(-2.2,6.78,-2.75),.09,'dfe5e8');beam('Overflow',(-2.2,6.8,-2.75),(-2.2,6.45,-2.75),.09,'dfe5e8')
+# Bricks along the edge, two joints wide.
+for i in range(12):
+    for z in (-.135,-5.775):box('Edge joint',-2.97+i*.54,4.683,z,.022,.008,.37,brick2)
+for i in range(10):
+    for s in (-1,1):box('Edge joint',s*3.07,4.683,-.6-i*.54,.34,.008,.022,brick2)
+# The hatch stands open, its leaf against the edge, with the ladder coming up through it.
+hx,hz=-2.32,-.9
+for a,b,c,d in ((hx-.47,hx+.47,hz+.37,hz+.47),(hx-.47,hx+.47,hz-.47,hz-.37),(hx-.47,hx-.37,hz-.37,hz+.37),(hx+.37,hx+.47,hz-.37,hz+.37)):block('Hatch rim',a,b,4.38,4.58,c,d,brick)
+block('Hatch shaft',hx-.37,hx+.37,4.38,4.42,hz-.37,hz+.37,'1d1012')
+side('Hatch leaf',[(hz+.40,4.58),(hz+.46,4.58),(hz+.60,5.36),(hz+.54,5.36)],hx-.46,hx+.46,brick2);side('Hatch lining',[(hz+.385,4.6),(hz+.40,4.6),(hz+.54,5.34),(hz+.525,5.34)],hx-.40,hx+.40,'8f5a50')
+for s in (-1,1):beam('Way down',(hx-.30,4.36,hz+s*.2),(hx-.30,5.32,hz+s*.2),.05,'f4f4f2')
+for i in range(4):beam('Way down rung',(hx-.30,4.46+i*.26,hz-.2),(hx-.30,4.46+i*.26,hz+.2),.036,'f4f4f2')
+block('Low box',-1.02,-.18,4.38,4.76,-1.2,-.7,'7a443e');block('Low box top',-1.05,-.15,4.76,4.8,-1.23,-.67,'8a524a')
 # Beer crates, one lamp and a round window were added for the street.
 front('Port ring',oval(2.05,1.75,.42,n=18),.0,.1,iron);front('Port glass',oval(2.05,1.75,.33,n=18),.1,.12,'glow_ffb765');box('Port bar',2.05,1.75,.13,.66,.04,.02,iron);box('Port bar',2.05,1.75,.13,.04,.66,.02,iron)
 for i in range(2):

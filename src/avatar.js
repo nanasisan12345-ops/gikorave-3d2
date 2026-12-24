@@ -1,5 +1,6 @@
 import {floatModel} from './beach.js'
 import { swimY } from './swimming.js'
+import { hopHeight } from './stadium-plan.js'
 import { headRow } from './nameplates.js'
 import { reaction, gestureArms } from './gestures.js'
 import {drawServing} from './serving.js'
@@ -592,7 +593,7 @@ export function makeVisual(person, scene, visibility) {
       const lift =
         (motion.gesture?.lift || 0) +
         (move?.lift || 0) * motion.dancing +
-        motion.lift +
+        motion.lift + hopHeight(person.hop, time) +
         breath * (1 - motion.walking) * (1 - motion.dancing)
       mesh.position.set(
         x + slide * Math.cos(yaw),

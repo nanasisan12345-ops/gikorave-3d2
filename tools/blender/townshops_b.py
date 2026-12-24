@@ -509,18 +509,7 @@ def griddle(s):
     glaze(x-1.22,x+1.22,.95,2.35,1,1,'8c1f18');box('Hood',x,2.2,-.7,2.3,.24,.7,'9aa0a4')
 both(griddle);canvas(-W+.03,W-.03,2.8,1.0,.3,[tyel,tred],16,lip=.17)
 noren(-.68,.68,2.38,.6,.12,3,'fff3d2',tred);entry('slide','8c1f18');block('Roof',-W-.04,W+.04,3.72,3.9,-5.82,.06,'8c1f18');flank(W,(1.8,),tyel)
-# Octopus: head, headband, eyes, trumpet mouth and eight arms over the edge.
-pink,pink2='ee6a4a','d9533a'
-dome('Octopus',0,5.05,-1.5,1.22,1.25,pink,20,6);dome('Octopus',0,5.05,-1.5,1.22,.75,pink,20,4,True);post('Neck',0,3.9,4.75,-1.5,.95,pink,18,.85)
-for k in range(2):
-    v=[(r*cos(i*tau/20),y,-1.5+r*sin(i*tau/20)) for y,r in ((5.42+k*.17,1.2-k*.04),(5.59+k*.17,1.16-k*.05)) for i in range(20)];part('Headband',[(x*1.04,y,-1.5+(z+1.5)*1.04) for x,y,z in v],[(i,i+20,(i+1)%20+20,(i+1)%20) for i in range(20)],('fffaf0','2f5f9c')[k])
-beam('Band knot',(.9,5.6,-.62),(1.45,5.95,-.5),.16,'fffaf0');beam('Band knot',(.9,5.6,-.62),(1.5,5.5,-.5),.16,'fffaf0')
-for s in (-1,1):front('Eye',oval(s*.45,4.98,.25,.3,12),-.5,-.33,'fffdf6');front('Pupil',oval(s*.4,4.96,.12,.16,10),-.33,-.3,black);front('Eye shine',oval(s*.37,5.03,.04,n=6),-.3,-.29,'ffffff')
-post('Mouth',0,0,.01,0,.01,pink,6);front('Mouth',oval(0,4.52,.24,n=12),-.6,-.2,pink2);front('Mouth hole',oval(0,4.52,.14,n=10),-.2,-.18,'7a231a')
-for i in range(8):
-    s=(i-3.5)/3.5;x0=s*.9;x1=s*3.1;pts=[(x0,4.2,-1.1),(x0+(x1-x0)*.45,4.12,-.55),(x0+(x1-x0)*.8,4.08,-.05),(x1,3.75,.22),(x1+.12*(1 if s>0 else -1),3.42+.1*(i%2),.24),(x1+.02,3.3+.1*(i%2),.24)]
-    for k,(a,b) in enumerate(zip(pts,pts[1:])):beam('Arm',a,b,.34-.045*k,pink)
-    for a in pts[1:4]:front('Sucker',oval(a[0],a[1]-.02,.07,n=7),a[2]+.15,a[2]+.19,'fbd3c4')
+# The octopus holding the roof moves: lively.py and src/lively.js.
 finish('tako')
 
 # Green shop: a concrete frame filled with plants, and a tree through the roof.

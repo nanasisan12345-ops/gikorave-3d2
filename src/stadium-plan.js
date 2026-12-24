@@ -5,13 +5,26 @@ export const ground = { x0: -79.4, x1: -45.7, z0: -16.3, z1: 4.7, level: .9 }
 export const path = { x0: -79.3, x1: -75.7, z0: -28.6, z1: -16.2 }
 export const lanes = { n: 4, w: 1.22, z0: -12.75, z1: -7.87 }
 export const start = -50.6, finish = -70.2
-export const rail = { x0: -69.7, x1: -46.4, z: -6.85, w: 1.35, dolly: [-56, -48.4] }
+// The rail lies flush with the ground and is crossed anywhere; the camera waits at the
+// finish end, out of the way of the runners and of the football pitch.
+export const rail = { x0: -69.7, x1: -46.4, z: -6.85, w: 1.35, dolly: [-67.5, -66.4] }
 export const grass = { x1: -46.1, z0: -5.55, z1: 4.4, goal: -71.4 }
 // The bend: a quarter turn to the south behind the finish.
 export const bend = { x: -70.4, z: -3.87, r: 4 }
 export const clock = { x: -58.2, z: -4.55 }
 export const laneAt = i => lanes.z1 - (i + .5) * lanes.w
-export const hurdles = Array.from({ length: 32 }, (_, i) => ({ x: -52.4 - 2.28 * (i >> 2), z: laneAt(i % 4) }))
+// Five rows on the lanes, a leap and a few steps apart. The other twelve stand ready
+// beside the track. Every hurdle is also a numbered seat, so there are always 32.
+export const racing = 20
+export const hurdles = Array.from({ length: 32 }, (_, i) => i < racing
+  ? { x: -54 - 3.6 * (i >> 2), z: laneAt(i % 4) }
+  : { x: -58.2 - .82 * ((i - racing) % 6), z: i < racing + 6 ? -15.5 : -14.25 })
+// A leap: its length in seconds, its height, and how high the bar has to be crossed.
+export const leap = { time: .56, high: .9, clear: .42, nice: .75 }
+export const hopHeight = (since, time) => {
+  const u = since == null ? 1 : (time - since) / leap.time
+  return u <= 0 || u >= 1 ? 0 : leap.high * 4 * u * (1 - u)
+}
 
 const within = (v, a, b, r) => v >= a + r && v <= b - r
 export const inStadium = (x, z, r = 0) =>

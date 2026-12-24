@@ -141,22 +141,4 @@ box('Kick plate',0,.12,.1,1.28,.18,.012,'d6a63c')
 box('Exit box',0,2.72,.06,1.1,.34,.12,deep)
 export('taproom-door',37)
 
-# Jukebox with bubble tubes and a rack of records. Faces +Z.
-begin('Jukebox')
-arch=[(-.52,.1),(.52,.1)]+[(.52*cos(i*pi/14),1.02+.52*sin(i*pi/14)) for i in range(15)]
-extrude('Cabinet',arch,.3,.56,'5a2415')
-inner=[(x*.84,.1+(y-.1)*.93) for x,y in arch]
-extrude('Face',inner,.585,.03,'2a100c')
-def tube(r,c,z):
-    pts=[(-r,.28)]+[(-r*cos(i*pi/12),1.02+r*sin(i*pi/12)) for i in range(13)]+[(r,.28)]
-    for a,b in zip(pts,pts[1:]):beam('Light tube',(a[0],a[1],z),(b[0],b[1],z),.075,c)
-tube(.47,'glow_ff9a3c',.61);tube(.385,'glow_ff4f6e',.61)
-extrude('Window',[(-.3,.88),(.3,.88)]+[(.3*cos(i*pi/10),1.02+.3*sin(i*pi/10)) for i in range(11)],.605,.02,'glow_ffe6a8')
-for i in range(9):box('Record',-.2+i*.05,1.03,.63,.018,.24,.03,'1d1d20')
-box('Selector',0,.76,.63,.62,.13,.08,'d9d5cc')
-for i in range(10):box('Key',-.26+i*.058,.77,.675,.04,.05,.02,'c0801f' if i%2 else 'f7f2e6')
-for i in range(5):box('Grille bar',-.2+i*.1,.44,.61,.03,.4,.03,'d6a63c')
-box('Grille',0,.44,.598,.56,.44,.012,'7a1412')
-for s in (-1,1):box('Foot',s*.38,.05,.3,.18,.1,.46,'2a100c')
-export('taproom-jukebox',40)
 save('taproom')

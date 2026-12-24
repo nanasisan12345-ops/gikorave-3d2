@@ -4,7 +4,7 @@
 import { T, Kit, half, flat, canvas, label, worldPlane } from './art.js'
 import { stand, chance } from './woods.js'
 import { put } from './shrine.js'
-import { ground as field, path, lanes, start, finish, rail, grass, bend, clock, hurdles, laneAt, onTrack } from './stadium-plan.js'
+import { ground as field, path, lanes, start, finish, rail, grass, bend, clock, hurdles, laneAt, onTrack, racing, leap, hopHeight } from './stadium-plan.js'
 
 const TAU = Math.PI * 2, y = field.level
 function tiled(w, d, cell, draw) {
@@ -119,11 +119,11 @@ export function stadium(town, g, scene) {
   const dolly = new T.Group(), dk = new Kit(dolly)
   dk.solid = town.solid
   dk.unlit = town.unlit
-  dolly.position.set(-50.4, y + .07, rail.z)
+  dolly.position.set(rail.dolly[1], y + .07, rail.z)
   root.add(dolly)
   put(dk, 'stad-camera', 0, 0, 0, Math.PI)
   dk.finish()
-  // The camera needs its stretch of rail, whoever comes near it.
+  // Only the short stretch where the camera rolls is taken.
   const [a, b] = rail.dolly
   g.block((a + b) / 2, rail.z, b - a + 2.1, 1.0, .4, y)
   for (const [x, z, yaw] of [[-68.6, -5.15, Math.PI], [-72.4, -13.4, 0]]) {
@@ -245,10 +245,11 @@ export function stadium(town, g, scene) {
     if (i) g.block(x, z - 1.22, .12, 2.45, .6, y)
   }
   k.group(-75.2, y, -27.9, 0, () => {
-    k.box(0, .75, 0, .08, 1.5, .08, '#a08650')
-    k.box(0, 1.35, .05, 1.1, .36, .05, '#f3e2bd')
-    k.plane(0, 1.35, .08, 1.02, .28, label('競技場 ↓', '#8c2018', '#f3e2bd', 78))
-    k.plane(0, 1.35, .022, 1.02, .28, label('祭屋台 ↑', '#8c2018', '#f3e2bd', 78), Math.PI)
+    // The post ends below the board, so that both sides can be read.
+    k.box(0, .59, 0, .08, 1.18, .08, '#a08650')
+    k.box(0, 1.35, 0, 1.1, .36, .05, '#f3e2bd')
+    k.plane(0, 1.35, .03, 1.02, .28, label('祭屋台 ↑', '#8c2018', '#f3e2bd', 78))
+    k.plane(0, 1.35, -.03, 1.02, .28, label('競技場 ↑', '#8c2018', '#f3e2bd', 78), Math.PI)
   })
   g.round(-75.2, -27.9, .08, 1.3, y)
   const wood = ['sugi-a', 'keyaki', 'hinoki', 'kusu', 'momiji', 'sugi-b', 'matsu-a', 'ichou', 'kunugi', 'momi', 'sakura-b', 'shirakaba']
@@ -259,7 +260,8 @@ export function stadium(town, g, scene) {
   }
   for (let i = 0; i < 13; i++) grow(-80.6 + i * 2.95 + .5 * Math.sin(i * 2.3), 6.5 + .35 * Math.cos(i * 1.7), -.2)
   for (let i = 0; i < 14; i++) grow(-79 + i * 2.6 + .6 * Math.sin(i * 1.9), 9.6 + 2.6 * (i % 2) + .5 * Math.cos(i * 2.7), -.2, 1.1)
-  for (let i = 0; i < 9; i++) grow((i > 1 && i < 5 ? -41.7 : -43.4) + .3 * Math.sin(i * 2.1), -17.5 + i * 2.75, -.2, .92) // room for the camera behind the start
+  for (let i = 0; i < 9; i++) if (i < 2 || i > 4) grow(-43.4 + .3 * Math.sin(i * 2.1), -17.5 + i * 2.75, -.2, .92)
+    else n++ // open behind the start, where the runner is seen from
   for (let i = 0; i < 9; i++) grow(-81.7 - .5 * (i % 2), -18.6 + i * 2.85, .82, 1.02)
   for (let i = 0; i < 34; i++) {
     const t = i * .618 % 1, [x, z] = [[x0 + w * t, z1 + .75], [x1 + .75, z0 + d * t], [x0 - .75, z0 + d * t], [-73 + 26 * t, z0 - .75]][i % 4]
@@ -274,12 +276,28 @@ export function stadium(town, g, scene) {
     const h = Math.floor(t * 100), two = v => String(v).padStart(2, '0')
     return two(Math.floor(h / 6000)) + '.' + two(Math.floor(h / 100) % 60) + '.' + two(h % 100)
   }
+  const stumble = { until: 0 }
+  const note = (mark, time) => Object.assign(race, { mark, marked: time })
   return {
     floors, race,
+    racing: () => race.state === 'set' || race.state === 'run',
+    near: p => onTrack(p.x, p.z),
+    jump(p, time) {
+      if (!onTrack(p.x, p.z) || p.seat || time - (p.hop ?? -9) < leap.time + .02) return false
+      p.hop = time
+      return true
+    },
+    // Everybody runs a race at the same speed, with Shift or without. A clean leap
+    // carries the runner on a little faster; a fallen hurdle costs a moment.
+    pace(time) {
+      const trip = time < stumble.until ? .4 : 1
+      return race.state === 'run' ? { fast: true, by: trip * (.84 + .015 * Math.min(4, race.flow)) } : { fast: false, by: trip }
+    },
     fallen: () => down.filter(o => o.to).length,
     // Stand behind the line of the nearest free lane and wait for the signal.
     ready(lane) {
-      Object.assign(race, { state: 'set', at: now + 3.2, lane, said: 0 })
+      Object.assign(race, { state: 'set', at: now + 3.2, lane, said: 0, clear: 0, met: 0, nice: 0, flow: 0, mark: null })
+      stumble.until = 0
       down.forEach(o => { o.to = 0 })
       return { x: start + .62, z: laneAt(lane) }
     },
@@ -293,14 +311,36 @@ export function stadium(town, g, scene) {
         }
         return
       }
-      // Whoever runs into a bar knocks it over. It stands up again a little later.
+      // Whoever runs into a bar without a leap knocks it over. It stands up again a little
+      // later. Other runners are not asked: they are shown leaping over it.
       let moved = false
       for (const p of people) {
         const id = p.id ?? p.name ?? p, old = was.get(id), { x, z } = p
         was.set(id, x)
         if (p.seat || old == null || Math.abs(x - old) < 1e-4 || Math.abs(x - old) > 2 || !onTrack(x, z)) continue
         hurdles.forEach((h, i) => {
-          if (!down[i].to && Math.abs(z - h.z) < .5 && (old - h.x - .22) * (x - h.x - .22) <= 0) Object.assign(down[i], { to: x < old ? 1 : -.86, until: time + 7 })
+          if (i >= racing || down[i].to || Math.abs(z - h.z) >= .5) return
+          const bar = h.x + .22
+          if (p !== player) {
+            const gap = (bar - x) * Math.sign(x - old)
+            if (dt && gap > 0 && gap < Math.abs(x - old) / dt * leap.time * .5 && time - (p.hop ?? -9) > leap.time) p.hop = time
+            return
+          }
+          if ((old - bar) * (x - bar) > 0 || x === bar) return
+          const high = hopHeight(p.hop, time), run = race.state === 'run' && x < old
+          if (run) race.met++
+          if (high >= leap.clear) {
+            if (!run) return
+            race.clear++
+            if (high < leap.nice) return note('clear', time)
+            race.nice++
+            race.flow++
+            return note('nice', time)
+          }
+          Object.assign(down[i], { to: x < old ? 1 : -.86, until: time + 7 })
+          stumble.until = time + .5
+          race.flow = 0
+          note('miss', time)
         })
       }
       down.forEach((o, i) => {
@@ -323,13 +363,13 @@ export function stadium(town, g, scene) {
           race.state = 'run'
           race.at = time
           say('ドン！')
+          this.onStart?.(race.lane)
         } else if (left < 1.5 && race.said < 1) {
           race.said = 1
           say('よーい…')
         }
       } else if (race.state !== 'run' && west && race.x > start && x <= start && onTrack(x, z)) {
-        race.state = 'run'
-        race.at = time
+        Object.assign(race, { state: 'run', at: time, clear: 0, met: 0, nice: 0, flow: 0, mark: null })
       }
       if (race.state === 'run') {
         const t = time - race.at
@@ -339,7 +379,7 @@ export function stadium(town, g, scene) {
           race.time = t
           const best = !race.best || t < race.best
           if (best) race.best = t
-          say('ゴール！ ' + t.toFixed(2) + '秒' + (best ? '　自己ベスト' : '　ベストは' + race.best.toFixed(2) + '秒'))
+          say('ゴール！ ' + t.toFixed(2) + '秒　' + (race.met && race.clear === race.met ? (race.nice === race.met ? '全部ナイスジャンプ！' : '全部クリア！') : race.clear + '台クリア') + (best ? '　自己ベスト' : '　ベストは' + race.best.toFixed(2) + '秒'))
         } else if (t > 90 || z < field.z0 || z > lanes.z1 + 5 || x > start + 5) {
           race.state = 'idle'
           show('00.00.00')
@@ -347,7 +387,7 @@ export function stadium(town, g, scene) {
       } else if (race.state === 'set') show('00.00.00')
       race.x = x
       // The rail camera keeps the nearest runner in the picture.
-      const seen = onTrack(x, z) || z < lanes.z1 + 5 ? x : -50.4
+      const seen = onTrack(x, z) || z < lanes.z1 + 5 ? x : rail.dolly[1]
       const goal = Math.max(rail.dolly[0], Math.min(rail.dolly[1], seen))
       dolly.position.x += (goal - dolly.position.x) * Math.min(1, dt * 1.4)
     },

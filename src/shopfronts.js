@@ -29,7 +29,7 @@ export const fronts={
     eaves:[[0,.2,6.8,.4,.5,2.88]],
     dress(k){plate(k,0,2.63,.09,3.3,.5,'ハッカーのアジト','#8dffc0','#1b1c20','#39474e')}},
   // As in the original street: a plain brick box, wine slab and yellow light.
-  12:{model:'bar',height:4.6,light:0xffd060,
+  12:{model:'bar',height:4.6,roof:4.3,light:0xffd060,
     eaves:[[0,.57,2.3,1.15,1,2.5]],
     dress(k){
       k.plane(0,3.12,.682,1.36,.5,label('BAR','#3a2c00','#ffe92e',91))
@@ -69,7 +69,10 @@ export const fronts={
 export function shopfront(k,g,index,x,z,yaw){
   const shop=fronts[index],width=6.49
   const sin=Math.round(Math.sin(yaw)),cos=Math.round(Math.cos(yaw))
-  g.block(x-3*sin,z-3*cos,sin?6:width,sin?width:6,shop.height)
+  // The bar's roof is open to its guests: only the body below it is seen as solid here,
+  // its walls come with the roof (bar-roof.js).
+  if(shop.roof)g.overhead(x-3*sin,z-3*cos,sin?6:width,sin?width:6,shop.roof,0)
+  else g.block(x-3*sin,z-3*cos,sin?6:width,sin?width:6,shop.height)
   const at=(u,v)=>[x+u*cos+v*sin,z-u*sin+v*cos]
   for(const [u,v,w,d,h,y] of shop.eaves)g.overhead(...at(u,v),sin?d:w,sin?w:d,h,y)
   g.round(...at(2.72,.76),.3,.8)
