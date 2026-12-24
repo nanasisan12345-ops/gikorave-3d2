@@ -85,3 +85,59 @@
   #slotKeys > button, #slotBet button { min-height:44px; }
   #slotBanner, #slotBanner.reach { left:calc((100% - min(300px,42vw)) / 2); }
 }
+
+/* Roulette, blackjack and the medal pusher share one frame. */
+.gameTable { position:fixed; inset:0; z-index:20; pointer-events:none; display:flex; flex-direction:column; justify-content:space-between; font-variant-numeric:tabular-nums;
+  padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left)); }
+.gameTable[hidden], .gameTable [hidden] { display:none!important; }
+.gameTable button { pointer-events:auto; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+.gameTable button:focus-visible { outline:2px solid #fff0b0; outline-offset:2px; }
+.gtTop { align-self:center; display:flex; align-items:center; gap:12px; width:min(560px,100%); padding:6px 8px 6px 16px; border-radius:16px; }
+.gtTop span { flex:1; min-width:0; font-size:11px; color:#d8c7ae; white-space:nowrap; }
+.gtTop b { display:block; font-size:20px; line-height:1.15; color:#fff2cf; overflow:hidden; text-overflow:ellipsis; }
+.gtTop [data-win].lit b { color:#ffcf4d; text-shadow:0 0 12px #ff9b2e99; }
+.gtTop button { min-height:40px; padding:0 14px; font-size:13px; background:#ffffff1a; white-space:nowrap; }
+.gtBanner { position:absolute; left:50%; top:46%; transform:translate(-50%,-50%); width:max-content; max-width:96vw; padding:10px 34px; text-align:center; color:#fff3d0; background:linear-gradient(90deg,#1c0d1700,#1c0d17e8 16%,#1c0d17e8 84%,#1c0d1700); }
+.gtBanner strong { display:block; font-size:clamp(24px,5vw,40px); line-height:1.18; color:#fff0cf; }
+.gtBanner span { font-size:clamp(14px,2.4vw,18px); font-weight:bold; }
+.gtBanner.big strong { color:#ffd668; text-shadow:0 2px 0 #7b1420,0 0 22px #ff8a2ea8; }
+.gtBanner.jackpot strong { font-size:clamp(54px,14vw,112px); color:#ffe27a; text-shadow:0 2px 0 #7b1420,0 0 26px #ff8a2e; }
+.gtBanner.luck { background:linear-gradient(90deg,#4a126000,#4a1260f0 16%,#8d2b6af0 84%,#4a126000); }
+.gtBanner.luck strong { color:#ffe27a; text-shadow:0 2px 0 #571068,0 0 24px #ff5adfa8; }
+.gtBanner.low { top:auto; bottom:176px; transform:translate(-50%,0); }
+.gtBanner.low strong { font-size:clamp(15px,3.8vw,20px); }
+.gtBar { align-self:center; display:grid; gap:7px; width:min(600px,100%); }
+.gtBar > div { display:flex; justify-content:center; gap:8px; }
+.gtTools button { min-height:34px; padding:0 14px; font-size:12px; color:#ffe6b8; background:#1b1420d9; }
+.gtChips { gap:clamp(6px,2.4vw,14px)!important; }
+.gtChips .gtChip { width:52px; height:52px; min-height:0; padding:0; border-radius:50%; background:none; box-shadow:0 3px 6px #0008; transition:transform .12s; }
+.gtChip canvas { width:100%; height:100%; display:block; border-radius:50%; }
+.gtChips .gtChip[aria-pressed=true] { transform:translateY(-5px) scale(1.08); box-shadow:0 0 0 3px #ffe08a,0 6px 12px #000a; }
+.gtKeys button, .gtActs button { flex:1; min-height:54px; padding:0 10px; font-size:15px; font-weight:bold; color:#ffe6b8; background:#1b1420ea; white-space:nowrap; }
+.gtBar .gtMain { flex:2; font-size:19px; color:#5a0f17; background:linear-gradient(#ffe9a6,#f0ab3a 55%,#d98a25); box-shadow:inset 0 1px 0 #fffbe0,0 3px 0 #8c4d12; }
+.gtActs .gtMain { flex:1.2; font-size:16px; }
+.gtBar .gtMain:active { transform:translateY(2px); box-shadow:inset 0 1px 0 #fffbe0,0 1px 0 #8c4d12; }
+.gameTable button:disabled { opacity:.38; }
+.gtPast { position:absolute; left:50%; top:calc(66px + env(safe-area-inset-top)); transform:translateX(-50%); display:flex; gap:4px; }
+.gtPast i { display:block; box-sizing:border-box; width:28px; height:24px; border-radius:7px; text-align:center; font:700 13px/24px Georgia,serif; color:#fff; background:#1a171d; box-shadow:inset 0 0 0 1px #ffffff2b; }
+.gtPast i.red { background:#a81522; }
+.gtPast i.green { background:#0f7a45; }
+.gtPast i:first-child { outline:2px solid #ffe08a; }
+.gtTags b { position:absolute; left:0; top:0; padding:3px 12px; border-radius:99px; font-size:15px; white-space:nowrap; color:#fff6df; background:#140d14d9; }
+.gtTags b.on { color:#4a1410; background:#ffd76a; }
+.gtTags b.win, .gtTags b.natural { color:#4a1410; background:linear-gradient(90deg,#ffd76a,#fff1b8,#ffd76a); }
+.gtTags b.lose, .gtTags b.bust { color:#c9c2d2; }
+.gtAim button[aria-label] { flex:0 0 58px; font-size:20px; }
+.gtTable { width:100%; border-collapse:collapse; font-size:13px; }
+.gtTable :is(td,th) { padding:7px 6px; text-align:left; border-bottom:1px solid #ffffff1c; }
+@media(max-width:480px) { .gtTop { gap:8px; padding-left:12px; } .gtTop b { font-size:18px; } .gtActs button { font-size:14px; padding:0 4px; } .gtActs { gap:6px!important; } }
+@media(max-height:500px) and (orientation:landscape) {
+  .gtTop, .gtBar { width:min(300px,42vw); align-self:flex-end; }
+  .gtTop { gap:6px; padding:5px 6px 5px 12px; }
+  .gtBar > div { flex-wrap:wrap; }
+  .gtChips .gtChip { width:44px; height:44px; }
+  .gtKeys button, .gtActs button { min-height:44px; flex:1 1 40%; }
+  .gtPast { left:calc((100% - min(300px,42vw)) / 2); top:8px; }
+  .gtBanner { left:calc((100% - min(300px,42vw)) / 2); }
+  .gtBanner.low { bottom:14px; }
+}

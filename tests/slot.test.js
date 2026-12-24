@@ -114,9 +114,9 @@ test('the last reel is watched for the best line that is still open', () => {
   const [l, m, r] = row(['seven', 'seven', 'seven'])
   for (const view of [[l, m, null], [l, null, r], [null, m, r]]) assert.equal(reachOf(view).kind, 'seven')
 })
-test('medals last: the machine returns between 94 and 97 percent', () => {
+test('the machine is kind: it returns between 108 and 116 percent', () => {
   const r = returns()
-  assert.ok(r.total > .94 && r.total < .97, String(r.total))
+  assert.ok(r.total > 1.08 && r.total < 1.16, String(r.total))
   assert.ok(r.enter > 1 / 220 && r.enter < 1 / 150, String(r.enter))
   // However the reels are stopped, the played machine agrees with the count. The rare
   // sevens are left out of both.

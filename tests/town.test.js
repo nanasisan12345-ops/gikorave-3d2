@@ -22,6 +22,7 @@ globalThis.document = {
         {
           createLinearGradient: () => ({ addColorStop() {} }),
           createRadialGradient: () => ({ addColorStop() {} }),
+          measureText: t => ({ width: [...String(t)].length * 10 }),
         },
         { get: (o, k) => o[k] ?? (() => {}) },
       ),
@@ -994,7 +995,7 @@ test('all rooms and subway: routed seating, exits, stable indoor IDs and surface
   const gate=new Ground()
   metroGate(new Kit(new T.Group()),gate)
   assert.ok(gate.can(subway.x,subway.z)&&g.can(subway.x,subway.z))
-  assert.equal(rooms.length,32)
+  assert.equal(rooms.length,33)
   for(const plan of rooms){
     const r=memoryRoom(scene,plan),floor=r.ground
     assert.equal(boundsFor(plan.id),plan)
@@ -1346,12 +1347,13 @@ test('the game hall: stools, counters and exit can be reached and nothing is box
   const {originRoom}=await import('../src/origin-rooms.js'),{rooms}=await import('../src/room-list.js')
   const plan=rooms[29],hall=originRoom(new T.Group(),plan),g=hall.ground
   assert.equal(g.seats.length,plan.count)
-  assert.equal(hall.machines.length,3)
+  assert.equal(hall.machines.length,11)
   assert(g.can(hall.start.x,hall.start.z))
   for(const s of g.seats)assert(walk(g,hall.start,s),s.kind+' '+s.x+' '+s.z)
   for(const l of hall.links){
     assert(walk(g,hall.start,l)&&walk(g,l,hall.start),l.label)
-    assert(l.box&&(l.change||hall.machines[l.at].seat.kind==='スツール'))
+    assert(l.box&&(l.change||l.index===32||hall.machines[l.at].seat.kind==='スツール'))
+    if(l.game){const s=hall.machines[l.at].seat;assert(Math.hypot(s.x-l.x,s.z-l.z)<.8,l.label)}
   }
   // The attendant is found a place in the lounge, not at a machine.
   const guide=g.seats.find(s=>s.z<hall.start.z-2&&Math.abs(s.x)>1.5)

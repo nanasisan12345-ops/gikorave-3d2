@@ -6,9 +6,21 @@ import { wallRun, ceiling, solid, beyond } from './origin-parts.js'
 import { rich, richGeometry } from './rich.js'
 import { SlotMachine } from './slot-machine.js'
 import { medalsPerPoi } from './wallet.js'
+import { RouletteTable } from './roulette-table.js'
+import { BlackjackTable } from './blackjack-table.js'
+import { passage } from './corner.js'
 
 export const bank = { xs: [-2.05, 0, 2.05], z: -4.95, stool: -3.75 }
 const height = 5
+// Both tables with the places of their stools, in room coordinates.
+export const tables = {
+  roulette: { x: 0, z: .6, yaw: 0, stools: [[-.75, 1.27], [-.1, 1.27], [.55, 1.27], [1.2, 1.27], [2.03, .05]].map(([x, z]) => ({ x, z: z + .6, dir: z < .5 ? -half : Math.PI })) },
+  blackjack: { x: -5, z: 3.35, yaw: half, stools: [-1, 0, 1].map(i => {
+    const a = half + i * .74, u = 1.48 * Math.cos(a), v = -.30 + 1.42 * Math.sin(a)
+    return { x: -5 + v, z: 3.35 - u, dir: Math.atan2(-v - .25, u) }
+  }) },
+}
+export const way = { z: -4.05, wide: 2.1, high: 2.65 }
 
 const pad = (c, x, y, s, color) => {
   c.fillStyle = color
@@ -106,7 +118,14 @@ function hall(p, updates) {
   const long = damask(2 * Z + beyond, height)
   wallRun(k, damask(2 * X, height), -X, X, -Z, 0, height)
   k.group(0, 0, 0, half, () => wallRun(k, long, -Z - beyond, Z, -X, 0, height))
-  k.group(0, 0, 0, -half, () => wallRun(k, long, -Z, Z + beyond, -X, 0, height))
+  // Right wall, open behind the curtain: the way to the game corner.
+  const a = way.z - way.wide / 2, b = way.z + way.wide / 2
+  k.group(0, 0, 0, -half, () => {
+    wallRun(k, damask(a + Z, height), -Z, a, -X, 0, height)
+    wallRun(k, damask(Z + beyond - b, height), b, Z + beyond, -X, 0, height)
+    wallRun(k, damask(way.wide, height - way.high), a, b, -X, way.high, height)
+  })
+  k.group(X, 0, way.z, -half, () => passage(k, ['#2f3488', '#14163a'], 'ゲームコーナー', '#7fdcff'))
   ceiling(p, height, coffers(2 * X, 2 * Z + beyond))
   k.group(0, 0, 0, Math.PI, () => {
     wallRun(k, damask(2 * X, height), -X, X, -Z, 0, height)
@@ -138,7 +157,6 @@ function hall(p, updates) {
   // Counter with its keeper, the display and the roped-off stage.
   g.block(-5.86, -92.35, 2.28, 3.75, 2.7)
   g.round(5.35, -91.05, .74, 1.3, 0)
-  g.block(6.3, -94.05, 1.5, 2.75, 3.2)
   for (const [x, z] of [[-6.35, -5.25], [6.35, 5.25], [-6.35, 5.25]]) g.round(x, z - 90, .36, 1.3, 0)
   for (const s of [-1, 1]) solid(p, s * 6.55, -5.88, .5, .24)
 
@@ -156,6 +174,36 @@ function hall(p, updates) {
     g.seat({ x, z: bank.stool - 90, dir: Math.PI, kind: 'スツール', height: .624, forward: -.77 })
     return { unit, stool, seat: g.seats[seat], x }
   })
+  // Roulette in the middle of the room, blackjack at the left wall, each with its dealer.
+  const table = (unit, { x, z, yaw, stools }, dealer, [u, v]) => {
+    const turn = (p, q) => [x + Math.cos(yaw) * p + Math.sin(yaw) * q, z - Math.sin(yaw) * p + Math.cos(yaw) * q]
+    unit.group.position.set(x, 0, z)
+    unit.group.rotation.y = yaw
+    const cat = rich(dealer), [cx, cz] = turn(u, v)
+    cat.position.set(cx, 0, cz)
+    cat.rotation.y = yaw
+    root.add(unit.group, cat)
+    k.shade(cx, .01, cz, 1.1, 1.1)
+    solid(p, cx, cz, .62, .62)
+    updates.push(time => { unit.tick(time); cat.rotation.z = Math.sin(time * 1.1 + x) * .012; cat.scale.y = 1 + Math.sin(time * 1.9 + x) * .006 })
+    stools.forEach(s => {
+      const stool = rich('den-stool')
+      stool.position.set(s.x, 0, s.z)
+      root.add(stool)
+      k.shade(s.x, .01, s.z, .95, .95)
+      solid(p, s.x, s.z, .44, .44, .6)
+      const seat = g.seats.length
+      g.seat({ x: s.x, z: s.z - 90, dir: s.dir, kind: 'スツール', height: .624, forward: -.77 })
+      machines.push({ unit, stool, seat: g.seats[seat], x: s.x })
+    })
+  }
+  table(new RouletteTable(), tables.roulette, 'dealer-calico', [.55, -1.16])
+  table(new BlackjackTable(), tables.blackjack, 'dealer-tabby', [0, -1.0])
+  k.shade(0, .01, .6, 3.6, 2.1)
+  solid(p, .02, .6, 3.0, 1.5, 1)
+  k.shade(-4.95, .01, 3.35, 1.7, 2.7)
+  solid(p, -4.98, 3.35, 1.04, 2.2, 1)
+  k.glow(-5, 1.5, 3.35, 2.6, 0xffc27a, .12)
   // At its full height, so that the camera never slips into the cabinets.
   g.block(0, -95.1, 5.5, 1.84, 2.4)
 
@@ -232,6 +280,11 @@ export const den = {
   shell: hall, floor: (w, d) => carpet(w, d), start: { x: 0, z: 4.9 }, zoom: [6.4, 6.6],
   links: [
     ...bank.xs.map((x, i) => ({ x, z: bank.stool + .77, dir: 0, label: 'ネコポイ777で遊ぶ', game: 'slot', at: i, box: box(x, 1.25, bank.z + .2, 1.3, 2.5, 1.5) })),
+    ...['roulette', 'blackjack'].flatMap((game, n) => tables[game].stools.map((s, i) => ({
+      x: s.x - Math.sin(s.dir) * .77, z: s.z - Math.cos(s.dir) * .77, dir: s.dir + Math.PI, label: ['ルーレット', 'ブラックジャック'][n] + 'で遊ぶ', game, at: 3 + n * 5 + i,
+      box: box(s.x + Math.sin(s.dir) * .45, .75, s.z + Math.cos(s.dir) * .45, .8, 1.5, .8),
+    }))),
+    { index: 32, x: 5.95, z: way.z, dir: -half, label: 'ゲームコーナーへ', arrive: { x: 5.4, z: -86.1, dir: -half, yaw: -.4 }, box: box(7.4, 1.3, way.z, 1.4, 2.6, way.wide) },
     { x: -4.2, z: -2.35, dir: half, label: 'メダル両替', change: true, box: box(-5.6, 1.6, -2.35, 1.7, 3.2, 3.8) },
   ],
 }

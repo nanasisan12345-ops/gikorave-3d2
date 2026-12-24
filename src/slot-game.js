@@ -147,7 +147,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
       return refresh()
     }
     // What this spin may give is drawn and kept now, so closing the page loses nothing.
-    const drawn = lever(state, bet)
+    const drawn = lever(state, bet, Math.random, free ? 0 : wallet().beginner('slot'))
     turn = drawn.turn
     state = drawn.state
     wallet().settle(price, 0, { ...state, turn })
@@ -223,6 +223,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     result = finish(state, turn, stops)
     state = result.state
     wallet().settle(0, result.pay, keep(state))
+    const lucky = pay && !result.free && result.wins.some(w => w.count === 3) ? wallet().prize('slot') : 0
     const { pay, wins, stake, entered, added } = result, ratio = pay / (stake * lines.length), seven = wins.some(w => w.kind === 'seven')
     $('slotBanner').hidden = true
     sound?.duck(pay > 0 && ratio >= 5)
@@ -239,8 +240,13 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
       if (seven) banner('777', '大当たり　' + number(pay) + '枚', 5, 'jackpot')
       else if (tier === 3) banner('BIG WIN', number(pay) + '枚', 2.2, 'big')
       else if (tier === 2) banner(number(pay) + '枚', names[wins.reduce((a, b) => pays[b.kind] * (b.count === 3) > pays[a.kind] * (a.count === 3) ? b : a).kind] + 'がそろった', 1.4)
-      if (tier >= 2 && !calm) view = 'tray'
-      result.rest = [.55, .95, 2.0, 3.0, 6.4][tier]
+      if (lucky) {
+        win(pay + lucky)
+        unit.pay(Math.min(lucky, room))
+        banner('ビギナーズラック！', number(pay) + '枚 ＋ ' + number(lucky) + '枚', 2.8, 'big')
+      }
+      if ((tier >= 2 || lucky) && !calm) view = 'tray'
+      result.rest = Math.max(lucky ? 2.8 : 0, [.55, .95, 2.0, 3.0, 6.4][tier])
     } else {
       if (told && symbols.indexOf(told) >= 4) sound?.miss()
       unit.mode = result.free ? 'bonus' : 'idle'

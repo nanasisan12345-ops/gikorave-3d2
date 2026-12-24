@@ -170,14 +170,14 @@ def ball(name, x, y, z, r, mat, ry=None, rz=None, seg=16, rings=10):
     return finish(me, name, mat, 3)
 
 
-def lathe(name, ring, mat, n=24, x=0, y=0, z=0, angle=.62):
+def lathe(name, ring, mat, n=24, x=0, y=0, z=0, angle=.62, cap=True):
     """Turn (radius, height) pairs around the vertical axis."""
     v, f = [], []
     for r, h in ring: v += [(x+r*sin(i*tau/n), y+h, z+r*cos(i*tau/n)) for i in range(n)]
     for j in range(len(ring)-1):
         for i in range(n): f.append((j*n+i, j*n+(i+1)%n, (j+1)*n+(i+1)%n, (j+1)*n+i))
-    if ring[0][0] > 1e-5: f.append(tuple(range(n)))
-    if ring[-1][0] > 1e-5: f.append(tuple(range((len(ring)-1)*n, len(ring)*n)))
+    if cap and ring[0][0] > 1e-5: f.append(tuple(range(n)))
+    if cap and ring[-1][0] > 1e-5: f.append(tuple(range((len(ring)-1)*n, len(ring)*n)))
     me = bpy.data.meshes.new(name); me.from_pydata(v, [], f)
     bm = bmesh.new(); bm.from_mesh(me)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)

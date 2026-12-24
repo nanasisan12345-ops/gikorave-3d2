@@ -26,7 +26,7 @@ export async function loadModel(name) {
 
 // Models that keep their smooth normals and the finish of each surface: ten bytes
 // for a corner, so the slot cabinet stays small inside the page.
-export const richNames = ['den-hall', 'den-stool', 'slot-body', 'slot-idle', 'slot-lever', 'slot-spin', 'slot-stop', 'slot-medal', 'slot-coin', 'slot-chip']
+export const richNames = ['den-hall', 'den-stool', 'corner-room', 'pusher-body', 'pusher-slide', 'pusher-gate', 'pusher-stool', 'roulette-table', 'roulette-rotor', 'blackjack-table', 'dealer-calico', 'dealer-tabby', 'slot-body', 'slot-idle', 'slot-lever', 'slot-spin', 'slot-stop', 'slot-medal', 'slot-coin', 'slot-chip']
 export async function loadRich(name) {
   const file = await readFile(new URL('../assets/' + name + '.glb', import.meta.url))
   const { scene } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '')

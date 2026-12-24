@@ -90,7 +90,7 @@ def dado(a,b,z,ry):
         rbox('Dado rail',(a+b)/2,1.08,-z+.035,b-a,.08,.07,'mahogany',.012); pipe('Dado line',[(a,1.13,-z+.06),(b,1.13,-z+.06)],.010,'gold',n=5)
         for i in range(n): rbox('Dado panel',a+g*(i+.5),.62,-z+.018,g-.12,.74,.036,'mahogany',.014)
         rbox('Cornice',(a+b)/2,H-.10,-z+.05,b-a,.16,.10,'mahogany',.02); pipe('Cornice line',[(a,H-.20,-z+.10),(b,H-.20,-z+.10)],.018,'gold',n=6)
-dado(-X,-3.6,Z,0); dado(3.6,X,Z,0); dado(-Z-8,Z,X,half); dado(-Z,Z+8,X,-half)
+dado(-X,-3.6,Z,0); dado(3.6,X,Z,0); dado(-Z-8,Z,X,half); dado(-Z,-5.16,X,-half); dado(-2.94,Z+8,X,-half)
 rbox('Cornice',0,H-.10,-Z+.05,7.2,.16,.10,'mahogany',.02)
 # wall sconces, two on each side
 for s in (-1,1):
@@ -157,14 +157,15 @@ def curtain(x0,x1,z,h,depth=.09,pull=0):
         for j in range(3): a=i*4+j; f.append((a,a+4,a+5,a+1))
     mesh('Curtain',v,f,'curtain',3)
 with at(X,0,-4.05,0,-half):
-    rbox('Stage step',0,.09,.36,2.5,.18,.72,'nero',.02); pipe('Stage line',[(-1.24,.17,.725),(1.24,.17,.725)],.012,'gold',n=6)
-    curtain(-1.12,0.02,.20,3.0); curtain(-.02,1.12,.22,3.0)
-    for s in (-1,1): lathe('Curtain post',[(.09,.18),(.09,.24),(.055,.27),(.055,3.10),(.09,3.13),(.09,3.20)],'gold',16,s*1.20,0,.24)
+    for s in (-1,1):
+        curtain(min(s*1.12,s*.74),max(s*1.12,s*.74),.20,3.0,.075); pipe('Tieback',[(s*.72,1.18,.20),(s*.82,1.13,.31),(s*1.0,1.17,.31),(s*1.14,1.24,.22)],.022,'gold',n=8)
+    rbox('Sill',0,.012,.10,2.1,.024,.24,'gold',.004)
+    for s in (-1,1): lathe('Curtain post',[(.09,0),(.09,.24),(.055,.27),(.055,3.10),(.09,3.13),(.09,3.20)],'gold',16,s*1.22,0,.24)
     rbox('Pelmet',0,3.28,.22,2.70,.22,.34,'mahogany',.03); outline('Pelmet rim',rounded(2.70,.22,.03,0,3.28,3),.395,.012,'gold',6)
     for i in range(6):
         u=-1.0+i*.4
         cushion('Swag',spline([(u-.21,3.20),(u-.10,3.02),(u,2.96),(u+.10,3.02),(u+.21,3.20)],5,False),.33,.05,'curtain',3); pipe('Fringe',spline([(u-.2,3.19,.37),(u,2.95,.39),(u+.2,3.19,.37)],8,False),.013,'gold',n=5)
-rope([(5.62,-5.1),(5.62,-4.05),(5.62,-3.0)])
+with at(X,0,-4.05,0,-half): rbox('Way board',0,3.72,.10,2.5,.46,.10,'panel',.03); outline('Way rim',rounded(2.42,.38,.06,0,3.72,4),.155,.016,'neon',6); words('ゲームコーナー',0,3.712,.15,.25,.02,'neon',0,'YuGothB.ttc',1)
 # --- lounge, right front
 sofa(X-.62,2.75,-half,3); sofa(3.95,2.75,half,2,False)
 with at(5.08,0,2.75):

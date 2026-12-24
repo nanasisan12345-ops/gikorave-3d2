@@ -1,0 +1,167 @@
+// The game corner behind the curtain of the hall: bright tubes, soft walls and the medal
+// pusher in the middle. Fittings come from tools/blender/corner.py. Machines under dust
+// sheets mark the places of the games still to come.
+import { T, half, flat, canvas, label } from './art.js'
+import { enclosure } from './furnish.js'
+import { wallRun, ceiling, solid, beyond } from './origin-parts.js'
+import { rich } from './rich.js'
+import { PusherMachine } from './pusher-machine.js'
+
+const height = 4.4
+export const island = { x: -.6, z: -.35, stool: 2.32 }
+export const doorway = { z: 3.9, wide: 2.1, high: 2.65 }
+
+function carpet(w, d, cell = 3) {
+  const map = canvas(768, 768, (c, s) => {
+    c.fillStyle = '#1b1f45'
+    c.fillRect(0, 0, s, s)
+    const colors = ['#f2695c', '#ffd25e', '#3fc7c0', '#7a6ff0'], spot = (i, k) => Math.abs(Math.sin(i * 127.1 + k * 311.7) * 43758.5) % 1
+    // Drawn nine times so that shapes run on over the edge of the pattern.
+    for (let i = 0; i < 34; i++) for (const ox of [-s, 0, s]) for (const oy of [-s, 0, s]) {
+      const x = spot(i, 1) * s + ox, y = spot(i, 2) * s + oy, r = 18 + spot(i, 3) * 26, a = spot(i, 4) * 6.28, color = colors[i % 4]
+      c.save()
+      c.translate(x, y)
+      c.rotate(a)
+      c.strokeStyle = c.fillStyle = color
+      c.lineWidth = 7
+      c.lineCap = 'round'
+      if (i % 5 === 0) { c.beginPath(); for (let k = 0; k < 10; k++) { const q = k % 2 ? r * .45 : r; c.lineTo(Math.sin(k * Math.PI / 5) * q, Math.cos(k * Math.PI / 5) * q) } c.closePath(); c.fill() }
+      else if (i % 5 === 1) { c.beginPath(); c.arc(0, 0, r * .7, 0, 4.2); c.stroke() }
+      else if (i % 5 === 2) { c.beginPath(); c.moveTo(-r * 1.2, 0); c.lineTo(-r * .4, -r * .6); c.lineTo(r * .4, r * .6); c.lineTo(r * 1.2, 0); c.stroke() }
+      else if (i % 5 === 3) { c.beginPath(); c.arc(0, 0, r * .32, 0, 7); c.fill() }
+      else for (const [u, v, p] of [[0, .22, .40], [-.44, -.14, .15], [-.16, -.42, .16], [.16, -.42, .16], [.44, -.14, .15]]) { c.beginPath(); c.arc(u * r, v * r, p * r, 0, 7); c.fill() }
+      c.restore()
+    }
+    for (let i = 0; i < 2600; i++) { c.fillStyle = i % 2 ? '#ffffff0a' : '#00000020'; c.fillRect(i * 53.7 % s, i * i * .71 % s, 2, 3) }
+  })
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.repeat.set(w / cell, d / cell)
+  map.anisotropy = 4
+  return new T.MeshBasicMaterial({ map, color: '#b4b4cc' })
+}
+// Deep blue above the padding, with rows of small dots that grow towards the ceiling.
+const dots = (w, h) => flat(0xffffff, { map: canvas(Math.min(2048, Math.round(w * 100)), Math.round(h * 100), (c, W, H) => {
+  const g = c.createLinearGradient(0, 0, 0, H)
+  g.addColorStop(0, '#191d4c')
+  g.addColorStop(.55, '#3b3f94')
+  g.addColorStop(1, '#262a62')
+  c.fillStyle = g
+  c.fillRect(0, 0, W, H)
+  for (let j = 0; j < H / 34; j++) for (let i = 0; i < W / 34 + 1; i++) {
+    c.fillStyle = ['#6f74d8', '#5aa9d6', '#8a67cf'][(i + j * 2) % 3] + '66'
+    c.beginPath()
+    c.arc(i * 34 + (j % 2 ? 17 : 0), j * 34 + 12, Math.max(1.5, 8 - j * .28), 0, 7)
+    c.fill()
+  }
+}) })
+const top = (w, d) => flat(0xffffff, { map: canvas(1024, 1024, (c, s) => {
+  c.fillStyle = '#14163a'
+  c.fillRect(0, 0, s, s)
+  for (let i = 0; i < 90; i++) { c.fillStyle = ['#ffffff', '#ffe9a8', '#a8d8ff'][i % 3] + 'aa'; c.beginPath(); c.arc(i * 337.7 % s, i * i * 61.3 % s, 1.2 + i % 3, 0, 7); c.fill() }
+  // Rounded light panels between the stars.
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) {
+    const x = (i + .5) * s / 4, y = (j + .5) * s / 5, g = c.createRadialGradient(x, y, 10, x, y, 74)
+    g.addColorStop(0, '#fffbe8'); g.addColorStop(1, '#c4d8ff')
+    c.fillStyle = '#4a4fae'; c.beginPath(); c.roundRect(x - 78, y - 40, 156, 80, 40); c.fill()
+    c.fillStyle = g; c.beginPath(); c.roundRect(x - 68, y - 30, 136, 60, 30); c.fill()
+  }
+}) })
+// The short way through the wall between the two rooms, seen from either side.
+export function passage(k, tone, text, ink, long = 2.2) {
+  const w = doorway.wide / 2, h = doorway.high, wall = flat(tone[0]), dark = flat(tone[1])
+  k.plane(0, .012, -long / 2, 2 * w, long, dark, 0, -half)
+  k.plane(0, h, -long / 2, 2 * w, long, dark, 0, half)
+  for (const s of [-1, 1]) {
+    k.plane(s * w, h / 2, -long / 2, long, h, wall, -s * half)
+    k.box(s * (w - .03), .14, -long / 2, .03, .03, long, '!' + ink)
+    k.box(s * (w - .03), h - .14, -long / 2, .03, .03, long, '!' + ink)
+  }
+  k.plane(0, h / 2, -long, 2 * w, h, wall)
+  k.box(0, 1.72, -long + .04, 1.66, .50, .05, tone[1])
+  k.plane(0, 1.72, -long + .072, 1.6, .44, label(text, ink, tone[1]))
+  k.light(0, .02, -long / 2, 2.6, long * 1.3, ink, .4)
+  k.glow(0, 1.72, -long + .3, 2.4, ink, .3)
+}
+
+function shell(p, updates) {
+  const { k, g, X, Z } = p, root = new T.Group()
+  root.position.z = -90
+  k.root.add(root)
+  enclosure(k, X, Z)
+  k.ground(0, -.006, Z + beyond / 2, 2 * X, beyond, carpet(2 * X, beyond))
+  const long = dots(2 * Z + beyond, height)
+  wallRun(k, dots(2 * X, height), -X, X, -Z, 0, height)
+  k.group(0, 0, 0, half, () => wallRun(k, long, -Z - beyond, Z, -X, 0, height))
+  // Right wall with the way back to the hall.
+  const a = doorway.z - doorway.wide / 2, b = doorway.z + doorway.wide / 2
+  k.group(0, 0, 0, -half, () => {
+    wallRun(k, dots(a + Z, height), -Z, a, -X, 0, height)
+    wallRun(k, dots(Z + beyond - b, height), b, Z + beyond, -X, 0, height)
+    wallRun(k, dots(doorway.wide, height - doorway.high), a, b, -X, doorway.high, height)
+  })
+  k.group(X, 0, doorway.z, -half, () => passage(k, ['#5a1420', '#2a0d16'], 'カジノへ', '#ffcf7a'))
+  ceiling(p, height, top(2 * X, 2 * Z + beyond))
+  k.group(0, 0, 0, Math.PI, () => {
+    wallRun(k, dots(2 * X, height), -X, X, -Z, 0, height)
+    k.plane(0, .6, -Z + .012, 2 * X, 1.1, flat('#2c2f78'))
+    for (const [y, h, s] of [[1.14, .07, '#f6f1e6'], [.09, .18, '#12131f']]) k.plane(0, y, -Z + .024, 2 * X, h, flat(s))
+    // Three framed rules of the house, on the wall seen after turning round.
+    ;[['メダルは', '両替カウンターで', '#f2695c'], ['となりの人と', 'なかよく', '#3fc7c0'], ['ひとやすみも', 'わすれずに', '#ffd25e']].forEach(([t, u, color], i) => k.plane((i - 1) * 2.7, 2.35, -Z + .03, 2.1, 1.25, flat(0xffffff, { map: canvas(420, 250, (c, w, h) => {
+      c.fillStyle = color; c.fillRect(0, 0, w, h)
+      c.fillStyle = '#fffaf0'; c.beginPath(); c.roundRect(14, 14, w - 28, h - 28, 20); c.fill()
+      c.fillStyle = '#23264f'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 44px "Yu Gothic",Meiryo,sans-serif'
+      c.fillText(t, w / 2, h * .36, w - 60); c.fillText(u, w / 2, h * .66, w - 60)
+    }) })))
+  })
+  root.add(rich('corner-room'))
+
+  k.light(0, 0, -4.4, 11, 3.6, 0xffb87a, .30)
+  k.light(island.x, 0, island.z, 7.4, 7.4, 0x7fb4ff, .34)
+  k.light(-5.9, 0, 2, 3.4, 6.5, 0x6fd6ff, .26)
+  k.light(5.8, 0, 3.9, 3.4, 3.6, 0xffb36a, .34)
+  k.glow(0, 3.3, -Z + .5, 8, 0x4fb4ff, .3)
+  k.glow(0, 3.28, -Z + .4, 4.4, 0xffab4a, .3)
+  for (const s of [-1, 1]) k.glow(s * 5.2, 3.0, -Z + .3, 3.4, 0xff6f9d, .22)
+
+  // Benches first: the attendant takes one, never a stool at a machine.
+  const bench = { kind: 'ベンチ', height: .45, forward: .74 }
+  for (const [z, n] of [[.6, 3], [3.9, 2]]) for (let i = 0; i < n; i++) g.seat({ x: -6.48, z: z - 90 + (i - (n - 1) / 2) * .92, dir: half, ...bench })
+  solid(p, -6.62, .6, .66, 2.8, 1)
+  solid(p, -6.62, 3.9, .66, 1.9, 1)
+  for (const [x, w] of [[-5.6, 1.15], [-3.85, 1.3], [3.85, 1.25], [5.6, 1.1]]) { g.block(x, -95.2, w, 1.1, 2); k.shade(x, .01, -5.1, w * 1.35, 1.5) }
+  g.round(0, -95.0, 1.12, .2, 0)
+  for (const [x, z, r] of [[4.9, -2.2, .38], [5.9, -.6, .38], [6.4, 1.9, .30], [-6.35, 5.35, .34]]) g.round(x, z - 90, r, 1.1, 0)
+
+  // The island and its four stools.
+  const machine = new PusherMachine()
+  machine.group.position.set(island.x, 0, island.z)
+  root.add(machine.group)
+  k.shade(island.x, .01, island.z, 4.7, 4.7)
+  g.block(island.x, island.z - 90, 3.5, 2.2, 2.3)
+  g.block(island.x, island.z - 90, 2.2, 3.5, 2.3)
+  g.block(island.x, island.z - 90, 2.9, 2.9, 2.3)
+  const machines = machine.sides.map(unit => {
+    const x = island.x + Math.sin(unit.yaw) * island.stool, z = island.z + Math.cos(unit.yaw) * island.stool, stool = rich('pusher-stool')
+    stool.position.set(x, 0, z)
+    root.add(stool)
+    k.shade(x, .01, z, .95, .95)
+    solid(p, x, z, .46, .46, .6)
+    const seat = g.seats.length
+    g.seat({ x, z: z - 90, dir: unit.yaw + Math.PI, kind: 'スツール', height: .624, forward: -.77 })
+    return { unit, stool, seat: g.seats[seat], x }
+  })
+  updates.push(time => machine.tick(time))
+  return machines
+}
+
+const box = (x, y, z, w, h, d) => new T.Box3(new T.Vector3(x - w / 2, y - h / 2, z - 90 - d / 2), new T.Vector3(x + w / 2, y + h / 2, z - 90 + d / 2))
+export const corner = {
+  shell, floor: (w, d) => carpet(w, d), start: { x: 5.2, z: 3.9 }, zoom: [6.2, 6.6],
+  links: [
+    ...[0, 1, 2, 3].map(q => {
+      const s = Math.round(Math.sin(q * half)), c = Math.round(Math.cos(q * half)), r = island.stool + .77
+      return { x: island.x + s * r, z: island.z + c * r, dir: q * half, label: 'ネコメダルで遊ぶ', game: 'pusher', at: q, box: box(island.x + s * 1.35, 1.1, island.z + c * 1.35, s ? 1.1 : 1.8, 2.2, s ? 1.8 : 1.1) }
+    }),
+    { index: 29, x: 5.95, z: doorway.z, dir: -half, label: 'カジノへ戻る', arrive: { x: 5.5, z: -94.05, dir: -half, yaw: -.4 }, box: box(7.4, 1.3, doorway.z, 1.4, 2.6, doorway.wide) },
+  ],
+}

@@ -27,7 +27,7 @@ export const reels = {
 }
 // What the lever draws, as chances for one spin. The rest of the time nothing lines up.
 export const odds = {
-  base: { paw: .0171, fish: .0598, yarn: .0320, bell: .0122, crown: .0122, cat: .0055, seven: .00061 },
+  base: { paw: .0300, fish: .0830, yarn: .0440, bell: .0190, crown: .0140, cat: .0065, seven: .00061 },
   bonus: { paw: .0037, fish: .1977, yarn: .1323, bell: .0647, crown: .0647, cat: .0348, seven: .0101 },
 }
 // How often a paw shows on the left reel: not at all, in the middle, above or below.
@@ -85,10 +85,16 @@ const draw = (table, random) => {
 const setOf = turn => reels[turn.free ? 'bonus' : 'base']
 
 // The lever: draws what this spin may give. Needs the medals already taken.
-export function lever(state, bet, random = Math.random) {
+// lucky: wins that are still promised to a beginner; the last one is the way into the bonus.
+export function lever(state, bet, random = Math.random, lucky = 0) {
   const free = state.free > 0, mode = free ? 'bonus' : 'base', stake = free ? state.bet : bet
   const held = [...state.held ?? []]
   let flag = draw(odds[mode], random), fresh = null
+  if (lucky && !free) {
+    const cat = held.some(h => h.kind === 'cat')
+    if (lucky === 1) flag = cat ? null : 'cat'
+    else if (!flag && random() < .8) flag = ['fish', 'yarn', 'bell'][Math.floor(random() * 3)]
+  }
   const paw = +(draw(pawOdds[mode], random) ?? 0)
   if (aimed[mode].includes(flag)) {
     fresh = flag
