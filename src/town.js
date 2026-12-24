@@ -1,6 +1,7 @@
 import { inPassage } from './station-steps.js'
 import { strandAt } from './swimming.js'
 import { raised, inInlet, onLink, link } from './quarter.js'
+import { inShrine, isShrine, shrineLevel } from './shrine-plan.js'
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
   ['street', '開発局通り', 0, 13, 0, '局舎・西の商店街・海へ続く並木道'],
@@ -10,6 +11,7 @@ export const places = [
   ['sea', '海岸', 18.8, -13.2, -1.49, '浜を南へ歩くとギコシーサイドの桟橋'],
   ['club', 'Neon Club', -14.48, -14, 1.57, '広場の西のダンスフロア'],
   ['arcade', '西の商店街', -32.96, -12.91, Math.PI / 2, 'ラヂヲ局の入口・レコードと音楽の通り'],
+  ['jinja', '神社', -54, -33.2, Math.PI, '鰻道の先、竹林と鳥居の奥の境内'],
 ].map(([id, name, x, z, yaw, hint]) => ({ id, name, x, z, yaw, hint }))
 export const ramps = [-14, 23]
 // The landing and lookout share the sea chat and sound.
@@ -70,6 +72,7 @@ export const plazaLampX = { north: 8.92, south: 6.12 }
 export function roomAt(x, z) {
   if (x > 47 && onIsland(x, z)) return 'island'
   if (z < -80) return 'inside'
+  if (isShrine(x, z)) return 'jinja'
   if (x < -22.5) return 'arcade'
   if (z > 1.35 && z < 5.15 && x >= 5 && x < 14) return 'stairs'
   if (x >= 14 && x <= 22 && z > -0.6 && z < 7.6) return 'hill'
@@ -80,6 +83,7 @@ export function roomAt(x, z) {
 export function height(x, z) {
   const id = roomAt(x, z)
   if (id === 'inside') return 0
+  if (id === 'jinja') return shrineLevel(x, z)
   if (id === 'island') return .18 - .65 * Math.min(1, Math.max(0, (z + 19.15) / 2.55))
   if (id === 'hill') return 4.5
   if (id === 'stairs') return (x - 5) * 0.5
@@ -94,6 +98,7 @@ export function footHeight(x, z) {
   const id = roomAt(x, z)
   if (id === 'stairs') return Math.min(24, Math.floor((x - 5) / 0.375) + 1) * 0.1875
   if (id === 'club') return 0.118
+  if (id === 'jinja') return shrineLevel(x, z, true)
   return id === 'sea' && x >= link.x0 && raised(x, z, true) || height(x, z)
 }
 export class Ground {
@@ -180,7 +185,7 @@ export class Ground {
     if (z < -80)
       return (inPassage(this.flight,x,z,r) || Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r) && !this.solids.some(blocked)
     const town = (x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 42 - r) ||
-      (x >= -31.48 + r && x <= 4.02 - r && z >= schoolLine + r && z <= -30)
+      (x >= -31.48 + r && x <= 4.02 - r && z >= schoolLine + r && z <= -30) || (x < -30 && inShrine(x, z, r))
     const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
     const lookout = x >= 14 && x < 21.85 - r && z > -0.38 + r && z < 7.35 - r
     const beach =
@@ -265,7 +270,7 @@ export class Ground {
       g = islet ? (this.islandGrid ??= new Map()) : (this.grid ??= new Map())
     const indoor = from.z < -80
     if (!g.size)
-      for (let i = islet ? 95 : indoor ? -24 : -71; i <= (islet ? 125 : indoor ? 24 : 89); i++)
+      for (let i = islet ? 95 : indoor ? -24 : -125; i <= (islet ? 125 : indoor ? 24 : 89); i++)
         for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 83); j++) {
           const x = i * 0.5,
             z = j * 0.5

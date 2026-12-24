@@ -1334,3 +1334,64 @@ test('the ticket hall continues below street level without blocking the stair op
     assert(Math.abs(a.behind-b.behind)<.01 && Math.abs(a.ceiling-b.ceiling)<.01)
   }
 })
+
+test('the lane, bamboo approach and precinct join the north street and can be used', async () => {
+  const {northStreet}=await import('../src/north.js')
+  const {shrineQuarter,spots}=await import('../src/shrine.js')
+  const {shrineLevel,steps,yard,hall,placeName}=await import('../src/shrine-plan.js')
+  const root=new T.Group(),layout=new Ground(),models=new Kit(root)
+  const core=town(models,layout,root)
+  northStreet(models,layout,root,core.clockFace)
+  const before=layout.seats.length,quarter=shrineQuarter(models,layout,root)
+  const spawn={x:0,z:13},arrival=places.find(p=>p.id==='jinja'),seats=layout.seats.slice(before)
+  assert.equal(places.at(-1),arrival)
+  assert.equal(roomAt(arrival.x,arrival.z),'jinja')
+  assert(walk(layout,spawn,arrival)&&walk(layout,arrival,spawn))
+  // Every seat of the source rooms: four stone stools, three stools and the
+  // sheet, nine places under the bamboo.
+  const count=kind=>seats.filter(s=>s.kind===kind).length
+  assert.deepEqual(['石の腰掛け','腰掛け','敷物','竹陰の石縁'].map(count),[4,3,1,9])
+  for(const s of seats)assert(layout.can(s.x,s.z)&&walk(layout,arrival,s),s.kind+' '+s.x.toFixed(1)+','+s.z.toFixed(1))
+  for(const [name,p] of Object.entries(spots))assert(layout.can(p.x,p.z)&&walk(layout,arrival,p),name)
+  // Clear width along the lane, through the gate, up the stair and to the tablets.
+  for(let x=-57;x<-32;x+=.5)assert(layout.can(x,-47.85,.9),'lane '+x)
+  for(let z=-45;z<-41.2;z+=.25)assert(layout.can(-53.2,z,1.2),'road '+z)
+  for(let z=-40.4;z<-27.5;z+=.25)assert(layout.can(-54,z,.8),'path '+z)
+  assert(walk(layout,arrival,{x:-60.2,z:-22.6}))
+  // Walls, embankment, hall and wood stay closed.
+  for(const [x,z] of [[-36,-45.7],[-41.9,-44],[-58.9,-47.8],[-45,-50.5],[-57.5,-42],[-48.6,-42],[-57.5,-37.4],[-50.5,-37.4],[-54,-22],[-54,-24.9],[-55.8,-24.5],[-62.3,-30],[-48,-30],[-50,-24.9],[-60.5,-25.7]])
+    assert(!layout.can(x,z),x+','+z)
+  assert(!walk(layout,arrival,{x:-59,z:-19.5}))
+  // Heights: six treads, a two-step terrace, no cliff inside the walkable area.
+  assert.equal(new Set(Array.from({length:6},(_,i)=>shrineLevel(-54,steps.z0+(i+.5)*.3,true).toFixed(3))).size,6)
+  assert.equal(shrineLevel(-54,steps.z1+.1),yard.level)
+  assert(Math.abs(shrineLevel(hall.x,spots.offering.z)-yard.level-.3)<1e-9)
+  for(let z=-46;z<-25.6;z+=.05)assert(Math.abs(height(-54,z+.05)-height(-54,z))<.16)
+  assert.deepEqual([[-40,-47.8],[-53,-42],[-54,-33]].map(p=>placeName(...p)),['鰻道','神社入り口','神社'])
+  // The hearth house opens on the lane and the banquet hall keeps its place in the list.
+  assert.deepEqual(layout.doors.filter(d=>d.index===0||d.index===1).map(d=>[d.index,roomAt(d.x,d.z)]),[[0,'jinja'],[1,'arcade']])
+  // Streets on the other side of the shops are still the arcade.
+  for(const [x,z] of [[-34.6,-28],[-31,-47.8],[-31,-60],[-33,20]])assert.equal(roomAt(x,z),'arcade')
+  // The bell swings after a prayer and comes to rest.
+  quarter.tick(10,{x:-54,y:3,z:-30});quarter.ring();quarter.tick(10.25,{x:-54,y:3,z:-30})
+  const bell=root.children.at(-1).children.find(o=>o.isGroup)
+  assert(Math.abs(bell.rotation.x)>.1);quarter.tick(16,{x:-54,y:3,z:-30});assert.equal(bell.rotation.x,0)
+  quarter.tick(17,{x:0,y:3,z:0});assert(!root.children.at(-1).visible)
+  quarter.tick(18,{x:0,y:3,z:-45});assert(root.children.at(-1).visible)
+})
+
+test('a visit rings the bell, bows and claps, and fortunes stay well formed', async () => {
+  const {shrineVisit,draw,ranks}=await import('../src/shrine-visit.js')
+  const {spots}=await import('../src/shrine.js')
+  const log=[],queue=[],player={x:spots.offering.x,z:spots.offering.z,action:'idle'}
+  const [basin,box,fortune]=shrineVisit({player,panel:(n)=>log.push(n),toast(){},gesture:id=>(log.push(id),true),
+    shrine:{ring:()=>log.push('ring')},chime:()=>log.push('chime'),later:f=>queue.push(f)})
+  assert.deepEqual([basin.label,box.label,fortune.label],['手を清める','お参りする','おみくじを引く'])
+  box.use();queue.forEach(f=>f())
+  assert.deepEqual(log,['bow','ring','chime','clap','bow'])
+  log.length=queue.length=0;box.use();player.z-=6;queue.forEach(f=>f())
+  assert.deepEqual(log,['bow','ring','chime'])
+  const seen=new Set()
+  for(let i=0;i<100;i++){const s=draw(()=>i/100);seen.add(s.rank);assert.equal(s.details.length,4);assert(s.line&&s.details.every(d=>d[1]))}
+  assert.equal(seen.size,ranks.length)
+})

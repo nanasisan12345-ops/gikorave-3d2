@@ -140,6 +140,20 @@ export class Ambience {
     }
     this.fountain = mix[2]
   }
+  // Shrine bell: a coin, then a handful of dry rattles.
+  rattle() {
+    if (this.c.state !== 'running' || this.out.gain.value < .001) return
+    this.silenceBell()
+    this.dusk = true
+    this.bell = this.c.createGain()
+    this.bell.connect(this.out)
+    const t = this.c.currentTime + .02
+    for (const [i, hz] of [3150, 4210, 3720].entries()) this.bellNote(t + i * .07, hz, .16, .012)
+    for (let i = 0; i < 11; i++) {
+      const at = t + .5 + i * .115
+      for (const hz of [612, 905, 1390]) this.bellNote(at, hz * (1 + .03 * Math.sin(i * 2.3)), .2, .014 * (1 - i * .07))
+    }
+  }
   bellNote(t, hz, length, level) {
     const osc = this.c.createOscillator(),
       g = this.c.createGain(),

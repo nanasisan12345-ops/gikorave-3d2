@@ -1825,3 +1825,28 @@ h2 {
 #shopStage svg {display:block;width:min(100%,265px);margin:auto}
 #shopStage audio {width:100%}
 #gearReturn {background:#165c5a;color:#fff}
+.fortune {
+  margin: 0 auto 12px;
+  max-width: 270px;
+  padding: 18px 20px;
+  background: #fffaf0;
+  color: #2b2422;
+  border: 2px solid #b81413;
+  text-align: center;
+}
+.fortune strong {
+  display: block;
+  color: #b81413;
+  font: 700 46px/1.2 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+  letter-spacing: 0.12em;
+}
+.fortune p { color: inherit; }
+.fortune dl { margin: 12px 0 0; }
+.fortune dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-top: 1px solid #d9c8a8;
+}
+.fortune dt { color: #8a3a2c; }
+.fortune dd { margin: 0; }

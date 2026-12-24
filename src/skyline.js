@@ -64,10 +64,16 @@ export function skyline(k,models) {
   const land='#6f8763', road='#656370'
   // The land runs on behind the school, 22 m beyond the shopping street.
   k.box(-7.15,-1.31,-59,55.7,2.2,56,land)
-  k.box(-61,-1.31,-31,52,2.2,240,land)
-  k.box(-37.28,-.21,-6,4.14,.071,141,road)
+  k.box(-72.5,-1.31,-31,75,2.2,240,land)
+  k.box(-37.28,-.21,18.75,4.14,.071,91.5,road)
   for(let i=-3;i<13;i++){
     const z=-39+i*7.15
+    // The shrine wood takes the north-west. Beyond it the towers stand back.
+    if(z<5){
+      building(2,-91,z,half,.63+.5*Math.abs(Math.cos(i*4)))
+      if(i%2)building(2,-101,z-2,half,1.14)
+      continue
+    }
     building(i%3===1?1:0,-43,z,half,1)
     verge(-39.79,z+2.9,half)
     building(2,-54,z,half,.63+.5*Math.abs(Math.cos(i*4)))

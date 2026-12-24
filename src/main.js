@@ -32,6 +32,9 @@ import { createLife, resumePatrol, visitPoint } from './ai/life.js'
 import { profiles, visits } from './ai/neighbors.js'
 import { room, category } from './inside.js'
 import { T, Kit, half } from './art.js'
+import { placeName } from './shrine-plan.js'
+import { shrineQuarter } from './shrine.js'
+import { shrineVisit } from './shrine-visit.js'
 import { places, destinations, destinationOf, harbor, island, Ground, roomAt, height, atLighthouseDoor } from './town.js'
 import { panorama } from './gallery.js'
 import { passengers } from './passengers.js'
@@ -117,6 +120,8 @@ wallModels(kit, world)
 // Last, so the seats and doors above keep the numbers already on the wire.
 floors.push(...upperStreet(kit,world,outside,embeddedWaterfront,shore.windows))
 for(const stall of stalls)world.doors.push({...stall,radius:1.6,label:stall.name+'で注文',use:()=>shopsUI.menu(stall.name)})
+const shrine=shrineQuarter(kit,world,outside)
+floors.push(...shrine.floors)
 kit.finish()
 const climate = localClimate(outside, kit, sky)
 const forecast = weatherFeed(climate)
@@ -375,6 +380,13 @@ document
   .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
 const openCloset = closet(player, panel, avatarPicker(player), toast)
 const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom)
+world.doors.push(...shrineVisit({player,panel,toast,shrine,chime:()=>music.ambience?.rattle(),gesture:id=>{
+  path=[]
+  if(player.action==='walk')player.action='idle'
+  if(!perform(player,id,time))return false
+  onlineChat.gesture(id)
+  return true
+}}))
 const beachAction=beachMenu(player,sandGames,panel,modal,toast,()=>time,openCloset,()=>{
   const route=world.route(player,{...landings[0]})
   if(route.length)route.at(-1).water={x:49.6,z:33.21}
@@ -507,7 +519,7 @@ function go(dest) {
   path = []
   const portraitHill = dest.id === 'hill' && camera.aspect < 0.8
   yaw = dest.yaw - (portraitHill ? 0.062 : 0)
-  pitch = { hill: 0.107, stairs: 0.137, club: 0.139, plaza: 0.061, arcade: 0.165, sea: 0.107, street: 0.21 }[
+  pitch = { hill: 0.107, stairs: 0.137, club: 0.139, plaza: 0.061, arcade: 0.165, sea: 0.107, street: 0.21, jinja: .19 }[
     dest.id
   ] ?? .21
   zoom =
@@ -518,6 +530,7 @@ function go(dest) {
       arcade: 7.8,
       stairs: 7.7,
       street: 9.3,
+      jinja: 5.2,
     }[dest.id] ?? 7.75
   if (dest === harbor) {
     pitch = harbor.pitch
@@ -1708,7 +1721,7 @@ function walk(dt) {
   }
   if (zone !== player.room) updateZone()
   else if (!inside && !player.gallery && !player.ticket && !player.activity) {
-    const name = player.z< -31&&player.x<10 ? (player.z< -58.9?'ギコ学校 校庭':'北通り') : destinationOf(player).name
+    const name = player.room==='jinja' ? placeName(player.x,player.z) : player.z< -31&&player.x<10 ? (player.z< -58.9?'ギコ学校 校庭':'北通り') : destinationOf(player).name
     if ($('where').textContent !== name) $('where').textContent = name
   }
   ring.scale.setScalar(1+.14*Math.sin(time*6))
@@ -1983,6 +1996,7 @@ function loop(now) {
   if(!inside){
     reefTick(player,lens.position,sharedTime/1000,elapsed,sky.night)
   if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
+  if(!inside)shrine.tick(time,camera.position)
     if(player.swim && lens.position.y<-.61 && !matches.active()){
       const depth=T.MathUtils.smoothstep(-lens.position.y,.55,7.7)
       scene.fog.color.set('#46bec6').lerp(new T.Color('#0a527f'),depth)

@@ -10,7 +10,7 @@ const {
   define: {
     embeddedOrigin: JSON.stringify(await originModels()),
     embeddedWaterfront: JSON.stringify(await waterfrontModels()),
-    embeddedCampus: JSON.stringify(Object.fromEntries(await Promise.all(['academy','gymhall','catclock','yard-animal','yard-coop','yard-fence','yard-flag','yard-gate','yard-hen','yard-jungle','yard-lamp','yard-mikan','yard-platform','yard-sandpit','yard-swing','yard-swingseat','yard-trough','yard-walkway','yard-wall','cubbies','pupildesk','basket','nagaya','corner','copper','schoolslide','schoolwindow'].map(async n=>[n,await loadModel(n)])))),
+    embeddedCampus: JSON.stringify(Object.fromEntries(await Promise.all(['academy','gymhall','catclock','yard-animal','yard-coop','yard-fence','yard-flag','yard-gate','yard-hen','yard-jungle','yard-lamp','yard-mikan','yard-platform','yard-sandpit','yard-swing','yard-swingseat','yard-trough','yard-walkway','yard-wall','cubbies','pupildesk','basket','nagaya','corner','copper','schoolslide','schoolwindow',...['bamboofence','banner','bell','ema','fence','fox','hall','house','komainu','lantern','office','omikuji','rocks','sasa','seat','stakes','stele','stool','table','take','take-b','tearai','torii','tree','whitewall'].map(n=>'shrine-'+n)].map(async n=>[n,await loadModel(n)])))),
     embeddedRail: JSON.stringify(Object.fromEntries(await Promise.all(['bay','portal','leaves','gate','stair','machine','access'].map(async n=>[n,await loadModel('rail-'+n)])))),
     embeddedShop: JSON.stringify(Object.fromEntries(await Promise.all(['kissacup','pendant','chochin','kyusu','horn','bellows','udon','barber','refractor','longcase','rose'].map(async n=>[n,await loadModel(n)])))),
     embeddedViewer: JSON.stringify(await loadModel('lookout')),

@@ -8,8 +8,9 @@ import {schoolyard} from './schoolyard.js'
 const entries=[
   [7,-5.35,schoolLine,0,null,null,'ギコ学校'],
   [5,-31.48,-69,half,null,null,'体育館'],
-  [0,-31.48,-54.67,half,'nagaya','#a74b29'],
-  [1,-31.48,-47.85,half,'nagaya','#754b67'],
+  // The hearth house stands in the shrine lane and is drawn with it.
+  [0,-41.9,-45.75,Math.PI],
+  [1,-31.48,-54.67,half,'nagaya','#754b67'],
   [20,-31.48,-41.03,half,'copper','#2b634d'],
   [15,-24.94,-42.98,Math.PI,'copper','#26384b'],
   [12,-18.2,-42.98,Math.PI,'corner','#573049'],
@@ -58,8 +59,8 @@ export function northStreet(k,g,root,face){
   }
   for(const [x,z] of [[-7.62,-36.34],[-2.88,-39.14],[-15,-44.04],[-21.57,-43.5],[2.49,-43.72]])
     lamp(k,g,x,0,z,.29)
-  board(k,g,-7.49,0,-29.03,0,['学校 ↑','北通り ↑'])
-  board(k,g,-8.97,0,-48.96,0,['↑ 学校','校庭 ↑'])
+  board(k,g,-7.49,0,-29.03,0,['学校・神社 ↑','北通り ↑'])
+  board(k,g,-8.97,0,-48.96,0,['↑ 学校・校庭','← 神社'])
   board(k,g,-1.42,0,-44.18,Math.PI,['噴水広場 ↑','← コンビニ'])
   return {floor,tick:schoolyard(k,g,root,face)}
 }
