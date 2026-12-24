@@ -1,0 +1,85 @@
+// Metal, lacquer and fur for the game hall. Every model is one mesh: the finish of
+// each surface travels with its corners, so a whole cabinet costs one draw call.
+import { T, canvas } from './art.js'
+
+const library = typeof embeddedRich === 'undefined' ? null : embeddedRich
+const shapes = new Map()
+const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer
+
+export function richGeometry(name) {
+  if (shapes.has(name)) return shapes.get(name)
+  const model = library?.[name], geo = model ? new T.BufferGeometry() : new T.BoxGeometry(.1, .1, .1)
+  if (model) {
+    const place = new Int16Array(bytes(model.place)), kind = new Uint8Array(bytes(model.kind)), count = kind.length
+    const at = new Float32Array(count * 3), color = new Uint16Array(count * 3), finish = new Uint8Array(count * 3)
+    for (let i = 0; i < at.length; i++) at[i] = place[i] * model.step
+    const paints = model.finish.map(([c]) => new T.Color(c).toArray().map(v => Math.round(v * 65535)))
+    for (let i = 0; i < count; i++) {
+      const [, metal, rough, glow] = model.finish[kind[i]]
+      color.set(paints[kind[i]], i * 3)
+      finish.set([metal * 255, rough * 255, glow * 255], i * 3)
+    }
+    geo.setAttribute('position', new T.BufferAttribute(at, 3))
+    geo.setAttribute('normal', new T.BufferAttribute(new Int8Array(bytes(model.normal)), 3, true))
+    geo.setAttribute('color', new T.BufferAttribute(color, 3, true))
+    geo.setAttribute('finish', new T.BufferAttribute(finish, 3, true))
+    geo.setIndex(new T.BufferAttribute(new (model.wide ? Uint32Array : Uint16Array)(bytes(model.index)), 1))
+  } else for (const n of ['color', 'finish']) geo.setAttribute(n, new T.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(.5), 3))
+  shapes.set(name, geo)
+  return geo
+}
+
+// What the gold sees: a dim red hall with rows of warm lamps and one cool window.
+let hall
+const surroundings = () => {
+  if (hall) return hall
+  hall = canvas(512, 256, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h)
+    for (const [y, s] of [[0, '#c59a6c'], [.2, '#8e5b3c'], [.4, '#5b2c26'], [.52, '#2a1216'], [.62, '#3a1a18'], [1, '#160a0d']]) g.addColorStop(y, s)
+    c.fillStyle = g
+    c.fillRect(0, 0, w, h)
+    const lamp = (x, y, a, b, s) => {
+      for (const at of [x - w, x, x + w]) {
+        const r = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+        r.addColorStop(0, s)
+        r.addColorStop(.45, s)
+        r.addColorStop(1, 'rgba(255,190,120,0)')
+        c.save()
+        c.translate(at, y)
+        c.scale(a, b)
+        c.fillStyle = r
+        c.fillRect(-1, -1, 2, 2)
+        c.restore()
+      }
+    }
+    for (let i = 0; i < 8; i++) lamp(i * 64 + 20, 62 + i % 2 * 16, 24, 15, '#fff3da')
+    for (let i = 0; i < 16; i++) lamp(i * 32 + 8, 112, 7, 12, i % 3 ? '#ffd08a' : '#ff9d6a')
+    lamp(256, 26, 90, 20, '#fff8ea')
+    lamp(400, 92, 30, 40, '#e8f0ff')
+    lamp(120, 96, 34, 34, '#ffe6bd')
+  }, true)
+  hall.mapping = T.EquirectangularReflectionMapping
+  return hall
+}
+
+export function richMaterial(props) {
+  const glow = { value: 1 }
+  const m = new T.MeshStandardMaterial({ vertexColors: true, envMap: surroundings(), envMapIntensity: 1.35, metalness: 1, roughness: 1, fog: false, ...props })
+  m.onBeforeCompile = shader => {
+    shader.uniforms.glowLevel = glow
+    shader.vertexShader = 'attribute vec3 finish;varying vec3 vFinish;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish=finish;')
+    shader.fragmentShader = 'varying vec3 vFinish;uniform float glowLevel;\n' + shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vFinish.y;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vFinish.x;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor*vFinish.z*glowLevel;')
+  }
+  m.customProgramCacheKey = () => 'rich'
+  m.userData.glow = glow
+  return m
+}
+let shared
+export const rich = (name, material = shared ??= richMaterial()) => {
+  const mesh = new T.Mesh(richGeometry(name), material)
+  mesh.name = name
+  return mesh
+}

@@ -24,6 +24,43 @@ export async function loadModel(name) {
   return parts
 }
 
+// Models that keep their smooth normals and the finish of each surface: ten bytes
+// for a corner, so the slot cabinet stays small inside the page.
+export const richNames = ['den-hall', 'den-stool', 'slot-body', 'slot-idle', 'slot-lever', 'slot-spin', 'slot-medal', 'slot-coin', 'slot-chip']
+export async function loadRich(name) {
+  const file = await readFile(new URL('../assets/' + name + '.glb', import.meta.url))
+  const { scene } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '')
+  scene.updateMatrixWorld(true)
+  const parts = [], finish = []
+  let count = 0, corners = 0, reach = 0
+  scene.traverse((mesh) => {
+    if (!mesh.isMesh) return
+    const geo = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), m = mesh.material
+    parts.push(geo)
+    finish.push([m.color.getHex(), +m.metalness.toFixed(2), +m.roughness.toFixed(2), m.emissive.getHex() ? (Math.max(m.emissive.r, m.emissive.g, m.emissive.b) / Math.max(m.color.r, m.color.g, m.color.b) * (m.emissiveIntensity ?? 1) > .6 ? 1 : .35) : 0])
+    count += geo.attributes.position.count
+    corners += geo.index.count
+    for (const v of geo.attributes.position.array) reach = Math.max(reach, Math.abs(v))
+  })
+  const wide = count > 65535, step = reach / 32767
+  const place = new Int16Array(count * 3), normal = new Int8Array(count * 3), kind = new Uint8Array(count), index = new (wide ? Uint32Array : Uint16Array)(corners)
+  let v = 0, i = 0
+  parts.forEach((geo, k) => {
+    const { position, normal: n } = geo.attributes
+    for (let j = 0; j < position.count * 3; j++) {
+      place[v * 3 + j] = Math.round(position.array[j] / step)
+      normal[v * 3 + j] = Math.round(n.array[j] * 127)
+    }
+    kind.fill(k, v, v + position.count)
+    for (const a of geo.index.array) index[i++] = a + v
+    v += position.count
+  })
+  const text = (a) => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString('base64')
+  return { step, wide, finish, place: text(place), normal: text(normal), kind: text(kind), index: text(index) }
+}
+export const richModels = async () => Object.fromEntries(await Promise.all(richNames.map(async (n) => [n, await loadRich(n)])))
+export const symbolSheet = async () => 'data:image/webp;base64,' + (await readFile(new URL('../assets/slot-symbols.webp', import.meta.url))).toString('base64')
+
 // Fittings and goods for the rooms rebuilt after the original floor plans.
 export async function originModels() {
   const names = (await readdir(new URL('../assets/', import.meta.url)))

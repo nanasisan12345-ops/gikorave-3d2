@@ -11,6 +11,7 @@ const plans=[
  ['ラヂオ局 楽屋',15,13.6,12.4],['ラヂヲ局 第1スタジオ',26,13.6,12.4],
  ['ラヂヲ局 第2スタジオ BEAT GIKO',8,12.6,14],['ラヂヲ局 第3スタジオ G-SQUID',18,11.7,15.6],
  ['ラヂヲ局 舞台裏',0,6,13.5],['忘れられた開発局',8,8.4,10.4],['地下街',3,12,18],
+ ['ゲームセンター',8,14,12],
 ]
 export const rooms=plans.map(([name,count,w=13,d=12],i)=>({name,count,w,d,i,id:'door'+(60+i)}))
 export const boundsFor=id=>rooms.find(v=>v.id===id)
@@ -23,7 +24,7 @@ export const neighbors={
 
 // Every room belongs to a physical doorway, independent of the entry method.
 export const wings={開発局:2,ラヂヲ局:21}
-const frontDoors=[0,1,2,7,7,5,7,7,8,28,28,28,12,13,13,15,13,17,17,19,20,21,21,21,21,21,21,2,28]
+const frontDoors=[0,1,2,7,7,5,7,7,8,28,28,28,12,13,13,15,13,17,17,19,20,21,21,21,21,21,21,2,28,29]
 export function streetExit(index,doors){
   const entry=frontDoors[index]
   if(entry==null)return

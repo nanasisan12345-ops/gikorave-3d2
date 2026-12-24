@@ -1,7 +1,10 @@
 export const errands = [
-  { from:'あかり', to:'しずく', item:'写真の入った封筒', stamp:'✉ 町の郵便屋さん' },
-  { from:'しずく', to:'つき', item:'星座の絵はがき', stamp:'☆ 星を運ぶ人' },
-  { from:'なぎ', to:'こはく', item:'桜色の貝がら', stamp:'🐚 潮風の使い' },
+  { from:'あかり', to:'しずく', item:'写真の入った封筒', stamp:'✉ 町の郵便屋さん', poi:10 },
+  { from:'しずく', to:'つき', item:'星座の絵はがき', stamp:'☆ 星を運ぶ人', poi:12 },
+  { from:'なぎ', to:'こはく', item:'桜色の貝がら', stamp:'🐚 潮風の使い', poi:15 },
+  { from:'むぎ', to:'ちどり', item:'焼きたてのクッキー', stamp:'🍪 おやつ配達人', poi:12 },
+  { from:'紺', to:'まめ', item:'手描きの町の地図', stamp:'🗺 道案内の相棒', poi:12 },
+  { from:'すず', to:'ミオ', item:'現像したばかりの写真', stamp:'📷 思い出の運び手', poi:15 },
 ]
 export const pause = 30 * 60000
 export function stampBook(storage, name) {

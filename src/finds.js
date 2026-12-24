@@ -1,0 +1,106 @@
+// Small things that can turn up in the town. Nothing here is announced: whoever looks,
+// finds. Time is cut into slices, and each slice decides by itself what lies where, so
+// the same visitor sees the same things until they are taken. No drawing in this file.
+const minute = 60000
+export const slices = { vending: 40 * minute, purse: 25 * minute, fountain: 20 * minute, sea: 12 * minute }
+export const odds = { vending: .24, purse: .42, fountain: .36, sea: .5, rich: .07 }
+// Beside benches, shops and lamps, never in the middle of a path.
+export const pursePlaces = [[-3.9, 20.4], [3.8, 24.6], [-9.8, 25.8], [-24.6, 25.4], [-31.4, 11.7], [-23.5, -8.6], [-31.5, -15.8], [-9.6, -29.4], [5.6, -26.9], [1.9, -20.6], [-5.4, -7.4], [-3.7, 14.4], [-13.8, 44.2], [-3.6, 39.6]]
+export const seaPlaces = [[37.6, 31.4], [40.8, 35.6], [44.6, 31.8], [47.4, 38.2], [51.2, 33.4], [45.8, 44.6], [55.6, 41.2], [39.4, 46.8], [50.4, 48.6], [60.2, 35.8]]
+export const glintPlaces = [[1.32, .5], [-.4, 1.42], [-1.36, -.42], [.62, -1.3], [1.1, -1.05], [-1.2, .96]]
+
+function hash(...parts) {
+  let h = 2166136261
+  for (const c of parts.join('|')) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  h = Math.imul(h ^ h >>> 15, 2246822507)
+  h = Math.imul(h ^ h >>> 13, 3266489909)
+  return ((h ^ h >>> 16) >>> 0) / 4294967296
+}
+const between = (v, a, b) => a + Math.floor(v * (b - a + 1))
+
+export function finds(name, wallet, random = Math.random) {
+  const memo = wallet.finds
+  memo.taken ??= {}
+  memo.cats ??= {}
+  const slice = (kind, now) => Math.floor(now / slices[kind])
+  const free = (kind, i, now) => memo.taken[kind + i] !== slice(kind, now)
+  const roll = (kind, i, now, what = '') => hash(name, kind, i, slice(kind, now), what)
+  function take(kind, i, now) {
+    memo.taken[kind + i] = slice(kind, now)
+    wallet.save()
+  }
+  const there = (kind, i, now) => roll(kind, i, now) < odds[kind] && free(kind, i, now)
+  const coins = v => v > .96 ? 10 : between(v / .96, 1, 3)
+  return {
+    // A coin in the change cup or in the gap below the machine.
+    vending(i, now = Date.now()) {
+      return there('vending', i, now) ? { where: roll('vending', i, now, 'where') < .5 ? 'cup' : 'gap', poi: coins(roll('vending', i, now, 'sum')) } : null
+    },
+    lookVending(i, where, now = Date.now()) {
+      const coin = this.vending(i, now)
+      if (coin?.where !== where) return 0
+      take('vending', i, now)
+      return wallet.earn(coin.poi)
+    },
+    // Somebody's purse. It has to be carried to the police box.
+    purse(now = Date.now()) {
+      if (memo.carrying || !there('purse', 0, now)) return null
+      const [x, z] = pursePlaces[Math.floor(roll('purse', 0, now, 'place') * pursePlaces.length)]
+      return { x, z }
+    },
+    pick(now = Date.now()) {
+      if (!this.purse(now)) return false
+      memo.carrying = roll('purse', 0, now, 'owner') < odds.rich ? 2 : 1
+      take('purse', 0, now)
+      return true
+    },
+    get carrying() { return !!memo.carrying },
+    handIn() {
+      if (!memo.carrying) return null
+      const rich = memo.carrying === 2
+      memo.carrying = 0
+      return { rich, poi: wallet.earn(rich ? between(random(), 20, 50) * 10 : between(random(), 5, 15)) }
+    },
+    glint(now = Date.now()) {
+      if (!there('fountain', 0, now)) return null
+      const [x, z] = glintPlaces[Math.floor(roll('fountain', 0, now, 'place') * glintPlaces.length)]
+      return { x, z, ring: roll('fountain', 0, now, 'ring') < .06 }
+    },
+    takeGlint(now = Date.now()) {
+      const glint = this.glint(now)
+      if (!glint) return null
+      const poi = glint.ring ? 40 : coins(roll('fountain', 0, now, 'sum'))
+      take('fountain', 0, now)
+      return { ...glint, poi: wallet.earn(poi) }
+    },
+    sea(now = Date.now()) {
+      const list = []
+      for (let i = 0; i < 3; i++) {
+        if (!there('sea', i, now)) continue
+        // Three groups of places, so two coins never share one.
+        const pool = seaPlaces.filter((_, j) => j % 3 === i), [x, z] = pool[Math.floor(roll('sea', i, now, 'place') * pool.length)]
+        list.push({ i, x, z })
+      }
+      return list
+    },
+    takeSea(i, now = Date.now()) {
+      if (!there('sea', i, now)) return 0
+      const poi = between(roll('sea', i, now, 'sum'), 2, 6)
+      take('sea', i, now)
+      return wallet.earn(poi)
+    },
+    // A cat remembers being stroked and brings something half a day to three days later.
+    stroke(kind, now = Date.now()) {
+      if (memo.cats[kind]) return
+      memo.cats[kind] = now + between(random(), 12 * 60, 72 * 60) * minute
+      wallet.save()
+    },
+    gift: (kind, now = Date.now()) => !!memo.cats[kind] && now >= memo.cats[kind],
+    takeGift(kind, now = Date.now()) {
+      if (!this.gift(kind, now)) return null
+      delete memo.cats[kind]
+      const v = random(), what = ['きれいな石', 'ぴかぴかのボタン', '海のガラス', '小さな鈴', 'まるい木の実'][between(random(), 0, 4)]
+      return { what, poi: wallet.earn(v > .9 ? 30 : between(v / .9, 5, 15)) }
+    },
+  }
+}

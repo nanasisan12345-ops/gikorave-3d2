@@ -990,7 +990,7 @@ test('all 28 rooms and subway: routed seating, exits, stable indoor IDs and surf
   const gate=new Ground()
   metroGate(new Kit(new T.Group()),gate)
   assert.ok(gate.can(subway.x,subway.z)&&g.can(subway.x,subway.z))
-  assert.equal(rooms.length,29)
+  assert.equal(rooms.length,30)
   for(const plan of rooms){
     const r=memoryRoom(scene,plan),floor=r.ground
     assert.equal(boundsFor(plan.id),plan)
@@ -1303,9 +1303,13 @@ test('the north street and physical wings connect the spawn to all room exits',a
   const root=new T.Group(),layout=new Ground(),models=new Kit(root)
   const core=town(models,layout,root)
   northStreet(models,layout,root,core.clockFace)
+  const {gameHall,hallSite}=await import('../src/arcade-front.js')
+  gameHall(models,layout,root)
+  assert.equal(layout.doors.at(-1).index,29,'the newest door is the last one')
+  assert(!layout.can(hallSite.x-1,hallSite.z))
   const spawn={x:0,z:13}, reachable=new Set([28])
   const entrances=layout.doors.filter(d=>d.index!=null || wings[d.name]!=null)
-  assert.equal(entrances.length,13)
+  assert.equal(entrances.length,14)
   for(const d of entrances){
     assert.equal(layout.doorAt(d),d,d.name)
     // Still offered when the visitor walks right up to a shop door.
@@ -1326,6 +1330,23 @@ test('the north street and physical wings connect the spawn to all room exits',a
   assert.equal(streetExit(3,layout.doors).index,7)
   assert.equal(streetExit(27,layout.doors).name,'開発局')
   assert.equal(streetExit(26,layout.doors).name,'ラヂヲ局')
+})
+
+test('the game hall: stools, counters and exit can be reached and nothing is boxed in',async()=>{
+  const {originRoom}=await import('../src/origin-rooms.js'),{rooms}=await import('../src/room-list.js')
+  const plan=rooms[29],hall=originRoom(new T.Group(),plan),g=hall.ground
+  assert.equal(g.seats.length,plan.count)
+  assert.equal(hall.machines.length,3)
+  assert(g.can(hall.start.x,hall.start.z))
+  for(const s of g.seats)assert(walk(g,hall.start,s),s.kind+' '+s.x+' '+s.z)
+  for(const l of hall.links){
+    assert(walk(g,hall.start,l)&&walk(g,l,hall.start),l.label)
+    assert(l.box&&(l.change||hall.machines[l.at].seat.kind==='スツール'))
+  }
+  // The attendant is found a place in the lounge, not at a machine.
+  const guide=g.seats.find(s=>s.z<hall.start.z-2&&Math.abs(s.x)>1.5)
+  assert.equal(guide.kind,'ソファー')
+  hall.animate(1,0,1);hall.animate(1.2,0,1);hall.dispose()
 })
 
 test('the playground: gate, toys and seats are reachable, swings carry their riders',async()=>{

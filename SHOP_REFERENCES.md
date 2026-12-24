@@ -179,3 +179,17 @@
 - [国土交通省　風力用語集](https://www.mlit.go.jp/kowan/kaihatuka/wind_hp/top/huuryoku_yougo.html)　羽根、ハブ、塔の上の箱（ナセル）の役割。
 
 寸法は町の縮尺に合わせて決めたもので、実在の建物の寸法ではない。
+
+## ゲームセンターとネコポイ777（2026-12-24）
+
+元ネタは無い。利用者の指示と参考画像2枚（猫のカジノの筐体、肉球メダルと黒猫チップ）をもとに、立体で作り直した。画像は取り込んでいない。
+
+検索結果の要約だけを見た資料（本文は未確認）。
+- [スロットマシンの寸法（Dimensions）](https://dimensions.com/element/casino-slot-machines)　高さ約188cm、奥行約76cm、通路92cm以上。筐体と通路の比率の参考。
+- [US7985139](https://patents.google.com/patent/US7985139)、[傾いた画面の筐体（AGT）](https://www.agtslots.com/us/cabinets/astar-slant)　操作卓、受け皿、上の飾りの並び。
+- [豆球の看板とじゅうたん（文春オンライン）](https://bunshun.jp/articles/-/53286)　日本の遊技場の看板と床。
+- [映画館の建築（Wikipedia）](https://www.wikipedia.org/wiki/Movie_palace)、[歴史的な劇場の庇看板（Atlas Obscura）](https://assets.atlasobscura.com/articles/historic-movie-theater-marquees)　縦の帯の正面と、張り出した庇の看板。
+- [カジノ建築と装飾の歴史（Resident）](https://resident.com/resource-guide/2025/10/01/from-gilded-halls-to-neon-dreams-the-history-of-casino-architecture-and-décor)　柱、格天井、金の縁取り。
+- [カジノの柄じゅうたん（Casino.org）](https://www.casino.org/news/vegas-myths-busted-the-first-carpeted-casino-in-las-vegas/)　1930年代の幾何学模様の床。
+
+猫の耳、三毛の番人、しっぽのレバー、肉球の柄、黒猫の両替係は創作。寸法は町の縮尺に合わせた。

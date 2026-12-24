@@ -9,6 +9,7 @@ import {radio} from './origin-radio.js'
 import {school} from './origin-school.js'
 import {inn} from './origin-inn.js'
 import {offices} from './origin-offices.js'
+import {den} from './den.js'
 import {enclosure,furnish} from './furnish.js'
 import {outlook} from './shop-fitout.js'
 
@@ -374,6 +375,7 @@ const sets={
   ...school,
   ...inn,
   ...offices,
+  29:den,
   8:{shell:konbini,floor:['#e6d3bf','#d9ab78',1.5,'#ffffff4a'],start:{x:1.22,z:4.6},links:[{index:-1,x:-5.55,z:-3.32,dir:half,label:'外に出る'}]},
   19:{shell:gyudon,floor:['#bdbdbe','#9c9ca0',1.4,'#ffffff30'],start:{x:.6,z:6.3}},
   20:{shell:yojouhan,floor:['#8f8850','#8f8850',4],start:{x:-1.35,z:2.75},zoom:[6.1,6.3],links:[{index:-1,x:3.12,z:-2.95,dir:0,label:'外に出る'}]},
@@ -382,9 +384,11 @@ export const hasOriginSet=i=>i in sets
 export function originRoom(scene,plan){
   const {w,d,i}=plan,{shell,floor,start,links=[],zoom,snug}=sets[i],updates=[]
   const [color,line,cell,shine]=Array.isArray(floor)?floor:[]
+  let machines
   const room=furnish(scene,{w,d,wall:'#fff',trim:'#985035',surface:Array.isArray(floor)?flooring(color,line,w,d,cell,shine):floor(w,d),
-    shell:p=>shell(p,updates)},()=>{})
-  return {...room,plan,zoom,snug,start:{x:start.x,z:start.z-90},
+    shell:p=>{machines=shell(p,updates)}},()=>{})
+  const leave=()=>{for(const m of machines||[])m.unit.dispose();room.dispose()}
+  return {...room,machines,dispose:leave,plan,zoom,snug,start:{x:start.x,z:start.z-90},
     links:links.map(l=>({...l,z:l.z-90})),
     animate:(...args)=>updates.forEach(update=>update(...args))}
 }

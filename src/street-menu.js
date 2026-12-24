@@ -13,7 +13,7 @@ function button(label, click, parent = $('contents')) {
   return b
 }
 
-export function streetMenu(player, residents, online, panel, toast, clock) {
+export function streetMenu(player, residents, online, panel, toast, clock, wallet, search) {
   let book, gift, nextCan = 0
   const close = message => { $('modal').close(); toast(message) }
   function vending() {
@@ -30,6 +30,11 @@ export function streetMenu(player, residents, online, panel, toast, clock) {
       b.style.borderLeft = '8px solid '+color
     }
     $('contents').insertAdjacentHTML('beforeend','<small>歩いていても、座っていても時々ひと口。ジェスチャーから人に渡せます。</small>')
+    // Whoever looks here looks here. Nothing says that it is worth it.
+    const low = document.createElement('div')
+    low.className = 'faint'
+    $('contents').append(low)
+    for (const [where,title] of [['cup','おつり口'],['gap','下のすきま']]) button(title, () => { $('modal').close(); search(where) }, low)
   }
   function receive(m, name) {
     if (!isDrink(m.kind)) return
@@ -93,12 +98,13 @@ export function streetMenu(player, residents, online, panel, toast, clock) {
     if (q) {
       const giving = !!book.active
       line(giving ? p.name+'「あっ、'+q.from+'からの届け物？」' :
-        p.name+'「'+q.to+'に、'+q.item+'を届けてくれる？」')
+        p.name+'「'+q.to+'に、'+q.item+'を届けてくれる？ お礼に'+q.poi+'ポイあげるね」')
       button(giving ? '手渡す' : '引き受ける', () => {
         if (!book.visit(p.name)) return
         p.message = giving ? '届けてくれて、ありがとう！' : 'よろしくね！'
         p.until = clock()+3
-        close(giving ? 'スタンプ獲得　'+q.stamp : '届け先　'+locate(q.to))
+        if (giving) wallet().earn(q.poi)
+        close(giving ? 'お礼に '+q.poi+'ポイもらった　'+q.stamp : '届け先　'+locate(q.to))
       }).id = 'errandAction'
     } else if (!book.active) {
       line('近くに来たら、声をかけてみよう。')
@@ -131,6 +137,10 @@ export function streetMenu(player, residents, online, panel, toast, clock) {
       $('reactions').before(row)
       button(offered() ? '受け取る' : player.drink ? drinks[player.drink][0] : '飲み物', can, row).id = 'myDrink'
       button(book.active ? '届け先を見る' : '小さなお願い', journal, row).id = 'requests'
+      button('おさいふ', () => {
+        const w = wallet()
+        panel('おさいふ','<div class="purse"><span>ポイ<b>'+w.poi.toLocaleString('ja-JP')+'</b></span><span>メダル<b>'+w.medals.toLocaleString('ja-JP')+'</b></span></div><p>ポイは街のお金。ゲームセンターでメダルに替えて遊べます。</p>')
+      }, row).id = 'purse'
     },
     tick(time) {
       const message = sip(player,time)

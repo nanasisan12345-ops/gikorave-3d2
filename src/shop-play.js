@@ -29,7 +29,7 @@ function flowers(chosen){
   }).join('')+'<path d="M76 55L119 121L164 55L120 73Z" fill="#ffe6c2"/><path d="M98 97L142 87V97L98 87Z" fill="#ff706d"/>')
 }
 
-export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom){
+export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost){
   const button=$('shopPlay')
   let shop='',preview
   modal.addEventListener('close',()=>{preview?.pause();preview=null})
@@ -70,7 +70,12 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom){
     switch(shop){
       case '理髪店':return closet()
       case '写真館':return $('photo').click()
-      case '交番':return $('rooms').click()
+      case '交番':{
+        if(!lost?.carrying)return $('rooms').click()
+        const thanks=lost.handIn()
+        return panel('落とし物',thanks.rich?'<p>巡「ああ、これは……！ 持ち主の方が、ちょうどいらしてます」</p><p>身なりのいい人が深々と頭を下げて、ぶ厚い封筒を手渡してくれた。</p><p><b>'+thanks.poi+'ポイ</b> もらった！</p>'
+          :'<p>巡「届けてくれてありがとう。持ち主の方からお礼です」</p><p><b>'+thanks.poi+'ポイ</b> もらった。</p>')
+      }
       case '開発局':case 'ラヂヲ局':return visitRoom(wings[shop])
       case '時計堂':
         if(p.woundAt==null){
@@ -181,7 +186,7 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom){
         }
       }
       const m=p.meal
-      const label=m?m.verb+'　'+m.left+'/3':menus[shop]?'メニュー':shop==='時計堂'&&p.woundAt!=null?'振り子を止める':activities[shop]
+      const label=m?m.verb+'　'+m.left+'/3':menus[shop]?'メニュー':shop==='時計堂'&&p.woundAt!=null?'振り子を止める':shop==='交番'&&lost?.carrying?'財布を届ける':activities[shop]
       button.hidden=!label
       button.disabled=!!m&&clock()-p.biteAt<1
       if(label&&button.textContent!==label)button.textContent=label
