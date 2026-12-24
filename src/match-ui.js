@@ -36,7 +36,7 @@ function record(name,level,result) {
   return stats[0]+'勝 '+stats[1]+'敗 '+stats[2]+'分'
 }
 
-export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,prepare}) {
+export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,prepare,won:paid=()=>''}) {
   const dialog = $('modal')
   const seats = world.seats.filter(s=>s.kind==='対局席').sort((a,b)=>b.center.z-a.center.z)
   const camera = new T.OrthographicCamera(-1,1,1,-1,lens.y-lens.ceiling,60)
@@ -186,6 +186,8 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
       const reply = !winner ? 'いい勝負だったね！' : roster[level][winner===1 ? 4 : 3]
       add(box,'p',names[1]+'「'+reply+'」')
       add(box,'small','対戦成績　'+record(player.name,level,!winner ? 2 : winner===1 ? 0 : 1))
+      const thanks = winner===1 && paid(level)
+      if (thanks) add(box,'p',thanks).className = 'thanks'
       action(box,'もう一度遊ぶ','againGame',()=>begin(null,level))
     } else if (me && server) {
       lastResult = server.id

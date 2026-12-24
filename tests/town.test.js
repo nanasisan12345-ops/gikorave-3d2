@@ -992,6 +992,7 @@ test('all rooms and subway: routed seating, exits, stable indoor IDs and surface
   const {rooms,subway,boundsFor}=await import('../src/room-list.js')
   const {memoryRoom,metroGate}=await import('../src/memory-rooms.js')
   const {daisLevel}=await import('../src/station-steps.js')
+  const {crews,shopStaff}=await import('../src/shop-staff.js'),keepers=shopStaff(new Ground())
   const gate=new Ground()
   metroGate(new Kit(new T.Group()),gate)
   assert.ok(gate.can(subway.x,subway.z)&&g.can(subway.x,subway.z))
@@ -1000,6 +1001,13 @@ test('all rooms and subway: routed seating, exits, stable indoor IDs and surface
     const r=memoryRoom(scene,plan),floor=r.ground
     assert.equal(boundsFor(plan.id),plan)
     assert.equal(floor.seats.length,plan.count,plan.name)
+    // Shopkeepers stand on free floor, off the seats, and leave every way open.
+    for(const s of crews[plan.i]??[]){
+      // The round counter of the lower bar is closed on every side, with Ren in the middle.
+      assert.ok(plan.i===14||floor.can(s.x,s.z-90,.2),s.name)
+      assert.ok(floor.seats.every(a=>Math.hypot(a.x-s.x,a.z+90-s.z)>.6),s.name)
+    }
+    keepers.enter(plan.i,floor,r.group)
     assert.ok(floor.can(r.start.x,r.start.z))
     for(const a of [...r.links,...floor.seats]){
       // The ridge of the thatched roof is reached by its ladder only.

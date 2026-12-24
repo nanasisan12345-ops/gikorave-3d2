@@ -1,5 +1,7 @@
 """The parts of the shop fronts that move: goldfish, the neon cat of the game hall, the
-octopus on the takoyaki stand and the eyes of the spectacles board. Each part is modelled
+octopus on the takoyaki stand, the eyes of the spectacles board, the great record, the
+cuckoo clock, the scissors, the weathercock, the observatory, the speech bubbles and the
+udon sticks. Each part is modelled
 around its own pivot; src/lively.js puts it back on the front it was taken from.
 blender -b --factory-startup --python-exit-code 1 --python tools/blender/lively.py"""
 from pathlib import Path
@@ -89,6 +91,64 @@ begin('Board eye')
 q=[(.1,5.12),(1.22,5.26),(1.2,4.5),(.96,4.22),(.3,4.26),(.14,4.6)];front('Eye',[((x-.67)*.68,(y-4.74)*.68) for x,y in q],.52,.54,'fbfbf8')
 done('specseye')
 begin('Board pupil');front('Pupil',oval(0,0,.16,.2,12),.54,.56,'3b3f45');front('Shine',oval(-.05,.08,.045,.055,8),.56,.565,'fbfbf8');done('specspupil')
+
+# ---- Record (-1.25,4.62): the label shows that it turns. Tone arm on its base (.95,5.75).
+pop='f0a02e'
+begin('Great record');front('Vinyl',oval(0,0,1.45,n=32),.03,.14,'0d0c12')
+for r in (.72,.9,1.08,1.26,1.38):ring('Groove',0,0,r-.012,r+.012,.14,.143,'4a4a5a',26)
+front('Label',oval(0,0,.54,n=20),.14,.17,pop);front('Label half',oval(0,0,.54,n=12,a0=0,a1=pi),.17,.18,'fff3d2');front('Label paw',oval(0,-.27,.11,.09,10),.17,.185,'c8342e')
+for a in (-.6,-.2,.2,.6):front('Label toe',oval(.16*sin(a*1.4),-.27+.17*cos(a*1.4),.038,n=7),.17,.185,'c8342e')
+front('Label note',[(-.05,.16),(.0,.16),(.0,.42),(.17,.36),(.17,.42),(-.05,.49)],.18,.19,'2a8f8a');front('Label note',oval(-.07,.16,.075,.055,8),.18,.19,'2a8f8a');done('disc')
+begin('Tone arm');beam('Tone arm',(0,0,.27),(-.23,-1.15,.27),.075,'d8dfe3');beam('Tone arm',(-.23,-1.15,.27),(-1.07,-1.63,.27),.075,'d8dfe3');beam('Cartridge',(-1.0,-1.59,.25),(-1.30,-1.77,.25),.17,pop);done('tonearm')
+
+# ---- Clock house: hands about (0,5.3) pointing to twelve, bird, shutter, pendulum.
+iron2,leaf='20201f','4f7a3c'
+begin('Hour hand');front('Hand',[(-.05,-.12),(.05,-.12),(.07,.42),(0,.62),(-.07,.42)],.18,.21,iron2);done('hourhand')
+begin('Minute hand');front('Hand',[(-.035,-.18),(.035,-.18),(.045,.72),(0,.92),(-.045,.72)],.215,.24,iron2);front('Boss',oval(0,0,.1,n=10),.2,.27,gold);done('minutehand')
+begin('Cuckoo');beam('Perch',(0,-.26,-.1),(0,-.26,.6),.05,wood);dome('Cuckoo',0,-.20,.45,.15,.3,'5f9fc4',9,3);dome('Breast',0,-.17,.5,.115,.2,'f4e6c6',8,3);dome('Cuckoo head',0,.06,.5,.12,.14,'5f9fc4',9,3)
+beam('Beak',(0,.12,.59),(0,.10,.75),.05,'f2a02e');beam('Tail',(0,-.14,.36),(0,-.02,.12),.1,'3f6f94')
+for s in (-1,1):dome('Eye',s*.075,.12,.58,.022,.03,'14161b',6,2);solid('Wing',[(.55,-.12),(.32,.0),(.22,-.10),(.40,-.17)],0,.03,lambda u,v,w,s=s:(s*(.13+w),v,u),'3f6f94')
+done('cuckoo')
+begin('Cuckoo shutter');box('Shutter',-.165,0,.015,.32,.66,.03,leaf);box('Shutter panel',-.165,0,.034,.22,.52,.012,'638f48');front('Heart',[(-.165,-.09),(-.25,.0),(-.25,.06),(-.21,.09),(-.165,.055),(-.12,.09),(-.08,.06),(-.08,.0)],.04,.048,'fbf3dc');done('shutter')
+begin('Pendulum');beam('Rod',(0,.0,.0),(0,-1.2,.0),.035,gold);front('Bob',oval(0,-1.28,.17,n=18),-.02,.03,gold);front('Bob face',oval(0,-1.28,.12,n=16),.03,.036,'fff0b8');dome('Hook',0,-.04,0,.04,.06,gold,6,2);done('pendulum')
+
+# ---- Scissors about their screw (2.75,4.95), and the striped poles of the barber.
+for s,name in ((-1,'bladea'),(1,'bladeb')):
+    z=-.02+.03*s;begin('Scissor half');front('Blade',[(-.12,-.07-s*.02),(.2,-.075),(1.95,s*.36-.03),(1.95,s*.36+.03),(.2,.075),(-.12,.07-s*.02)],z-.03,z+.03,'d8dfe3')
+    beam('Shank',(.05,0,z),(-.75,-s*.2,z),.12,'c8342e');ring('Finger ring',-1.03,-s*.27,.17,.29,z-.05,z+.05,'c8342e',14);done(name)
+def swirl(y1,r,cols=('d23a34','f6f6f2','2f5fa8','f6f6f2'),n=12,m=10):
+    for k in range(len(cols)):
+        v=[(r*cos(i*tau/n),y1*j/m,r*sin(i*tau/n)) for j in range(m+1) for i in range(n)]
+        part('Swirl',v,[(j*n+i,(j+1)*n+i,(j+1)*n+(i+1)%n,j*n+(i+1)%n) for j in range(m) for i in range(n) if (i+j)%len(cols)==k],cols[k])
+begin('Striped pole');swirl(1.42,.12);done('swirlin');begin('Striped pole outside');swirl(.98,.17);done('swirlout')
+
+# ---- Weathercock on its mast (2.6,7.55,-.9): the arrow looks along -X.
+begin('Weathercock');beam('Arrow',(-.75,0,0),(.8,0,0),.05,gold);front('Arrow head',[(-.75,.15),(-.75,-.15),(-1.05,0)],-.03,.03,gold);front('Arrow tail',[(.62,.0),(.92,.17),(.80,0),(.92,-.17)],-.02,.02,gold)
+c=[(2.05,8.12),(2.2,8.32),(2.42,8.25),(2.55,7.98),(2.85,7.98),(3.0,8.3),(3.3,8.38),(3.38,8.0),(3.12,7.7),(2.6,7.6),(2.3,7.72),(2.22,7.98)];front('Cock',[(x-2.6,y-7.55) for x,y in c],-.04,.04,'d9572e')
+front('Comb',[(x-2.6,y-7.55) for x,y in [(2.14,8.3),(2.12,8.48),(2.22,8.4),(2.28,8.5),(2.36,8.38),(2.42,8.44),(2.42,8.24)]],-.04,.04,'c8231f')
+for s in (-1,1):front('Cock eye',oval(-.34,.65,.035,n=6),*sorted((s*.04,s*.05)),black)
+post('Vane socket',0,-.1,.12,0,.055,gold,8);done('vane')
+
+# ---- Observatory dome on its drum (0,7,-2.95), slit and telescope with it.
+silver='c4cedb'
+begin('Dome');dome('Dome',0,0,0,2.5,2.0,silver,20,5)
+for i in range(7):
+    a=.12+i*.19;b=a+.2;y0,y1=.02+2.03*sin(a),.02+2.03*sin(b);z0,z1=.02+2.53*cos(a),.02+2.53*cos(b)
+    part('Dome slit',[(-.42,y0,z0),(.42,y0,z0),(.42,y1,z1),(-.42,y1,z1)],[(0,1,2,3)],'0f1630')
+    for s in (-1,1):beam('Slit rail',(s*.45,y0+.02,z0+.01),(s*.45,y1+.02,z1+.01),.09,'8fa0b4')
+beam('Great tube',(0,.75,.75),(0,1.75,3.0),.44,cream);beam('Tube end',(0,1.7,2.9),(0,1.86,3.25),.54,gold);done('dome')
+
+# ---- One white bubble, tinted seven times, with three dots of somebody who is writing.
+begin('Speech bubble');front('Bubble',oval(0,0,.6,.6,22),-.05,.05,'glow_ffffff');front('Bubble tail',[(-.12,-.52),(.1,-.52),(-.02,-.78)],-.05,.05,'glow_ffffff');done('bubble')
+begin('Bubble dot');front('Dot',oval(0,0,.055,n=10),.05,.065,'glow_ffffff');done('dot')
+
+# ---- Udon: sticks as they stand over the bowl; noodles one unit long, hanging from them.
+begin('Chopsticks')
+for z in (.3,.6):beam('Chopstick',(-.95,6.52,z),(2.6,7.75,z+.05),.13,'8c2f25');beam('Stick band',(2.13,7.587,z+.043),(2.3,7.646,z+.046),.145,gold)
+done('sticks')
+begin('Lifted noodles')
+for i in range(9):x=-.42+i*.105;beam('Noodle',(x*1.15,0,.36+.05*(i%3)),(x,2.47,.42+.04*(i%2)),.085,('fff3d2','f1dfb0')[i%2])
+done('noodles')
 
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(assets/'lively.blend'),compress=True)

@@ -1,6 +1,7 @@
 import { drinks, hand, finishCan, sip, closeEnough, isDrink } from './drinks.js'
 import { errands, stampBook } from './errands.js'
 import { destinationOf } from './town.js'
+import { left, works } from './earnings.js'
 
 const $ = id => document.getElementById(id)
 const distance = (p,q) => Math.hypot(p.x-q.x,p.z-q.z)
@@ -111,12 +112,44 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
       for (const {from} of errands) line(book.next(from) ? locate(from) : from+' ・ お届け済み')
     }
     if (book.active) {
-      line(book.active.item+' → '+locate(book.active.to))
+      line('届けるもの　'+book.active.item+'（'+book.active.from+'から）')
+      line('届け先　'+locate(book.active.to))
+      line('お礼　'+book.active.poi+'ポイ')
       button('お願いを取り消す', () => { book.cancel(); journal() })
     }
     line('集めたスタンプ　'+book.stamps.length+' / '+errands.length)
     for (const stamp of book.stamps) line(stamp)
   }
+  function pocket() {
+    const w = wallet()
+    panel('おさいふ','<div class="purse"><span>ポイ<b>'+w.poi.toLocaleString('ja-JP')+'</b></span><span>メダル<b>'+w.medals.toLocaleString('ja-JP')+'</b></span></div><p>ポイは街のお金。ゲームセンターでメダルに替えて遊べます。</p><h3>ポイがもらえること</h3>'+
+      '<table class="works">'+Object.entries(works).map(([id,v])=>{
+        const n = left(w,id)
+        return '<tr'+(n ? '' : ' class="done"')+'><td>'+v.name+'</td><td>'+v.pay+'ポイ</td><td>'+(n ? 'あと'+n+'回' : 'また明日')+'</td></tr>'
+      }).join('')+'</table><small>回数は毎日0時に戻ります。ほかに、町の人の小さなお願いでももらえます。</small>')
+  }
+  // The tags are written only when something about them has changed.
+  let shownPoi = null, shownErrand
+  function tags(time) {
+    const { poi } = wallet(), tag = $('poiTag'), to = book.active?.to ?? null
+    if (poi !== shownPoi) {
+      tag.querySelector('b').textContent = poi.toLocaleString('ja-JP')
+      if (shownPoi != null && poi > shownPoi) {
+        const up = tag.querySelector('em')
+        up.textContent = '+'+(poi-shownPoi)
+        up.getAnimations?.().forEach(a => a.cancel())
+        up.animate?.([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none',offset:.12},{opacity:1,transform:'none',offset:.8},{opacity:0,transform:'translateY(-8px)'}],{duration:2600})
+      }
+      shownPoi = poi
+    }
+    if (to !== shownErrand) {
+      shownErrand = to
+      $('errandTag').hidden = !to
+      $('errandTag').textContent = to ? '✉ '+to+'へ届ける' : ''
+    }
+  }
+  $('poiTag').onclick = pocket
+  $('errandTag').onclick = journal
   const machine = { label:'自販機を使う', use:vending }
   const request = { label:'小さなお願い', use:journal }
   const accept = { label:'飲み物を受け取る', use:can }
@@ -127,7 +160,12 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
       book = stampBook(storage,player.name)
       player.drink = gift = null
       nextCan = 0
+      shownPoi = null
+      shownErrand = undefined
+      tags()
+      $('status').hidden = false
     },
+    stop() { $('status').hidden = true },
     receive, vending,
     vendorAt(world) { return world.vendors.some(v => distance(v,player)<2.1) ? machine : null },
     context() { return offered() ? accept : nearby() ? request : null },
@@ -137,12 +175,10 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
       $('reactions').before(row)
       button(offered() ? '受け取る' : player.drink ? drinks[player.drink][0] : '飲み物', can, row).id = 'myDrink'
       button(book.active ? '届け先を見る' : '小さなお願い', journal, row).id = 'requests'
-      button('おさいふ', () => {
-        const w = wallet()
-        panel('おさいふ','<div class="purse"><span>ポイ<b>'+w.poi.toLocaleString('ja-JP')+'</b></span><span>メダル<b>'+w.medals.toLocaleString('ja-JP')+'</b></span></div><p>ポイは街のお金。ゲームセンターでメダルに替えて遊べます。</p>')
-      }, row).id = 'purse'
+      button('おさいふ', pocket, row).id = 'purse'
     },
     tick(time) {
+      tags(time)
       const message = sip(player,time)
       if (message) toast(message)
     },

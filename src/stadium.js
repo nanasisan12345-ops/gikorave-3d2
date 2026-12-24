@@ -379,7 +379,7 @@ export function stadium(town, g, scene) {
           race.time = t
           const best = !race.best || t < race.best
           if (best) race.best = t
-          say('ゴール！ ' + t.toFixed(2) + '秒　' + (race.met && race.clear === race.met ? (race.nice === race.met ? '全部ナイスジャンプ！' : '全部クリア！') : race.clear + '台クリア') + (best ? '　自己ベスト' : '　ベストは' + race.best.toFixed(2) + '秒'))
+          say('ゴール！ ' + t.toFixed(2) + '秒　' + (race.met && race.clear === race.met ? (race.nice === race.met ? '全部ナイスジャンプ！' : '全部クリア！') : race.clear + '台クリア') + (best ? '　自己ベスト' : '　ベストは' + race.best.toFixed(2) + '秒') + (this.onFinish?.(race) ?? ''))
         } else if (t > 90 || z < field.z0 || z > lanes.z1 + 5 || x > start + 5) {
           race.state = 'idle'
           show('00.00.00')

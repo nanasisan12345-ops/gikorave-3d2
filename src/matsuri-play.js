@@ -43,7 +43,7 @@ const food = {
 const colors = ['#ff5fa8', '#ffe14d', '#52d273', '#ff8b3d', '#5fa4ff', '#c77dff', '#ff5252', '#f8f6ff']
 const $ = id => document.getElementById(id)
 
-export function festivalVisit({ panel, toast, fair, menu, modal }) {
+export function festivalVisit({ panel, toast, fair, menu, modal, paid = () => '' }) {
   // One canvas and one button; drawing stops as soon as the panel is replaced.
   function stage(title, text, action, draw, press) {
     panel(title, '<div class="fair"><canvas id="fairView" width="640" height="420" role="img" aria-label="' + title + '"></canvas><p id="fairNote">' + text + '</p></div>' +
@@ -107,7 +107,7 @@ export function festivalVisit({ panel, toast, fair, menu, modal }) {
       note(r.hit >= 0 ? names[prizes[r.hit][0]] + 'を倒した！' + left : (r.grazed >= 0 ? 'かすった。惜しい！' : 'はずれ。') + left)
       if (corks) return
       const won = [...fallen.keys()].map(i => names[prizes[i][0]])
-      note(won.length ? '景品：' + won.join('、') : '今回は景品なし。また挑戦してください。')
+      note(won.length ? '景品：' + won.join('、') + '　' + paid('shooting', won.length) : '今回は景品なし。また挑戦してください。')
       setTimeout(() => $('fairView') && again('もう一度遊ぶ', gallery), 450)
     })
   }
@@ -144,7 +144,7 @@ export function festivalVisit({ panel, toast, fair, menu, modal }) {
       if (ball && !torn) { ball.gone = true; count++; last.color = ball.color }
       const all = balls.every(b => b.gone)
       if (all) used = 1
-      note(all ? '全部すくいました！' : torn ? '紙が破れました。すくえた数は' + count + '個。' : ball ? count + '個目をすくった！' : '水をすくった。紙が少し弱くなった。')
+      note(all ? '全部すくいました！　' + paid('scooping', count) : torn ? '紙が破れました。すくえた数は' + count + '個。' + paid('scooping', count) : ball ? count + '個目をすくった！' : '水をすくった。紙が少し弱くなった。')
       if (used >= 1) again('新しいポイで遊ぶ', scoop)
     })
   }

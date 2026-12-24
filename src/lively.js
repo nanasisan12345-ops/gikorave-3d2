@@ -1,5 +1,6 @@
-// What moves on the shop fronts: goldfish, the neon cat, the octopus and the watching
-// spectacles. The parts are Blender models (tools/blender/lively.py), each with its own
+// What moves on the shop fronts: goldfish, the neon cat, the octopus, the watching
+// spectacles, the great record, the cuckoo clock, scissors, weathercock, observatory,
+// speech bubbles, steam and the udon sticks. The parts are Blender models (tools/blender/lively.py), each with its own
 // pivot; the numbers here are places on the front they belong to.
 import { T } from './art.js'
 import { hallSite } from './arcade-front.js'
@@ -37,6 +38,12 @@ export const pulse = (time, every, long, soft = .12, shift = 0) => {
 export function lane(time, f) {
   const a = time * f.pace + f.phase, ahead = cos(a), t = min(1, max(0, .5 - ahead * 2.2))
   return { x: f.x + f.reach * sin(a), y: f.y + f.lift * sin(a * 1.7 + f.phase), turn: -PI * t * t * (3 - 2 * t), tilt: f.lift * 1.6 * cos(a * 1.7 + f.phase) }
+}
+// The bird of the clock house: it comes out for three calls in every round.
+export function cuckoo(time) {
+  const t = ((time % 19) + 19) % 19, ease = v => { const c = min(1, max(0, v)); return c * c * (3 - 2 * c) }
+  const open = ease(t / .5) - ease((t - 5.6) / .5), out = ease((t - .45) / .45) - ease((t - 5) / .5), call = t > 1 && t < 4.6 ? max(0, sin((t - 1) % 1.2 / 1.2 * PI * 2)) : 0
+  return { open, out, call }
 }
 const swimmers = [
   [-.05, 4.42, -.24, .72, '#2d3138', .55, .62], [.05, 4.98, -.3, 1.08, '#e8562f', .42, .5],
@@ -218,16 +225,149 @@ export function livelyFronts(kit, root, doors) {
     }
   })
 
+  // Puffs that rise, grow and thin out: soft round points, drawn in one go.
+  const vapour = new T.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: true,
+    uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), tint: { value: new T.Color('#ffffff') }, high: { value: 600 } },
+    vertexShader: 'attribute vec2 puff;varying float thin;uniform float high;\n#include <fog_pars_vertex>\nvoid main(){thin=puff.y;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;gl_PointSize=puff.x*high*projectionMatrix[1][1]/max(.1,-mvPosition.z);\n#include <fog_vertex>\n}',
+    fragmentShader: 'uniform vec3 tint;varying float thin;\n#include <fog_pars_fragment>\nvoid main(){float d=length(gl_PointCoord-.5)*2.;float a=thin*(1.-smoothstep(.1,1.,d));if(a<.004)discard;gl_FragColor=vec4(tint,a);\n#include <colorspace_fragment>\n#include <fog_fragment>\n}',
+  }), dayTint = new T.Color('#ffffff'), nightTint = new T.Color('#8d97b8')
+  const steam = (g, spots, n = 12) => {
+    const geo = new T.BufferGeometry(), at = new T.Float32BufferAttribute(new Float32Array(spots.length * n * 3), 3), puff = new T.Float32BufferAttribute(new Float32Array(spots.length * n * 2), 2)
+    geo.setAttribute('position', at)
+    geo.setAttribute('puff', puff)
+    const cloud = new T.Points(geo, vapour)
+    cloud.frustumCulled = false
+    cloud.onBeforeRender = renderer => { vapour.uniforms.high.value = renderer.domElement.height / 2 }
+    g.add(cloud)
+    return (time, dt, see, now) => {
+      vapour.uniforms.tint.value.copy(dayTint).lerp(nightTint, now?.night ?? 0)
+      spots.forEach(({ x, y, z, rise, size, pace = .2, drift = .15, thick = .5 }, j) => {
+        for (let i = 0; i < n; i++) {
+          const k = j * n + i, t = (time * pace + i / n + j * .37) % 1
+          at.setXYZ(k, x + drift * t * (1.2 + sin(time * .7 + i * 2.1 + j)), y + rise * t, z + drift * .5 * sin(time * .9 + i * 1.7) * t)
+          puff.setXY(k, size * (.7 + 2.1 * t), thick * min(1, t * 6) * (1 - t) ** 1.3)
+        }
+      })
+      at.needsUpdate = puff.needsUpdate = true
+    }
+  }
+
+  shop('レコード', (g, put) => {
+    const disc = put('disc', -1.25, 4.62, 0), arm = put('tonearm', .95, 5.75, 0, g, true), n = 54
+    const lamps = new T.InstancedMesh(new T.BoxGeometry(.25, .16, .02), new T.MeshBasicMaterial(), n), m = new T.Matrix4(), c = new T.Color()
+    lamps.boundingSphere = new T.Sphere(new T.Vector3(2.2, 4.4, 0), 1.6)
+    for (let i = 0; i < n; i++) lamps.setColorAt(i, c.set(['#4fd6a0', '#f6d33c', '#ff6a5a'][i % 9 < 4 ? 0 : i % 9 < 7 ? 1 : 2]))
+    g.add(lamps)
+    return time => {
+      disc.rotation.z = -time * 2.1
+      // Towards the label while the side plays, then back to its edge.
+      const t = time % 42, k = t < 37 ? t / 37 : max(0, 1 - (t - 37) / 2.4)
+      arm.rotation.z = -.2 * k
+      arm.rotation.x = t > 36.6 && t < 39.8 ? -.05 : .003 * sin(time * 9)
+      for (let i = 0; i < 6; i++) {
+        const beat = abs(sin(time * 3.7 + i * .5)) ** 3, high = 2 + 6.6 * abs(sin(time * (1.3 + i * .37) + i * 1.9)) * (.55 + .45 * beat)
+        for (let j = 0; j < 9; j++) lamps.setMatrixAt(i * 9 + j, m.makeScale(1, 1, j < high ? 1 : .01).setPosition(1.42 + i * .32, 3.5 + j * .215, j < high ? .05 : -.2))
+      }
+      lamps.instanceMatrix.needsUpdate = true
+    }
+  })
+
+  shop('時計堂', (g, put) => {
+    const hour = put('hourhand', 0, 5.3, 0), minute = put('minutehand', 0, 5.3, 0), bird = put('cuckoo', 0, 7.12, 0), swing = [-1, 1].map(s => put('pendulum', s * 2.62, 4.98, .15))
+    const shutters = [-1, 1].map(s => { const d = put('shutter', s * .335, 7.12, .12); d.scale.x = s; return d })
+    return (time, dt, see, now) => {
+      if (now) {
+        const m = now.minute + (now.second ?? 0) / 60
+        minute.rotation.z = -m / 60 * PI * 2
+        hour.rotation.z = -(now.hour % 12 + m / 60) / 12 * PI * 2
+      }
+      swing.forEach((p, i) => { p.rotation.z = .135 * sin(time * 3.14) * (i ? 1 : -1) })
+      const { open, out, call } = cuckoo(time)
+      shutters.forEach((d, i) => { d.rotation.y = (i ? 1 : -1) * 1.95 * open })
+      bird.visible = out > .01
+      bird.position.z = -.56 * (1 - out)
+      bird.rotation.x = .3 * call
+    }
+  })
+
+  shop('理髪店', (g, put) => {
+    const blades = ['bladea', 'bladeb'].map(n => put(n, 2.75, 4.95, 0, g, true)), poles = [put('swirlin', -1.12, 1, .16), put('swirlin', 1.12, 1, .16), put('swirlout', -4.42, .12, .64)]
+    return time => {
+      // Two quick snips, then the blades rest open.
+      const t = time % 3.4, shut = t < 1.3 ? sin(t / 1.3 * PI * 2) ** 2 : 0
+      blades.forEach((b, i) => { b.rotation.z = (i ? -1 : 1) * (.17 * shut) })
+      for (const p of poles) p.rotation.y = time * 1.5
+    }
+  })
+
+  shop('風見亭', (g, put) => {
+    const vane = put('vane', 2.6, 7.55, -.9, g, true)
+    return time => { vane.rotation.y = .9 * sin(time * .13) + .55 * sin(time * .37 + 1) + .09 * sin(time * 2.3) }
+  })
+
+  shop('天文堂', (g, put) => {
+    const dome = put('dome', 0, 7, -2.95, g, true)
+    // Follows a star for a while, then turns to the next one.
+    return time => { const t = time / 9, i = Math.floor(t), k = min(1, (t - i) * 3), at = n => .62 * sin(n * 2.4); dome.rotation.y = at(i - 1) + (at(i) - at(i - 1)) * k * k * (3 - 2 * k) }
+  })
+
+  shop('日和湯', g => steam(g, [
+    { x: 2.3, y: 9.3, z: -4.7, rise: 3.2, size: .8, pace: .11, drift: .9, thick: .62 },
+    { x: -.75, y: 2.6, z: .45, rise: 1.7, size: .42, pace: .2, thick: .42 }, { x: .8, y: 2.6, z: .45, rise: 1.7, size: .42, pace: .18, thick: .42 },
+    { x: 0, y: 7.45, z: .1, rise: 1.8, size: .55, pace: .15, drift: .4, thick: .5 },
+  ]))
+
+  shop('うどん', (g, put) => {
+    const sticks = put('sticks', 0, 0, 0, g, true), noodles = put('noodles', 0, 4.25, 0), warm = steam(g, [{ x: -.62, y: 4.4, z: .5, rise: 1.7, size: .36, thick: .6 }, { x: .62, y: 4.4, z: .45, rise: 1.8, size: .4, thick: .6 }], 9)
+    return (time, dt, see, now) => {
+      const t = time % 5.2, lift = t < 1.6 ? .5 - .5 * cos(t / 1.6 * PI) : t < 3 ? 1 + .012 * sin(time * 9) : .5 + .5 * cos(min(1, (t - 3) / 1.6) * PI), s = .74 + .26 * lift
+      noodles.scale.y = s
+      noodles.rotation.z = .018 * sin(time * 2.6)
+      sticks.position.y = 2.47 * (s - 1)
+      warm(time, dt, see, now)
+    }
+  })
+
+  // The lounge on the north street: its door mat is 1.61 m before the wall.
+  const chat = doors.find(d => d.index === 17)
+  if (chat) front(chat.x - 1.61 * sin(chat.yaw), chat.z - 1.61 * cos(chat.yaw), chat.yaw, (g, put) => {
+    const hang = new T.MeshLambertMaterial({ color: '#9a9ba2' }), wire = new T.CylinderGeometry(.01, .01, 1, 5)
+    const bubbles = [[-2.35, 5.05, -.2, .62, '#8a5fd6'], [-1.35, 5.35, -.5, .6, '#5b86e8'], [-1.75, 4.55, .12, .6, '#f0944a'], [-.55, 4.8, -.05, .66, '#f0d63e'], [.05, 5.4, -.45, .64, '#e85fd0'], [.42, 4.55, .14, .62, '#45d2e0'], [1, 5.12, -.2, .5, '#48cf62']].map(([x, y, z, r, color], i) => {
+      const swing = new T.Group(), body = new T.Group(), string = new T.Mesh(wire, hang), b = put('bubble', 0, 0, 0, body), long = 5.78 - y
+      swing.position.set(x, 5.78, z)
+      body.position.y = -long
+      body.scale.set(r / .6, r * .42 / .6 * 1.12, 1)
+      string.position.y = -(long - .2) / 2
+      string.scale.y = max(.05, long - .2)
+      b.material = [b.material[0], new T.MeshBasicMaterial({ color })]
+      swing.add(body, string)
+      g.add(swing)
+      const dots = [-1, 0, 1].map(k => { const d = put('dot', k * .2, 0, 0, body); d.scale.y = 1.4; return d })
+      return { swing, body, dots, r, i }
+    })
+    return time => {
+      // They take turns: whoever is writing swells a little and shows three dots.
+      const turn = Math.floor(time / 2.6), who = turn * 3 % 7, t = time / 2.6 - turn
+      for (const { swing, body, dots, r, i } of bubbles) {
+        const up = i === who ? min(1, t * 6, (1 - t) * 6) : 0
+        swing.rotation.z = .035 * sin(time * 1.3 + i * 1.7) + .03 * up * sin(time * 9)
+        body.scale.set(r / .6 * (1 + .1 * up), r * .47 / .6 * (1 + .16 * up), 1)
+        dots.forEach((d, k) => { d.visible = up > .1 && t * 5 > k + .6; d.position.y = .05 * sin(time * 7 - k) })
+      }
+    }
+  })
+
   let last = null, started = false
   return {
     // Far away nothing is worked out; the parts just stand as they were.
-    tick(time, player) {
+    tick(time, player, now) {
       const dt = min(.1, max(0, time - (last ?? time)))
       last = time
       for (const f of fronts) {
         const dx = player.x - f.x, dz = player.z - f.z
         if (started && (calm || hypot(dx, dz) > 46)) continue
-        f.tick(calm ? 2.6 : time, dt, { x: dx * f.cos - dz * f.sin, z: dx * f.sin + dz * f.cos })
+        f.tick(calm ? 2.6 : time, dt, { x: dx * f.cos - dz * f.sin, z: dx * f.sin + dz * f.cos }, now)
       }
       started = true
     },

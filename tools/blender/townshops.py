@@ -352,12 +352,7 @@ def scopes(s):
     front('Port',oval(s*2.6,3.65,.3,n=14),.02,.05,'glow_ffd98a');ring('Port ring',s*2.6,3.65,.3,.4,.0,.1,silver,14)
 both(scopes)
 post('Drum',0,6.15,6.9,-2.95,2.62,'e8ecef',20);post('Drum rim',0,6.86,7.0,-2.95,2.72,silver,20)
-dome('Dome',0,7.0,-2.95,2.5,2.0,silver,20,5)
-for i in range(7):
-    a=.12+i*.19;b=a+.2;y0,y1=7.02+2.03*sin(a),7.02+2.03*sin(b);z0,z1=-2.93+2.53*cos(a),-2.93+2.53*cos(b)
-    part('Dome slit',[(-.42,y0,z0),(.42,y0,z0),(.42,y1,z1),(-.42,y1,z1)],[(0,1,2,3)],'0f1630')
-    for s in (-1,1):beam('Slit rail',(s*.45,y0+.02,z0+.01),(s*.45,y1+.02,z1+.01),.09,'8fa0b4')
-beam('Great tube',(0,7.75,-2.2),(0,8.75,.05),.44,cream);beam('Tube end',(0,8.7,-.05),(0,8.86,.3),.54,gold)
+# The dome with its telescope turns on the drum: lively.py.
 box('Door hood',0,2.62,.45,2.0,.12,.95,silver);entry('solid',silver,'glow_ffd98a',panel='2f4378');flank(W,(1.6,4.6),silver,'glow_ffd98a')
 post('Sundial',-2.78,0,.62,.64,.16,'a7adb4',8,.13);post('Dial',-2.78,.62,.7,.64,.27,'d8dde2',14);front('Gnomon',[(-2.95,.7),(-2.6,.7),(-2.95,.98)],.62,.66,gold)
 finish('tenmon')
@@ -461,9 +456,8 @@ tiled(-W-.1,W+.1,-2.9,9.15,.75,8.3,slate,roll,.31);tiled(-W-.1,W+.1,-2.9,9.15,-5
 for s in (-1,1):side('Gable',[(-.4,8.3),(-5.75,8.3),(-2.9,9.05)],*sorted((s*(W-.15),s*(W-.02))),'fbf4e2')
 # Bowl on the first eave, noodles, sticks.
 post('Bowl foot',0,3.62,3.76,.3,.36,'33506e',14,.44);post('Bowl',0,3.76,4.32,.3,.5,'33506e',18,.92);post('Broth',0,4.27,4.33,.3,.86,'d9a15a',18)
-for i in range(9):x=-.42+i*.105;beam('Noodle',(x*1.15,4.25,.36+.05*(i%3)),(x,6.72,.42+.04*(i%2)),.085,('fff3d2','f1dfb0')[i%2])
+# Sticks and the noodles they lift: lively.py.
 for i in range(8):beam('Noodle',(-.6+i*.17,4.34,.6+.1*(i%2)),(-.4+i*.17,4.36,.05),.085,'fff3d2')
-for z in (.3,.6):beam('Chopstick',(-.95,6.52,z),(2.6,7.75,z+.05),.13,'8c2f25')
 post('Leek',-.5,4.34,4.4,.72,.1,'6fb45a',8);post('Fish cake',.5,4.34,4.4,.7,.17,'ffd9de',10);front('Fried tofu',[(-.2,4.34),(.35,4.34),(.1,4.72)],-.2,-.1,'c98540')
 noren(-3.1,-.78,2.62,.6,.14,5,'264a72','fff7ea');noren(.78,3.1,2.62,.6,.14,5,'264a72','fff7ea');noren(-.68,.68,2.62,.6,.14,3,'264a72','fff7ea')
 def kitchen(s):

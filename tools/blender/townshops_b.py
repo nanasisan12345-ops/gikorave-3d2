@@ -28,16 +28,15 @@ def chairs(s):
         u=x+(i-1)*1.1;box('Mirror frame',u,1.75,-1.22,.72,1.0,.04,mint2);box('Mirror',u,1.75,-1.19,.6,.88,.02,'glow_cfe8f0')
         post('Chair foot',u,.05,.12,-.65,.26,'c3ccd0',10);post('Chair stem',u,.1,.9,-.65,.07,'c3ccd0',6);box('Chair seat',u,1.0,-.65,.54,.18,.5,'b5372f');box('Chair back',u,1.4,-.42,.5,.66,.12,'b5372f');box('Head rest',u,1.83,-.42,.28,.16,.1,'b5372f')
         for q in (-.3,.3):box('Arm rest',u+q,1.2,-.65,.07,.07,.44,'c3ccd0')
-    post('Pole cap',s*1.12,2.42,2.52,.16,.16,'c3ccd0',12);swirl(s*1.12,1.0,2.42,.16,.12);post('Pole cap',s*1.12,.9,1.0,.16,.16,'c3ccd0',12)
+    post('Pole cap',s*1.12,2.42,2.52,.16,.16,'c3ccd0',12);post('Pole cap',s*1.12,.9,1.0,.16,.16,'c3ccd0',12)
 both(chairs)
 plan('Canopy',[(-W,0),(-W,.7),(-W+.3,1.0),(W-.3,1.0),(W,.7),(W,0)],2.68,2.84,mint2);box('Canopy light',0,2.66,.5,8.4,.03,.14,'glow_ffffff');plan('Canopy edge',[(-W-.02,0),(-W-.02,.72),(-W+.28,1.03),(W-.28,1.03),(W+.02,.72),(W+.02,0)],2.73,2.79,'c8342e')
 # Comb along the roof with open scissors on top of it.
 box('Comb back',0,4.42,-.1,2*W,.26,.18,mint2)
 for i in range(46):box('Comb tooth',-W+.12+i*.2213,4.02,-.1,.1,.6,.14,mint2)
-for s in (-1,1):
-    beam('Blade',(2.7-s*.1,4.95,-.02+.03*s),(4.6,5.0+s*.32,-.02+.03*s),.13,'d8dfe3');beam('Shank',(2.7+s*.1,4.95,-.02+.03*s),(2.0,4.95-s*.2,-.02+.03*s),.12,'c8342e');ring('Finger ring',1.72,4.95-s*.27,.17,.29,-.08,.06,'c8342e',12)
+# The blades and the striped poles turn: lively.py.
 front('Screw',oval(2.75,4.95,.08,n=8),.04,.1,gold);beam('Scissor stay',(3.1,4.5,-.1),(3.1,4.9,-.1),.08,iron)
-entry('glass','c3ccd0','glow_f3fbf2',w=1.7,h=2.4);flank(W,(1.8,),'c3ccd0');post('Pole foot',-4.42,0,.12,.64,.24,black,12);swirl(-4.42,.12,1.1,.64,.17);dome('Pole globe',-4.42,1.1,.64,.2,.24,'glow_fff6dc',12,3)
+entry('glass','c3ccd0','glow_f3fbf2',w=1.7,h=2.4);flank(W,(1.8,),'c3ccd0');post('Pole foot',-4.42,0,.12,.64,.24,black,12);dome('Pole globe',-4.42,1.1,.64,.2,.24,'glow_fff6dc',12,3)
 finish('rihatsu')
 
 # Shiranami: a surf house. Boards on the wall, sun deck, watch tower and a wave.
@@ -458,8 +457,7 @@ for i in range(14):x=-3.5+i*.54;box('Rafter',x,2.86,.5,.08,.09,.9,oak)
 noren(-.7,.7,2.36,.8,.16,3,'fdf8ea','c8542e');entry('slide',oak)
 beam('Vane mast',(2.6,6.2,-.9),(2.6,7.6,-.9),.07,iron)
 for a,b in (((2.05,7.0,-.9),(3.15,7.0,-.9)),((2.6,7.0,-1.4),(2.6,7.0,-.4))):beam('Compass arm',a,b,.04,iron)
-beam('Arrow',(1.85,7.55,-.9),(3.4,7.55,-.9),.05,gold);front('Arrow head',[(1.85,7.7),(1.85,7.4),(1.55,7.55)],-.93,-.87,gold)
-front('Cock',[(2.05,8.12),(2.2,8.32),(2.42,8.25),(2.55,7.98),(2.85,7.98),(3.0,8.3),(3.3,8.38),(3.38,8.0),(3.12,7.7),(2.6,7.6),(2.3,7.72),(2.22,7.98)],-.94,-.86,'d9572e');front('Comb',[(2.14,8.3),(2.12,8.48),(2.22,8.4),(2.28,8.5),(2.36,8.38),(2.42,8.44),(2.42,8.24)],-.94,-.86,'c8231f');front('Cock eye',oval(2.26,8.2,.035,n=6),-.86,-.85,black)
+# The arrow and the cock turn on the mast: lively.py.
 flank(W,(1.7,),oak)
 finish('kazami')
 
@@ -478,10 +476,12 @@ for s in (-1,1):
 front('Dial edge',oval(0,5.3,1.2,n=30),.0,.14,gold);front('Dial',oval(0,5.3,1.08,n=30),.14,.17,'fbf3dc')
 for i in range(12):
     a=i*tau/12;beam('Hour',(.84*sin(a),5.3+.84*cos(a),.18),(1.0*sin(a),5.3+1.0*cos(a),.18),.09 if i%3==0 else .05,carv2)
-beam('Hour hand',(0,5.3,.21),(-.5,5.62,.21),.09,black);beam('Minute hand',(0,5.3,.23),(.72,5.7,.23),.06,black);front('Dial boss',oval(0,5.3,.1,n=10),.2,.27,gold)
+# Hands, bird, shutters and pendulums move: lively.py.
+for s in (-1,1):
+    x=s*2.62;box('Pendulum case',x,4.22,.03,.80,2.0,.10,'a4683c');box('Pendulum back',x,4.22,.085,.64,1.82,.03,'2e1710')
+    front('Case gable',[(x-.5,5.2),(x+.5,5.2),(x,5.52)],-.02,.2,carv2);front('Case leaf',oval(x,5.3,.1,.08,8),.2,.23,leaf);box('Case foot',x,3.19,.06,.88,.09,.18,carv2)
+    for q in (-1,1):box('Case jamb',x+q*.36,4.22,.13,.07,1.96,.14,'a4683c')
 box('Cuckoo frame',0,7.12,.04,.9,.9,.12,'a4683c');box('Cuckoo dark',0,7.12,.09,.66,.68,.05,'2e1710')
-for s in (-1,1):beam('Cuckoo shutter',(s*.4,7.45,.12),(s*.4,6.8,.12),.06,leaf);box('Cuckoo shutter',s*.52,7.12,.24,.04,.66,.3,leaf)
-beam('Perch',(0,6.86,.1),(0,6.86,.6),.05,wood);dome('Cuckoo',0,6.92,.45,.15,.3,'5f9fc4',9,3);dome('Cuckoo head',0,7.18,.5,.11,.13,'5f9fc4',8,3);beam('Beak',(0,7.24,.58),(0,7.22,.74),.05,'f2a02e')
 # Pine-cone weights hang beside the door, high over the step.
 for s in (-1,1):
     beam('Chain',(s*.82,3.95,.24),(s*.82,2.75,.24),.03,gold)
@@ -572,14 +572,13 @@ W=3.415
 begin('Record front')
 ink2,pop='1e1c26','f0a02e'
 shell(W,6.2,ink2,[(-3.0,-.9,.5,2.45,'3a2f48'),door,(.9,3.0,.5,2.45,'3a2f48')],.8)
-ring('Plinth',-1.25,4.62,1.42,1.62,-.02,.1,'4a4658',30);front('Vinyl',oval(-1.25,4.62,1.45,n=32),.0,.14,'0d0c12')
-for r in (.72,.9,1.08,1.26,1.38):ring('Groove',-1.25,4.62,r-.012,r+.012,.14,.15,'4a4a5a',26)
+ring('Plinth',-1.25,4.62,1.42,1.62,-.02,.1,'4a4658',30);front('Platter',oval(-1.25,4.62,1.3,n=28),.0,.03,'d8dfe3')
 front('Shine',[(-1.25+r*cos(a),4.62+r*sin(a)) for r,a in ((.6,.75),(1.38,.65),(1.38,1.0),(.6,.95))],.145,.155,'3d3d50');front('Shine',[(-1.25+r*cos(a+pi),4.62+r*sin(a+pi)) for r,a in ((.6,.75),(1.38,.65),(1.38,1.0),(.6,.95))],.145,.155,'3d3d50')
-front('Label',oval(-1.25,4.62,.54,n=20),.14,.18,pop);ring('Label ring',-1.25,4.62,.34,.4,.18,.19,'fff3d2',18);front('Spindle',oval(-1.25,4.62,.07,n=8),.18,.26,'d8dfe3')
-post('Arm base',1.0,5.58,5.62,.1,.01,'d8dfe3',6);front('Arm base',oval(.95,5.75,.26,n=16),.0,.22,'d8dfe3');front('Arm cap',oval(.95,5.75,.15,n=12),.22,.3,ink2);beam('Tone arm',(.95,5.75,.27),(.72,4.6,.27),.075,'d8dfe3');beam('Tone arm',(.72,4.6,.27),(-.12,4.12,.27),.075,'d8dfe3');beam('Cartridge',(-.05,4.16,.25),(-.35,3.98,.25),.17,pop)
+front('Spindle',oval(-1.25,4.62,.07,n=8),.18,.26,'d8dfe3')
+post('Arm base',1.0,5.58,5.62,.1,.01,'d8dfe3',6);front('Arm base',oval(.95,5.75,.26,n=16),.0,.22,'d8dfe3');front('Arm cap',oval(.95,5.75,.15,n=12),.22,.3,ink2)
 for i in range(6):
     h=(5,8,6,9,4,7)[i]
-    for j in range(h):box('Level light',1.42+i*.32,3.5+j*.215,.03,.25,.16,.05,'glow_'+('4fd6a0','4fd6a0','4fd6a0','4fd6a0','f6d33c','f6d33c','f6d33c','ff6a5a','ff6a5a')[j])
+    for j in range(9):box('Level lamp',1.42+i*.32,3.5+j*.215,.02,.25,.16,.04,'3a3848')
 for i,c in enumerate(('d9483f',pop,'f6e2a8','2a8f8a')):block('Pop stripe',-W,W,2.62+i*.085,2.705+i*.085,-.02,.05+.012*i,c);block('Top stripe',-W-.02,W+.02,6.2+i*.07,6.27+i*.07,-5.8,.06,c)
 sleeve=['d9483f','f0a02e','2a8f8a','f6e2a8','6a48b0','e85f9a','3f7fa8','1e1c26']
 def racks(s):

@@ -55,7 +55,7 @@
 - カウンターの高さは東京都ユニークベニューの備品資料 [11606](https://uniquevenues-en.metro.tokyo.lg.jp/decoration_pdf/11606.pdf)（高さ1000〜1080mm）、丸椅子の座面は[カウンターチェアの商品寸法](https://item.rakuten.co.jp/double-oo/25-384/)（座面約70cm）を目安にした。カウンターの奥行きと椅子の間隔は [Foyr のバー平面図の解説](https://foyr.com/learn/bar-floor-plan/) などの一般的な寸法より、アバターの大きさに合わせて広くした。
 - BARギコ両階　S字の脚、黒い天板、赤い座面、壁の掘り込み棚は元ネタの絵だけを参考にした。実在の店には合わせていない。
 - 元ネタにない追加　バーのジュークボックス・壁の絵・腰壁・右の扉の丸窓・カウンター内の流し、BARギコの左の窓・吊り照明・看板・品書き・従業員用の扉、下階の輪のカウンター中央の酒瓶台・壁の絵・腰壁、各部屋の入口側の壁と天井。
-- 見えるだけで使えないもの　バーの屋上へのはしごと床の地下ハッチ（つながる先の部屋がないため）、BARギコの従業員用の扉。
+- バーのはしごは屋上へ、カウンター内の床の扉は地下街の左端へつながる（どちらも元ネタと同じ。2026-12-25）。見えるだけで使えないのは、BARギコの従業員用の扉。
 - 編集元は assets/taproom.blend（バー）、gikobar.blend（BARギコ両階）。tools/blender の同名スクリプトで再生成する。酒瓶と皿は barware.py を共用。部屋の組み立ては src/origin-bars.js。
 
 ## 元ネタの部屋の作り直し（居酒屋 名無し・秘密のバー）
@@ -215,3 +215,14 @@
 - [Wurlitzer 1015（Radiomuseum）](https://www.radiomuseum.org/r/wurlitzer_1015jukebo.html)　1945〜47年の機種。24曲から選び、機構がレコードを取り出して盤に載せてから鳴る順番に反映。
 - [The Wurlitzer 1015（American Heritage）](https://www.americanheritage.com/wurlitzer-1015)　弧を描く樹脂の光る管、泡の上がる管、赤い樹脂とクロームの縁取り、音符の飾り。
 - 曲の題名札、前面の円盤、寸法は町に合わせた創作。編集元は assets/jukebox.blend、shopfronts.blend。店先の動く部品は assets/lively.blend。
+
+## カジノとゲームコーナー（2026-12-25）
+- ルーレット　[輪のしくみ](https://www.casino.org/blog/roulette-wheel-how-it-works/)、[台の並び](https://www.casino.org/blog/the-roulette-table-explained/)、[Roulette（Wikipedia）](https://en.wikipedia.org/wiki/Roulette)。0が1つの輪の数字の順番、赤黒の並び、賭ける場所と配当に反映。
+- ブラックジャック　[台の図](https://healy.econ.ohio-state.edu/blackjack/table/index.html)、[ニュージャージー州の台の規則](https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-13-69E-1-10)。半円の台、賭ける輪、札箱と捨て札入れの位置に反映。
+- メダル落とし　[特許 JP5718881B2](https://patents.google.com/patent/JP5718881B2/ja)、[特許 JP3667741B2](https://patentimages.storage.googleapis.com/29/0f/fb/2a65e835273983/JP3667741B2.pdf)、[Medal game（Wikipedia）](https://en.wikipedia.org/wiki/Medal_game)。前後に動く棚、落とし口、抽選の輪の考え方だけを参考にし、形は創作。
+- 店内の分け方　[遊技場の配置の解説](https://grouppinnacle.com/amusement-game-floor-strategies/)、[ゲームセンター（ニコニコ大百科）](https://dic.nicovideo.jp/a/ゲームセンター)。竣工写真と寸法の資料は見つからなかったので、通路の幅は町の体格に合わせて決めた。
+- 編集元は assets/tables.blend、game-corner.blend、den.blend。
+
+## 動く店先と港の売店（2026-12-25）
+- レコード、鳩時計、はさみ、風見鶏、天文台、吹き出し、箸の形は、前に作った店の外観と同じ。動かすために部品を分けた。動き方は創作で、特定の実物には合わせていない。編集元は assets/lively.blend、townshops.blend、shopfronts.blend。
+- 港の売店は、店員が立てる奥行き（1.2m）に広げた。編集元は assets/harborland.blend。

@@ -1,5 +1,6 @@
 import {menus,bite,serve,finished,servedIn} from './orders.js'
 import {wings} from './room-list.js'
+import {helpShop} from './shop-help.js'
 import {radioTracks} from './catalog.js'
 
 export const activities={
@@ -29,7 +30,7 @@ function flowers(chosen){
   }).join('')+'<path d="M76 55L119 121L164 55L120 73Z" fill="#ffe6c2"/><path d="M98 97L142 87V97L98 87Z" fill="#ff706d"/>')
 }
 
-export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost){
+export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,helping={left:()=>0,paid:()=>''}){
   const button=$('shopPlay')
   let shop='',preview
   modal.addEventListener('close',()=>{preview?.pause();preview=null})
@@ -55,6 +56,15 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost)
       modal.close()
       order(name,i)
     })
+    const help=document.createElement('button'),rest=helping.left()
+    help.id='helpShop'
+    help.className='streetChoice'
+    help.textContent='お店を手伝う'
+    const note=document.createElement('small')
+    note.textContent=rest?'注文をおぼえて渡す仕事。ポイがもらえるのは、きょうあと'+rest+'回':'きょうの分のポイは、もうもらいました'
+    help.append(note)
+    help.onclick=()=>helpShop({name,items:menus[name],panel,modal,paid:helping.paid})
+    $('contents').append(help)
   }
   function play(){
     const title=activities[shop]

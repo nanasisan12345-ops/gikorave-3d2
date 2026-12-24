@@ -4,6 +4,7 @@ import { T, half, flat, canvas, lampTex } from './art.js'
 import { enclosure } from './furnish.js'
 import { place, paint, flooring, beyond, wallRun, ceiling, solid, sheet, skirting, sans } from './origin-parts.js'
 import { songs, score, Backing, intro, bars } from './karaoke-songs.js'
+import { Claps } from './karaoke-beat.js'
 
 const height = 3.55, W = 640, H = 400
 const chequers = (w, d) => {
@@ -127,6 +128,7 @@ export class KaraokeUnit {
     this.stop()
     this.song = songs[index]
     this.score = score(this.song)
+    this.claps = new Claps(this.score)
     this.clock = 0
     this.ended = ended
     if (ctx) this.backing = new Backing(ctx, volume, this.song)
@@ -225,7 +227,7 @@ export class KaraokeUnit {
 }
 
 // Choosing a song, from the tablet, the machine or the microphone.
-export function songBook({ panel, toast, close, sound, volume }) {
+export function songBook({ panel, toast, close, sound, volume, paid = () => '', singing = () => {} }) {
   return unit => {
     panel('カラオケ', unit.playing ? '<p id="nowSinging"></p>' : '<p>歌いたい曲をえらんでください。</p>')
     const box = document.getElementById('contents'), now = document.getElementById('nowSinging')
@@ -243,8 +245,12 @@ export function songBook({ panel, toast, close, sound, volume }) {
       box.append(b)
     }
     for (const [i, song] of songs.entries()) button('♪ ' + song.title, song.note, () => {
-      unit.play(i, sound(), volume, () => toast('おつかれさまでした！'))
-      toast('♪ ' + song.title + '　画面の歌詞にあわせてどうぞ')
+      unit.play(i, sound(), volume, () => {
+        const { used, points } = unit.claps
+        toast(used ? '手拍子 ' + points + '点！　' + paid('karaoke', points) : 'おつかれさまでした！')
+      })
+      singing(unit)
+      toast('♪ ' + song.title + '　画面の歌詞と手拍子のボタンにあわせてどうぞ')
     })
     if (unit.playing) button('演奏をとめる', '', () => unit.stop())
   }

@@ -93,7 +93,7 @@ function knock(c, level, hard) {
   }
 }
 
-export function shogiUI({ world, board, player, online, panel, toast, prepare, sound, volume }) {
+export function shogiUI({ world, board, player, online, panel, toast, prepare, sound, volume, won: paid = () => '' }) {
   const dialog = $('modal')
   const seats = world.seats.filter(s => s.kind === '腰掛け' && Math.abs(s.center.x - site.x) < .2 && Math.abs(s.center.z - site.z) < 1.4).sort((a, b) => b.center.z - a.center.z)
   const height = board.group.position.y + .527
@@ -274,6 +274,8 @@ export function shogiUI({ world, board, player, online, panel, toast, prepare, s
       const them = roster[level]
       add(box, 'p', them[0] + '「' + (!won ? 'いい勝負だったね。' : won === me ? them[4] : them[3]) + '」')
       add(box, 'small', '対戦成績　' + record(player.name, level, !won ? 2 : won === me ? 0 : 1))
+      const thanks = won && won === me && paid(level)
+      if (thanks) add(box, 'p', thanks).className = 'thanks'
       action(box, 'もう一度指す', 'shogiAgain', () => begin(null, level)).className = 'main'
       action(box, 'ほかの相手をえらぶ', 'shogiOther', lobby)
     } else if (me && server) {

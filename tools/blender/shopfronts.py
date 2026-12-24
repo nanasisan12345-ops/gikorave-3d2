@@ -292,8 +292,7 @@ block('White pier',-3.2,-3.0,0,6.25,-1.0,0,paper);block('White wall',-3.0,-1.56,
 # Light room behind the bubbles, a metre deep.
 block('Light wall',-3.0,1.56,3.98,5.86,-1.0,-.94,'glow_fbfbff');block('Light floor',-3.0,1.56,3.94,4.0,-.96,0,'e4e4e6')
 beam('Rail',(-2.95,5.78,-.3),(1.52,5.78,-.3),.05,'9a9ba2')
-for x,y,z,r,c in ((-2.35,5.05,-.2,.62,'8a5fd6'),(-1.35,5.35,-.5,.6,'5b86e8'),(-1.75,4.55,.12,.6,'f0944a'),(-.55,4.8,-.05,.66,'f0d63e'),(.05,5.4,-.45,.64,'e85fd0'),(.42,4.55,.14,.62,'45d2e0'),(1.0,5.12,-.2,.5,'48cf62')):
-    beam('Hanger',(x,5.78,-.3),(x,y+.2,z),.02,'9a9ba2');front('Bubble',oval(x,y,r,r*.42,22),z-.05,z+.05,'glow_'+c);front('Bubble tail',[(x-.12,y-.36*r),(x+.1,y-.36*r),(x-.02,y-.42*r-.2)],z-.05,z+.05,'glow_'+c)
+# The bubbles swing on the rail: lively.py.
 # Rainbow tunnel round the door.
 for i,c in enumerate(('d8413a','ef8c39','f3d141','4fb55b','3f86d0','7b55b8')):
     r=1.52-i*.115;hoop('Rainbow',0,1.36,r-.115,r,-.92,.3-.1*i,c,16,0)

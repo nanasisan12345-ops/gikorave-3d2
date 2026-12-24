@@ -1,0 +1,39 @@
+// What a visitor can earn by playing and working, and how often on one day. A day begins
+// at midnight in Japan. Amounts and limits that may be tuned are all here.
+export const works = {
+  shogi: { name: '将棋でNPCに勝つ', pay: '5〜20', times: 3 },
+  othello: { name: 'オセロでNPCに勝つ', pay: '5〜15', times: 3 },
+  hurdles: { name: 'ハードルを全部跳ぶ', pay: '5〜10', times: 3 },
+  karaoke: { name: 'カラオケで手拍子', pay: '3〜10', times: 3 },
+  shooting: { name: '射的で景品を倒す', pay: '2〜10', times: 2 },
+  scooping: { name: 'スーパーボールすくい', pay: '1〜10', times: 2 },
+  helping: { name: 'お店の手伝い', pay: '3〜10', times: 3 },
+}
+export const today = (now = Date.now()) => new Date(now + 9 * 3600000).toISOString().slice(0, 10)
+export const amount = {
+  // Stronger opponents pay more.
+  shogi: level => [5, 10, 20][level] ?? 20,
+  othello: level => [5, 10, 15][level] ?? 15,
+  hurdles: ({ clear, met, nice }) => met < 6 || clear < met ? 0 : nice === met ? 10 : 5,
+  karaoke: points => points >= 90 ? 10 : points >= 70 ? 6 : points >= 40 ? 3 : 0,
+  shooting: hits => Math.min(10, hits * 2),
+  scooping: balls => Math.min(10, balls),
+  helping: right => [0, 3, 6, 10][right] ?? 0,
+}
+const counts = (wallet, now) => {
+  const { date, done } = wallet.days
+  return date === today(now) && done && typeof done === 'object' ? done : {}
+}
+export function left(wallet, work, now) {
+  const n = counts(wallet, now)[work]
+  return Math.max(0, works[work].times - (Number.isSafeInteger(n) && n > 0 ? n : 0))
+}
+// Pays for one result. Nothing earned does not use up a turn of the day.
+export function pay(wallet, work, result, now) {
+  const poi = amount[work](result), rest = left(wallet, work, now)
+  if (!poi) return { poi: 0, left: rest }
+  if (!rest) return { poi: 0, left: 0, full: true }
+  wallet.keep('days', { date: today(now), done: { ...counts(wallet, now), [work]: works[work].times - rest + 1 } })
+  return { poi: wallet.earn(poi), left: rest - 1 }
+}
+export const words = r => r.poi ? 'お礼に ' + r.poi + 'ポイもらった' + (r.left ? '（きょうはあと' + r.left + '回）' : '（きょうの分はここまで）') : r.full ? 'きょうの分のポイは、もうもらいました' : ''

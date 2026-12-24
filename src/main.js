@@ -11,6 +11,8 @@ import { busStop, busLines } from './busstop.js'
 import { stadium } from './stadium.js'
 import { start as startLine, finish as finishLine, laneAt } from './stadium-plan.js'
 import { hurdleRun } from './hurdle-run.js'
+import { clapButton } from './karaoke-beat.js'
+import { left as worksLeft, pay, words as thanksFor } from './earnings.js'
 import { purse } from './wallet.js'
 import { secrets } from './secrets.js'
 import {avatarIndex} from './characters.js'
@@ -48,6 +50,7 @@ import { shrineQuarter } from './shrine.js'
 import { shrineVisit } from './shrine-visit.js'
 import { festivalVisit } from './matsuri-play.js'
 import { stallStaff } from './matsuri-staff.js'
+import { shopStaff } from './shop-staff.js'
 import { places, destinations, destinationOf, harbor, island, Ground, roomAt, height, atLighthouseDoor } from './town.js'
 import { panorama } from './gallery.js'
 import { passengers } from './passengers.js'
@@ -171,8 +174,8 @@ const surfer=actor('しお',indoorAvatar('ほたる'),45,37,{npc:true,swim:1,gea
 // Counter staff stay with their stalls, outside the roaming NPC simulation.
 const sodaSeller=actor('ゆず',avatarIndex('bear'),cart.x-1.74,cart.z,{npc:true,dir:half,stand:.62})
 const beachSeller=actor('なぎ',avatarIndex('fox'),counter.x-1.86,counter.z-.89,{npc:true,dir:half,stand:.39})
-const booths=[],staff=stallStaff(shrine.fair,booths)
-const actors = [player, ...npcs, pianist,surfer,...watchers.guests,sodaSeller,beachSeller,...staff.people],
+const booths=[],staff=stallStaff(shrine.fair,booths),keepers=shopStaff(world)
+const actors = [player, ...npcs, pianist,surfer,...watchers.guests,sodaSeller,beachSeller,...staff.people,...keepers.people],
   visuals = actors.map((p) => makeVisual(p, scene, view))
 let time = 0,
   playing = false,
@@ -380,6 +383,20 @@ function chooseNPC(p) {
     if(Math.hypot(player.x-front.x,player.z-front.z)<14)return setPath(world.route(player,front))
     return toast('カウンターの前に来てね')
   }
+  if (p.keeper) {
+    if (p.room !== player.room || Math.hypot(player.x - p.x, player.z - p.z) > 14) return toast('もう少し近づいてください')
+    // Behind a harbour counter: order there, or walk up to it first.
+    if (p.shop) {
+      if (player.swim || player.ticket || player.activity || player.seat) return
+      const front = world.doors.find(d => d.name === p.shop)
+      path = []
+      keyboard.clear()
+      return world.doorAt(player) === front ? front.use() : setPath(world.route(player, { x: front.x, z: front.z }))
+    }
+    keyboard.clear()
+    perform(p, 'wave', time)
+    return toast(p.name + '「' + p.line + '」', true)
+  }
   if (p.stall !== undefined) {
     if (inside || player.ticket || player.activity || player.seat) return
     const front = staff.counter(p)
@@ -425,8 +442,10 @@ function panel(name, html) {
 document
   .querySelectorAll('[data-icon]')
   .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
+const paidFor=(work,result)=>thanksFor(pay(ownPurse,work,result))
+let singer=null
 const openCloset = closet(player, panel, avatarPicker(player), toast)
-const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom,hidden)
+const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom,hidden,{left:()=>worksLeft(ownPurse,'helping'),paid:right=>paidFor('helping',right)})
 const games=arcade({player,panel,toast,wallet:()=>ownPurse,
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
   sit(machine){
@@ -438,7 +457,7 @@ const games=arcade({player,panel,toast,wallet:()=>ownPurse,
     stepSeat(player,1)
   },
   still(){path=[];keyboard.clear();ring.visible=false;drag=null;$('toast').hidden=true}})
-const sing=songBook({panel,toast,close:()=>modal.close(),
+const sing=songBook({panel,toast,close:()=>modal.close(),paid:paidFor,singing:unit=>{singer=unit},
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume})
 const jukeShot=closeUp()
 const jukeMenu=jukeboxMenu({jukebox,panel,modal,toast,quiet:()=>!music.volume,shared:()=>programs.shared,choose:(op,id)=>programs.choose('bar',op,id),watch(){if(!player.seat)jukeShot.start(time)}})
@@ -450,7 +469,7 @@ world.doors.push(...shrineVisit({player,panel,toast,shrine,chime:()=>music.ambie
   onlineChat.gesture(id)
   return true
 }}))
-booths.push(...festivalVisit({panel,toast,modal,fair:shrine.fair,menu:shopsUI.menu}))
+booths.push(...festivalVisit({panel,toast,modal,fair:shrine.fair,menu:shopsUI.menu,paid:paidFor}))
 world.doors.push(...booths)
 world.doors.push({x:startLine+1.1,z:laneAt(1.5),yaw:Math.PI/2,radius:2.3,reach:2.3,name:'競技場',label:'位置について（かけっこ）',use(){
   const others=onlineChat.nearby(),free=[0,1,2,3].filter(i=>!others.some(p=>Math.hypot(p.x-startLine-.6,p.z-laneAt(i))<.8))
@@ -503,8 +522,8 @@ function prepareTable() {
       if (player.room !== zone) updateZone()
     }
 }
-const matches = matchUI({world, scene, board, player, npcs, online: onlineChat, view, panel, toast, prepare: prepareTable})
-const shogi = shogiUI({world, board: shrine.board, player, online: onlineChat, panel, toast, prepare: prepareTable,
+const matches = matchUI({world, scene, board, player, npcs, online: onlineChat, view, panel, toast, prepare: prepareTable, won:level=>paidFor('othello',level)})
+const shogi = shogiUI({world, board: shrine.board, player, online: onlineChat, panel, toast, prepare: prepareTable, won:level=>paidFor('shogi',level),
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume})
 $('close').onclick = () => modal.close()
 // touch pointerup opens a street menu before the browser synthesizes its
@@ -581,6 +600,7 @@ function returnToArrival(rename) {
   music.ctx?.suspend().catch(() => {})
   chat.endSession()
   ai.disable()
+  street.stop()
   $('game').hidden = $('leaveTop').hidden = $('toast').hidden = true
   $('arrival').hidden = $('arrivalTip').hidden = false
   $('nickname').value = rename ? player.name : ''
@@ -1138,6 +1158,7 @@ function visitRoom(index,arrive){
     sitDown(clerk,guide)
     stepSeat(clerk,1)
   }
+  keepers.enter(index,ground,inside.group)
   if(arrive){
     moveDoor(arrive.x,arrive.z,arrive.dir,'inside')
     yaw=arrive.yaw
@@ -1376,6 +1397,7 @@ function closeInterior() {
   clerk.seat = null
   clerk.action = "idle"
   clerk.hidden = visitor.hidden = true
+  keepers.leave()
   for (const p of [clerk, visitor]) {
     lives.get(p)?.stop()
     lives.delete(p)
@@ -1483,6 +1505,8 @@ function express(id) {
   }
 }
 const running = hurdleRun(arena, { player, clock: () => time, busy: () => !!inside || modal.open || photo.active() })
+const clap = clapButton({ unit: () => inside?.machines?.[0]?.unit === singer ? singer : null, clock: () => time, busy: () => modal.open || photo.active() })
+arena.onFinish = race => { const t = paidFor('hurdles', race); return t && '　' + t }
 // After the signal the runner keeps to the lane; the visitor only has to leap.
 arena.onStart = lane => { path = [{ x: finishLine - 1.6, z: laneAt(lane) }] }
 const actions = { KeyE: 'door', KeyG: 'gesture', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help', KeyP: 'photo' }
@@ -1529,6 +1553,11 @@ window.addEventListener('keydown', (e) => {
   if(scope && (e.code==='Escape'||e.code==='KeyE')){
     e.preventDefault()
     if(!e.repeat)stopScope()
+    return
+  }
+  if (e.code === 'Space' && clap.ready()) {
+    e.preventDefault()
+    if (!e.repeat) clap.tap()
     return
   }
   if (e.code === 'Space' && running.ready()) {
@@ -1622,7 +1651,7 @@ function clickWalk(x, y) {
     .find((a) => a.uv.x > 0.12 && a.uv.x < 0.88)
   if (clicked && clicked.distance < Math.min(radioDistance, seat?.distance ?? Infinity)) {
     const p = actors[visuals.findIndex((v) => v.mesh === clicked.object)]
-    if(p===sodaSeller || p===beachSeller || p.stall!==undefined && player.room===p.room)return chooseNPC(p)
+    if(p===sodaSeller || p===beachSeller || p.keeper || p.stall!==undefined && player.room===p.room)return chooseNPC(p)
     // A distant resident in a narrow street must not swallow a tap on the path beyond.
     if (!p.hidden && p.room==='sea' && p.room===player.room && !seat) {
       const goal=p.seat || p.life?.seat || p
@@ -2156,9 +2185,10 @@ function loop(now) {
     drawStreet(time, player, sky.lamps, actors, onlineChat.nearby)
   }
   hidden.tick(time, !!inside || !playing)
-  if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, player)
+  if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, player, { ...towerTime, night: sky.night })
   if (!inside) hallFront.tick(time, lens.position, sky.lamps)
   if (playing && !player.gallery) trail(time,player,climate)
+  clap.tick(time)
   if (climate.tick(time, studyOrigin || player, renderer.getPixelRatio(), programs.now())) renderer.shadowMap.needsUpdate = true
   if (sky.tick(time, camera, elapsed, !!inside, player.gallery, sharedTime)) renderer.shadowMap.needsUpdate = true
   if(!inside){
@@ -2166,6 +2196,7 @@ function loop(now) {
   if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
   if(!inside)shrine.tick(time,shogi.active()?lens.position:camera.position,sky.night,climate.season)
   if(playing && !inside)staff.tick(time,player)
+  if(playing)keepers.tick(time,player)
   if(!inside)arena.tick(time,elapsed,camera.position,[player,...seatNeighbors()],player,s=>toast(s,true))
   running.tick(time)
     if(player.swim && lens.position.y<-.61 && !matches.active()){

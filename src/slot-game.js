@@ -223,8 +223,8 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     result = finish(state, turn, stops)
     state = result.state
     wallet().settle(0, result.pay, keep(state))
-    const lucky = pay && !result.free && result.wins.some(w => w.count === 3) ? wallet().prize('slot') : 0
     const { pay, wins, stake, entered, added } = result, ratio = pay / (stake * lines.length), seven = wins.some(w => w.kind === 'seven')
+    const lucky = pay && !result.free && result.wins.some(w => w.count === 3) ? wallet().prize('slot') : 0
     $('slotBanner').hidden = true
     sound?.duck(pay > 0 && ratio >= 5)
     if (pay) {

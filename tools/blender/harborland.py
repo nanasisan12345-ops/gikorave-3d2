@@ -224,7 +224,8 @@ def pierced(w, h, holes, z, t, color, base=0):
 
 
 def shelfbay(x, r, sill, head, z, kind, depth=.5, base=0):
-    """A lit recess with goods standing in it."""
+    """A lit recess with goods standing in it. A deep one has room for its keeper."""
+    keep=z-depth*.6 if depth<1 else z-depth+.2
     lit='glow_f2c98d'
     y0,y1=base+sill,base+head
     box('Back',x,(y0+y1)/2,z-depth,2*r,y1-y0,.05,lit)
@@ -234,23 +235,23 @@ def shelfbay(x, r, sill, head, z, kind, depth=.5, base=0):
     n=max(3,round(r*2/.3))
     for row in range(3 if head-sill>1.3 else 2):
         h=y0+.05+row*.5
-        if row: box('Glass shelf',x,h-.03,z-depth*.62,2*r-.1,.035,.24,'d9b98c')
+        if row: box('Glass shelf',x,h-.03,keep-.01,2*r-.1,.035,.24,'d9b98c')
         for i in range(n):
             u=x+(i-(n-1)/2)*(2*r-.25)/n
             q=(i*7+row*3)%5
-            if kind=='glass': turn('Glassware',[(0,.05),(.03,.06),(.06,.02),(.14,.02),(.2,.07),(.27,.06)],['5cb7c4','e59a4f','d2604f','7fae6a','efe3bd'][q],u,h,z-depth*.6,7)
+            if kind=='glass': turn('Glassware',[(0,.05),(.03,.06),(.06,.02),(.14,.02),(.2,.07),(.27,.06)],['5cb7c4','e59a4f','d2604f','7fae6a','efe3bd'][q],u,h,keep,7)
             elif kind=='crepe':
-                turn('Crepe cone',[(0,.015),(.2,.075),(.22,.06)],'e6b974',u,h,z-depth*.6,7)
-                turn('Cream',[(.2,.07),(.27,.06),(.31,.01)],['fff3df','f6b7bd','8a5238'][q%3],u,h,z-depth*.6,6)
-                box('Berry',u+.02,h+.31,z-depth*.6,.045,.045,.045,['d2374a','4a5aa8','f0b03e'][(q+row)%3])
-            elif kind=='bread': turn('Loaf',[(0,.1),(.06,.115),(.12,.07),(.14,.01)],['c98443','dba25a','b56f38'][q%3],u,h,z-depth*.6,8,1.15)
+                turn('Crepe cone',[(0,.015),(.2,.075),(.22,.06)],'e6b974',u,h,keep,7)
+                turn('Cream',[(.2,.07),(.27,.06),(.31,.01)],['fff3df','f6b7bd','8a5238'][q%3],u,h,keep,6)
+                box('Berry',u+.02,h+.31,keep,.045,.045,.045,['d2374a','4a5aa8','f0b03e'][(q+row)%3])
+            elif kind=='bread': turn('Loaf',[(0,.1),(.06,.115),(.12,.07),(.14,.01)],['c98443','dba25a','b56f38'][q%3],u,h,keep,8,1.15)
             elif kind=='bag':
-                box('Canvas tote',u,h+.13,z-depth*.6,.2,.24,.09,['3a6b85','d9c79c','b4553f','e7dcc2','587c52'][q])
-                beam('Handle',(u-.05,h+.25,z-depth*.6),(u,h+.36,z-depth*.6),.02,timber);beam('Handle',(u+.05,h+.25,z-depth*.6),(u,h+.36,z-depth*.6),.02,timber)
+                box('Canvas tote',u,h+.13,keep,.2,.24,.09,['3a6b85','d9c79c','b4553f','e7dcc2','587c52'][q])
+                beam('Handle',(u-.05,h+.25,keep),(u,h+.36,keep),.02,timber);beam('Handle',(u+.05,h+.25,keep),(u,h+.36,keep),.02,timber)
             else:
-                box('Model hull',u,h+.05,z-depth*.6,.22,.07,.07,['b4553f','285b73','e7dcc2'][q%3])
-                box('Mast',u,h+.2,z-depth*.6,.015,.26,.015,timber)
-                extrude('Sail',[(u+.015,h+.1),(u+.1,h+.1),(u+.015,h+.31)],z-depth*.6,.012,cream)
+                box('Model hull',u,h+.05,keep,.22,.07,.07,['b4553f','285b73','e7dcc2'][q%3])
+                box('Mast',u,h+.2,keep,.015,.26,.015,timber)
+                extrude('Sail',[(u+.015,h+.1),(u+.1,h+.1),(u+.015,h+.31)],keep,.012,cream)
     box('Lamp strip',x,y1-.06,z-.12,2*r-.2,.03,.05,warm)
 
 
@@ -325,7 +326,7 @@ def house(w, d, tone, shop, kind, cloth, h=2.28, shutter='3f6b61', color=roof, r
     r=w/2-.42
     sill=.86 if shop else .5
     pierced(w,h,[(0,r,sill,1.78)],f-.06,.12,tone)
-    shelfbay(0,r,sill,1.78,f-.02,kind,.62)
+    shelfbay(0,r,sill,1.78,f-.02,kind,1.2 if shop else .62)
     for s in (-1,1): box('Side wall',s*(w/2-.06),h/2,0,.12,h,d-.02,tone)
     pierced(w,h,[(0,.5,.85,1.85)],-f+.06,.12,tone)
     with Placed(0,0,0,pi): window(0,1.35,.5,1.0,f,cream);shutters(0,1.35,.5,1.0,f,shutter);flowers(0,.72,f+.14,1.2)
@@ -335,7 +336,7 @@ def house(w, d, tone, shop, kind, cloth, h=2.28, shutter='3f6b61', color=roof, r
         for i in range(round(2*r/.2)): box('Tongue and groove',-r+.1+i*.2,.46,f+.128,.03,.74,.02,cream)
         box('Goods case',-r*.45,1.1,f+.14,r*.8,.32,.3,'glass_cfe9ea')
         for i in range(5): turn('Cake',[(0,.05),(.07,.05),(.09,.02)],['e8b86f','d66b64','f3e3c0','8c5a3c','9fbf78'][i],-r*.45+(i-2)*r*.15,.95,f+.14,7)
-        for i in range(3): box('Menu stand',r*.45+(i-1)*.17,1.06,f+.17,.13,.2,.03,[cream,'f0b45a','8fc0b8'][i])
+        for i in range(3): box('Menu stand',r*.45+(i-1)*.17,1.005,f+.25,.13,.11,.03,[cream,'f0b45a','8fc0b8'][i])
     else:
         # Bay window seat with planting where there is no counter.
         box('Bay ledge',0,.46,f+.1,2*r+.16,.09,.3,'dcae74')
@@ -372,7 +373,7 @@ with Placed(4.8,0,-1.15,pi/2):
     bays=[((i-1.5)*2.525,.94,.86 if i==1 else .5,2.0) for i in range(4)]
     pierced(10.1,D-.2,bays,-.14,.16,yellow)
     for i,(x,r,s,q) in enumerate(bays):
-        shelfbay(x,r,s,q,-.1,['ship','bread','bag','glass'][i],.6)
+        shelfbay(x,r,s,q,-.1,['ship','bread','bag','glass'][i],1.2 if i==1 else .6)
         awning(x,2*r+.3,2.33,-.06,.5,['2f7280','b5483c','6a7f45','2f7280'][i],cream)
         box('Name board',x,2.53,-.02,1.72,.32,.08,timber)
     box('Counter',-1.262,.9,.06,2.0,.08,.4,'dcae74');box('Counter front',-1.262,.45,0,1.92,.8,.12,'b5483c')

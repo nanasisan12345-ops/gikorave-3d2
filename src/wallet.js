@@ -32,6 +32,7 @@ export function purse(storage, name) {
     get table() { return state.table },
     get field() { return state.field },
     get luck() { return state.luck },
+    get days() { return state.days },
     save,
     earn(n) {
       state.poi = Math.min(limit, state.poi + whole(n))
