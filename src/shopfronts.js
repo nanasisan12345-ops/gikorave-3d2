@@ -51,9 +51,10 @@ export const fronts={
   19:{model:'gyudon',height:4.05,light:0xffd98a,
     eaves:[[0,.22,6.55,.46,1.4,2.66]],
     dress(k){
-      k.plane(0,3.5,.452,2.7,.72,label('吉野家','#241a08','transparent',91))
-      k.plane(-2.6,3.5,.092,1.1,.6,label('牛丼','#241a08','transparent',91))
-      k.plane(2.6,3.5,.092,1.15,.5,label('24時間','#241a08','transparent',91))
+      // Lit from inside, so the name can be read after dark.
+      k.plane(0,3.5,.452,2.9,.8,label('吉野家','#241a08','#f7b21f',91))
+      k.plane(-2.6,3.5,.092,1.16,.8,label('牛丼','#241a08','#f7b21f',76))
+      k.plane(2.6,3.5,.092,1.16,.8,label('24時間','#241a08','#f7b21f',58))
     }},
   17:{model:'mona',height:6.3,light:0xffffff,
     eaves:[[0,.15,3.04,.3,1,1.9]],

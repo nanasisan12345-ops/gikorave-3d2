@@ -52,7 +52,7 @@ function street(k,g){
     if(Math.abs(x-gate)>2.4)for(const z of [z0,z1])kerb(x,z,u,i)
   }
   for(const x of [x0,x1])for(let i=0;i<4;i++)kerb(x,z1+(i+.5)*1.25,1.25,i,true)
-  const white=flat('#fbfbf6')
+  const white=new T.MeshLambertMaterial({color:'#fbfbf6'})
   for(let i=0;i<5;i++)k.ground(gate,.03,-51.9-i*.86,4.1,.44,white)
   // T mark, manhole and painted school zone, as on the original street.
   k.ground(-10.4,.03,-53.6,.4,3.4,white);k.ground(-11.7,.03,-53.6,2.3,.4,white)

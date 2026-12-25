@@ -1,4 +1,6 @@
-import { T, TAU, lampTex } from './art.js'
+import { T } from './art.js'
+import { glare } from './night-light.js'
+import { LAST, RISE, colorOf, companions, sparkMaterial, sparks } from './fireworks-show.js'
 import { festival,burst } from './almanac.js'
 import { actor } from './actors.js'
 import { occupied, sitDown,stepSeat } from './seating.js'
@@ -6,10 +8,6 @@ import { occupied, sitDown,stepSeat } from './seating.js'
 // All launches are functions of the server epoch. No per-player timers,
 // random draws or continuous network traffic, even after a tab was asleep.
 function points(shape,count) {
-  if(shape===0)return Array.from({length:count},(_,i)=>{
-    const a=TAU*i*.618034,r=1-.17*(i%3)-.09*Math.sin(i*35)
-    return [r*Math.cos(a),r*Math.sin(a)]
-  })
   const c=document.createElement('canvas');c.width=210;c.height=150
   const ctx=c.getContext('2d')
   ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=3
@@ -28,7 +26,7 @@ function points(shape,count) {
   for(let i=0;i<data.length;i+=4)if(data[i+3]>127)outline.push([(i/4%210-105)/78,(75-Math.floor(i/840))/78])
   return Array.from({length:count},(_,i)=>outline[Math.floor(outline.length*i/count)])
 }
-function boom(ambience,distance) {
+function boom(ambience,distance,level=1) {
   if(!ambience || distance>68)return
   const {c,out}=ambience
   if(c.state!=='running'||out.gain.value<.001)return
@@ -36,64 +34,53 @@ function boom(ambience,distance) {
   const a=buffer.getChannelData(0)
   for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.exp(-i/c.sampleRate*3.28)
   const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain()
-  s.buffer=buffer;f.frequency.value=610;g.gain.value=.83*(1-distance/68)**2
+  s.buffer=buffer;f.frequency.value=610;g.gain.value=.83*level*(1-distance/68)**2
   s.connect(f).connect(g).connect(out)
   s.start(c.currentTime+distance/340)
 }
+// How brightly the open shells light the sea and the town at this moment.
+export function blaze(age,births) {
+  let sum=0
+  for(const [i,b] of [0,...births].entries()){
+    const h=age-b
+    if(h>=0)sum+=(i?.3:.85)*(.55*Math.exp(-h*3)+.45*Math.max(0,1-h/(i?2.4:4.6)))
+  }
+  return Math.min(1,sum)
+}
 export function display(root,sky){
-  const count=innerWidth<560?260:450, tails=innerWidth<560?4:7
-  const geometry=new T.BufferGeometry()
-  const pos=new T.BufferAttribute(new Float32Array(count*tails*3),3)
-  const colors=new T.BufferAttribute(new Float32Array(count*tails*3),3)
-  geometry.setAttribute('position',pos);geometry.setAttribute('color',colors)
-  const sparks=new T.Points(geometry,new T.PointsMaterial({
-    size:.83,vertexColors:true,map:lampTex,transparent:true,fog:false,
-    depthWrite:false,blending:T.AdditiveBlending
-  }))
-  sparks.frustumCulled=false;sparks.visible=false;root.add(sparks)
-  const light=new T.Color()
-  let stamp,dots,heard
+  const small=innerWidth<560, count=small?230:340
+  const material=sparkMaterial(), size=new T.Vector2(), light=new T.Color()
+  const cloud=new T.Points(new T.BufferGeometry(),material)
+  cloud.frustumCulled=false;cloud.visible=false
+  cloud.onBeforeRender=renderer=>{material.uniforms.px.value=renderer.getDrawingBufferSize(size).y/2;material.uniformsNeedUpdate=true}
+  root.add(cloud)
+  let stamp,births=[],heard
   return (ms,p,camera,ambience)=>{
     const event=festival(ms)
     const distance=Math.hypot(p.x-burst.x,p.z-burst.z)
-    sparks.visible=false;sky.fire.w=0
+    cloud.visible=false;sky.fire.w=0;glare(0,0,0)
     if(!event||distance>91||p.room==='inside'||p.swim===2)return null
     const {shape,t,n}=event
-    if(t<0||t>6.6)return event
+    if(t<0||t>LAST)return event
     if(stamp!==n){
-      dots=points(shape,count);stamp=n
-      light.set([0xffcf77,0xff698d,0xffdc69,0x8ffaff,0xffaf67,0x5be6ff,0xd8a6ff,0xffe4a4][shape])
+      stamp=n;heard=0
+      cloud.geometry.dispose()
+      cloud.geometry=sparks(shape,n,shape?points(shape,count):null,small)
+      births=companions(n).map(s=>s.birth)
+      light.set(colorOf(shape,n)).convertLinearToSRGB()
     }
-    if(heard!==n&&t>=1.77&&t<2.46){
-      heard=n
-      if(!document.hidden)boom(ambience,distance)
+    const age=t-RISE
+    for(const [i,b] of [0,...births].entries())if(heard===i&&age>=b){
+      heard=i+1
+      if(!document.hidden&&age<b+.69)boom(ambience,distance,i?.4:1)
     }
-    sparks.visible=true
-    sparks.material.size=shape ? .77 : 1.24
-    sparks.position.set(burst.x,burst.y,burst.z)
-    sparks.rotation.y=Math.atan2(camera.position.x-burst.x,camera.position.z-burst.z)
-    const age=t-1.77
-    const f=age<0?0:Math.max(0,1-age/4.69)
-    sky.fire.set(light.r,light.g,light.b,f)
-    let size=0
-    if(age<0){
-      for(let i=0;i<38;i++){
-        pos.setXYZ(i,.03*Math.sin(i),-13+13*(t/1.77)-i*.073,0)
-        colors.setXYZ(i,1-i/38,.59-i/65,.12)
-      }
-      size=38
-    }else for(let i=0;i<count;i++){
-      const [x,y]=dots[i]
-      const power=f*f*(2.27+.59*Math.sin(i*17+age*11))
-      for(let j=0;j<tails;j++){
-        const a=Math.max(0,age-j*(shape ? .033 : .153)),r=6.4*(1-Math.exp(-a*2.18))
-        const k=power*(1-j/tails)**2
-        pos.setXYZ(size,x*r,y*r-.245*a*a,0)
-        colors.setXYZ(size++,(light.r+.09)*k,(light.g+.046)*k,(light.b+.03)*k)
-      }
-    }
-    geometry.setDrawRange(0,size)
-    pos.needsUpdate=true;colors.needsUpdate=true
+    cloud.visible=true
+    cloud.position.set(burst.x,burst.y,burst.z)
+    cloud.rotation.y=Math.atan2(camera.position.x-burst.x,camera.position.z-burst.z)
+    material.uniforms.age.value=age
+    const w=blaze(age,births)
+    sky.fire.set(light.r,light.g,light.b,w)
+    glare(light.r*w,light.g*w,light.b*w)
     return event
   }
 }

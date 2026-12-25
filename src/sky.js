@@ -3,6 +3,7 @@ import { skyline } from './skyline.js'
 import { lighthouse } from './landmarks.js'
 import { lighthouseDeck } from './town.js'
 import { T, Kit, TAU, flat, worldPlane } from './art.js'
+import { lightTown, nightfall } from './night-light.js'
 const noise = `
  float hash(vec2 p){return fract(sin(dot(p,vec2(51.23,64.29)))*4392.113);}
  float noise(vec2 p){
@@ -46,10 +47,10 @@ export function atmosphere(scene, k, models) {
   vec3 col=mix(low,mid,smoothstep(-.02,.25,h));
   col=mix(col,top,smoothstep(.10,.65,h));
   float r=distance(dir,disc);
-  float radius=.032+.024*dusk;
+  float radius=.032+.024*dusk,deep=smoothstep(.25,1.,night);
   vec3 light=mix(vec3(1.,.55,.2),vec3(.45,.67,1.),night);
   float moonGlow=.5-.5*cos(phase);
-  col+=light*mix(1.,moonGlow,night)*(.16*exp(-r*5.)+.37*exp(-r*17.));
+  col+=light*mix(1.,moonGlow,night)*(.16*exp(-r*5.)*(1.-.55*deep)+.37*exp(-r*17.));
   vec2 q=dir.xz/(h+.045);
   float cloud=noise(q*vec2(.49,1.84)+time*.0022+travel*.04)*.71+noise(q*vec2(.97,3.68))*.29;
   float streak=smoothstep(.53,.73,cloud)*smoothstep(.02,.08,h)*(1.-smoothstep(.22,.55,h));
@@ -81,7 +82,7 @@ export function atmosphere(scene, k, models) {
   }
   vec2 p=dir.xz/(h+.36)*99.;
   float star=hash(floor(p));
-  col+=(1.-discMask)*(1.-cover)*smoothstep(.962,1.,star)*(1.-smoothstep(0.,.17,length(fract(p)-.5)))*smoothstep(.04,.23,h)*night;
+  col+=(1.-discMask)*(1.-cover)*smoothstep(.962-.017*deep,1.-.015*deep,star)*(1.-smoothstep(0.,.17,length(fract(p)-.5)))*smoothstep(.04,.23,h)*night;
   col=mix(col,hazeTint*(.74+.47*cloud),cloudiness*.92);
  col=mix(col,hazeTint,haze*(1.-smoothstep(.0,.29,h)));
   if(rainbow>0. && dir.z<0. && h>0.) {
@@ -169,7 +170,8 @@ export function atmosphere(scene, k, models) {
      vec2 toward=vec2(64.,11.)-cameraPosition.xz;
      float along=dot(p-cameraPosition.xz,toward)/max(1.,dot(toward,toward));
      float crossWave=length(p-cameraPosition.xz-toward*along);
-     col+=fire.rgb*fire.w*smoothstep(.21,.79,n)*(1.-smoothstep(.1,3.6,crossWave))*smoothstep(.08,.41,along)*(1.-smoothstep(.8,1.1,along));
+     float path=1.-smoothstep(.1,2.4+5.2*along,crossWave+1.6*(n-.5));
+     col+=fire.rgb*fire.w*(.26+1.7*smoothstep(.34,.8,n))*path*smoothstep(.08,.41,along)*(1.-smoothstep(.86,1.16,along));
    }
    col=mix(col,hazeTint,clamp(.23*cloudiness+smoothstep(5.,32.,d)*haze,0.,1.));
    float alpha=mix(.42,1.,smoothstep(1.,23.,edge));
@@ -204,10 +206,10 @@ export function atmosphere(scene, k, models) {
   // for the custom sky/sea shaders and in linear space for Three's lights.
   const moods = [
     [
-      '#050d25',
-      '#152957',
-      '#5c547c',
-      '#082346',
+      '#040a20',
+      '#0a1840',
+      '#122553',
+      '#06193a',
       0x343360,
       0xb6c7ff,
       1.31,
@@ -383,6 +385,8 @@ export function atmosphere(scene, k, models) {
   const overcast = new T.Color(0xb2c2cf),
     dark = new T.Color(0x28324a),
     tint = new T.Color()
+  // Out of doors the haze is as deep a blue as the sky; rooms keep the old one.
+  const deep = new T.Color('#101f4a'), deepCloud = new T.Color('#111a33')
   let profile = { cloud: 0, wind: 0.12, haze: 0 },
     season = '春'
   return {
@@ -415,8 +419,11 @@ export function atmosphere(scene, k, models) {
       sky.position.copy(camera.position)
       const changed = daylight(elapsed)
       const cloud = indoors ? 0 : profile.cloud
-      tint.copy(overcast).lerp(dark, state.night)
-      scene.fog.color.copy(state.fog).lerp(tint, cloud)
+      const outdoors = indoors || camera.position.y < -1 ? 0 : 1, fall = Math.max(0, Math.min(1, (state.night - .25) / .75)), dim = outdoors * fall * fall * (3 - 2 * fall)
+      if (outdoors) lightTown(k.root)
+      nightfall(dim)
+      tint.copy(overcast).lerp(dark, state.night).lerp(deepCloud, dim)
+      scene.fog.color.copy(state.fog).lerp(deep, dim).lerp(tint, cloud)
       scene.fog.density = gallery ? state.density * .38 + profile.haze * .7 :
         state.density + (indoors ? 0 : profile.haze)
       uniforms.hazeTint.value.copy(scene.fog.color).convertLinearToSRGB()

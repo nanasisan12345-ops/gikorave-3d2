@@ -155,6 +155,9 @@ export function nearCutaway(material) {
   }
 }
 
+// Where light falls on the ground, for the map of the town after dark (night-light.js).
+// The small glowing bulbs on strings, rims and rails get a soft halo there as well.
+export const pools = [], bulbs = []
 export class Kit {
   constructor(root) {
     this.root = root
@@ -278,6 +281,7 @@ export class Kit {
     )
   }
   ball(x, y, z, w, h, d, c, detail = 0) {
+    if (c?.[0] === '!' && w > .035 && w < .17) bulbs.push({ root: this.root, at: new T.Vector3(x, y, z).applyMatrix4(this.frame), size: w, color: c.slice(1) })
     this.add(
       primitive('i' + detail, () => new T.IcosahedronGeometry(1, detail)),
       c,
@@ -332,6 +336,7 @@ export class Kit {
         }),
       )
     this.ground(x, y + 0.036, z, width, depth, this.hot.get(key))
+    pools.push({ root: this.root, at: new T.Vector3(x, y, z).applyMatrix4(this.frame), w: width, d: depth, color, opacity })
   }
   glow(x, y, z, size, color = 0xffad59, opacity = 0.44) {
     const key = 's' + color + ':' + opacity
