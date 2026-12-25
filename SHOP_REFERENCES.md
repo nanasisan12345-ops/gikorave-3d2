@@ -268,3 +268,9 @@
 - [CDJ-3000 の仕様](https://www.pioneerdj.com/en-us/product/player/cdj-3000/white/specifications/)　幅329・奥行453・高さ118mm、ジョグ直径206mm。DJ卓の左右のプレーヤーの比率。
 - [AudioContext: outputLatency](https://developer.mozilla.org/docs/Web/API/AudioContext/outputLatency)　音を送ってから聞こえるまでの時間。機器で変わるため、画面で合わせ直せるようにした。
 - 編集元は assets/giko-beat.blend。tools/blender/beat.py で作り直せる。
+
+## バーのお酒（2026-12-25）
+- 材料、グラス、飾り、作る順は国際バーテンダー協会（IBA）の公式の作り方による。[テキーラ・サンライズ](https://iba-world.com/iba-cocktail/tequila-sunrise/)（グレナデンを最後に入れて混ぜない）、[モヒート](https://iba-world.com/iba-cocktail/mojito/)、[ドライ・マティーニ](https://iba-world.com/iba-cocktail/dry-martini/)、[マルガリータ](https://iba-world.com/iba-cocktail/margarita/)（塩は縁の半分）、[モスコミュール](https://iba-world.com/iba-cocktail/moscow-mule/)、[オールドファッションド](https://iba-world.com/iba-cocktail/old-fashioned/)。
+- ハイボール　サントリーの[工場の案内](https://www.suntory.co.jp/factory/blog-d/000131.html)、[研究の紹介](https://www.suntory.co.jp/company/research/flavour/highball.html)。氷を詰め、ウイスキーの後に冷えたソーダを静かに注ぐ。検索結果の抜粋で確かめた。割る比率は確かめていない。
+- 熱燗　[Sake set](https://en.wikipedia.org/wiki/Sake_set)。徳利は胴がふくらみ首が細い。猪口は小さい。
+- 大きさは町の体格に合わせて1.35倍。瓶のラベルは肉球の独自の柄で、実在の銘柄は写していない。「ないしょの一杯」は創作。編集元は assets/drinks.blend。

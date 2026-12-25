@@ -1,4 +1,15 @@
 // Same small canvas and hand anchor as the AA character. No per-dish textures.
+// Glasses of the bars: outline, inside from the bottom to the surface of a full glass, colours
+// from the bottom up.
+const bar={
+  beer:['M-12 -21H10L9 15H-11Z',14,-13,['#e58d10','#ffc23c']],highball:['M-9 -26H9L8 15H-8Z',14,-21,['#dd9a35','#f6ca76']],
+  mojito:['M-10 -23H10L9 15H-9Z',14,-18,['#bfe39b','#e4f5d2']],sunrise:['M-9 -27H9Q8 0 4 10L7 16H-7L-4 10Q-8 0 -9 -27Z',9,-21,['#cf1030','#f2541f','#ffa42a','#ffb43c']],
+  umeshu:['M-12 -9H12L10 14H-10Z',13,-3,['#dd9c26','#f3ca62']],oldfash:['M-12 -9H12L10 14H-10Z',11,-3,['#8e3c10','#d17a2c']],
+  martini:['M-17 -21H17L1.5 -3V13H8V16H-8V13H-1.5V-3Z',-3,-18,['#dfe8cf','#f6f9ec']],margarita:['M-16 -20Q-15 -9 -6 -8Q-5 -2 -1.5 -1V13H8V16H-8V13H-1.5V-1Q5 -2 6 -8Q15 -9 16 -20Z',-1,-17,['#c3dc6e','#e4f0ac']],
+  secret:['M-15 -18Q-14 -5 -1.5 -4V13H8V16H-8V13H1.5V-4Q14 -5 15 -18Z',-4,-15,['#5a2fd6','#b23fd8','#ff74b4']],water:['M-9 -14H9L8 14H-8Z',13,-9,['#cfe8f4','#ecf8fd']],
+  mule:['M-12 -11H12V14H-12Z',0,0,null,'#d5773f'],sake:['M-9 -5H9L5 9H-5Z',0,0,null,'#f7f2e6'],
+}
+export const isBarDrink=kind=>Object.hasOwn(bar,kind)
 export function drawServing(c,{kind:k,left},x,y,sip){
   c.save()
   c.translate(x,y-5)
@@ -19,7 +30,27 @@ export function drawServing(c,{kind:k,left},x,y,sip){
   const glass={blue:'#3792ff',sunset:'#fe6333',lemon:'#ffd437',mint:'#6ce59f',cream:'#40c780',pink:'#ff87a6',ramune:'#46c8eb',milk,parfait:'#49c2e8'}
   const syrup={ice:'#ff7882',icelemon:'#ffd84a',icemelon:'#5fd07a',iceblue:'#4fbdf0',icegrape:'#a77be0'}
   const stick=()=>{c.fillStyle='#d9b878';c.strokeStyle=rim;c.lineWidth=1;c.beginPath();c.rect(-1.6,4,3.2,15);c.fill();c.stroke()}
-  if(k==='cloud'||k==='cloudpink'){
+  if(isBarDrink(k)){
+    const [d,low,high,colors,solid]=bar[k],path=new Path2D(d),slice=(x,y,r,col,part=2)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*part);c.closePath();c.fillStyle='#fff6cf';c.fill();c.strokeStyle=col;c.lineWidth=2;c.stroke()}
+    if(k==='beer'||k==='mule'){c.strokeStyle=rim;c.lineWidth=5.5;c.beginPath();c.ellipse(11,-1,8,8,0,-1.5,1.5);c.stroke();c.strokeStyle=k==='mule'?'#e0ac48':'#d9ecf4';c.lineWidth=2.4;c.stroke()}
+    c.fillStyle=solid??'#e0f2fae0';c.fill(path)
+    if(colors&&left){
+      const top=low+(high-low)*left/3,g=c.createLinearGradient(0,low,0,high)
+      colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col))
+      c.save();c.clip(path);c.fillStyle=g;c.fillRect(-20,top,40,low-top)
+      if('highball mojito sunrise water umeshu oldfash'.includes(k)){c.fillStyle='#ffffff9c';for(let i=0;i<left;i++){c.fillRect(-6+i%2*5,top+1+i*8,6,6)}}
+      if(k==='beer'){c.fillStyle='#fffaf0';c.fillRect(-20,top-7,40,8)}
+      c.restore()
+    }
+    c.strokeStyle=rim;c.lineWidth=1.8;c.stroke(path)
+    if(k==='mule'){c.strokeStyle='#a4532a';c.beginPath();c.moveTo(-11,-6);c.lineTo(11,-6);c.stroke()}
+    if(k==='sake'){c.strokeStyle='#2f57b8';c.beginPath();c.moveTo(-8,-1);c.lineTo(8,-1);c.stroke()}
+    if(k==='highball')slice(8,-26,6,'#f7cd21');if(k==='mule'||k==='margarita')slice(-10,k==='mule'?-13:-22,5.5,'#3f9a2e');if(k==='sunrise'){slice(8,-28,7,'#f58a1c');oval(-5,-29,3.4,3.4,'#c3122a',1)}
+    if(k==='mojito'){oval(-4,-26,4,7,'#4db04a',1);oval(3,-27,4,6,'#2c7d38',1)}
+    if(k==='martini'){c.strokeStyle='#8a949c';c.lineWidth=1.4;c.beginPath();c.moveTo(-2,-8);c.lineTo(16,-28);c.stroke();oval(5,-16,4,3.4,'#9aa33a',1)}
+    if(k==='oldfash')oval(5,-8,3.4,3.4,'#c3122a',1);if(k==='umeshu'&&left)oval(3,6,4.4,4.2,'#a9a23c',1)
+    if(k==='margarita'){c.strokeStyle='#fff';c.lineWidth=2.6;c.beginPath();c.moveTo(-15,-20.5);c.lineTo(4,-20.5);c.stroke()}
+  }else if(k==='cloud'||k==='cloudpink'){
     stick()
     const col=k==='cloud'?'#fffdfa':'#ffc4dc'
     if(left){c.translate(0,5-left*2);c.scale(.5+left/6,.5+left/6);for(const [a,b,r] of [[-9,-9,10],[9,-8,10],[0,-19,12],[-8,-19,9],[9,-20,9]])oval(a,b,r,r,col);oval(0,-13,14,12,col,0)}

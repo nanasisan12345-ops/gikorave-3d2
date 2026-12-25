@@ -70,6 +70,8 @@ import { keen } from './night-light.js'
 import { HillRadio } from './radio.js'
 import { Jukebox, jukeboxMenu } from './jukebox.js'
 import { closeUp } from './jukebox-machine.js'
+import { barDrinks } from './bar-drinks.js'
+import { tipsyView } from './tipsy-view.js'
 import { barRoof } from './bar-roof.js'
 import { landing as roofTop, onDeck } from './bar-roof-plan.js'
 import { Music, tracks } from './music.js'
@@ -454,7 +456,15 @@ document
 const paidFor=(work,result)=>thanksFor(pay(ownPurse,work,result))
 let singer=null
 const openCloset = closet(player, panel, avatarPicker(player), toast)
-const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom,hidden,{left:()=>worksLeft(ownPurse,'helping'),paid:right=>paidFor('helping',right),plates:()=>ownPurse.kobans,sell:()=>ownPurse.sell()})
+const barAudio=()=>{if(music.volume)music.unlock();return music.ctx},barLevel=()=>music.mutedByUser?0:music.volume
+const barman=()=>keepers.people.find(p=>p.indoor&&!p.hidden)
+const glasses=barDrinks({player,sound:barAudio,volume:barLevel,keeper:barman})
+const tipsy=tipsyView({player,panel,modal,toast,sound:()=>glasses.sound})
+const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom,hidden,{left:()=>worksLeft(ownPurse,'helping'),paid:right=>paidFor('helping',right),plates:()=>ownPurse.kobans,sell:()=>ownPurse.sell()},{
+  busy:glasses.busy,clear:glasses.clear,enough:()=>tipsy.state.enough,sober:()=>!tipsy.state.stage,keeper:()=>barman()?.name??'店員',
+  sip:meal=>meal.strength?tipsy.state.sip(meal.strength):meal.poured==='water'&&tipsy.state.water(),
+  make(item,ready){path=[];keyboard.clear();glasses.start(item[1],inside.plan.i,inside.group,time,ready)},
+})
 const games=arcade({player,panel,toast,wallet:()=>ownPurse,
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
   paid:paidFor,keeper:()=>keepers.people.find(p=>p.indoor&&!p.hidden),
@@ -604,6 +614,8 @@ function returnToArrival(rename) {
   photo.close()
   // Keep the entry screen usable even if the network went away during play.
   playing = false
+  tipsy.clear()
+  $('tipsyVeil').hidden = $('tipsyTag').hidden = true
   modal.close()
   if (inside) leaveShop()
   moveDoor(0, 13, 0, 'street')
@@ -1920,7 +1932,9 @@ function walk(dt) {
   const stairs=ground.stair
   const flight=ground.flight
   const onStairs=stairLevel(flight,player.x,player.z)!=null || stairs && stepY(stairs,player.x,player.z)!=null
-  stride(player,onStairs?step*.79:player.swim?step*(player.swim===2?.72:.88):step,player.swim?lagoon:ground,x,z,fast)
+  let sober=1
+  if((x||z)&&!onStairs)({x,z,pace:sober}=tipsy.walk(time,x,z,path.length?Math.hypot(x,z):1))
+  stride(player,onStairs?step*.79:player.swim?step*(player.swim===2?.72:.88):step*sober,player.swim?lagoon:ground,x,z,fast)
   if(player.swim && (x||z) && player.action!=='walk' && time>(player.stopHint||0)){
     player.stopHint=time+3;toast(atIslandShore(player)?'「灯台に上陸する」で桟橋へ':'ブイ・岸・桟橋を避けて泳ごう',true)
   }
@@ -2195,7 +2209,10 @@ function loop(now) {
   else if (photo.active()) photo.update(elapsed)
   else if(scope) scopeView()
   else if (player.gallery) gallery.render()
-  else if (!busyTable()) follow(elapsed)
+  else if (!busyTable()) {
+    follow(elapsed)
+    tipsy.camera(camera, time)
+  }
   updateSound(elapsed)
   if (playing) music.ambience?.update(player, mode === 0, wavesEnabled, fountainEnabled)
   else if (studyListener) music.ambience?.update(studyListener, mode === 0, false, fountainEnabled)
@@ -2209,12 +2226,19 @@ function loop(now) {
   const watching = jukeShot.active(time) && inside?.plan?.i === 12 && !modal.open && player.action !== 'walk'
   if (watching) jukeShot.frame(time, camera, inside.machines[0].unit)
   else jukeShot.stop()
-  document.body.classList.toggle('atJuke', watching)
-  const lens = matches.active() ? matches.camera : shogi.active() ? shogi.camera : games.active() ? games.camera : watching ? jukeShot.camera : camera
+  if (playing) {
+    glasses.tick(time)
+    tipsy.tick(time, elapsed, !busyTable() && !photo.active() && !scope && !player.gallery)
+  }
+  if (player.action === 'walk' || modal.open) glasses.lookAway()
+  const pouring = glasses.watching(time) && !!inside && !photo.active()
+  if (pouring) glasses.view(time, camera)
+  document.body.classList.toggle('atJuke', watching || pouring)
+  const lens = matches.active() ? matches.camera : shogi.active() ? shogi.camera : games.active() ? games.camera : watching ? jukeShot.camera : pouring ? glasses.camera : camera
   lens.updateMatrixWorld(true)
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
   // Seen through the player's own eyes while a machine is played.
-  if (games.active() || watching) visuals[0].mesh.visible = false
+  if (games.active() || watching || pouring) visuals[0].mesh.visible = false
   if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground)
   const company=playing?onlineChat.nearby():[],listener=playing?player:null
   const recital=playPiano(sharedTime,listener,company,seaside.pianoUntil)||playRoof(sharedTime,listener,company)

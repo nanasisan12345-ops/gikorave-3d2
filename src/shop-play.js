@@ -1,4 +1,5 @@
-import {menus,bite,serve,finished,servedIn} from './orders.js'
+import {menus,cellar,water,bite,serve,finished,servedIn} from './orders.js'
+import {drawServing} from './serving.js'
 import {wings} from './room-list.js'
 import {helpShop} from './shop-help.js'
 import {radioTracks} from './catalog.js'
@@ -30,7 +31,7 @@ function flowers(chosen){
   }).join('')+'<path d="M76 55L119 121L164 55L120 73Z" fill="#ffe6c2"/><path d="M98 97L142 87V97L98 87Z" fill="#ff706d"/>')
 }
 
-export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,helping={left:()=>0,paid:()=>''}){
+export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,helping={left:()=>0,paid:()=>''},bar=null){
   const button=$('shopPlay')
   let shop='',preview
   modal.addEventListener('close',()=>{preview?.pause();preview=null})
@@ -50,9 +51,54 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,
     p.gesture=null
     toast(p.meal.name+'、お待たせしました！',true)
   }
+  /* ------- at the counter of a bar */
+  function pour(item){
+    modal.close()
+    bar.make(item,near=>{
+      serve(p,item)
+      Object.assign(p.meal,{poured:item[1],strength:Number(item[3])||0,table:near})
+      p.gesture=null
+      toast(item[0]+'、お待たせしました！',true)
+    })
+  }
+  function refuse(){
+    panel('きょうはこのへんで','<p>'+bar.keeper()+'「だいぶ飲んでますね。次はお水にしておきましょう」</p><div class="roomGrid"></div>')
+    const row=$('contents').querySelector('.roomGrid')
+    for(const [label,run] of [['お水をもらう',()=>pour(water)],['やめておく',()=>modal.close()]]){
+      const b=document.createElement('button')
+      b.textContent=label
+      b.onclick=run
+      row.append(b)
+    }
+  }
+  function barMenu(name){
+    panel(name+' のメニュー','<h3>お酒</h3><div id="barList"></div><small id="barNote">お酒は二十歳になってから。</small><h3>お酒のほか</h3><div class="roomGrid" id="softList"></div>')
+    for(const item of [...cellar[name],water]){
+      const [label,kind,about,strength]=item,b=document.createElement('button'),art=document.createElement('canvas'),text=document.createElement('span'),note=document.createElement('small'),mark=document.createElement('em')
+      art.width=88;art.height=104
+      const c=art.getContext('2d')
+      c.setTransform(1.72,0,0,1.72,42,63)
+      drawServing(c,{kind,left:3},0,0,0)
+      text.textContent=label
+      note.textContent=strength?about:'酔いざましに'
+      if(strength){mark.textContent='●'.repeat(strength)+'○'.repeat(3-strength);mark.setAttribute('aria-label','強さ '+strength)}
+      text.append(note)
+      b.append(art,text,mark)
+      b.onclick=()=>strength&&bar.enough()?refuse():pour(item)
+      $('barList').append(b)
+    }
+    menus[name].forEach((item,i)=>{
+      const b=document.createElement('button')
+      b.textContent=item[0]
+      b.onclick=()=>{modal.close();order(name,i)}
+      $('softList').append(b)
+    })
+  }
   function menu(name){
     if(p.meal)return toast('手に持っているものを先にどうぞ')
-    choose(name+' のメニュー','お好きな一品をどうぞ。<br>注文後は、手元のボタンでひと口ずつ。',menus[name].map(item=>item[0]),i=>{
+    if(bar?.busy())return
+    if(bar&&cellar[name])barMenu(name)
+    else choose(name+' のメニュー','お好きな一品をどうぞ。<br>注文後は、手元のボタンでひと口ずつ。',menus[name].map(item=>item[0]),i=>{
       modal.close()
       order(name,i)
     })
@@ -82,6 +128,7 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,
     if(p.meal){
       if(p.action==='dance'||p.seat?.slot.recline)return toast('踊りや寝そべりを終えてからどうぞ')
       if(bite(p,clock())){
+        if(p.meal.poured)bar.sip(p.meal)
         button.disabled=true
         p.gesture=null
       }
@@ -196,20 +243,21 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,
   button.onclick=play
   return {
     order,menu,
-    reset(){p.meal=null;p.woundAt=null;p.feedAt=undefined;shop='';button.hidden=true},
+    reset(){bar?.clear();p.meal=null;p.woundAt=null;p.feedAt=undefined;shop='';button.hidden=true},
     update(name,annex){
       shop=annex&&wings[name]!=null?'':name
       if(p.meal){
         if(p.swim||p.ticket||p.activity||(!p.meal.takeaway&&!shop&&!servedIn(p.room)))p.meal=null
         else if(finished(p,clock())){
-          toast(p.meal.name+'、ごちそうさま！',true)
+          if(!p.meal.poured||bar.sober())toast(p.meal.name+'、ごちそうさま！',true)
           p.meal=null
         }
       }
       const m=p.meal
-      const label=m?m.verb+'　'+m.left+'/3':menus[shop]?'メニュー':shop==='時計堂'&&p.woundAt!=null?'振り子を止める':shop==='交番'&&lost?.carrying?'財布を届ける':activities[shop]
+      const making=!m&&bar?.busy()
+      const label=making?'作っています…':m?m.verb+'　'+m.left+'/3':menus[shop]?'メニュー':shop==='時計堂'&&p.woundAt!=null?'振り子を止める':shop==='交番'&&lost?.carrying?'財布を届ける':activities[shop]
       button.hidden=!label
-      button.disabled=!!m&&clock()-p.biteAt<1
+      button.disabled=making||!!m&&clock()-p.biteAt<1
       if(label&&button.textContent!==label)button.textContent=label
       return !!label
     }

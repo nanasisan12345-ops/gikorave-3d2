@@ -244,6 +244,7 @@ export class Town extends DurableObject {
         pose.dish=msg.dish
         pose.left=msg.left
       }
+      if ([1,2,3].includes(msg.tipsy)) pose.tipsy=msg.tipsy
       if (isDrink(msg.drink)) {
         pose.drink = msg.drink
         pose.sips = [1,2,3].includes(msg.sips) ? msg.sips : 0

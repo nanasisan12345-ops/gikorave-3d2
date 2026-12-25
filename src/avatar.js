@@ -1,6 +1,7 @@
 import {floatModel} from './beach.js'
 import { swimY } from './swimming.js'
 import { hopHeight } from './stadium-plan.js'
+import { hiccup } from './tipsy.js'
 import { headRow } from './nameplates.js'
 import { reaction, gestureArms } from './gestures.js'
 import {drawServing} from './serving.js'
@@ -233,6 +234,20 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   c.save()
   drawHead()
   c.restore()
+  if (motion?.flush && !back) {
+    // Drink shows in the cheeks.
+    c.save()
+    c.globalAlpha = .26 + .15 * motion.flush
+    for (const s of [-1, 1]) if (!side || s > 0) {
+      const x = side ? 128 : 97 + 40 * s, g = c.createRadialGradient(x, 86, 0, x, 86, 17)
+      g.addColorStop(0, '#ff4a4a')
+      g.addColorStop(.45, '#ff5c5cb0')
+      g.addColorStop(1, '#ff6a6a00')
+      c.fillStyle = g
+      c.fillRect(x - 17, 73, 34, 26)
+    }
+    c.restore()
+  }
   clothes?.head()
   c.restore()
   if (motion?.grip) {
@@ -268,6 +283,19 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   }
   if(motion?.drink && motion.meal)drawServing(c,motion.meal,p[4],p[5],motion.sip)
   else if (motion?.drink) drawCan(c,motion.drink,p[4],p[5],motion.sip * (side ? -.6 : .6))
+  if (motion?.hic) {
+    c.save()
+    c.globalAlpha = Math.min(1, motion.hic * 2)
+    c.font = '900 25px sans-serif'
+    c.fillStyle = '#ffd16c'
+    c.strokeStyle = '#552749'
+    c.lineWidth = 5
+    // Written backwards for a figure that is shown mirrored.
+    if (motion.turned) { c.translate(76, 0); c.scale(-1, 1) }
+    c.strokeText('ヒック', 2, 30)
+    c.fillText('ヒック', 2, 30)
+    c.restore()
+  }
   if (gesture?.mark) {
     c.save()
     c.globalAlpha = gesture.weight
@@ -371,7 +399,7 @@ function animatedPortrait(person, distant = false) {
         : motion.sitting === 1
           ? 'sit'
           : null
-    const id = [person.avatar, frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.grip?.arm, person.outfit, person.photo?.face].join('-')
+    const id = [person.avatar, frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.grip?.arm, motion.flush, Math.round((motion.hic || 0) * 6), motion.hic && motion.turned, person.outfit, person.photo?.face].join('-')
     // Breathing is handled by the mesh. Reuse the still pose between expressions.
     if (!motion.keys && !motion.balance && (resting || motion.still) && view === id) return tex
     if (!tex) {
@@ -473,7 +501,7 @@ export function makeVisual(person, scene, visibility) {
         fadeRange(bodyRange, distance, viewDistance(range, person, player, visibility.scale), dt)
       if (excluded) bodyRange.alpha = 0
       mesh.visible = camera.table ? !!person.tablePiece && !camera.compact :
-        alpha > 0 && (me ? !person.gallery && !camera.scope : distance > (shot ? 0.9 : 2.2))
+        alpha > 0 && (me ? !person.gallery && !camera.scope : distance > (camera.close ?? (shot ? 0.9 : 2.2)))
       distant = !me && distance > (distant ? 19 : 21) && !seat?.slot.recline
       shade.visible = mesh.visible && alpha > 0.6 && !distant && !seat && !person.swim
       tag.hidden = true
@@ -491,7 +519,8 @@ export function makeVisual(person, scene, visibility) {
       }
       const motion = motionAt(time, seat)
       motion.gesture = !shot?.pose && reaction(person, time, beat)
-      const eating=person.meal && !person.swim && !person.activity && !person.ticket
+      // A drink that stands on the counter is in the hand only while it is at the mouth.
+      const eating=person.meal && !(person.meal.table && time-person.biteAt>=1) && !person.swim && !person.activity && !person.ticket
       const biteTime=time-person.biteAt
       motion.meal=eating?person.meal:null
       if(eating&&biteTime<.48)motion.meal={...person.meal,left:person.meal.left+1}
@@ -523,7 +552,8 @@ export function makeVisual(person, scene, visibility) {
           dz = z - player.z
         const across = Math.abs(dx * (camera.position.z - z) - dz * (camera.position.x - x)) / distance
         mat.opacity = camera.table ? 1 : alpha * (near && !shot ? T.MathUtils.smoothstep(across, 0.16, 0.98) * 0.88 + 0.12 : 1)
-        if (!shot && !camera.table) mat.opacity *= T.MathUtils.smoothstep(distance,2.2,3.9)
+        if (camera.close) mat.opacity = alpha
+        else if (!shot && !camera.table) mat.opacity *= T.MathUtils.smoothstep(distance,2.2,3.9)
         mat.depthWrite = mat.opacity > 0.95
       }
       const dance = action === 'dance'
@@ -569,6 +599,7 @@ export function makeVisual(person, scene, visibility) {
       const active =
         rest ||
         motion.gesture ||
+        person.tipsy ||
         motion.drink ||
         motion.wave ||
         motion.walking > 0.012 ||
@@ -577,6 +608,9 @@ export function makeVisual(person, scene, visibility) {
         speech ||
         frame !== 0
       motion.still = !active
+      motion.flush = person.tipsy
+      motion.hic = hiccup(time, person.phase, person.tipsy)
+      motion.turned = side && Math.sin(dir - yaw) < 0
       motion.watching = person.watching
       motion.bag = person.npc && action==='walk' && !motion.grip && !motion.drink &&
         !motion.gesture && (person.name==='こなつ'||person.name==='まめ')
@@ -585,15 +619,16 @@ export function makeVisual(person, scene, visibility) {
       motion.balance=afloat;motion.paddle=stroke
       if(person.swim){motion.still=false;motion.walking=motion.lift=motion.stride=0}
       mat.map = motion.watching || motion.bag || person.swim || active || motion.grip || person.outfit || shot?.face
-        ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
+        || person.tipsy ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
         : portrait(person.avatar, side, back, person.npc || distant ? 1 : 2)
-      const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride + (motion.gesture?.lean || 0)
+      const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride + (motion.gesture?.lean || 0) +
+        (person.tipsy > 1 && !person.swim ? (person.tipsy - 1) * .038 * Math.sin(time * 1.45 + person.phase) : 0)
       const slide = person.dj ? 0 : (move?.slide || 0) * motion.dancing
       const breath = 0.007 * (1 + Math.sin(time * 2.6 + person.phase))
       const lift =
         (motion.gesture?.lift || 0) +
         (move?.lift || 0) * motion.dancing +
-        motion.lift + hopHeight(person.hop, time) +
+        motion.lift + hopHeight(person.hop, time) + motion.hic * .075 +
         breath * (1 - motion.walking) * (1 - motion.dancing)
       mesh.position.set(
         x + slide * Math.cos(yaw),

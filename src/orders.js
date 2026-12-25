@@ -42,8 +42,19 @@ export const menus={
   冷やしきゅうり屋台:[['冷やしきゅうり','cucumber'],['チョコバナナ','banana'],['冷えたラムネ','ramune']],
 }
 menus.BARギコ下階=menus.BARギコ
-const styles=new Set(Object.values(menus).flat().map(item=>item[1]))
-const drinks=new Set('lemon blue mint sunset ramune pink cream coffee latte milk tea'.split(' '))
+// Poured at the counter of a bar: name, style, what is in it, strength from 1 to 3.
+export const cellar={
+  '地下街居酒屋名無し':[['生ビール','beer','よく冷えたジョッキで',1],['梅酒ロック','umeshu','丸い氷をひとつ',2],['熱燗','sake','とっくりでどうぞ',2]],
+  '地下街バー774':[['ハイボール','highball','ウイスキーと炭酸、レモン',1],['モヒート','mojito','ラム、ミント、ライム',1],['モスコミュール','mule','ウォッカ、ジンジャー、ライム',2]],
+  バー:[['テキーラ・サンライズ','sunrise','テキーラ、オレンジ、ざくろ',1],['オールドファッションド','oldfash','ウイスキー、砂糖、ビターズ',3],['ドライ・マティーニ','martini','ジン、ベルモット、オリーブ',3]],
+  BARギコ:[['生ビール','beer','よく冷えたジョッキで',1],['ハイボール','highball','ウイスキーと炭酸、レモン',1],['マルガリータ','margarita','テキーラ、ライム、塩のふち',2]],
+  秘密のバー:[['モヒート','mojito','ラム、ミント、ライム',1],['ドライ・マティーニ','martini','ジン、ベルモット、オリーブ',3],['ないしょの一杯','secret','何が入っているかは、ないしょ',3]],
+}
+cellar.BARギコ下階=cellar.BARギコ
+export const water=['お水','water','','']
+const spirits=[...Object.values(cellar).flat(),water].map(item=>item[1])
+const styles=new Set([...Object.values(menus).flat().map(item=>item[1]),...spirits])
+const drinks=new Set([...'lemon blue mint sunset ramune pink cream coffee latte milk tea'.split(' '),...spirits])
 export function validOrder(kind,left){
   return styles.has(kind)&&Number.isInteger(left)&&left>=0&&left<=3
 }

@@ -60,6 +60,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     if (player.gallery) pose.gallery = true
     if (player.swim) pose.swim = player.swim
     if (player.gear && room==='sea' && !seat) pose.gear=player.gear
+    if(player.tipsy)pose.tipsy=player.tipsy
     if(player.meal)Object.assign(pose,{dish:player.meal.kind,left:player.meal.left})
     if (player.drink) Object.assign(pose, { drink: player.drink, sips: player.sips })
     const key = JSON.stringify(pose)
@@ -120,6 +121,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
           1 : Math.min(1, dt * Math.min(14, 6 / Math.max(dist, 0.01)))
         p.swim=t.swim
         p.gear=t.gear
+        p.tipsy=t.tipsy
         p.under = !!t.under
         p.gallery = !!t.gallery
         if (p.gallery) {
