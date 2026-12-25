@@ -7,6 +7,7 @@ import { inlet } from './quarter.js'
 import { keen } from './night-light.js'
 import { sail, seats, timetable } from './cruise.js'
 import { boatLights, sailCloth } from './boat-lights.js'
+import { bridgeLights } from './bridge-lights.js'
 
 const white = '#fff3d9', hullBlue = '#164564', rope = '#d4ae7c', red = '#e3472d'
 const water = -0.56
@@ -218,6 +219,7 @@ export function harborFront(k,g,scene,models) {
   const passage=moored.clone()
   passage.scale.setScalar(.63)
   scene.add(passage)
+  const colours=bridgeLights(scene)
   const festoon=boatLights(scene,[...boats.slice(1),passage])
   g.overhead(34.52,21.7,1.8,2.06,5.92,water)
   const foam = new T.Group(), spray = new Kit(foam)
@@ -257,6 +259,7 @@ export function harborFront(k,g,scene,models) {
     windows.color.lerpColors(clearWindow,litWindow,strength)
     light(strength)
     festoon(t,strength,camera)
+    colours(t,strength)
     const near = Math.hypot(camera.x - 39, camera.z - 10) < 55
     ropes.visible = near
 

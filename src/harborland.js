@@ -3,6 +3,7 @@ import { brass, iron, wood, bench, lamp, pot, tree } from './props.js'
 import { plaque } from './shop-signs.js'
 import { garland } from './seaside.js'
 import { wharf } from './town.js'
+import { litTimber } from './bridge-lights.js'
 import { mall, link, sheds, inlet, bridge, deckTop } from './quarter.js'
 
 // Built after Kobe Harborland: two hipped brick warehouses with a covered
@@ -107,7 +108,7 @@ export function inletFront(k, g, models) {
   }
   for (const h of [.27,.48]) k.beam([x0-.14,y+h,z0-.14],[x1+.14,y+h,z0-.14],.035,iron)
   k.light(bridge.x,y,7.4,5,3.6,0xffc07a,.45)
-  k.group(bridge.x,y,bridge.z,0,()=>k.model(models['haneko-bridge']))
+  k.group(bridge.x,y,bridge.z,0,()=>k.model(litTimber(models['haneko-bridge'])))
   for (const s of [-1,1]) {
     const x=bridge.x+s*2.05
     for (const t of [-1,1]) {
@@ -124,7 +125,7 @@ export function inletFront(k, g, models) {
     // The outer plate of the model stands .165 proud of the beam.
     k.plane(x+s*.172,y+3.28,bridge.z,1.24,.25,label('はねっこ橋','#ffffff','#36565c',90),s*half)
     k.plane(x-s*.145,y+3.28,bridge.z,1.24,.25,label('はねっこ橋','#ffffff','#36565c',90),-s*half)
-    k.light(bridge.x+s*3.3,y,bridge.z,3.6,4.4,0xffd08a,.5)
+    k.light(bridge.x+s*3.3,y,bridge.z,3.8,4.6,s<0?0xff86b4:0x7fb8ff,.62)
     for (const t of [-1,1]) g.block(bridge.x+s*1.25,bridge.z+t*bridge.half,2.5,.09,.95,y+.3)
   }
   for (const [x,z,yaw] of [[32.55,14.1,1.62],[34.5,12.95,1.5]]) k.group(x,y-.1,z,yaw,()=>k.model(models['haneko-boat']))

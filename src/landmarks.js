@@ -182,6 +182,17 @@ export function square(k, g) {
   }}
 }
 
+// The tower itself after dark: sodium floodlights round its foot turn every wall orange,
+// from the ground to the lantern. The side away from them stays a little deeper.
+const washed = new Map()
+export function floodlit(color) {
+  if (!washed.has(color)) washed.set(color, keen(new T.MeshLambertMaterial({ color, flatShading: true }), .9, `
+    vec3 face=inverseTransformDirection(normal,viewMatrix);
+    float rise=max(0.,vTown.y-.18),form=.74+.26*dot(normalize(face.xz+vec2(1e-4)),vec2(-.62,.78));
+    totalEmissiveRadiance+=(diffuseColor.rgb*vec3(1.36,.50,.07)+vec3(.17,.045,.0))*(.62+.42*exp(-rise*.28)+.16*smoothstep(6.,10.,rise))*form*keenNight.x;`))
+  return washed.get(color)
+}
+
 // Two cones, one each way: a bright heart in a wide soft one. They fade at both edges and at the far end. No shadow pass or
 // additional scene light is needed for a beam over the open water.
 export function lighthouse(root) {

@@ -1,6 +1,6 @@
 import { moonAt } from './almanac.js'
 import { skyline } from './skyline.js'
-import { lighthouse } from './landmarks.js'
+import { floodlit, lighthouse } from './landmarks.js'
 import { lighthouseDeck } from './town.js'
 import { T, Kit, TAU, flat, worldPlane, pools } from './art.js'
 import { lightTown, nightfall } from './night-light.js'
@@ -152,6 +152,8 @@ export function atmosphere(scene, k, models) {
    }
    vec2 offset=p-vec2(55.,-26.4);
    float dist=length(offset);
+   // The floodlit tower lies orange on the water round its island.
+   col+=vec3(1.,.47,.04)*(.09+.5*smoothstep(.48,.88,n))*night*exp(-max(0.,dist-7.)*.2);
    float ray=max(0.,dot(offset/max(.1,dist),vec2(cos(time*.2244),-sin(time*.2244))));
    col+=vec3(1.,.84,.48)*pow(ray,128.)*(1.-smoothstep(8.,34.,dist))*(.14+n*.45)*max(night,dusk);
    col+=vec3(.39,.61,.65)*smoothstep(.93,1.,swell)*smoothstep(.56,.83,n)*(.76-.52*night);
@@ -360,13 +362,13 @@ export function atmosphere(scene, k, models) {
   k.group(lighthouseDeck.x, .18, lighthouseDeck.z, 0, () => {
     k.frame.scale(new T.Vector3(1.1, 1.12, 1.1))
     for (let i = 1; i < 5; i++)
-      k.cyl(0, 1.4 + 1.7 * i, 0, 1.5 - i * .14, 1.71, i % 2 ? '#c84941' : '#fff1cf', 16, 1.36 - i * .14)
+      k.cyl(0, 1.4 + 1.7 * i, 0, 1.5 - i * .14, 1.71, floodlit(i % 2 ? '#c84941' : '#fff1cf'), 16, 1.36 - i * .14)
     for (const h of [3.4, 6.8]) k.box(-1.06, h, 0, 0.46, 0.68, 0.43, '#26364a')
     for (let i = 0; i < 20; i++)
       k.group(0, 0, 0, (i * TAU) / 20, () => {
         k.box(2.48, 9.72, 0, .049, .88, .049, '#293946')
         if (i % 4 === 0) k.box(.82, 9.98, 0, .083, 1.51, .083, '#293946')
-        if (i % 2 === 0) k.beam([1.05,8.4,0],[2.34,9.1,0],.105,'#384455')
+        if (i % 2 === 0) k.beam([1.05,8.4,0],[2.34,9.1,0],.105,floodlit('#384455'))
         k.group(0, 0, 0, TAU/40, () => {
           k.box(2.45, 9.73, 0, .041, .043, .79, '#435266')
           k.box(2.45, 10.16, 0, .081, .067, .8, '#d4a260')
@@ -374,13 +376,18 @@ export function atmosphere(scene, k, models) {
       })
     k.cyl(0, 11.8, 0, 0.064, 1.24, '#203341')
     k.ball(0, 12.45, 0, 0.13, 0.13, 0.13, '!#ffc069')
-    k.cyl(0, 9.17, 0, 2.57, .22, '#384455', 40)
+    k.cyl(0, 9.17, 0, 2.57, .22, floodlit('#384455'), 40)
     k.cyl(0, 9.275, 0, 2.55, .05, '#bd8c58', 40)
     k.cyl(0, 9.96, 0, 0.82, 1.35, '!#fff69c')
-    k.cyl(0, 11, 0, 1.45, 0.9, '#982e30', 12, 0.1)
+    k.cyl(0, 11, 0, 1.45, 0.9, floodlit('#982e30'), 12, 0.1)
     k.glow(0, 10, 0, 10)
-    // Lamps on the rim of the base light the tower from below.
-    pools.push({ root: k.root, at: new T.Vector3(0, 4.4, 0).applyMatrix4(k.frame), w: 7, d: 7, color: 0xffd9a0, opacity: .75 })
+    // The orange air round the tower, and the lamps on the rim of the base that light it.
+    for (const [y, size, o] of [[2.6, 7.5, .30], [5.6, 6.5, .30], [8, 6, .24]]) k.glow(0, y, 0, size, 0xff8a2c, o)
+    for (let i = 0; i < 8; i++) k.group(0, 0, 0, (i + .5) * TAU / 8, () => {
+      k.box(1.52, 2.42, 0, .13, .12, .24, '#26364a')
+      k.box(1.50, 2.49, 0, .09, .03, .20, '!#ffcf86')
+    })
+    pools.push({ root: k.root, at: new T.Vector3(0, 4.4, 0).applyMatrix4(k.frame), w: 9, d: 9, color: 0xffa050, opacity: .85 })
   })
   const sweep = lighthouse(k.root)
   const flight = gulls(scene)

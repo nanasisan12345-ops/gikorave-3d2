@@ -1,6 +1,7 @@
 import { T, TAU, half, flat, label, worldPlane } from './art.js'
 import { wood, brass, lamp } from './props.js'
 import { height } from './town.js'
+import { floodlit } from './landmarks.js'
 
 const ivory = '#fff1cf', blue = '#21425a', roof = '#a54137', light = '!#ffda91'
 
@@ -9,14 +10,15 @@ const ivory = '#fff1cf', blue = '#21425a', roof = '#a54137', light = '!#ffda91'
 function towerBase(k, g) {
   const y = .18, z = -26.4
   k.cyl(55, y + .018, z, 1.69, .036, '#b6916b', 24)
-  k.cyl(55, y + 2.46, z, 1.79, .21, ivory, 24)
-  k.cyl(55, y + 2.57, z, 1.81, .08, blue, 24)
+  const wall = floodlit(ivory), trim = floodlit(blue)
+  k.cyl(55, y + 2.46, z, 1.79, .21, wall, 24)
+  k.cyl(55, y + 2.57, z, 1.81, .08, trim, 24)
   g.overhead(55, z, 3.45, 3.45, 10.2, y + 2.34)
   for (let i = 3; i <= 21; i++) {
     const a = i * TAU / 24, x = 55 + 1.64 * Math.sin(a), at = z + 1.64 * Math.cos(a)
     k.group(x, y, at, a, () => {
-      k.box(0, 1.19, 0, .45, 2.38, .17, ivory)
-      k.box(0, .13, 0, .48, .26, .25, blue)
+      k.box(0, 1.19, 0, .45, 2.38, .17, wall)
+      k.box(0, .13, 0, .48, .26, .25, trim)
       if (i % 6 === 0) {
         k.box(0, 1.4, 0, .45, .85, .24, blue)
         k.box(0, 1.4, 0, .33, .69, .26, light)
@@ -29,7 +31,9 @@ function towerBase(k, g) {
     k.cyl(55 + s, y + 1.81, z + 1.39, .088, .26, light, 8)
   }
   k.box(55, y + 2.23, z + 1.31, 2.28, .18, .48, blue)
-  k.plane(55, y + 2.29, z + 1.56, 1.58, .43, label('潮見灯台', ivory, blue, 108))
+  // In front of the round cornice, which would hide the upper half of the name.
+  k.box(55, y + 2.29, z + 1.685, 1.66, .47, .27, trim)
+  k.plane(55, y + 2.29, z + 1.826, 1.58, .43, label('潮見灯台', ivory, blue, 108))
   k.box(55,y+2.84,z+1.61,2.42,.49,.1,blue)
   k.plane(55,y+2.84,z+1.67,2.35,.45,label('↑ 展望台入口',ivory,blue,98))
   for (const side of [-1,1]) k.beam([55,.223,-23.88],[55+side*.34,.223,-23.48],.062,blue)
