@@ -7,11 +7,14 @@ import { wallRun, ceiling, solid, beyond } from './origin-parts.js'
 import { rich } from './rich.js'
 import { PusherMachine } from './pusher-machine.js'
 import { PachinkoMachine } from './pachinko-machine.js'
+import { BeatCabinet, beatBooth } from './beat-cabinet.js'
 
 const height = 4.4
 export const island = { x: -.6, z: -.35, stool: 2.32 }
 // Three pachinko machines in a row at the back wall, left of the ball of yarn.
 export const bank = { x: -4.97, z: -5.42, pitch: .98, stool: -4.42 }
+// GIKO BEAT at the back wall on the right, and its booth at the right wall.
+export const beat = { x: 4.15, z: -5.48, stand: 1.38 }
 export const doorway = { z: 3.9, wide: 2.1, high: 2.65 }
 
 function carpet(w, d, cell = 3) {
@@ -131,9 +134,10 @@ function shell(p, updates) {
   for (const [z, n] of [[.6, 3], [3.9, 2]]) for (let i = 0; i < n; i++) g.seat({ x: -6.48, z: z - 90 + (i - (n - 1) / 2) * .92, dir: half, ...bench })
   solid(p, -6.62, .6, .66, 2.8, 1)
   solid(p, -6.62, 3.9, .66, 1.9, 1)
-  for (const [x, w] of [[3.85, 1.25], [5.6, 1.1]]) { g.block(x, -95.2, w, 1.1, 2); k.shade(x, .01, -5.1, w * 1.35, 1.5) }
+  g.block(-2.26, -95.2, 1.1, 1.1, 2)
+  k.shade(-2.26, .01, -5.1, 1.5, 1.5)
   g.round(0, -95.0, 1.12, .2, 0)
-  for (const [x, z, r] of [[4.9, -2.2, .38], [5.9, -.6, .38], [6.4, 1.9, .30], [-6.35, 5.35, .34]]) g.round(x, z - 90, r, 1.1, 0)
+  for (const [x, z, r] of [[5.5, .75, .38], [6.15, -.75, .38], [6.4, 1.9, .30], [-6.35, 5.35, .34]]) g.round(x, z - 90, r, 1.1, 0)
 
   // The island and its four stools.
   const machine = new PusherMachine()
@@ -171,7 +175,23 @@ function shell(p, updates) {
     g.seat({ x, z: bank.stool - 90, dir: Math.PI, kind: 'スツール', height: .624, forward: -.77 })
     machines.push({ unit, stool: chair, seat: g.seats[seat], x })
   }
-  updates.push(time => machine.tick(time))
+  // GIKO BEAT is played standing, like the darts.
+  const dj = new BeatCabinet(), booth = beatBooth(dj)
+  dj.group.position.set(beat.x, 0, beat.z)
+  booth.group.position.set(X, 0, -2.55)
+  booth.group.rotation.y = -half
+  root.add(dj.group, booth.group)
+  g.block(beat.x, beat.z - 89.86, 1.86, 1.24, 2.7)
+  g.block(X - .35, -92.55, .74, 2.2, 1.1)
+  k.shade(beat.x, .01, beat.z + .15, 2.8, 2.2)
+  k.shade(X - .4, .01, -2.55, 1.3, 2.9)
+  k.light(beat.x - .55, 0, beat.z + 1.2, 2.6, 2.2, 0x18a8ff, .42)
+  k.light(beat.x + .55, 0, beat.z + 1.2, 2.6, 2.2, 0xff3fb0, .36)
+  k.light(X - 1, 0, -2.55, 1.9, 3, 0xff4fc0, .30)
+  k.glow(beat.x, 2.5, beat.z + .45, 3.4, 0x2aa8ff, .26)
+  k.glow(X - .3, 2.46, -2.55, 3, 0xff4fc0, .24)
+  machines.push({ unit: Object.assign(dj, { free: booth.dispose }), seat: null, stand: { x: beat.x, z: beat.z - 90 + beat.stand, dir: Math.PI, side: 'x' } })
+  updates.push(time => { machine.tick(time); dj.tick(time) })
   return machines
 }
 
@@ -184,6 +204,7 @@ export const corner = {
       return { x: island.x + s * r, z: island.z + c * r, dir: q * half, label: 'ネコメダルで遊ぶ', game: 'pusher', at: q, box: box(island.x + s * 1.35, 1.1, island.z + c * 1.35, s ? 1.1 : 1.8, 2.2, s ? 1.8 : 1.1) }
     }),
     ...[0, 1, 2].map(i => ({ x: bank.x + (i - 1) * bank.pitch - .04, z: bank.stool + .77, dir: 0, label: 'パチンコで遊ぶ', game: 'pachinko', at: 4 + i, box: box(bank.x + (i - 1) * bank.pitch - .04, 1.2, bank.z + .2, .86, 2.2, .7) })),
+    { x: beat.x, z: beat.z + beat.stand, dir: 0, label: 'GIKO BEAT で遊ぶ', game: 'beat', at: 7, box: box(beat.x, 1.45, beat.z + .1, 1.7, 2.7, 1.1) },
     { index: 29, x: 5.95, z: doorway.z, dir: -half, label: 'カジノへ戻る', arrive: { x: 5.5, z: -94.05, dir: -half, yaw: -.4 }, box: box(7.4, 1.3, doorway.z, 1.4, 2.6, doorway.wide) },
   ],
 }

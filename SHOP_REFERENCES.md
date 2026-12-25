@@ -260,3 +260,11 @@
 - [DartCounter の設置の説明](https://dartcounter.net/darts-manual/dartboard-height-distance)　中心の高さ173cm、的の表面から投げる線まで237cm（壁からではない）。ゲームでも同じ長さにした。
 - [DARTSLIVE カウントアップ](https://dartslive.com/beginner/en/countup)、[佐賀市の資料](https://www.city.saga.lg.jp/material/files/group/62/42081_20140919110853.pdf)　3本ずつ8回で合計を競う。ブルを内外とも50点にするのはソフトダーツの数え方に合わせた。
 - 上の寸法と決まりは検索結果の抜粋で確かめた。規則書の本文は読んでいない。開き戸の木箱、黒板、照明、マットの足あとは独自の形で、実在の商品・銘柄は写していない。
+
+## 音ゲー「GIKO BEAT」（2026-12-25）
+- 利用者から受け取った完成イメージ1枚。角ばった黒い筐体、水色と桃色のネオン管、奥から来る4レーン、ドーム型のボタン4つ、光るスピーカー網、右のDJ卓を立体で作り直した。画像そのものはゲームに入れていない。
+- [DJMAX TECHNIKA 3 の仕様](https://www.bmigaming.com/Discontinued/dj-max-technika-video-game.htm)　高さ89インチ、幅39.5インチ、奥行54インチ。大人が立って遊ぶ台の高さの目安。GIKO BEAT は町の体格に合わせて幅を広げ、奥行を浅くした（幅1.8、高さ約2.75、奥行約1.2）。
+- [beatmania IIDX 20周年モデル](https://highwaygames.com/arcade-machines/19602.html)　幅1580・奥行1520・高さ2385mm、43インチ画面。大きな画面と看板、手元の鍵盤の割合。
+- [CDJ-3000 の仕様](https://www.pioneerdj.com/en-us/product/player/cdj-3000/white/specifications/)　幅329・奥行453・高さ118mm、ジョグ直径206mm。DJ卓の左右のプレーヤーの比率。
+- [AudioContext: outputLatency](https://developer.mozilla.org/docs/Web/API/AudioContext/outputLatency)　音を送ってから聞こえるまでの時間。機器で変わるため、画面で合わせ直せるようにした。
+- 編集元は assets/giko-beat.blend。tools/blender/beat.py で作り直せる。

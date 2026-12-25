@@ -37,7 +37,7 @@ export function purse(storage, name) {
     luck: saved?.luck && typeof saved.luck.game === 'string' ? { game: saved.luck.game, left: Math.min(luck.length, whole(saved.luck.left)) } : null,
     balls: whole(saved?.balls), koban: Object.fromEntries(plates.map(p => [p.id, whole(saved?.koban?.[p.id])])), pachi: saved?.pachi && typeof saved.pachi === 'object' ? saved.pachi : null, handful: !!saved?.handful,
     gift: !!saved?.gift, table: saved?.table ?? null, field: Array.isArray(saved?.field) ? saved.field : null, voyage: saved?.voyage && typeof saved.voyage === 'object' ? saved.voyage : null, days: saved?.days && typeof saved.days === 'object' ? saved.days : {},
-    darts: { best: whole(saved?.darts?.best) }, bonus: saved?.bonus && typeof saved.bonus === 'object' ? saved.bonus : null,
+    darts: { best: whole(saved?.darts?.best) }, beat: saved?.beat && typeof saved.beat === 'object' ? saved.beat : null, bonus: saved?.bonus && typeof saved.bonus === 'object' ? saved.bonus : null,
   }
   function save() {
     try { storage.setItem(key, JSON.stringify(state)) } catch {}
@@ -59,6 +59,8 @@ export function purse(storage, name) {
     get days() { return state.days },
     // The best result at the dartboard of Bar 774.
     get darts() { return state.darts },
+    // The best result of every song and level of GIKO BEAT.
+    get beat() { return state.beat },
     get balls() { return state.balls },
     get koban() { return state.koban },
     get kobans() { return plates.reduce((n, p) => n + state.koban[p.id], 0) },

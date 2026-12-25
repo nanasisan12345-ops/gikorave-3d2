@@ -83,4 +83,4 @@ pnpm dev
 
 ## ビルドと公開
 
-初回は pnpm install --frozen-lockfile、pnpm test、pnpm build、pnpm dev の順で実行する。Node.js 22以降を想定。ビルドは [会場](assets/music/playlist.json) と [高台](assets/radio/playlist.json) に登録したローカルMP3のみを dist にコピーする。音源の取得にネット接続は不要。新曲の受け渡しは [音源の追加手順](docs/MUSIC.md) を参照。通信できない場合も街の散策とNPC会話を続けられる。AIを試すときは開発サーバーまたは公開URLを使う。main への push で [GitHub Actions](.github/workflows/pages.yml) が dist を GitHub Pages へ公開する。旧版の配布先は使用しない。
+初回は pnpm install --frozen-lockfile、pnpm test、pnpm build、pnpm dev の順で実行する。Node.js 22以降を想定。ビルドは [会場](assets/music/playlist.json) と [高台](assets/radio/playlist.json) に登録したローカルMP3のみを dist にコピーする。音源の取得にネット接続は不要。GIKO BEAT の曲は [assets/beat/songs.json](assets/beat/songs.json) の範囲を切り出して dist/beat に置く。新曲の受け渡しは [音源の追加手順](docs/MUSIC.md) を参照。通信できない場合も街の散策とNPC会話を続けられる。AIを試すときは開発サーバーまたは公開URLを使う。main への push で [GitHub Actions](.github/workflows/pages.yml) が dist を GitHub Pages へ公開する。旧版の配布先は使用しない。

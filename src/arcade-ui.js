@@ -1,6 +1,6 @@
 // The game hall for its visitors: the exchange counter and the frame every machine is
 // played in. A game is one object {open, frame, click, key, close}; ネコポイ777 is the first.
-// The darts of Bar 774 use the same frame, without medals.
+// The darts of Bar 774 and GIKO BEAT use the same frame, without medals.
 import { ballsPerPoi, exchanges, lending, medalsPerPoi, plates, platesFor } from './wallet.js'
 import { slotGame } from './slot-game.js'
 import { rouletteGame } from './roulette-game.js'
@@ -8,6 +8,7 @@ import { blackjackGame } from './blackjack-game.js'
 import { pusherGame } from './pusher-game.js'
 import { pachinkoGame } from './pachinko-game.js'
 import { dartsGame } from './darts-game.js'
+import { beatGame } from './beat-game.js'
 
 const $ = id => document.getElementById(id)
 export const number = n => n.toLocaleString('ja-JP')
@@ -87,9 +88,9 @@ export function arcade({ player, panel, toast, sound, volume, wallet, sit, still
   }
   function open(name, machine) {
     if (game || !machine) return
-    const make = { slot: slotGame, roulette: rouletteGame, blackjack: blackjackGame, pusher: pusherGame, pachinko: pachinkoGame, darts: dartsGame }[name]
+    const make = { slot: slotGame, roulette: rouletteGame, blackjack: blackjackGame, pusher: pusherGame, pachinko: pachinkoGame, darts: dartsGame, beat: beatGame }[name]
     game = games[name] ??= make({ player, panel, toast, wallet, change, lend, sound, volume, keeper, paid: result => paid?.(name, result), leave: () => close() })
-    const balls = name === 'pachinko', gift = name === 'darts' ? 0 : balls ? wallet().treat() : wallet().greet()
+    const balls = name === 'pachinko', gift = name === 'darts' || name === 'beat' ? 0 : balls ? wallet().treat() : wallet().greet()
     sit?.(machine)
     still?.()
     document.body.classList.add('atGame')

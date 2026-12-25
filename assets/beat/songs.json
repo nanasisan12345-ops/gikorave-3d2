@@ -1,0 +1,68 @@
+[
+ {
+  "id": "mirror-ball-soda",
+  "label": "Mirror Ball Soda",
+  "genre": "DISCO HOUSE",
+  "src": "music/disco-house/laser-6.mp3",
+  "cover": "music/disco-house/laser-6.jpg",
+  "bpm": 129.5,
+  "from": 98,
+  "to": 187.63,
+  "fade": false
+ },
+ {
+  "id": "neon-club-groove",
+  "label": "Neon Club Groove",
+  "genre": "DISCO HOUSE",
+  "src": "music/disco-house/laser-8.mp3",
+  "cover": "music/disco-house/laser-8.jpg",
+  "bpm": 131,
+  "from": 112,
+  "to": 202.39,
+  "fade": false
+ },
+ {
+  "id": "winter-starlight",
+  "label": "Winter Starlight",
+  "genre": "TRANCE",
+  "src": "music/trance/forest-8.mp3",
+  "cover": "music/trance/forest-8.jpg",
+  "bpm": 142.5,
+  "from": 130,
+  "to": 218.6,
+  "fade": true
+ },
+ {
+  "id": "fountain-lights",
+  "label": "Fountain Lights",
+  "genre": "TRANCE",
+  "src": "music/trance/forest-5.mp3",
+  "cover": "music/trance/forest-5.jpg",
+  "bpm": 142,
+  "from": 117,
+  "to": 206,
+  "fade": true
+ },
+ {
+  "id": "half-past-five",
+  "label": "さよならは五時半",
+  "genre": "CITY POP",
+  "src": "radio/さよならは五時半.mp3",
+  "cover": "radio/jackets/さよならは五時半.jpg",
+  "bpm": 150,
+  "from": 134.6,
+  "to": 222.05,
+  "fade": false
+ },
+ {
+  "id": "ramune-promise",
+  "label": "ラムネ色の約束",
+  "genre": "CITY POP",
+  "src": "radio/ラムネ色の約束.mp3",
+  "cover": "radio/jackets/ラムネ色の約束.jpg",
+  "bpm": 109,
+  "from": 149.8,
+  "to": 235.56,
+  "fade": false
+ }
+]

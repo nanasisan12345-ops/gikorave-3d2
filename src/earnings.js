@@ -4,6 +4,7 @@ export const works = {
   shogi: { name: '将棋でNPCに勝つ', pay: '5〜20', times: 3 },
   othello: { name: 'オセロでNPCに勝つ', pay: '5〜15', times: 3 },
   darts: { name: 'バー774のダーツ', pay: '3〜15', times: 3 },
+  beat: { name: '音ゲー「GIKO BEAT」', pay: '3〜15', times: 3 },
   hurdles: { name: 'ハードルを全部跳ぶ', pay: '5〜10', times: 3 },
   karaoke: { name: 'カラオケで手拍子', pay: '3〜10', times: 3 },
   shooting: { name: '射的で景品を倒す', pay: '2〜10', times: 2 },
@@ -17,6 +18,8 @@ export const amount = {
   othello: level => [5, 10, 15][level] ?? 15,
   // Points of eight rounds alone, or a game won against the barman.
   darts: ({ points, won, level }) => won ? [5, 10, 15][level] ?? 0 : points >= 600 ? 10 : points >= 450 ? 6 : points >= 300 ? 3 : 0,
+  // Harder charts pay more; a song without a single miss a little on top.
+  beat: ({ rank, level, full }) => { const n = { S: 6, A: 5, B: 4, C: 3 }[rank] ?? 0; return n && n + level * 3 + (full ? 3 : 0) },
   hurdles: ({ clear, met, nice }) => met < 6 || clear < met ? 0 : nice === met ? 10 : 5,
   karaoke: points => points >= 90 ? 10 : points >= 70 ? 6 : points >= 40 ? 3 : 0,
   shooting: hits => Math.min(10, hits * 2),

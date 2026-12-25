@@ -84,7 +84,8 @@ for s in (-1,1):
 for s in (-1,1):
     for j,m in enumerate(('neonpink','neon','neonblue')):
         pipe('Comet',spline([(s*3.65,2.62-.10*j,-Z+.06),(s*4.6,2.90-.10*j,-Z+.06),(s*5.5,3.48-.10*j,-Z+.06),(s*6.3,3.62-.10*j,-Z+.06)],8,False),.020,m,n=8)
-    outline('Comet star',[(s*3.42+a,2.47+b) for a,b in star(0,0,.22,.45,.2)],-Z+.06,.022,'neon',6)
+    # on the right GIKO BEAT stands in front of it
+    if s<0: outline('Comet star',[(s*3.42+a,2.47+b) for a,b in star(0,0,.22,.45,.2)],-Z+.06,.022,'neon',6)
 # --- padded dado in three colours, rounded ledge and skirting
 def dado(a,b,z,ry):
     with at(0,0,0,0,ry):
@@ -93,8 +94,8 @@ def dado(a,b,z,ry):
         for i in range(n): rbox('Pad',a+g*(i+.5),.64,-z+.022,g-.03,.86,.05,('indigo','teal','indigo','coral')[i%4],.022)
         pipe('Ledge glow',[(a,1.195,-z+.05),(b,1.195,-z+.05)],.012,('neonblue'),n=6)
 dado(-X,X,Z,0); dado(-Z-8,Z,X,half); dado(-Z,2.78,X,-half); dado(5.02,Z+8,X,-half)
-# --- machines still to come
-for i,(x,m,h,w) in enumerate(((3.85,'clothgreen',1.80,1.15),(5.6,'clothplum',1.96,1.00))): cover(x,-5.15,w,.95,h,m,4.2+i*2.1)
+# --- the machine still to come
+for x,m,h,w,seed in ((-2.26,'clothplum',1.96,1.00,6.3),): cover(x,-5.15,w,.95,h,m,seed)
 # --- low stage for the middle of the back wall, with a big ball of yarn to look at
 lathe('Stage',[(1.12,0),(1.12,.10),(1.06,.14),(0,.14)],'indigo',48,0,0,-5.0); loop3([(1.10*cos(a),.115,-5.0+1.10*sin(a)) for a in (tau*i/48 for i in range(48))],.016,'neonpink',6)
 # --- benches at the left wall and the way in on the right
@@ -104,7 +105,7 @@ with at(X,0,3.9,0,-half):
     rbox('Door head',0,2.86,.05,2.50,.42,.16,'dark',.03); outline('Door head rim',rounded(2.42,.34,.05,0,2.86,4),.14,.014,'neon',6)
     words('カジノ',0,2.855,.135,.22,.02,'bulb',0,'YuGothB.ttc',1)
 # --- high tables with a cup, to stand at
-for x,z in ((4.9,-2.2),(5.9,-.6)):
+for x,z in ((5.5,.75),(6.15,-.75)):
     with at(x,0,z):
         lathe('High table',[(.26,0),(.26,.02),(.06,.05),(.04,.10),(.04,.94),(.12,.98),(.36,1.0),(.38,1.02),(.36,1.04),(0,1.04)],'steel',32); loop3([(.385*cos(a),1.02,.385*sin(a)) for a in (tau*i/36 for i in range(36))],.010,'neonblue',5)
         lathe('Cup',[(.028,0),(.040,.12),(.044,.12),(.036,.112),(0,.105)],'coral',16,.10,1.04,.06); pipe('Straw',[(.10,1.10,.06),(.125,1.24,.05),(.155,1.25,.04)],.005,'milk',n=6)

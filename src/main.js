@@ -463,8 +463,8 @@ const games=arcade({player,panel,toast,wallet:()=>ownPurse,
     if(machine.stand){
       // Nobody has to wait: a second visitor throws from beside the first.
       const {x,z,dir}=machine.stand,others=seatNeighbors()
-      const free=[0,.62,-.62].find(d=>!others.some(p=>Math.hypot(p.x-x,p.z-z-d)<.5))??0
-      Object.assign(player,{x,z:z+free,dir,seat:null,gesture:null,action:'idle'})
+      const wide=machine.stand.side==='x',free=[0,.62,-.62].find(d=>!others.some(p=>Math.hypot(p.x-x-(wide?d:0),p.z-z-(wide?0:d))<.5))??0
+      Object.assign(player,{x:x+(wide?free:0),z:z+(wide?0:free),dir,seat:null,gesture:null,action:'idle'})
       return
     }
     if(player.seat?.slot===slot)return
@@ -1561,7 +1561,7 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (e.target.tagName === 'SELECT' || (e.target === $('radioVolume') && e.code.startsWith('Arrow'))) return
-  if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+  if (e.key === 'Enter' && e.target.tagName !== 'BUTTON' && !games.active()) {
     e.preventDefault()
     if ($('log').hidden) $('fold').click()
     if ($('townPanel').hidden) $('msg').focus()
