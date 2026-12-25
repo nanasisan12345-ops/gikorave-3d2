@@ -115,6 +115,7 @@ export function arcade({ player, panel, toast, sound, volume, wallet, sit, still
     game = null
     document.body.classList.remove('atGame')
     last.close()
+    wallet().rest()
   }
   return {
     active: () => !!game,

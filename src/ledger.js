@@ -4,8 +4,11 @@ import { pay, works } from './earnings.js'
 import { errands, stampBook } from './errands.js'
 import { finds } from './finds.js'
 import { begin, catchBall, enter, helping, pay as pockets, valid } from './pachinko.js'
-import { whole } from './account.js'
+import { amount, medalsPerPoi, whole } from './account.js'
 
+// More medals than this nobody wins in a day, counted against what was lost: the greatest wins of
+// the hall several times over. The games run on the page, so this is where made-up wins end.
+export const luckADay = 100000
 export const machines = 24, cats = ['friendly', 'shy', 'follow', 'sleep'], deliveries = 40
 // What an action answers that did not happen.
 export const nothing = kind => kind === 'work' ? { poi: 0, left: 0, off: true } : kind === 'trade' ? [0, 0, 0] : null
@@ -79,6 +82,13 @@ function allowed(g, state, mark, now) {
   return true
 }
 
+function believe(g, stake, win, now) {
+  const left = Math.min(luckADay, (g.luck ?? luckADay) + Math.max(0, now - (g.luckAt ?? now)) / 86400000 * luckADay)
+  const paid = Math.min(win, stake + Math.floor(left))
+  g.luck = Math.min(luckADay, left + stake - paid)
+  g.luckAt = now
+  return paid
+}
 const near = (pose, x, z) => !!pose && Math.hypot(pose.x - x, pose.z - z) < 9
 // op.k names the action. `null` or 0 as the answer: it did not happen. `strict` is the server,
 // which believes neither the clock nor the place of the visitor.
@@ -107,7 +117,20 @@ export function act(money, op, { now = Date.now(), random = Math.random, guess =
       case 'stroke': if (!guess && cats.includes(op.c)) book.stroke(op.c, now); return null
       case 'gift': return guess || !cats.includes(op.c) ? null : book.takeGift(op.c, now)
       case 'errand': return errand(money, op, now, strict)
-      case 'medals': return money.spend(op.poi)
+      case 'medals': {
+        const poi = money.spend(op.poi)
+        money.play(0, poi * medalsPerPoi)
+        return poi
+      }
+      case 'play': {
+        const stake = amount(op.in), win = amount(op.out)
+        if (!(stake + win > 0) || stake > money.medals + win) return null
+        const paid = strict ? believe(g, stake, win, now) : win
+        return money.play(stake, paid) ? { cut: win - paid } : null
+      }
+      case 'greet': return money.greet()
+      case 'put': return money.bank(1, op.poi, op.medals, now)
+      case 'draw': return money.bank(-1, op.poi, op.medals, now)
       case 'balls': return money.lend(op.poi)
       case 'trade': return money.trade()
       case 'sell': return money.sell()

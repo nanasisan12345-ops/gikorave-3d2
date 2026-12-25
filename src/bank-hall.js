@@ -132,7 +132,10 @@ export const bankHall = {
   shell: hall, floor: ['#8f9a9b', '#869192', 1.2], start: { x: 1.1, z: 4.7 }, zoom: [6.4, 6.6],
   links: [
     { x: ticketStand.x + .85, z: ticketStand.z, dir: -half, label: '番号札をとる', box: box(ticketStand.x, .7, ticketStand.z, .6, 1.4, .6),
-      act: toast => { const n = line.take(); toast('番号札は ' + n + '番です。椅子にかけてお待ちください', true) } },
-    ...machines.map(m => ({ x: m.x + 1.05, z: m.z, dir: -half, label: 'ATMで残高を見る', box: box(m.x, 1, m.z, .9, 2, .95), act: (toast, purse) => purse() })),
+      act: ({ toast }) => { const n = line.take(); toast('番号札は ' + n + '番です。椅子にかけてお待ちください', true) } },
+    ...machines.map(m => ({ x: m.x + 1.05, z: m.z, dir: -half, label: 'ATMを使う', box: box(m.x, 1, m.z, .9, 2, .95), act: ({ bank }) => bank.machine() })),
+    // The four windows, each before its number.
+    ...[[1, counters.high.x - 1.15, -1.62, '預け入れの窓口'], [2, counters.high.x + 1.15, -1.62, '引き出しの窓口'], [3, counters.low.x - 1.05, -.78, '通帳・合言葉の窓口'], [4, counters.low.x + 1.05, -.78, 'ご相談の窓口']].map(([n, x, z, label]) => (
+      { x, z, dir: Math.PI, label, box: box(x, 1.3, n < 3 ? counters.high.z : counters.low.z, 1.9, 2.6, .9), act: ({ bank }) => bank.window(n) })),
   ],
 }

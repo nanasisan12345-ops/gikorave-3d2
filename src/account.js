@@ -10,7 +10,14 @@ export const firstBalls = 125, firstPoi = 50, movedMost = 500
 // From one visitor to another: at once, and on one day (given and received each).
 export const handMost = 500, dayMost = 1000
 export const limit = 99999999
+// Medals are for the game hall only and never become ポイ again. Those a page had kept by itself
+// come along once; nobody can check them, so there is a limit here too.
+export const medalsPerPoi = 10, welcome = 50, movedMedals = 100000
+// The bank writes the last of these into the passbook.
+export const bookLines = 12
 export const whole = (v, top = limit) => Number.isSafeInteger(v) && v > 0 ? Math.min(v, top) : 0
+// Nothing, or a whole number; anything else is no amount at all.
+export const amount = v => v === undefined || v === 0 ? 0 : whole(v) || NaN
 const object = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null
 
 export function read(saved) {
@@ -21,11 +28,16 @@ export function read(saved) {
     balls: whole(saved?.balls), koban: Object.fromEntries(plates.map(p => [p.id, whole(saved?.koban?.[p.id])])), handful: !!saved?.handful,
     pachi: object(saved?.pachi), days: object(saved?.days) ?? {}, finds: object(saved?.finds) ?? {}, errand: object(saved?.errand) ?? {},
     hands: object(saved?.hands) ?? {}, guard: object(saved?.guard) ?? {},
+    // `cased`: the medals of the old page have been brought along. `gift`: the first few were given.
+    medals: whole(saved?.medals), cased: !!saved?.cased, gift: !!saved?.gift,
+    safe: { poi: whole(saved?.safe?.poi), medals: whole(saved?.safe?.medals) }, book: (Array.isArray(saved?.book) ? saved.book : []).slice(-bookLines),
+    // Who may open this purse, and the password that lets another device in. Only on the server.
+    word: object(saved?.word), keys: (Array.isArray(saved?.keys) ? saved.keys : []).filter(k => typeof k === 'string'),
   }
 }
 export function account(saved) {
   const s = read(saved)
-  const worth = () => s.poi + Math.ceil(s.balls / ballsPerPoi) + plates.reduce((n, p) => n + s.koban[p.id] * p.poi, 0)
+  const worth = () => s.poi + s.safe.poi + Math.ceil(s.balls / ballsPerPoi) + plates.reduce((n, p) => n + s.koban[p.id] * p.poi, 0)
   return {
     data: s,
     adopt: other => Object.assign(s, read(other)),
@@ -38,6 +50,9 @@ export function account(saved) {
     get finds() { return s.finds },
     get errand() { return s.errand },
     get seed() { return s.seed },
+    get medals() { return s.medals },
+    get safe() { return s.safe },
+    get book() { return s.book },
     // What may go into other hands.
     get free() { return Math.max(0, s.poi - s.tied) },
     // Money that is gone was the tied money first.
@@ -64,6 +79,31 @@ export function account(saved) {
       s.poi -= poi
       s.balls = Math.min(limit, s.balls + poi * ballsPerPoi)
       return poi * ballsPerPoi
+    },
+    // Medals staked and won, of one round or of a few seconds together.
+    play(stake, win) {
+      if (stake > s.medals + win) return false
+      s.medals = Math.min(limit, s.medals - stake + win)
+      return true
+    },
+    // A few medals to begin with, once, for somebody who has nothing to play with.
+    greet() {
+      if (s.gift || s.medals >= welcome || s.poi * medalsPerPoi >= welcome) return 0
+      s.gift = true
+      s.medals += welcome
+      return welcome
+    },
+    // Between the purse and the bank: into it with 1, out of it with -1. All of it or nothing.
+    bank(way, poi, medals, at) {
+      const p = amount(poi), m = amount(medals), [from, to] = way > 0 ? [s, s.safe] : [s.safe, s]
+      if (!(p + m > 0) || p > from.poi || m > from.medals || to.poi + p > limit || to.medals + m > limit) return null
+      from.poi -= p
+      to.poi += p
+      from.medals -= m
+      to.medals += m
+      const line = { at, way, poi: p, medals: m, left: { ...s.safe } }
+      s.book = [...s.book, line].slice(-bookLines)
+      return line
     },
     // Balls that leave the tray and balls that come back.
     roll(out, back) {
@@ -92,6 +132,14 @@ export function account(saved) {
   }
 }
 
+// The medals of an old page, once.
+export function bringMedals(money, old) {
+  const d = money.data
+  if (d.cased || !Number.isInteger(old?.medals)) return false
+  Object.assign(d, { cased: true, gift: d.gift || !!old.gift, medals: whole(old.medals, movedMedals) })
+  return true
+}
+
 // The first purse on the server. A newcomer gets a little to begin with; whoever has played
 // before brings along what the old page kept, up to a limit: nobody can check those figures.
 export function opened({ fresh, old } = {}, seed = '', now = Date.now()) {
@@ -115,6 +163,7 @@ export function opened({ fresh, old } = {}, seed = '', now = Date.now()) {
     const { active, done } = was.errand
     d.errand = { active: Number.isInteger(active) ? active : -1, done: (Array.isArray(done) ? done : []).slice(0, 40).map(t => Number.isFinite(t) && t > 0 ? Math.min(t, now) : 0) }
   }
+  bringMedals(a, old)
   d.tied = limit
   a.settle()
   return { money: a, moved: fresh ? 0 : d.poi }

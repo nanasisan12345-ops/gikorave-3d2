@@ -1,10 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Bank, newFromOne, rowsAPurse } from '../worker/bank.js'
+import { Bank, devices, newFromOne, rowsAPurse, triesFromOne, wordsADay } from '../worker/bank.js'
+import { phrase, plain, spoken, words } from '../worker/words.js'
 import { bankLine } from '../src/bank.js'
 import { purse } from '../src/wallet.js'
-import { account, dayMost, firstPoi, handMost, movedMost, opened } from '../src/account.js'
-import { act, ball, machines } from '../src/ledger.js'
+import { account, bookLines, dayMost, firstPoi, handMost, movedMedals, movedMost, opened, welcome } from '../src/account.js'
+import { act, ball, luckADay, machines } from '../src/ledger.js'
 import { finds, slices } from '../src/finds.js'
 import { pause } from '../src/errands.js'
 import { Field } from '../src/pachinko-board.js'
@@ -15,7 +16,7 @@ const box = () => { const db = new Map(); return { get length() { return db.size
 // The town server without its network: sockets hand their messages over at once.
 function town(random) {
   const sockets = [], rows = new Map(), notes = {}
-  const store = { fail: false, writes: 0, load: id => rows.get(id), save(list) { if (this.fail) throw Error('full'); for (const [id, d] of list) { rows.set(id, d); this.writes++ } }, note: () => notes.v, keepNote: v => { notes.v = structuredClone(v) } }
+  const store = { fail: false, writes: 0, load: id => rows.get(id), save(list) { if (this.fail) throw Error('full'); for (const [id, d] of list) { d === null ? rows.delete(id) : rows.set(id, d); this.writes++ } }, note: () => notes.v, keepNote: v => { notes.v = structuredClone(v) } }
   const members = () => sockets.filter(s => s.open)
   let bank = new Bank({ members }, store, random), serial = 0
   return {
@@ -76,7 +77,7 @@ test('what an old page kept comes along once, up to a limit', async () => {
   const b = await visitor(t, 'b', { storage, fresh: false }), k = b.kept()
   assert.equal(k.poi + k.balls / 25 + k.kobans * 20, movedMost)
   assert.equal(b.w.free, 0)
-  assert.equal(b.w.medals, 77, 'medals stay on the device')
+  assert.deepEqual([b.w.medals, k.medals], [77, 77], 'medals come along')
   assert.equal(b.w.grip, .6)
   assert.deepEqual([valid(b.w.pachi).hot, valid(b.w.pachi).holds], [true, []])
   assert.equal(b.w.errand.active, 2)
@@ -342,4 +343,178 @@ test('pachinko: made-up balls hardly pay, and nothing happens without a shot', (
   assert(shots > 5900)
   assert(c.balls < 7000 - shots * .3, 'loses all the same: ' + c.balls)
   assert(g.fly <= 80)
+})
+
+const wait = () => new Promise(done => setTimeout(done, 5))
+test('medals belong to the town: what a page writes down by itself is worth nothing', async () => {
+  const t = town(), a = await visitor(t)
+  a.w.exchange(10)
+  assert.equal(a.kept().medals, 100)
+  assert(a.w.play(30, 0) && a.w.play(20, 90) && !a.w.play(500, 0))
+  assert.deepEqual([a.w.medals, a.kept().medals], [140, 100], 'shown at once, told a moment later')
+  a.w.rest()
+  assert.deepEqual([a.w.medals, a.kept().medals], [140, 140])
+  a.cut()
+  // The store of the browser is changed by hand.
+  const key = 'gikorave.wallet.v1.a', saved = JSON.parse(a.storage.getItem(key))
+  a.storage.setItem(key, JSON.stringify({ ...saved, medals: 999999, cased: false, safe: { poi: 1e6, medals: 1e6 } }))
+  const b = await visitor(t, 'a', { storage: a.storage })
+  assert.deepEqual([b.w.medals, b.w.safe.medals, b.kept().medals], [140, 0, 140])
+  assert.equal(await b.w.ask({ k: 'put', medals: 141 }), null)
+})
+test('medals of an old page come along once', async () => {
+  const t = town(), storage = box(), key = 'gikorave.wallet.v1.a'
+  storage.setItem(key, JSON.stringify({ poi: 5, medals: 5e8, gift: true }))
+  const a = await visitor(t, 'a', { storage, fresh: false })
+  assert.equal(a.w.medals, movedMedals)
+  assert.equal(a.w.greet(), 0)
+  // A purse from before medals were kept here gets them at the next visit, and only then.
+  const id = a.ws.state.purse, d = JSON.parse(t.rows.get(id))
+  a.cut()
+  for (const k of ['medals', 'cased', 'gift', 'safe', 'book', 'keys', 'word']) delete d[k]
+  t.rows.set(id, JSON.stringify(d))
+  t.restart()
+  storage.setItem(key, JSON.stringify({ ...JSON.parse(storage.getItem(key)), medals: 320 }))
+  const b = await visitor(t, 'a', { storage })
+  assert.deepEqual([b.w.medals, b.kept().medals], [320, 320])
+  b.cut()
+  storage.setItem(key, JSON.stringify({ ...JSON.parse(storage.getItem(key)), medals: 5000 }))
+  assert.equal((await visitor(t, 'a', { storage })).w.medals, 320)
+})
+test('medals: a break loses no round, nobody wins without end, the first few come once', async () => {
+  const t = town(), a = await visitor(t, 'n', { fresh: false })
+  assert.deepEqual([a.w.greet(), a.w.greet(), a.w.medals, a.kept().medals], [welcome, 0, welcome, welcome])
+  a.cut()
+  assert(a.w.play(10, 0) && a.w.play(0, 25), 'the games go on without the town')
+  await a.connect()
+  a.w.rest()
+  assert.deepEqual([a.w.medals, a.kept().medals], [65, 65])
+  // The page is closed before the town has heard of it.
+  a.cut(); a.w.play(5, 0)
+  const b = await visitor(t, 'n', { storage: a.storage })
+  b.w.rest()
+  assert.equal(b.kept().medals, 60)
+  // It had just been sent: counted once, whether it arrived or not.
+  for (const arrived of [true, false]) {
+    const v = await visitor(t, 'late' + arrived, { fresh: false })
+    v.w.greet()
+    v.w.play(5, 0)
+    if (arrived) v.deaf = true
+    else v.lose = true
+    v.line.flush()
+    v.ws.leave()
+    const next = await visitor(t, 'late' + arrived, { storage: v.storage })
+    next.w.rest()
+    assert.deepEqual([next.w.medals, next.kept().medals], [45, 45], String(arrived))
+  }
+  const m = account({ medals: 100 }), now = 1e12, win = (out, at = now, stake = 0) => act(m, { k: 'play', in: stake, out }, { now: at, strict: true })
+  assert.equal(win(18000, now, 100).cut, 0, 'a great win is paid')
+  for (let i = 0; i < 50; i++) win(1e6)
+  assert.equal(m.medals, 100 + luckADay)
+  for (const op of [{ in: -5, out: 5 }, { in: 1e9, out: 0 }, { in: '1', out: 2.5 }, {}]) assert.equal(act(m, { k: 'play', ...op }, { now, strict: true }), null)
+  win(1e6, now + 43200000)
+  assert.equal(m.medals, 100 + luckADay * 1.5)
+})
+test('medals: a second window plays no further', async () => {
+  const t = town(), a = await visitor(t)
+  a.w.exchange(10)
+  const b = await visitor(t, 'a', { storage: a.storage })
+  assert.equal(a.w.play(10, 0), false)
+  assert(b.w.play(10, 0))
+})
+test('the bank: in and out, all of it or nothing, written into the passbook', async () => {
+  const t = town(), a = await visitor(t), put = (poi, medals) => a.w.ask({ k: 'put', poi, medals }), draw = (poi, medals) => a.w.ask({ k: 'draw', poi, medals })
+  a.w.exchange(20)
+  assert.deepEqual((await put(10, 150)).left, { poi: 10, medals: 150 })
+  assert.deepEqual([a.kept().poi, a.kept().medals, a.kept().safe], [20, 50, { poi: 10, medals: 150 }])
+  for (const [p, m] of [[21, 0], [1, 51], [0, 0], [-5, 0], [2.5, 0], ['5', 0], [NaN, 1], [1e12, 0]]) assert.equal(await put(p, m), null, p + ' ' + m)
+  for (const [p, m] of [[11, 0], [0, 151], [-1, 5]]) assert.equal(await draw(p, m), null)
+  assert.deepEqual([a.kept().poi, a.kept().medals, a.kept().safe], [20, 50, { poi: 10, medals: 150 }])
+  assert.equal((await draw(10, 0)).way, -1)
+  assert.deepEqual(a.w.book.map(l => [l.way, l.poi, l.medals]), [[1, 10, 150], [-1, 10, 0]])
+  // What cannot be handed on does not become free on its way through the bank.
+  assert.equal(a.w.free, 0)
+  await put(30); await draw(30)
+  assert.equal(a.w.free, 0)
+  for (let i = 0; i < bookLines; i++) await put(1)
+  assert.equal(a.w.book.length, bookLines)
+  // Money that was sent twice arrives once.
+  const n = a.kept().data.n + 1
+  for (let i = 0; i < 3; i++) a.ws.say({ type: 'bank', n, op: { k: 'draw', poi: 5 } })
+  assert.equal(a.kept().safe.poi, bookLines - 5)
+})
+test('the password: words that can be written down', () => {
+  assert.equal(words.length, 256)
+  assert.equal(new Set(words).size, 256)
+  assert(words.every(w => plain(w) === w))
+  const p = phrase()
+  assert.equal(p.split('・').length, spoken)
+  assert.equal(plain('ネコ だるま、びーだま'), plain('ねこ・だるま・びーだま'))
+})
+test('the password opens the same purse on another device', async () => {
+  const t = town(), a = await visitor(t), b = await visitor(t, 'phone')
+  a.w.exchange(10); a.w.work('shogi', 2)
+  await a.w.ask({ k: 'put', poi: 20, medals: 40 })
+  b.w.work('othello', 0)
+  assert.deepEqual(a.line.password, { made: false, text: null, many: 1, before: false })
+  const { text } = await a.line.renew()
+  assert.deepEqual(a.line.password, { made: true, text, many: 1, before: false })
+  assert(![...t.rows.values()].join().includes(text), 'only its fingerprint is kept')
+  assert(!JSON.stringify(a.ws.inbox.map(m => m.data)).includes('word:'), 'and never sent')
+  assert.equal((await b.line.link(text.split('・').join(' '))).act, 'linked')
+  assert.deepEqual([b.w.poi, b.w.medals, b.w.safe], [40, 60, { poi: 20, medals: 40 }])
+  assert.equal(b.w.seed, a.w.seed)
+  assert.deepEqual([a.w.online, b.w.online, b.line.password.many, b.line.password.before], [false, true, 2, true])
+  // From now on it is simply the purse of that device, also after a break of the server.
+  await b.w.ask({ k: 'draw', poi: 20 })
+  b.cut(); t.restart()
+  const later = await visitor(t, 'phone', { storage: b.storage })
+  assert.equal(later.w.poi, 60)
+  later.cut()
+  const back = await visitor(t, 'a', { storage: a.storage }), shared = back.ws.state.purse
+  assert.deepEqual([back.w.poi, back.w.medals], [60, 60])
+  // The purse the phone had before was not lost.
+  const phone = await visitor(t, 'phone', { storage: b.storage })
+  await phone.line.back()
+  assert.deepEqual([phone.w.poi, phone.line.password.before], [55, false])
+  assert.equal(JSON.parse(t.rows.get(shared)).poi, 60)
+})
+test('the password cannot be tried out, and an old one is worth nothing', async () => {
+  const t = town(), a = await visitor(t), thief = await visitor(t, 'x', { from: '6.6.6.6' })
+  const first = (await a.line.renew()).text, second = (await a.line.renew()).text, rows = t.rows.size
+  assert.equal((await thief.line.link(first)).act, 'unlinked')
+  for (const w of ['', 'ねこ', 'word:', 'x'.repeat(100)]) assert.equal((await thief.line.link(w)).act, 'unlinked')
+  // All at once does not help either.
+  for (let i = 0; i < triesFromOne * 2; i++) thief.ws.say({ type: 'bank', act: 'link', key: 'a'.repeat(64), word: 'ねこ' + i })
+  await wait()
+  t.restart()
+  const late = await thief.line.link(second)
+  assert.match(late.text, /きょうは/)
+  assert.equal(t.rows.size, rows)
+  assert.equal(thief.w.poi, firstPoi)
+  for (let i = 2; i < wordsADay; i++) assert.equal((await a.line.renew()).act, 'word')
+  assert.equal((await a.line.renew()).act, 'unlinked')
+  assert.equal(t.rows.size, rows, 'old passwords are cleared away')
+})
+test('other devices can be shut out, the one the purse was made on as well', async () => {
+  const t = town(), a = await visitor(t), b = await visitor(t, 'b')
+  a.w.work('shogi', 2)
+  await b.line.link((await a.line.renew()).text)
+  assert.equal((await b.line.renew(true)).act, 'word')
+  assert.equal(b.line.password.many, 1)
+  const again = await visitor(t, 'a', { storage: a.storage })
+  await wait()
+  assert(again.notes.some(n => /切り離/.test(n)))
+  assert.deepEqual([again.w.online, again.w.poi, again.w.safe.poi], [true, 0, 0], 'an empty purse, no copy')
+  assert.equal(b.kept().poi, 70)
+  // It stays with that new purse.
+  again.cut()
+  assert.equal((await visitor(t, 'a', { storage: a.storage })).ws.state.purse, again.ws.state.purse)
+})
+test('a purse has room for a few devices only', async () => {
+  const t = town(), a = await visitor(t)
+  const { text } = await a.line.renew()
+  const answers = []
+  for (let i = 0; i < devices; i++) answers.push((await (await visitor(t, 'd' + i)).line.link(text)).act)
+  assert.deepEqual([answers.filter(x => x === 'linked').length, answers.at(-1)], [devices - 1, 'unlinked'])
 })

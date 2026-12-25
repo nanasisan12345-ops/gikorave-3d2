@@ -17,6 +17,7 @@ import { dress } from './money.js'
 import { handover } from './money-view.js'
 import { left as worksLeft, words as thanksFor } from './earnings.js'
 import { bankLine } from './bank.js'
+import { banking } from './banking.js'
 import { handPoi } from './hand-poi.js'
 import { newcomer, purse, arrived } from './wallet.js'
 import { secrets } from './secrets.js'
@@ -477,6 +478,7 @@ function panel(name, html) {
 document
   .querySelectorAll('[data-icon]')
   .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
+const teller=banking({panel,toast,wallet:()=>ownPurse,line:bank,modal})
 const paidFor=(work,result)=>thanksFor(ownPurse.work(work,result))
 let singer=null
 const openCloset = closet(player, panel, avatarPicker(player), toast)
@@ -1192,7 +1194,7 @@ function visitRoom(index,arrive){
     if(ground.flight && link.index===ground.flight.to){
       link.label=link.index===11?'階段を降りてホームへ':'階段を上がって地下街へ'
       link.use=takeFlight
-    }else if(link.act)link.use=()=>link.act(toast,()=>$('poiTag').click())
+    }else if(link.act)link.use=()=>link.act({toast,bank:teller})
     else if(link.change)link.use=games.change
     else if(link.songs)link.use=()=>sing(inside.machines[0].unit)
     else if(link.juke){inside.machines[0].unit.connect(jukebox);link.use=jukeMenu.open}

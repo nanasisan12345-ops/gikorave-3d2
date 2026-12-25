@@ -289,3 +289,55 @@
 #tipsyVeil i:last-child { top:100%; transform:translateY(calc(var(--lid,0)*-88% + 24px)); }
 #swayChoice { grid-template-columns:repeat(3,1fr); }
 #swayChoice [aria-pressed=true] { background:#8a5a1e; border-color:#ffd27a; }
+
+/* しおかぜ銀行: the windows and the cash machines. */
+.teller.machine { padding:12px 14px; border-radius:14px; background:linear-gradient(#0f3c44,#0b2b33); box-shadow:inset 0 0 0 2px #3f8f97,inset 0 8px 24px #0006; }
+.teller .tellerSays { margin:2px 0 12px; padding:10px 13px; border-radius:12px; background:#fffaf0; color:#2b3238; font-weight:bold; line-height:1.55; }
+.teller .screenLine { margin:4px 0 11px; text-align:center; color:#d6f2f0; font-weight:bold; }
+.accounts { width:100%; border-collapse:separate; border-spacing:0 5px; font-variant-numeric:tabular-nums; }
+.accounts th { padding:0 8px; font-size:13px; font-weight:normal; text-align:right; color:#c6d3e6; white-space:nowrap; }
+.accounts tr > th:first-child { text-align:left; }
+.accounts td { padding:9px 10px; text-align:right; font-size:20px; font-weight:bold; color:var(--gold); background:#ffffff12; overflow-wrap:anywhere; }
+.accounts td:nth-child(2) { border-radius:10px 0 0 10px; }
+.accounts td:last-child { border-radius:0 10px 10px 0; }
+.accounts .kept td { background:#2f7f8a66; color:#e8fbf8; }
+#tellerKeys { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+#modal #tellerKeys .streetChoice { flex:1 1 130px; margin:0; }
+#modal #tellerKeys .streetChoice.main, #modal .purseKinds .on { background:#24808a; color:#f4fffd; font-weight:bold; }
+#modal .streetChoice.main:hover { filter:brightness(1.12); }
+.purseKinds { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+#modal .purseKinds .streetChoice { margin:0; }
+.purseKinds small { display:block; margin-top:2px; font-weight:normal; }
+#modal .purseKinds .on small { color:#d6f2f0; }
+.figure { display:flex; align-items:baseline; justify-content:flex-end; gap:6px; margin:10px 0; padding:8px 14px; border-radius:10px; background:#071d22; box-shadow:inset 0 0 0 1px #3f8f97; color:#cfeeee; }
+.figure small { margin-right:auto; }
+.figure b { font-size:29px; color:#ffe28a; font-variant-numeric:tabular-nums; }
+.pad { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; outline:none; }
+#modal .pad .streetChoice { margin:0; min-height:46px; padding:4px; font-size:20px; font-weight:bold; color:#22343a; background:linear-gradient(#f5f8f6,#cfdad8); box-shadow:0 2px 0 #7f9694; }
+#modal .pad .streetChoice:active { transform:translateY(2px); box-shadow:none; }
+#modal .pad .word { font-size:15px; background:linear-gradient(#ffe6b8,#e6b873); }
+.medalPile { display:flex; }
+.medalPile i, #modal .medalPile i { display:block; width:34px; height:34px; margin:0 -9px 0 0; border:0; border-radius:50%; background:radial-gradient(circle at 35% 30%,#fff3c0,#eab73f 45%,#a8741b); box-shadow:inset 0 0 0 3px #c8932c,0 2px 5px #0008; }
+.receipt { max-width:290px; margin:4px auto 8px; padding:14px 18px 16px; color:#33383c; background:#fffdf6; box-shadow:0 8px 20px #0008; clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),95% 100%,90% calc(100% - 7px),85% 100%,80% calc(100% - 7px),75% 100%,70% calc(100% - 7px),65% 100%,60% calc(100% - 7px),55% 100%,50% calc(100% - 7px),45% 100%,40% calc(100% - 7px),35% 100%,30% calc(100% - 7px),25% 100%,20% calc(100% - 7px),15% 100%,10% calc(100% - 7px),5% 100%,0 calc(100% - 7px)); animation:receipt .7s ease-out; }
+@keyframes receipt { from { transform:translateY(-26px); opacity:0; } }
+.receipt h3 { margin:0; text-align:center; font-size:16px; color:#1b6a72; }
+#contents .receipt p { margin:4px 0; text-align:center; font-size:12px; }
+.receipt dl { display:grid; grid-template-columns:auto 1fr; gap:7px 12px; margin:9px 0; padding:9px 0; border-block:1px dashed #a9b3b3; }
+.receipt dd { margin:0; text-align:right; font-weight:bold; font-variant-numeric:tabular-nums; }
+.passbook { margin-top:9px; padding:10px 11px; border-radius:6px; background:repeating-linear-gradient(#fffdf5 0 30px,#eaf4f1 30px 60px); color:#2b3238; max-height:36dvh; overflow:auto; }
+.passbook table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+.passbook :is(th,td) { padding:6px 4px; text-align:right; border-bottom:1px solid #b9d3cf; }
+.passbook :is(th,td):first-child { text-align:left; white-space:nowrap; }
+.passbook .in { color:#1b6a72; font-weight:bold; }
+.passbook .out { color:#a5442f; font-weight:bold; }
+.passbook .empty { padding:16px 0; text-align:center; }
+.secret { margin:6px 0 10px; padding:13px 14px 15px; border-radius:12px; text-align:center; color:#2b3238; background:#fffaf0; box-shadow:inset 0 0 0 3px #2f7f8a; }
+#contents .secret small { color:#1b6a72; font-weight:bold; }
+.secret b { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; margin-top:9px; font-size:19px; }
+.secret b span { padding:5px 11px; border-radius:8px; background:#dff1ee; }
+#contents .wordField { display:grid; gap:7px; justify-content:stretch; padding:0; }
+#wordInput { width:100%; padding:12px; border:1px solid #3f8f97; border-radius:10px; font:inherit; font-size:16px; color:#fff; background:#0b2b33; }
+#contents .wordNote { margin:7px 2px; color:#ffc9a8; font-weight:bold; }
+#contents .wordNote:empty { display:none; }
+.advice dt { margin-top:11px; font-weight:bold; color:#a9e4df; }
+.advice dd { margin:3px 0 0; line-height:1.6; }

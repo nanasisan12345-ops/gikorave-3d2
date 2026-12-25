@@ -19,6 +19,7 @@ import {outlook} from './shop-fitout.js'
 
 /* ---------------------------------------------------------------- konbini */
 const snack=['#e2574c','#f2c14e','#5f9c56','#d97a2b','#7c4a9c','#3f7fb8','#e98fa8','#8a4a2a']
+const atmAt={x:6.15,z:-1.45}
 function konbini(p,updates){
   const {k,X,Z,box,cyl,ball,tag}=p,h=3.9
   enclosure(k,X,Z)
@@ -125,6 +126,11 @@ function konbini(p,updates){
     box(hole[0],1.06,-X+.1,4.7,.05,.24,'#e9d4ac')
   })
   place(k,'konbini-rack',X-.27,0,2.35,-half)
+  // The cash machine of the bank, on the free wall between the gate and the magazines.
+  place(k,'konbini-atm',X-.35,0,atmAt.z,-half);solid(p,X-.35,atmAt.z,.72,.86);solid(p,X-.35,atmAt.z+.56,.24,.24,.4)
+  k.shade(X-.35,.02,atmAt.z,1.2,1.4);k.glow(X-.8,1.35,atmAt.z,1.2,0xbff0ea,.22)
+  k.plane(X-.312,1.7,atmAt.z,.66,.22,label('ATM','#2f7f8a','#fdf6da',91),-half)
+  k.group(X-.04,2.42,atmAt.z,-half,()=>{k.box(0,0,0,1.5,.36,.05,'#2f7f8a');k.plane(0,0,.03,1.42,.28,label('しおかぜ銀行','#fffaf0','transparent',84))})
   // Skirting and continuous ceiling fittings.
   box(X-.03,.07,0,.05,.14,2*Z,'#8d7663')
   ceiling(p,h,paint('#f6efe3'))
@@ -384,7 +390,8 @@ const sets={
   31:yane,
   32:corner,
   33:bankHall,
-  8:{shell:konbini,floor:['#e6d3bf','#d9ab78',1.5,'#ffffff4a'],start:{x:1.22,z:4.6},links:[{index:-1,x:-5.55,z:-3.32,dir:half,label:'外に出る'}]},
+  8:{shell:konbini,floor:['#e6d3bf','#d9ab78',1.5,'#ffffff4a'],start:{x:1.22,z:4.6},links:[{index:-1,x:-5.55,z:-3.32,dir:half,label:'外に出る'},
+    {x:atmAt.x-1.05,z:atmAt.z,dir:half,label:'ATMを使う',box:new T.Box3(new T.Vector3(5.7,0,atmAt.z-90.45),new T.Vector3(6.5,2.6,atmAt.z-89.55)),act:({bank})=>bank.machine()}]},
   19:{shell:gyudon,floor:['#bdbdbe','#9c9ca0',1.4,'#ffffff30'],start:{x:.6,z:6.3}},
   20:{shell:yojouhan,floor:['#8f8850','#8f8850',4],start:{x:-1.35,z:2.75},zoom:[6.1,6.3],links:[{index:-1,x:3.12,z:-2.95,dir:0,label:'外に出る'}]},
 }

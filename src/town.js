@@ -123,6 +123,8 @@ export function roomAt(x, z) {
   if (x > 47 && onIsland(x, z)) return 'island'
   if (z < -80) return 'inside'
   if (isShrine(x, z)) return 'jinja'
+  // The south street is one place although the zone of the arcade would reach into it.
+  if (z > 46 && x < 11.2) return 'street'
   if (x < -22.5) return 'arcade'
   if (z > 1.35 && z < 5.15 && x >= 5 && x < 14) return 'stairs'
   if (x >= 14 && x <= 22 && z > -0.6 && z < 7.6) return 'hill'

@@ -29,6 +29,10 @@ test('every outdoor place has a name, and the north street is one place across t
   assert.notEqual(areaOf('arcade', -33, -13), areaOf('arcade', -26, -34))
   // Rooms keep their own number, wherever their coordinates happen to be.
   assert.equal(areaOf('door12', 0, -90), 'door12')
+  // The south street is one place from end to end, whatever the zone of the arcade does.
+  for (const x of [-41, -23.5, -22.4, 5]) assert.equal(areaOf(roomAt(x, 64), x, 64), 'south', x)
+  assert.equal(areaName('south'), '南通り')
+  assert.notEqual(areaOf('street', 0, 13), 'south')
   assert.equal(placeOf({}), undefined)
   assert.equal(placeOf({ room: 'hill' }), 'hill')
 })

@@ -1138,6 +1138,21 @@ test('three platform openings, car aisle, 24 seats and closed track side',async(
   room.dispose()
 })
 
+test('the cash machine of the konbini stands free and can be reached',async()=>{
+  const { originRoom } = await import('../src/origin-rooms.js'), { rooms } = await import('../src/room-list.js'), T = await import('three')
+  const shop=originRoom(new T.Group(),rooms[8]),atm=shop.links.find(l=>l.act),{ground,start}=shop
+  assert(ground.can(atm.x,atm.z)&&!ground.can(6.15,-91.45))
+  const seen=new Set(['0,0']),queue=[[0,0]],step=.25
+  let near=false
+  while(queue.length&&!near){
+    const [i,j]=queue.pop(),x=start.x+i*step,z=start.z+j*step
+    near=Math.hypot(x-atm.x,z-atm.z)<.3
+    for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=(i+a)+','+(j+b);if(!seen.has(k)&&ground.can(start.x+(i+a)*step,start.z+(j+b)*step)){seen.add(k);queue.push([i+a,j+b])}}
+  }
+  assert(near)
+  let used=0;atm.act({bank:{machine:()=>used++}});assert.equal(used,1)
+  shop.dispose()
+})
 test('rebuilt konbini, gyudon counter and tatami room: aisles are walkable and fittings are solid',async()=>{
   const {memoryRoom}=await import('../src/memory-rooms.js')
   const {rooms}=await import('../src/room-list.js')

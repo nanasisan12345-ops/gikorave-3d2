@@ -87,14 +87,13 @@ test('the banking hall: tickets are called in order, machines and stand can be r
   assert.equal(q.tick(5).called, 25)
   assert.equal(q.take(), 26)
   const hall = originRoom(new T.Group(), rooms[33]), acts = hall.links.filter(l => l.act)
-  assert.equal(acts.length, machines.length + 1)
+  assert.equal(acts.length, machines.length + 1 + 4)
   assert.equal(hall.ground.seats.length, rooms[33].count)
   for (const l of acts) assert.ok(hall.ground.can(l.x, l.z), l.label)
-  let said = '', purses = 0
-  acts.find(l => l.x > ticketStand.x).act(t => { said = t })
+  let said = '', used = []
+  for (const l of acts) l.act({ toast: t => { said = t }, bank: { machine: () => used.push('atm'), window: n => used.push(n) } })
   assert.match(said, /番号札は \d+番/)
-  for (const l of acts.filter(l => l.x < 0)) l.act(() => {}, () => purses++)
-  assert.equal(purses, machines.length)
+  assert.deepEqual(used, ['atm', 'atm', 'atm', 1, 2, 3, 4])
   hall.dispose()
 })
 

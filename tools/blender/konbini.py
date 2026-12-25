@@ -284,6 +284,47 @@ for j,(y,z) in enumerate([(.13,.12),(.44,-.02),(.74,-.14)]):
         box('Cover photo',x,y+.19,z+.057,.19,.16,.004,['f0d3b0','bfe0ea','f7e9a8'][(i+j)%3])
 export('konbini-rack',48)
 
+# Cash machine of the bank in the town, facing +Z: slimmer than those in the branch, with a
+# second screen above, a shelf for a basket and cheeks against curious eyes.
+begin('Store cash machine')
+teal,deep='2f7f8a','124c55'
+def flank(name,points,x,w,paint):
+    extrude(name,points,0,w,paint)
+    obj=list(group.objects)[-1]
+    obj.data.transform(Matrix.Rotation(-pi/2,4,'Z'))
+    move([obj],x,0,0)
+flank('Case',[(-.32,.08),(.24,.08),(.24,.82),(.33,.9),(.33,.97),(.06,1.12),(-.02,1.52),(-.32,1.52)],0,.76,white)
+box('Foot',0,.045,-.04,.72,.09,.52,dark)
+flank('Side stripe',[(-.33,.3),(.245,.3),(.245,.42),(-.33,.42)],0,.775,teal)
+flank('Side stripe',[(-.33,.45),(.245,.45),(.245,.48),(-.33,.48)],0,.775,'e79a55')
+for s in [-1,1]:
+    flank('Cheek',[(-.05,.98),(.36,.92),(.38,1.02),(.2,1.5),(-.05,1.56)],s*.4,.035,teal)
+    flank('Cheek edge',[(.355,.9),(.4,.9),(.42,1.03),(.235,1.52),(.195,1.52),(.375,1.02)],s*.4,.05,deep)
+# The desk with the screen to touch, the keys and the slots.
+flank('Screen frame',[(.3,.985),(.1,1.1),(.1,1.115),(.3,1.0)],-.1,.46,dark)
+flank('Screen lit',[(.285,1.003),(.115,1.1),(.115,1.108),(.285,1.011)],-.1,.41,'glow_9be0ea')
+flank('Screen key',[(.275,1.018),(.225,1.047),(.225,1.052),(.275,1.023)],-.2,.17,'glow_ffe3a0')
+flank('Screen key',[(.275,1.018),(.225,1.047),(.225,1.052),(.275,1.023)],0,.17,'glow_bdf3cf')
+for j in range(4):
+    for i in range(3):box('Key',.2+i*.052,1.012+.029*(3-j)*.95,.27-(3-j)*.05,.04,.018,.03,'8d9698' if j<3 or i==1 else ('d5533e' if i==0 else '3f9a66'))
+box('Bill mouth',-.1,.845,.285,.42,.045,.05,dark);box('Bill light',-.1,.875,.306,.36,.012,.012,'glow_8fe0b0')
+box('Coin mouth',.25,.845,.285,.16,.045,.05,dark)
+# Second screen over it, with the harbour the bank likes to show.
+flank('Upper screen',[(.045,1.17),(-.01,1.47),(-.03,1.47),(.025,1.17)],0,.62,dark)
+flank('Upper lit',[(.05,1.19),(.0,1.45),(-.01,1.45),(.04,1.19)],0,.56,'glow_8fd0dc')
+flank('Upper sea',[(.053,1.19),(.035,1.28),(.03,1.28),(.048,1.19)],0,.56,'glow_2f93a5')
+flank('Upper tower',[(.055,1.24),(.02,1.42),(.015,1.42),(.05,1.24)],.17,.045,'glow_fffaf0')
+flank('Upper sun',[(.032,1.355),(.02,1.41),(.015,1.41),(.027,1.355)],-.16,.07,'glow_ffcf5a')
+for i,c in enumerate(['glow_ffd98a','glow_8fe0b0']):box('Card slot',.27,1.2-.0*i,.115+.06*i,.13,.03,.02,c) if i==0 else box('Receipt slot',.27,1.13,.13,.15,.022,.02,c)
+# Lit head, camera, shelf for the bag, a cup for waste slips.
+box('Head',0,1.7,-.18,.78,.34,.24,teal);box('Head light',0,1.7,-.055,.7,.26,.014,'glow_fdf6da');box('Head cap',0,1.885,-.18,.82,.03,.28,deep)
+box('Neck',0,1.525,-.18,.5,.03,.2,steel);box('Lamp',0,1.522,-.05,.5,.014,.05,'glow_fff2d0')
+turn('Camera',[(-.035,.004),(-.03,.022),(0,.03)],dark,.3,1.53,-.06,10)
+box('Bag shelf',0,.6,.3,.6,.03,.16,steel)
+for s in [-1,1]:beam('Shelf arm',(s*.24,.59,.36),(s*.24,.47,.24),.02,steel)
+turn('Slip bin',[(0,.09),(.3,.105),(.32,.105),(.32,.085),(.05,.075),(.045,.004)],grey,.56,0,.02,12)
+for i in range(3):box('Slip',.53+i*.03,.3+.02*(i%2),.02-.02*i,.05,.09,.012,white)
+export('konbini-atm',50)
 # Goods. One marker colour per package lets a shelf vary without extra models.
 begin('Cup noodle')
 turn('Cup',[(0,.068),(.17,.095),(.178,.1),(.178,.004)],white,n=10)

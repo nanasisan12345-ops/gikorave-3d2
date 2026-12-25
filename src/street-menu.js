@@ -140,7 +140,7 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
   }
   function pocket() {
     const w = wallet()
-    panel('おさいふ','<div class="purse"><span>ポイ<b>'+w.poi.toLocaleString('ja-JP')+'</b></span><span>メダル<b>'+w.medals.toLocaleString('ja-JP')+'</b></span></div>'+pocketful(w.poi)+(w.online ? '' : '<p class="handNote">いま街とつながっていないので、ポイをもらったり使ったりできません。</p>')+'<div id="pocketHand"></div><p>ポイは街のお金。ゲームセンターでメダルに替えて遊べます。お金を押すと裏返ります。</p><h3>ポイがもらえること</h3>'+
+    panel('おさいふ','<div class="purse"><span>ポイ<b>'+w.poi.toLocaleString('ja-JP')+'</b></span><span>メダル<b>'+w.medals.toLocaleString('ja-JP')+'</b></span></div>'+pocketful(w.poi)+(w.online ? '' : '<p class="handNote">いま街とつながっていないので、ポイをもらったり使ったりできません。</p>')+(w.safe.poi || w.safe.medals ? '<p class="handNote">しおかぜ銀行のお預かり　<b>'+w.safe.poi.toLocaleString('ja-JP')+'ポイ</b>・<b>メダル '+w.safe.medals.toLocaleString('ja-JP')+'枚</b></p>' : '')+'<div id="pocketHand"></div><p>別の端末でも同じおさいふを使うには、南通りの「しおかぜ銀行」3番の窓口へどうぞ。</p><p>ポイは街のお金。ゲームセンターでメダルに替えて遊べます。お金を押すと裏返ります。</p><h3>ポイがもらえること</h3>'+
       '<table class="works">'+Object.entries(works).map(([id,v])=>{
         const n = left(w,id,w.now())
         return '<tr'+(n ? '' : ' class="done"')+'><td>'+v.name+'</td><td>'+v.pay+'ポイ</td><td>'+(n ? 'あと'+n+'回' : 'また明日')+'</td></tr>'

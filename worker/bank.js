@@ -1,13 +1,19 @@
 // The purses of the visitors, kept by the town itself. Every change is one numbered action that
 // is checked against the rules of ledger.js, so sending it twice, or sending something made up,
 // brings nothing. ポイ pass from one visitor to another in a single step, both or neither.
-import { account, dayMost, handMost, opened, whole } from '../src/account.js'
+//
+// A purse is found by the fingerprint of the key of the device it was made on. A password lets
+// further devices in: each has a row of its own that only says which purse it opens.
+import { account, bringMedals, dayMost, handMost, opened, whole } from '../src/account.js'
 import { act } from '../src/ledger.js'
 import { closeEnough } from '../src/drinks.js'
+import { phrase, plain } from './words.js'
 
 // The free plan allows 100,000 written rows a day for everything. The purses stop well before
 // that, so the town never does. One purse alone cannot use it up either.
 export const rowsADay = 60000, rowsAPurse = 5000, newADay = 400, newFromOne = 20
+// Wrong passwords: from one place, and from everywhere. New passwords and devices for one purse.
+export const triesFromOne = 12, triesADay = 1000, wordsADay = 6, devices = 10
 const patience = 15000, offerFor = 30000
 const secure = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('')
@@ -19,7 +25,8 @@ export function shelf(storage) {
   return {
     load: id => storage.sql.exec('SELECT data FROM purse WHERE id = ?', id).toArray()[0]?.data,
     save: rows => storage.transactionSync(() => {
-      for (const [id, data] of rows) storage.sql.exec('INSERT INTO purse (id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data', id, data)
+      for (const [id, data] of rows) if (data === null) storage.sql.exec('DELETE FROM purse WHERE id = ?', id)
+      else storage.sql.exec('INSERT INTO purse (id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data', id, data)
     }),
     note: () => storage.kv.get('bankDay'),
     keepNote: v => storage.kv.put('bankDay', v),
@@ -32,7 +39,7 @@ export class Bank {
     this.today = store.note() ?? {}
   }
   day(now) {
-    if (this.today.day !== utcDay(now)) this.today = { day: utcDay(now), used: 0, made: 0, salt: hex(crypto.getRandomValues(new Uint8Array(16))), from: {} }
+    if (this.today.day !== utcDay(now)) this.today = { day: utcDay(now), used: 0, made: 0, salt: hex(crypto.getRandomValues(new Uint8Array(16))), from: {}, tried: 0, tries: {} }
     return this.today
   }
   send(ws, event) {
@@ -43,22 +50,31 @@ export class Bank {
     if (!p) {
       const data = this.store.load(id)
       if (!data) return null
+      if (JSON.parse(data).same) return null
       this.open.set(id, p = { money: account(JSON.parse(data)), saved: 0, dirty: false })
     }
     return p
   }
+  // Which purse a key opens: its own, that of another device, none yet, or none any more.
+  whose(key) {
+    const data = this.open.has(key) ? null : this.store.load(key)
+    if (data === undefined) return null
+    const id = data && JSON.parse(data).same || key, p = this.purse(id)
+    return p && this.keys(id, p).includes(key) ? id : 'cut'
+  }
+  keys(id, p) { return p.money.data.keys.length ? p.money.data.keys : [id] }
   // One or two purses, all of them or none. What could not be written has not happened.
-  write(ids, now) {
+  write(ids, now, more = []) {
     const today = this.day(now)
     try {
-      this.store.save(ids.map(id => [id, JSON.stringify(this.open.get(id).money.data)]))
+      this.store.save([...ids.map(id => [id, JSON.stringify(this.open.get(id).money.data)]), ...more])
     } catch (e) {
       for (const id of ids) this.open.delete(id)
       throw e
     }
     for (const id of ids) Object.assign(this.open.get(id), { saved: now, dirty: false })
     const before = today.used
-    today.used += ids.length
+    today.used += ids.length + more.length
     if (Math.floor(before / 10) !== Math.floor(today.used / 10)) try { this.store.keepNote(today) } catch {}
   }
   flush(now, only) {
@@ -72,12 +88,17 @@ export class Bank {
     const g = p.money.data.guard, day = utcDay(now)
     g.rows = { day, n: g.rows?.day === day ? g.rows.n + 1 : 1 }
   }
-  state(p, now, more) { return { n: p.money.data.n, now, data: { ...p.money.data, guard: undefined }, ...more } }
+  state(p, now, more) {
+    const { data } = p.money
+    return { n: data.n, now, many: data.keys.length || 1, data: { ...data, guard: undefined, keys: undefined, word: data.word && { at: data.word.at } }, ...more }
+  }
 
   handle(ws, state, msg, now, size) {
     if (msg.act === 'open') return size <= 8192 ? this.enter(ws, msg) : undefined
     const p = state.purse && size <= 1024 && this.purse(state.purse)
     if (!p) return
+    if (msg.act === 'word') return this.word(ws, state, msg)
+    if (msg.act === 'link') return this.link(ws, msg)
     if (msg.act) return this.hand(ws, state, p, msg, now)
     if (!Number.isSafeInteger(msg.n) || !msg.op || typeof msg.op !== 'object') return
     // Seen before: the connection was lost before the answer arrived.
@@ -87,8 +108,8 @@ export class Bank {
       const got = act(p.money, msg.op, { now, random: this.random, strict: true, pose: state.pose })
       p.money.data.n = msg.n
       p.dirty = true
-      // The balls of a pachinko machine are written down every few seconds, everything else at once.
-      if (msg.op.k !== 'board' || msg.op.rest || now - p.saved > patience) {
+      // What happens in the games is written down every few seconds, everything else at once.
+      if (msg.op.k !== 'board' && msg.op.k !== 'play' || msg.op.rest || now - p.saved > patience) {
         this.count(p, now)
         this.write([state.purse], now)
       }
@@ -103,9 +124,11 @@ export class Bank {
   async enter(ws, msg) {
     if (typeof msg.key !== 'string' || !/^[0-9a-f]{64}$/.test(msg.key)) return
     const now = Date.now(), today = this.day(now), place = ws.deserializeAttachment()?.from
-    const id = await digest(msg.key), from = place ? await digest(today.salt + place) : ''
+    const key = await digest(msg.key), from = place ? await digest(today.salt + place) : ''
     // Somebody may have left while this was worked out.
     if (!ws.deserializeAttachment()?.id) return
+    const id = this.whose(key) ?? key
+    if (id === 'cut') return this.send(ws, { act: 'cut' })
     let p = this.purse(id), made
     if (!p) {
       const here = today.from[from] ?? 0
@@ -119,7 +142,10 @@ export class Bank {
         this.write([id], now)
         this.store.keepNote(today)
       } catch { return this.send(ws, { act: 'full' }) }
-    }
+    } else if (bringMedals(p.money, msg.old)) try {
+      this.count(p, now)
+      this.write([id], now)
+    } catch { return this.send(ws, { act: 'full' }) }
     // One purse is open in one window only.
     for (const other of this.town.members()) {
       const s = other.deserializeAttachment()
@@ -129,10 +155,59 @@ export class Bank {
       other.serializeAttachment(s)
       this.send(other, { act: 'away' })
     }
+    const before = ws.deserializeAttachment()
+    if (before.purse && before.purse !== id) this.leave(ws, before, now)
     const mine = ws.deserializeAttachment()
     mine.purse = id
+    mine.key = key
     ws.serializeAttachment(mine)
     this.send(ws, { act: 'open', made, ...this.state(p, now) })
+  }
+
+  // A new password for this purse; the one before is worth nothing any more. With `alone` every
+  // other device is shut out as well. Only its fingerprint is kept, so it is told this once.
+  async word(ws, { purse: id, key }, msg) {
+    const text = phrase(), hash = 'word:' + await digest(plain(text)), now = Date.now(), day = utcDay(now), p = this.purse(id)
+    if (!p || ws.deserializeAttachment()?.purse !== id) return
+    const no = text => this.send(ws, { act: 'unlinked', text }), { data } = p.money, made = data.guard.words?.day === day ? data.guard.words.n : 0
+    if (this.shut(p, now) || made >= wordsADay) return no('きょうは、これ以上あたらしい合言葉を作れません')
+    const old = data.word?.id
+    data.guard.words = { day, n: made + 1 }
+    data.word = { id: hash, at: now }
+    if (msg.alone === true) data.keys = [key]
+    this.count(p, now)
+    try {
+      this.write([id], now, [[hash, JSON.stringify({ same: id })], ...old ? [[old, null]] : []])
+    } catch { return no('いまは合言葉を作れません') }
+    this.send(ws, { act: 'word', text, ...this.state(p, now) })
+  }
+  // Another device says the password: from now on its new key opens the same purse.
+  async link(ws, msg) {
+    if (typeof msg.key !== 'string' || !/^[0-9a-f]{64}$/.test(msg.key) || typeof msg.word !== 'string' || msg.word.length > 120) return
+    const now = Date.now(), today = this.day(now), place = ws.deserializeAttachment()?.from
+    const key = await digest(msg.key), hash = 'word:' + await digest(plain(msg.word)), from = await digest(today.salt + (place ?? ''))
+    const state = ws.deserializeAttachment(), no = text => this.send(ws, { act: 'unlinked', text })
+    if (!state?.purse) return
+    today.tries ??= {}
+    if ((today.tries[from] ?? 0) >= triesFromOne || (today.tried ?? 0) >= triesADay) return no('きょうは、もうためせません。あしたの朝9時すぎに、もう一度どうぞ')
+    const row = this.store.load(hash), id = row && JSON.parse(row).same, p = id ? this.purse(id) : null
+    if (p?.money.data.word?.id !== hash) {
+      today.tries[from] = (today.tries[from] ?? 0) + 1
+      today.tried = (today.tried ?? 0) + 1
+      today.used++
+      try { this.store.keepNote(today) } catch {}
+      return no('その合言葉のおさいふは見つかりません')
+    }
+    if (id === state.purse) return no('もう、このおさいふを使っています')
+    const keys = this.keys(id, p)
+    if (keys.length >= devices) return no('このおさいふにつなげる端末は' + devices + '台までです')
+    if (this.shut(p, now) || this.store.load(key)) return no('いまはつなげられません')
+    p.money.data.keys = [...keys, key]
+    this.count(p, now)
+    try {
+      this.write([id], now, [[key, JSON.stringify({ same: id })]])
+    } catch { return no('いまはつなげられません') }
+    this.send(ws, { act: 'linked', at: p.money.data.word.at })
   }
 
   // From hand to hand: offered by one, looked at and taken by the other. Nothing moves before that,
