@@ -172,6 +172,17 @@
   .gtBanner.low { bottom:14px; }
 }
 
+/* The alarm of the medal pusher, and the keeper who comes over */
+#pusher::before { content:''; position:absolute; inset:0; opacity:0; background:radial-gradient(ellipse at center,#ff1a0a00 46%,#e3120a73 100%); transition:opacity .35s; }
+#pusher.alarm::before { animation:gtAlarm .7s ease-in-out infinite alternate; }
+@keyframes gtAlarm { from { opacity:.12; } to { opacity:.9; } }
+.gtPick.hushed, #pusher.scolded :is(.gtBar,.gtBanner) { visibility:hidden; }
+.gtTalk { position:absolute; left:50%; bottom:max(22px,env(safe-area-inset-bottom)); transform:translateX(-50%); box-sizing:border-box; width:min(560px,calc(100% - 20px)); margin:0; padding:22px 18px 14px; text-align:left; }
+.gtTalk b { position:absolute; left:16px; top:-14px; padding:4px 16px; border-radius:99px; font-size:15px; color:#4a1410; background:#ffd76a; }
+.gtTalk p { margin:0 0 12px; font-size:17px; line-height:1.6; }
+.gtTalk p span { display:inline-block; margin-right:.6em; }
+.gtTalk button { display:block; width:100%; min-height:48px; }
+
 /* Darts at Bar 774 */
 #darts { touch-action:none; }
 #darts .gtBar { min-height:98px; align-content:end; }

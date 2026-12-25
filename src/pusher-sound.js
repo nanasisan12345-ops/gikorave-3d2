@@ -35,6 +35,37 @@ export class PusherSound extends SlotSound {
     if (q % 2 === 0) this.tone(120, at, .12, .24, { slide: 52, to: this.band })
     this.beat++
   }
+  // The cabinet is pushed: a dull blow, wood and glass, and all the medals inside.
+  shove() {
+    const t = this.c.currentTime
+    this.tone(86, t, .24, .5, { type: 'triangle', slide: 44 })
+    this.hiss(t, .09, .30, 'lowpass', 520, .7)
+    this.hiss(t + .02, .13, .10, 'bandpass', 1500, 1.4)
+    for (let i = 0; i < 16; i++) {
+      const at = t + .03 + Math.random() * .34, f = 2700 + Math.random() * 2500
+      this.tone(f, at, .07 + Math.random() * .07, .016 + Math.random() * .018)
+      this.tone(f * 1.51, at, .05, .010)
+    }
+    for (const d of [.05, .17]) this.tone(2350 + Math.random() * 240, t + d, .3, .022, { wet: true })
+  }
+  // Two short tones: the machine has noticed.
+  grumble() {
+    const t = this.c.currentTime + .30
+    for (const d of [0, .13]) this.tone(415, t + d, .09, .055, { type: 'square', slide: 392 })
+  }
+  siren() {
+    const t = this.c.currentTime + .12
+    for (let i = 0; i < 7; i++) {
+      const f = i % 2 ? 587 : 784
+      this.tone(f, t + i * .30, .30, .085, { type: 'square', attack: .012 })
+      this.tone(f * 1.004, t + i * .30, .30, .05, { type: 'sawtooth', attack: .012, wet: true })
+    }
+  }
+  // Quick steps on the carpet.
+  steps() {
+    const t = this.c.currentTime
+    for (let i = 0; i < 6; i++) { this.tone(120 - i % 2 * 16, t + i * .16, .07, .13, { type: 'triangle', slide: 62 }); this.hiss(t + i * .16, .04, .05, 'lowpass', 900) }
+  }
   // One bell more shines.
   bell(n) {
     const t = this.c.currentTime + .02

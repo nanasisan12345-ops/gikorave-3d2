@@ -100,6 +100,8 @@ export function arcade({ player, panel, toast, sound, volume, wallet, sit, still
     if (game || !machine) return
     const make = { slot: slotGame, roulette: rouletteGame, blackjack: blackjackGame, pusher: pusherGame, pachinko: pachinkoGame, darts: dartsGame, beat: beatGame }[name]
     game = games[name] ??= make({ player, panel, toast, wallet, change, lend, sound, volume, keeper, paid: result => paid?.(name, result), leave: () => close() })
+    const shut = game.shut?.()
+    if (shut) { game = null; return toast(shut, true) }
     const balls = name === 'pachinko', gift = name === 'darts' || name === 'beat' ? 0 : balls ? wallet().treat() : wallet().greet()
     sit?.(machine)
     still?.()

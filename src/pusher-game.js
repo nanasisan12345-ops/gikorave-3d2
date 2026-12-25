@@ -6,12 +6,15 @@ import { number, tableFrame, tallScreen } from './table-frame.js'
 import { Bonus, bells, bonus as rule } from './pusher-bonus.js'
 import { PusherSound } from './pusher-sound.js'
 import { Voyage, bronze, silver, strides } from './treasure.js'
+import { Tilt } from './pusher-tilt.js'
+import { Scolding } from './pusher-scold.js'
 
 const step = 1 / 60, pause = .21
-export function pusherGame({ panel, toast, wallet, change, sound: audio, volume, leave }) {
+export function pusherGame({ panel, toast, wallet, change, sound: audio, volume, leave, keeper }) {
   const ui = tableFrame({ id: 'pusher', stake: '入れた枚数', Sound: PusherSound, leave, audio, volume })
   const keys = ui.row('gtKeys gtAim')
   let side, aim = 0, held = false, last = -9, clock = 0, rest = 0, used = 0, got = 0, tally = 0, queue = 0, lottery = null, pours = 0, giants = 0, poured = 0, kept = 0, turn = 0, warned = 0
+  let grab = null, shoved = -9, nerve, scold = null
   let bonus, lead = 0, shown = '', voyage, act = null, asked = null, look = {}, near = 0, owed = 0
   const hold = (b, start, end = () => {}) => {
     b.addEventListener('pointerdown', e => { e.preventDefault(); start() })
@@ -35,6 +38,8 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     voyage = new Voyage(wallet().voyage)
     side.begin(wallet().field, voyage)
     bonus = new Bonus(wallet().bonus)
+    nerve = new Tilt(wallet().tilt, Date.now())
+    grab = null
     side.lit = bonus.bells
     lead = 0
     shown = ''
@@ -53,11 +58,68 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     tell({ text: '緑の輪をねらえ！' })
     if (bonus.on) fever('ボーナスタイムのつづき')
     addEventListener('pointerup', release)
+    addEventListener('pointercancel', release)
+    addEventListener('pointermove', pull)
   }
-  const release = () => { held = false; turn = 0 }
+  const release = e => {
+    held = false
+    turn = 0
+    const g = grab
+    grab = null
+    // A click is a click, a pull at the cabinet is not.
+    if (g && e?.type === 'pointerup' && !g.shoved && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 16) shoot()
+  }
+  // Somebody takes hold of the cabinet and jerks it sideways.
+  function pull(e) {
+    if (!grab || !e.isPrimary) return
+    const t = performance.now(), g = grab
+    g.path.push([t, e.clientX])
+    while (g.path.length > 2 && t - g.path[0][0] > 170) g.path.shift()
+    const way = e.clientX - g.path[0][1]
+    if (Math.abs(way) < Math.min(110, Math.max(54, innerWidth * .11))) return
+    g.path = [[t, e.clientX]]
+    shove(Math.sign(way))
+  }
+  function shove(dir) {
+    if (grab) grab.shoved = true
+    if (clock - shoved < .42 || scold || modal?.open || near > .3 || !pick.hidden && voyage.asks === 'chest') return
+    shoved = clock
+    side.shove(dir)
+    side.play.shove(dir)
+    ui.sound?.shove(dir)
+    const e = nerve.shove(Date.now())
+    wallet().keep('tilt', nerve.save())
+    if (e === 'near') ui.sound?.grumble()
+    if (e !== 'alarm' && e !== 'out') return
+    held = false
+    turn = 0
+    pick.classList.add('hushed')
+    side.alarm(true)
+    side.write({ alarm: true })
+    ui.sound?.siren()
+    ui.sound?.duck(true)
+    scold = new Scolding({ ui, side, keeper: keeper?.(), out: e === 'out', done: () => {
+      const out = scold.out
+      hush()
+      if (out) return leave()
+      ui.sound?.duck(!bonus.on)
+      shown = ''
+      tell()
+    } })
+  }
+  function hush() {
+    scold?.stop()
+    scold = null
+    side.alarm(false)
+    pick.classList.remove('hushed')
+  }
   // Medals that are still to fall are laid on the table before leaving.
   function close() {
     removeEventListener('pointerup', release)
+    removeEventListener('pointercancel', release)
+    removeEventListener('pointermove', pull)
+    grab = null
+    hush()
     while (queue-- > 0) prize(draw())
     if (lottery) prize(lottery.prize)
     pours += owed
@@ -198,7 +260,7 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     pick.hidden = false
   }
   function answer(k) {
-    if (pick.hidden || act) return
+    if (pick.hidden || act || scold) return
     if (voyage.asks === 'way') {
       if (!voyage.choose(k)) return
       ui.sound?.click()
@@ -236,7 +298,7 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     owed = rain
   }
   function shoot() {
-    if (clock - last < pause || near > .5) return
+    if (clock - last < pause || near > .5 || scold) return
     const w = wallet()
     // In the bonus nobody has to stop for want of a medal.
     const free = !w.medals && bonus.on
@@ -329,9 +391,9 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     side.mouth(time, dt, side.board.wanted || near > .3)
     side.hang(time, dt)
     // Reading the rules costs no time.
-    if (!modal?.open) party(dt)
-    drums(dt)
-    if (!bonus.on || act) travel(dt)
+    if (!modal?.open && !scold) party(dt)
+    if (!scold) drums(dt)
+    if (!scold && (!bonus.on || act)) travel(dt)
     side.board.tick(time, dt)
     if ((pours > 0 || giants > 0) && clock - poured > .075 && side.play.items.length < most) {
       poured = clock
@@ -345,11 +407,14 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     // For the three chests the eye goes up to the map.
     ui.frame(time, dt, close ? { x: 0, y: 1.50, z: .74, w: 1.24, d: .1, h: .64, rise: .16, air: 1.0, yaw: side.yaw, clear: 2.2, pace: 4.5 }
       : { x: 0, y: 1.32, z: 1.0, w: 1.27, d: .82, h: .97, rise: tall ? .36 : .45, air: 1.0, yaw: side.yaw, clear: 2.2 })
+    side.rock(dt)
+    scold?.frame(time, dt)
   }
   // A click or tap drops one medal right under the spout, wherever it lands on the screen.
   function click(x, y) {
     if (side.board.wanted) return voyage.asks === 'chest' && answer(side.board.nearest(x, ui.camera))
-    shoot()
+    if (scold) return scold.answer()
+    grab = { x0: x, y0: y, path: [[performance.now(), x]], shoved: false }
   }
   function rules() {
     panel('ネコメダル', `<p>上からメダルを落として、動く台でほかのメダルを押し出します。手前に落ちたメダルが、もらえる枚数です。左右のすき間に落ちた分は戻りません。</p>
@@ -364,14 +429,21 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
   const keysDown = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }
   addEventListener('keyup', e => { if (e.code in keysDown) turn = 0; if (e.code === 'Space') held = false })
   return {
-    camera: ui.camera, open, close, frame, click, refresh: () => ui.medals(wallet().medals, true),
+    camera: ui.camera, open, close, frame, click,
+    // Closed for a while: the words of the keeper, or nothing.
+    shut() {
+      const left = new Tilt(wallet().tilt, Date.now()).left(Date.now())
+      return left ? (keeper?.()?.name ?? 'ぴこ') + '「ネコメダルは、あと' + (left > 60 ? Math.ceil(left / 60) + '分' : Math.ceil(left) + '秒') + 'ほどお休みです。……もう、揺らしちゃダメですよ？」' : ''
+    }, refresh: () => ui.medals(wallet().medals, true),
     key(e) {
       if (e.code === 'Escape') return leave()
+      if (scold) { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); scold.answer() } return }
+      if (e.shiftKey && e.code in keysDown) { e.preventDefault(); if (!e.repeat) shove(keysDown[e.code]); return }
       if (!pick.hidden && /^(Digit|Numpad)[1-3]$/.test(e.code)) return answer(+e.code.at(-1) - 1)
       if (e.code in keysDown) { e.preventDefault(); turn = keysDown[e.code] }
       if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) { held = e.code === 'Space'; shoot() } }
     },
-    look: () => ({ bonus: { ...bonus.save(), chain: bonus.chain, on: bonus.on }, lead, used, got, queue, lottery, pours, side, aim, items: side.play.items.length, voyage: voyage.save(), asks: voyage.asks, act: !!act }),
+    look: () => ({ bonus: { ...bonus.save(), chain: bonus.chain, on: bonus.on }, lead, used, got, queue, lottery, pours, side, aim, items: side.play.items.length, voyage: voyage.save(), asks: voyage.asks, act: !!act, nerve: nerve.save(), scold: scold && { out: scold.out, phase: scold.phase, who: scold.who } }),
     set(v) { if (v.bells != null) { bonus.bells = v.bells; side.lit = v.bells } if (v.left != null) bonus.left = v.left; if (v.queue) queue += v.queue; if (v.passed) side.passed(); if (v.aim != null) aim = v.aim; if (v.shoot) shoot(); if (v.prize) prize(prizes.find(p => p.id === v.prize)); if (v.steps) voyage.steps += v.steps; if (v.voyage) { voyage.restore({ ...voyage.save(), ...v.voyage }); side.board.travel(voyage); asked = act = null; pick.hidden = true; tell() } },
   }
 }

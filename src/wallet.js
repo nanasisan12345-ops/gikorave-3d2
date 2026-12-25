@@ -35,6 +35,7 @@ export function purse(storage, name) {
     luck: saved?.luck && typeof saved.luck.game === 'string' ? { game: saved.luck.game, left: Math.min(luck.length, whole(saved.luck.left)) } : null,
     gift: !!saved?.gift, table: saved?.table ?? null, field: Array.isArray(saved?.field) ? saved.field : null, voyage: saved?.voyage && typeof saved.voyage === 'object' ? saved.voyage : null,
     darts: { best: whole(saved?.darts?.best) }, beat: saved?.beat && typeof saved.beat === 'object' ? saved.beat : null, bonus: saved?.bonus && typeof saved.bonus === 'object' ? saved.bonus : null,
+    tilt: saved?.tilt && typeof saved.tilt === 'object' ? saved.tilt : null,
     // How the handle of the pachinko machine was left.
     grip: [saved?.grip, saved?.pachi?.power, .4].find(v => typeof v === 'number' && v >= 0 && v <= 1),
   }
@@ -75,6 +76,7 @@ export function purse(storage, name) {
     get voyage() { return state.voyage },
     // The bells of the medal pusher, and a bonus that was left half-way.
     get bonus() { return state.bonus },
+    get tilt() { return state.tilt },
     get luck() { return state.luck },
     get days() { return money.days },
     // The best result at the dartboard of Bar 774.

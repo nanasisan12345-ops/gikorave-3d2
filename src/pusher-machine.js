@@ -56,6 +56,13 @@ export function drawScreen(c, w, h, look) {
   c.fillStyle = '#0c1030'
   c.fillRect(0, 0, w, h)
   const { drums, text, lit } = look
+  if (look.alarm) {
+    c.fillStyle = '#7d0a12'; c.fillRect(0, 0, w, h)
+    c.fillStyle = '#ffd23f'
+    for (let x = -h; x < w; x += 76) for (const [a, b] of [[0, 20], [h - 20, h]]) { c.beginPath(); c.moveTo(x, b); c.lineTo(x + 38, b); c.lineTo(x + 58, a); c.lineTo(x + 20, a); c.fill() }
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = font(66); c.fillStyle = '#ffffff'; c.fillText('揺れを感知しました', w / 2, h / 2 + 3, w * .9)
+    return
+  }
   if (look.bonus) return drawBonus(c, w, h, look.bonus)
   if (look.left) {
     const side = (x, [title, line], ink) => {
@@ -244,13 +251,33 @@ class Side {
     const a = part(turn * 53.71), b = part(turn * 19.37), k = .80 + .24 * Math.sqrt(a)
     return color.setRGB(k, k * (.92 + .08 * b), k * (.76 + .26 * b))
   }
+  // The whole cabinet gives way a little and swings back; the bells ring with it.
+  shove(dir) { this.push = { dir, t: 0 }; this.jolt = 1 }
+  rock(dt) {
+    const p = this.push
+    this.jolt = Math.max(0, (this.jolt ?? 0) - dt * .9)
+    if (!p) return
+    p.t += dt
+    const a = p.dir * Math.exp(-p.t * 6.5) * Math.sin(p.t * 34), { group } = this.host
+    this.home ??= group.position.clone()
+    group.position.set(this.home.x + Math.cos(this.yaw) * a * .040, this.home.y, this.home.z - Math.sin(this.yaw) * a * .040)
+    // It tips over the far foot of the side it is pushed to.
+    group.rotation.set(-Math.sin(this.yaw) * a * -.010, 0, -Math.cos(this.yaw) * a * .010)
+    if (p.t > .9) this.still()
+  }
+  still() {
+    this.push = null
+    this.jolt = 0
+    if (this.home) { this.host.group.position.copy(this.home); this.host.group.rotation.set(0, 0, 0) }
+  }
+  alarm(on) { this.host.alarm = on }
   // Seven bells on their rail: the first n shine, a new one swings, and all of them in the bonus.
   hang(time, dt) {
     const m = new T.Matrix4(), q = new T.Quaternion(), one = new T.Vector3(1, 1, 1), at = new T.Vector3(), color = new T.Color(), axis = new T.Vector3(0, 0, 1)
     this.shine.forEach((v, i) => {
       const on = this.ringing || i < this.lit, was = v
       v = this.shine[i] = on ? Math.max(0, (was || 1) - dt * .55) + 1e-3 : 0
-      const swing = this.ringing ? .42 * Math.sin(time * 11 + i * .9) : on ? .55 * v * v * Math.sin(v * 34) : 0, k = on ? 1.15 + v * .9 : .16
+      const swing = this.ringing ? .42 * Math.sin(time * 11 + i * .9) : (on ? .55 * v * v * Math.sin(v * 34) : 0) + .5 * (this.jolt ?? 0) ** 2 * Math.sin(time * 19 + i * .7), k = on ? 1.15 + v * .9 : .16
       q.setFromAxisAngle(axis, swing)
       this.bells.setMatrixAt(i, m.compose(at.set(bellX(i), 0, 0), q, one))
       this.bells.setColorAt(i, color.setRGB(k, k, on ? k : k * 1.5))
@@ -284,6 +311,7 @@ class Side {
   }
   end() {
     this.active = false
+    this.still()
     this.coins.forEach((c, i) => { c.geometry = shapes[i] })
     this.spout.visible = this.aimed.visible = this.trail.visible = false
     this.glad = 0
@@ -379,7 +407,17 @@ export class PusherMachine {
     this.look = richMaterial()
     this.group.add(rich('pusher-body', this.look))
     this.sides = [0, 1, 2, 3].map(q => new Side(q, 1009 + q * 7919))
+    for (const s of this.sides) s.host = this
     this.group.add(...this.sides.map(s => s.group))
+    // Four red lamps under the canopy that only an alarm puts on.
+    this.red = new T.MeshBasicMaterial({ map: lampTex, color: '#ff2a1c', transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false })
+    this.lamps = this.sides.flatMap(s => [-1, 1].map(i => {
+      const m = new T.Mesh(new T.PlaneGeometry(1.5, 1.5), this.red)
+      m.position.set(i * .62, 1.55, .92)
+      m.visible = false
+      s.group.add(m)
+      return m
+    }))
     this.great = rich('slot-medal')
     this.great.geometry.computeBoundingBox()
     const b = this.great.geometry.boundingBox
@@ -390,7 +428,10 @@ export class PusherMachine {
   tick(time) {
     this.great.rotation.y = time * (this.sides.some(s => s.ringing) ? 3 : .7)
     // The tubes of the cabinet breathe with the bonus.
-    this.look.userData.glow.value = this.sides.some(s => s.ringing) ? 1.45 + .55 * Math.sin(time * 6) : 1
+    this.look.userData.glow.value = this.sides.some(s => s.ringing) ? 1.45 + .55 * Math.sin(time * 6) : this.alarm ? .5 : 1
+    const beat = this.alarm ? .5 - .5 * Math.cos(time * 9) : 0
+    for (const m of this.lamps) m.visible = !!this.alarm
+    this.red.opacity = .15 + .75 * beat
   }
 }
 export { prizes, stroke }

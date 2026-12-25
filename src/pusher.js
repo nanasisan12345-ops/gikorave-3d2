@@ -38,7 +38,7 @@ export class Pusher {
   get gateHalf() { return this.wide ? gate.wide : gate.half }
   faceAt(t) { return stroke.mid + stroke.reach * Math.sin(t / stroke.time * Math.PI * 2) }
   add(x, y, z, big = false) {
-    const m = { x, y, z, r: big ? giant.r : medal.r, t: big ? giant.t : medal.t, big, v: 0, dx: 0, dz: 0, turn: this.random() * 6.28, tx: 0, tz: 0, on: 0 }
+    const m = { x, y, z, r: big ? giant.r : medal.r, t: big ? giant.t : medal.t, big, v: 0, dx: 0, dz: 0, turn: this.random() * 6.28, tx: 0, tz: 0, on: 0, sx: 0, sz: 0 }
     this.items.push(m)
     return m
   }
@@ -46,6 +46,18 @@ export class Pusher {
   // From under the canopy, in front of the ring.
   rain() { return this.add((this.random() - .5) * .96, 1.92 + this.random() * .08, .85 + this.random() * .07) }
   pour(big) { return this.add((this.random() - .5) * .8, 1.30 + this.random() * .05, field.back + (big ? .10 : .06) + this.random() * .06, big) }
+  // The cabinet is shoved to one side. Only small medals at the very edge come loose, and at
+  // both ends some of them go down the gap. The rest is left as it lies: rows that settle anew
+  // grow longer and would press a great medal over the edge.
+  shove(dir) {
+    // A great medal holds down whatever lies around it, or it would come down with them.
+    const great = this.items.filter(m => m.big)
+    for (const m of this.items) {
+      if (!m.on || m.big || great.some(g => Math.hypot(g.x - m.x, g.z - m.z) < g.r + m.r * 2)) continue
+      const rim = field.front - m.z
+      if (rim < m.r * 1.1 && this.random() < .5) { m.sz = .03 + this.random() * .11; m.sx = dir * (.03 + this.random() * .09) }
+    }
+  }
   // A field as it looks after a day of play: tight on the bed, a few on top.
   fill() {
     const { random } = this, r = medal.r * 1.01, lay = (y, z0, z1, keep) => {
@@ -107,6 +119,12 @@ export class Pusher {
         for (const o of m.below) { m.dx += o.dx; m.dz += o.dz; n++ }
         m.dx /= n
         m.dz /= n
+      }
+      if (m.sx || m.sz) {
+        m.dx += m.sx * dt
+        m.dz += m.sz * dt
+        m.sx = Math.abs(m.sx) < .002 ? 0 : m.sx * .9
+        m.sz = m.sz < .002 ? 0 : m.sz * .9
       }
     }
     for (const m of items) { m.ox = m.x; m.oz = m.z; m.x += m.dx; m.z += m.dz }
