@@ -34,7 +34,8 @@ export class Voyage {
   }
   // Every medal that goes in makes the great treasure a little larger.
   feed() { if (++this.crumbs >= share) { this.crumbs = 0; this.pot++; return true } return false }
-  win(id) { this.steps = Math.min(999, this.steps + (strides[id] ?? 0)) }
+  win(id) { this.walk(strides[id] ?? 0) }
+  walk(n) { this.steps = Math.min(999, this.steps + n) }
   // How many squares are left on the shorter way.
   get left() {
     const { nodes } = this.island, far = Array(nodes.length).fill(Infinity)

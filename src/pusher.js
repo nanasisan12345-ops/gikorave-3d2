@@ -5,7 +5,7 @@ export const field = { half: .56, back: .62, front: 1.42, open: 1.31, bed: .951,
 export const medal = { r: .036, t: .0095 }
 export const giant = { r: .074, t: .015, worth: 30 }
 export const stroke = { mid: 1.0, reach: .095, time: 3.1 }
-export const gate = { y: 1.16, z: .745, reach: .40, half: .07, time: 4.3 }
+export const gate = { y: 1.16, z: .745, reach: .40, half: .07, wide: .14, time: 4.3 }
 export const nozzle = { y: 1.285, z: .745, reach: .50 }
 export const most = 330
 // After this long the table and the ring are both where they started.
@@ -13,7 +13,7 @@ const cycle = 133.3
 // What the lottery gives when a medal passes the paw. Chances for one draw.
 export const prizes = [
   { id: 'seven', name: '777', chance: .006, medals: 100 }, { id: 'giant', name: '大メダル', chance: .02, giant: 1 }, { id: 'crown', name: '王冠', chance: .035, medals: 20 },
-  { id: 'fish', name: '魚', chance: .10, medals: 8 }, { id: 'paw', name: '肉球', chance: .21, medals: 3 },
+  { id: 'fish', name: '魚', chance: .10, medals: 8 }, { id: 'paw', name: '肉球', chance: .21, medals: 3 }, { id: 'bell', name: '鈴', chance: .10, bell: 1 },
 ]
 export function draw(random = Math.random) {
   let r = random()
@@ -27,19 +27,24 @@ const key = (x, z) => Math.floor((x + .75) / cell) + wide * Math.floor((z - .4) 
 export class Pusher {
   time = 0
   items = []
+  // The large ring of the bonus (pusher-bonus.js).
+  wide = false
   constructor(random = Math.random, saved) {
     this.random = random
     this.face = stroke.mid
     if (!this.restore(saved)) this.fill()
   }
   get gateX() { return gate.reach * Math.sin(this.time / gate.time * Math.PI * 2) }
+  get gateHalf() { return this.wide ? gate.wide : gate.half }
   faceAt(t) { return stroke.mid + stroke.reach * Math.sin(t / stroke.time * Math.PI * 2) }
   add(x, y, z, big = false) {
     const m = { x, y, z, r: big ? giant.r : medal.r, t: big ? giant.t : medal.t, big, v: 0, dx: 0, dz: 0, turn: this.random() * 6.28, tx: 0, tz: 0, on: 0 }
     this.items.push(m)
     return m
   }
-  drop(x) { return this.add(Math.max(-nozzle.reach, Math.min(nozzle.reach, x)), nozzle.y, nozzle.z + (this.random() - .5) * .02) }
+  drop(x) { return Object.assign(this.add(Math.max(-nozzle.reach, Math.min(nozzle.reach, x)), nozzle.y, nozzle.z + (this.random() - .5) * .02), { own: true }) }
+  // From under the canopy, in front of the ring.
+  rain() { return this.add((this.random() - .5) * .96, 1.92 + this.random() * .08, .85 + this.random() * .07) }
   pour(big) { return this.add((this.random() - .5) * .8, 1.30 + this.random() * .05, field.back + (big ? .10 : .06) + this.random() * .06, big) }
   // A field as it looks after a day of play: tight on the bed, a few on top.
   fill() {
@@ -78,7 +83,7 @@ export class Pusher {
     const { items } = this, before = this.face
     this.time += dt
     this.face = this.faceAt(this.time)
-    const push = this.face - before, ahead = push > 0, events = { won: 0, giants: 0, lost: 0, gate: 0, landed: 0 }
+    const push = this.face - before, ahead = push > 0, events = { won: 0, giants: 0, lost: 0, gate: 0, own: 0, miss: 0, landed: 0 }
     items.sort((a, b) => a.y - b.y)
     const grid = new Map()
     for (const m of items) {
@@ -174,7 +179,10 @@ export class Pusher {
         m.v -= 6.5 * dt
         const was = m.y
         m.y = Math.max(floor, m.y + m.v * dt)
-        if (was > gate.y && m.y <= gate.y && m.z < .80 && Math.abs(m.x - this.gateX) < gate.half) { events.gate++; m.lit = this.time }
+        if (was > gate.y && m.y <= gate.y && m.z < .80) {
+          if (Math.abs(m.x - this.gateX) < this.gateHalf) { events.gate++; if (m.own) events.own++; m.lit = this.time }
+          else if (m.own) events.miss++
+        }
         if (m.y === floor) { if (m.v < -.5) events.landed++; m.v = 0 }
       } else {
         m.y += (floor - m.y) * .5

@@ -4,6 +4,7 @@ import { T, canvas, lampTex } from './art.js'
 import { rich, richGeometry, richMaterial } from './rich.js'
 import { Board } from './treasure-board.js'
 import { islands } from './islands.js'
+import { bells, bonus } from './pusher-bonus.js'
 import { Pusher, field, gate, giant, medal, most, nozzle, prizes, stroke } from './pusher.js'
 
 const up = new T.Vector3(0, 1, 0)
@@ -18,7 +19,8 @@ function disc(r, t, n) {
   geo.setAttribute('finish', new T.BufferAttribute(f, 3))
   return geo
 }
-let shapes, struck, gold, blot
+let shapes, struck, gold, blot, bellLook
+const railY = 1.178, bellX = i => (i - (bells - 1) / 2) * .15
 // What the brass sees from inside the cabinet: dark blue walls, the white light under the
 // canopy, the tubes on both sides and the player's bright front.
 const cabinet = () => {
@@ -44,8 +46,8 @@ const cabinet = () => {
   return map
 }
 const part = v => v - Math.floor(v)
-const icons = { seven: '7', giant: '●', crown: '♛', fish: '魚', paw: '肉', none: '−' }
-const inks = { seven: '#ffcf3d', giant: '#ffb23d', crown: '#ff8fb0', fish: '#ff9a4a', paw: '#8fe8c4', none: '#8a93b8' }
+const icons = { seven: '7', giant: '●', crown: '♛', fish: '魚', paw: '肉', bell: '鈴', none: '−' }
+const inks = { seven: '#ffcf3d', giant: '#ffb23d', crown: '#ff8fb0', fish: '#ff9a4a', paw: '#8fe8c4', bell: '#ffd65c', none: '#8a93b8' }
 const font = size => '800 ' + size + 'px "Yu Gothic",Meiryo,sans-serif'
 // The strip above the map: where the cat is, three drums, and what waits at the end. Drawn
 // only when something changes.
@@ -54,6 +56,7 @@ export function drawScreen(c, w, h, look) {
   c.fillStyle = '#0c1030'
   c.fillRect(0, 0, w, h)
   const { drums, text, lit } = look
+  if (look.bonus) return drawBonus(c, w, h, look.bonus)
   if (look.left) {
     const side = (x, [title, line], ink) => {
       c.textAlign = 'center'; c.textBaseline = 'middle'
@@ -69,6 +72,23 @@ export function drawScreen(c, w, h, look) {
     return
   }
   drawDrums(c, w, h, drums, text, lit)
+}
+// While the bonus runs the strip belongs to it: the time that is left, how many in a row, what
+// has come so far, and a bar that grows shorter.
+function drawBonus(c, w, h, { left, whole, chain, medals }) {
+  const hurry = left <= 5
+  c.fillStyle = hurry ? '#6b0f22' : '#5a1244'
+  c.fillRect(0, 0, w, h)
+  c.textBaseline = 'middle'; c.textAlign = 'center'
+  const word = (text, x, y, size, ink, wide) => { c.font = font(size); c.lineJoin = 'round'; c.lineWidth = size * .16; c.strokeStyle = '#2a0620'; c.strokeText(text, x, y, wide); c.fillStyle = ink; c.fillText(text, x, y, wide) }
+  word('のこり', 82, 58, 34, '#ffd9ec', 120)
+  word(Math.ceil(left) + '秒', 226, 56, 76, hurry ? '#ff8d7a' : '#ffffff', 170)
+  if (chain > 1) word(chain + '連続！', w / 2 + 10, 57, 74, '#8dff9a', 360)
+  else word('ボーナスタイム', w / 2 + 10, 57, 50, '#ffe27a', 370)
+  word('出た', w - 236, 58, 34, '#ffd9ec', 90)
+  word(medals + '枚', w - 98, 56, 60, '#ffe27a', 180)
+  c.fillStyle = '#2a0620'; c.beginPath(); c.roundRect(18, 108, w - 36, 20, 10); c.fill()
+  c.fillStyle = hurry ? '#ff6a55' : '#ffd23f'; c.beginPath(); c.roundRect(20, 110, Math.max(16, (w - 40) * Math.min(1, left / Math.max(bonus.time, Math.min(whole, left)))), 16, 8); c.fill()
 }
 function drawDrums(c, w, h, drums, text, lit) {
   if (text) {
@@ -94,6 +114,12 @@ function drawDrums(c, w, h, drums, text, lit) {
     } else if (d === 'crown') {
       c.fillStyle = '#d9a021'
       c.beginPath(); c.moveTo(x - 29, y + 20); c.lineTo(x - 34, y - 17); c.lineTo(x - 13, y - 1); c.lineTo(x, y - 25); c.lineTo(x + 13, y - 1); c.lineTo(x + 34, y - 17); c.lineTo(x + 29, y + 20); c.fill()
+    } else if (d === 'bell') {
+      c.fillStyle = '#e8a91c'; c.beginPath(); c.arc(x, y + 5, 28, 0, 7); c.fill()
+      c.strokeStyle = '#e8a91c'; c.lineWidth = 6; c.beginPath(); c.arc(x, y - 28, 8, 0, 7); c.stroke()
+      c.strokeStyle = '#fff0b8'; c.lineWidth = 5; c.beginPath(); c.moveTo(x - 27, y + 2); c.lineTo(x + 27, y + 2); c.stroke()
+      c.strokeStyle = '#4a1d10'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y + 14); c.lineTo(x, y + 29); c.stroke(); c.lineCap = 'butt'
+      c.fillStyle = '#4a1d10'; c.beginPath(); c.arc(x, y + 13, 6, 0, 7); c.fill()
     } else if (d === 'giant') {
       c.fillStyle = '#e0a126'; c.beginPath(); c.arc(x, y, 31, 0, 7); c.fill()
       c.strokeStyle = '#fff0b8'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, 23, 0, 7); c.stroke()
@@ -107,14 +133,18 @@ function drawDrums(c, w, h, drums, text, lit) {
 }
 export { icons, inks }
 
-let sign
-const cheerSign = () => sign ??= canvas(384, 128, (c, w, h) => {
+let sign, live
+const drawSign = (c, w, h, text) => {
+  c.clearRect(0, 0, w, h)
   c.font = '900 84px "Yu Gothic","Hiragino Sans",Meiryo,sans-serif'
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'
-  c.lineWidth = 26; c.strokeStyle = '#063b1c'; c.strokeText('通った！', w / 2, h / 2 + 4)
-  c.lineWidth = 12; c.strokeStyle = '#ffffff'; c.strokeText('通った！', w / 2, h / 2 + 4)
-  c.fillStyle = '#12b83e'; c.fillText('通った！', w / 2, h / 2 + 4)
-}, true)
+  c.lineWidth = 26; c.strokeStyle = '#063b1c'; c.strokeText(text, w / 2, h / 2 + 4, w - 30)
+  c.lineWidth = 12; c.strokeStyle = '#ffffff'; c.strokeText(text, w / 2, h / 2 + 4, w - 30)
+  c.fillStyle = '#12b83e'; c.fillText(text, w / 2, h / 2 + 4, w - 30)
+}
+const cheerSign = () => sign ??= canvas(384, 128, (c, w, h) => drawSign(c, w, h, '通った！'), true)
+// In the bonus the sign says how many in a row. Only one side is ever played at.
+const liveSign = text => { live ??= canvas(384, 128, () => {}, true); drawSign(live.image.getContext('2d'), 384, 128, text); live.needsUpdate = true; return live }
 
 class Side {
   group = new T.Group()
@@ -128,6 +158,18 @@ class Side {
     this.pawLook = richMaterial()
     this.paw = rich('pusher-gate', this.pawLook)
     this.paw.position.set(0, gate.y, gate.z)
+    // The large ring of the bonus takes its place.
+    this.big = rich('pusher-ring', this.pawLook)
+    this.big.position.copy(this.paw.position)
+    this.big.visible = false
+    this.rail = rich('pusher-rail')
+    this.rail.position.set(0, railY, field.back + .012)
+    this.bells = new T.InstancedMesh(richGeometry('pusher-bell'), bellLook ??= richMaterial(), bells)
+    this.bells.frustumCulled = false
+    this.bells.position.copy(this.rail.position)
+    this.shine = Array(bells).fill(0)
+    this.lit = 0
+    this.ringing = 0
     shapes ??= [disc(medal.r, medal.t, 18), disc(giant.r, giant.t, 32)]
     struck ??= ['pusher-medal', 'pusher-giant'].map(richGeometry)
     gold ??= richMaterial({ envMap: cabinet(), envMapIntensity: 1.7 })
@@ -172,13 +214,15 @@ class Side {
     this.cheer.visible = false
     this.gleam = [this.flare, ...this.waves, ...this.sparks, this.cheer]
     this.trail = shine(.19)
+    this.stars = Array.from({ length: bells }, (_, i) => { const m = shine(.17); m.position.set(bellX(i), railY - .042, field.back + .03); return m })
     this.spout.visible = false
     const map = this.map = canvas(strip.w, strip.h, () => {})
     this.screen = new T.Mesh(new T.PlaneGeometry(1.15, .147), new T.MeshBasicMaterial({ map, fog: false }))
     this.screen.position.set(0, 1.719, field.back + .016)
     // Every side shows another island until somebody sits down and goes on with the own journey.
     this.board = new Board(q)
-    this.group.add(this.slide, this.paw, ...this.coins, this.shade, this.dish, this.spout, this.aimed, this.trail, ...this.gleam, this.screen, this.board.group)
+    this.hang(0, 0)
+    this.group.add(this.slide, this.paw, this.big, this.rail, this.bells, ...this.stars, ...this.coins, this.shade, this.dish, this.spout, this.aimed, this.trail, ...this.gleam, this.screen, this.board.group)
     this.rest()
     this.draw()
   }
@@ -200,6 +244,24 @@ class Side {
     const a = part(turn * 53.71), b = part(turn * 19.37), k = .80 + .24 * Math.sqrt(a)
     return color.setRGB(k, k * (.92 + .08 * b), k * (.76 + .26 * b))
   }
+  // Seven bells on their rail: the first n shine, a new one swings, and all of them in the bonus.
+  hang(time, dt) {
+    const m = new T.Matrix4(), q = new T.Quaternion(), one = new T.Vector3(1, 1, 1), at = new T.Vector3(), color = new T.Color(), axis = new T.Vector3(0, 0, 1)
+    this.shine.forEach((v, i) => {
+      const on = this.ringing || i < this.lit, was = v
+      v = this.shine[i] = on ? Math.max(0, (was || 1) - dt * .55) + 1e-3 : 0
+      const swing = this.ringing ? .42 * Math.sin(time * 11 + i * .9) : on ? .55 * v * v * Math.sin(v * 34) : 0, k = on ? 1.15 + v * .9 : .16
+      q.setFromAxisAngle(axis, swing)
+      this.bells.setMatrixAt(i, m.compose(at.set(bellX(i), 0, 0), q, one))
+      this.bells.setColorAt(i, color.setRGB(k, k, on ? k : k * 1.5))
+      const s = this.stars[i]
+      s.visible = !!on && this.active
+      s.material.opacity = this.ringing ? .34 + .22 * Math.sin(time * 9 + i * 1.3) : .16 + .8 * v
+    })
+    this.bells.instanceMatrix.needsUpdate = this.bells.instanceColor.needsUpdate = true
+  }
+  // Into the bonus and out of it. grown: how far the large ring has opened.
+  fever(on) { this.play.wide = on; this.ringing = +on; this.grown = 0 }
   rest() { this.write({ text: 'ネコの宝島　〜' + islands[this.board.isle].name + '〜' }) }
   write(look) {
     drawScreen(this.map.image.getContext('2d'), strip.w, strip.h, look)
@@ -211,6 +273,8 @@ class Side {
       this.play = p
     }
     this.play.random = Math.random
+    this.lit = 0
+    this.shine.fill(0)
     this.active = true
     this.coins.forEach((c, i) => { c.geometry = struck[i] })
     // The lights turn with the side that is played.
@@ -223,7 +287,10 @@ class Side {
     this.coins.forEach((c, i) => { c.geometry = shapes[i] })
     this.spout.visible = this.aimed.visible = this.trail.visible = false
     this.glad = 0
+    this.fever(false)
     this.ring(0)
+    this.lit = 0
+    this.hang(0, 0)
     this.fresh = null
     this.board.end()
     this.rest()
@@ -250,13 +317,19 @@ class Side {
     this.shade.count = shades
     this.shade.instanceMatrix.needsUpdate = true
     this.slide.position.z = this.play.face
-    this.paw.position.x = this.play.gateX
+    this.paw.position.x = this.big.position.x = this.play.gateX
   }
-  passed() { this.glad = 1.1; this.gladAt = this.play.gateX }
+  passed(text) { this.glad = 1.1; this.gladAt = this.play.gateX; this.cheer.material.map = text ? liveSign(text) : cheerSign() }
   ring(dt) {
     const left = this.glad = Math.max(0, (this.glad ?? 0) - dt), t = 1 - left / 1.1, x = this.gladAt ?? 0
     this.pawLook.userData.glow.value = 1 + 3.2 * left * (.65 + .35 * Math.cos(t * 40))
-    this.paw.scale.setScalar(1 + .34 * Math.sin(Math.min(1, t * 2.4) * Math.PI) * (left > 0))
+    const { wide } = this.play, grown = this.grown = Math.min(1, (this.grown ?? 0) + dt * 2.2), leap = Math.sin(Math.min(1, t * 2.4) * Math.PI) * (left > 0)
+    this.paw.visible = !wide
+    this.big.visible = wide
+    this.paw.scale.setScalar(1 + .34 * leap)
+    // It springs open from the size of the small one.
+    this.big.scale.setScalar((.5 + .5 * grown + .22 * Math.sin(grown * Math.PI)) * (1 + .12 * leap))
+    const size = wide ? 1.7 : 1
     for (const m of this.gleam) m.visible = left > 0
     if (!left) return
     this.flare.position.set(this.play.gateX, gate.y + .01, gate.z + .05)
@@ -264,16 +337,16 @@ class Side {
     this.waves.forEach((m, i) => {
       const k = Math.max(0, Math.min(1, t * 1.7 - i * .28))
       m.position.set(this.play.gateX, gate.y, gate.z)
-      m.scale.set(.07 + .24 * k, 1, .05 + .17 * k)
+      m.scale.set((.07 + .24 * k) * size, 1, .05 + .17 * k)
       m.material.opacity = k > 0 ? (1 - k) * 1.1 : 0
     })
     this.sparks.forEach((m, i) => {
       const a = i / 12 * Math.PI * 2 + .3, k = Math.min(1, t * 1.3), far = .06 + .20 * (1 - (1 - k) ** 2) * (.75 + .25 * Math.sin(i * 7))
-      m.position.set(x + Math.cos(a) * far, gate.y + .03 + Math.sin(a) * far * .62 - .10 * k * k, gate.z + .07)
+      m.position.set(x + Math.cos(a) * far * size, gate.y + .03 + Math.sin(a) * far * .62 - .10 * k * k, gate.z + .07)
       m.material.opacity = 1 - k
     })
     this.cheer.position.set(Math.max(-.40, Math.min(.40, x)), gate.y + .075 + .05 * Math.min(1, t * 3), gate.z + .10)
-    this.cheer.scale.setScalar(Math.min(1, t * 7) * (1 + .12 * Math.max(0, 1 - t * 5)))
+    this.cheer.scale.setScalar((wide ? 1.45 : 1) * Math.min(1, t * 7) * (1 + .12 * Math.max(0, 1 - t * 5)))
     this.cheer.material.opacity = Math.min(1, left * 4)
   }
   // One medal has just left the spout.
@@ -296,14 +369,15 @@ class Side {
     this.gone = true
     this.map.dispose()
     this.board.dispose()
-    for (const c of [...this.coins, this.shade, this.dish]) c.dispose()
+    for (const c of [...this.coins, this.shade, this.dish, this.bells]) c.dispose()
   }
 }
 export class PusherMachine {
   group = new T.Group()
   constructor() {
     this.group.name = 'ネコメダル'
-    this.group.add(rich('pusher-body'))
+    this.look = richMaterial()
+    this.group.add(rich('pusher-body', this.look))
     this.sides = [0, 1, 2, 3].map(q => new Side(q, 1009 + q * 7919))
     this.group.add(...this.sides.map(s => s.group))
     this.great = rich('slot-medal')
@@ -313,6 +387,10 @@ export class PusherMachine {
     this.great.position.y = 3.68
     this.group.add(this.great)
   }
-  tick(time) { this.great.rotation.y = time * .7 }
+  tick(time) {
+    this.great.rotation.y = time * (this.sides.some(s => s.ringing) ? 3 : .7)
+    // The tubes of the cabinet breathe with the bonus.
+    this.look.userData.glow.value = this.sides.some(s => s.ringing) ? 1.45 + .55 * Math.sin(time * 6) : 1
+  }
 }
 export { prizes, stroke }

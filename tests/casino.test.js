@@ -89,7 +89,7 @@ test('medal pusher: medals move, fall and come back, and nothing is squeezed or 
   const again = new Pusher(random, JSON.parse(JSON.stringify(p.save())))
   assert(Math.abs(again.items.length - p.items.length) < 12)
   assert(new Pusher(random, [[1, 2]]).items.length > 120, 'a damaged store is refused')
-  assert(prizes.reduce((s, v) => s + v.chance * (v.medals ?? giant.worth), 0) < 4 && most > start)
+  assert(prizes.reduce((s, v) => s + v.chance * (v.giant ? giant.worth : v.medals ?? 0), 0) < 4 && most > start)
 })
 test('the first casino game brings luck once, a visitor without medals gets a few to begin', () => {
   const db = store(), w = purse(db, 'a')

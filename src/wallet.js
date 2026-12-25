@@ -37,7 +37,7 @@ export function purse(storage, name) {
     luck: saved?.luck && typeof saved.luck.game === 'string' ? { game: saved.luck.game, left: Math.min(luck.length, whole(saved.luck.left)) } : null,
     balls: whole(saved?.balls), koban: Object.fromEntries(plates.map(p => [p.id, whole(saved?.koban?.[p.id])])), pachi: saved?.pachi && typeof saved.pachi === 'object' ? saved.pachi : null, handful: !!saved?.handful,
     gift: !!saved?.gift, table: saved?.table ?? null, field: Array.isArray(saved?.field) ? saved.field : null, voyage: saved?.voyage && typeof saved.voyage === 'object' ? saved.voyage : null, days: saved?.days && typeof saved.days === 'object' ? saved.days : {},
-    darts: { best: whole(saved?.darts?.best) },
+    darts: { best: whole(saved?.darts?.best) }, bonus: saved?.bonus && typeof saved.bonus === 'object' ? saved.bonus : null,
   }
   function save() {
     try { storage.setItem(key, JSON.stringify(state)) } catch {}
@@ -53,6 +53,8 @@ export function purse(storage, name) {
     get field() { return state.field },
     // How far the cat has come on its journey to the treasure islands.
     get voyage() { return state.voyage },
+    // The bells of the medal pusher, and a bonus that was left half-way.
+    get bonus() { return state.bonus },
     get luck() { return state.luck },
     get days() { return state.days },
     // The best result at the dartboard of Bar 774.

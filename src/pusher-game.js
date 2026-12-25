@@ -3,14 +3,16 @@
 // over the map of the treasure islands (treasure.js).
 import { draw, field, giant, most, nozzle, prizes } from './pusher.js'
 import { number, tableFrame, tallScreen } from './table-frame.js'
+import { Bonus, bells, bonus as rule } from './pusher-bonus.js'
+import { PusherSound } from './pusher-sound.js'
 import { Voyage, bronze, silver, strides } from './treasure.js'
 
 const step = 1 / 60, pause = .21
 export function pusherGame({ panel, toast, wallet, change, sound: audio, volume, leave }) {
-  const ui = tableFrame({ id: 'pusher', stake: '入れた枚数', leave, audio, volume })
+  const ui = tableFrame({ id: 'pusher', stake: '入れた枚数', Sound: PusherSound, leave, audio, volume })
   const keys = ui.row('gtKeys gtAim')
   let side, aim = 0, held = false, last = -9, clock = 0, rest = 0, used = 0, got = 0, tally = 0, queue = 0, lottery = null, pours = 0, giants = 0, poured = 0, kept = 0, turn = 0, warned = 0
-  let voyage, act = null, asked = null, look = {}, near = 0, owed = 0
+  let bonus, lead = 0, shown = '', voyage, act = null, asked = null, look = {}, near = 0, owed = 0
   const hold = (b, start, end = () => {}) => {
     b.addEventListener('pointerdown', e => { e.preventDefault(); start() })
     for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, end)
@@ -32,6 +34,10 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     side = machine.unit
     voyage = new Voyage(wallet().voyage)
     side.begin(wallet().field, voyage)
+    bonus = new Bonus(wallet().bonus)
+    side.lit = bonus.bells
+    lead = 0
+    shown = ''
     act = asked = null
     near = 0
     pick.hidden = true
@@ -45,6 +51,7 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     ui.stake(0)
     ui.win(0)
     tell({ text: '緑の輪をねらえ！' })
+    if (bonus.on) fever('ボーナスタイムのつづき')
     addEventListener('pointerup', release)
   }
   const release = () => { held = false; turn = 0 }
@@ -65,16 +72,60 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     side.end()
     ui.close()
   }
-  const keep = () => { kept = clock; wallet().keep('voyage', voyage.save()); wallet().keep('field', side.play.save()) }
+  const keep = () => { kept = clock; wallet().keep('voyage', voyage.save()); wallet().keep('field', side.play.save()); wallet().keep('bonus', bonus.save()) }
   // The strip above the map: the drums change, both ends tell about the journey.
   function tell(middle) {
     look = middle ?? look
+    if (bonus.on) return
     side.write({ ...look, left: [voyage.island.name + (voyage.lap ? '　' + (voyage.lap + 1) + '周目' : ''), voyage.asks === 'chest' ? 'ゴール！' : 'あと' + voyage.left + 'マス'], right: ['大秘宝', number(voyage.pot) + '枚'] })
   }
   function prize(p) {
     if (p?.medals) pours += p.medals
     if (p?.giant) giants++
     if (p) voyage.win(p.id)
+    if (p?.bell) side.lit = bonus.ring()
+  }
+  // All bells shine: as soon as nothing else is going on the bonus begins. A choice of the way
+  // can wait, the three chests come first.
+  const ready = () => bonus.full && !lottery && !act && !pours && !giants && near < .1 && voyage.asks !== 'chest' && (!voyage.steps || voyage.asks)
+  function fever(title) {
+    if (!bonus.on) bonus.start()
+    lead = 2.2
+    side.lit = 0
+    side.fever(true)
+    pick.hidden = true
+    asked = null
+    ui.banner(title, '輪が大きくなって、メダルがふってくる！', 2.3, 'jackpot fever')
+    ui.sound?.open()
+    ui.sound?.play('bonus')
+    ui.sound?.duck(false)
+    keep()
+  }
+  function calm() {
+    const { medals, hits, top, squares } = bonus
+    side.fever(false)
+    side.lit = bonus.bells
+    voyage.walk(squares)
+    bonus.clear()
+    ui.banner(medals + '枚 出た！', '輪を' + hits + '回' + (top > 1 ? '　さいこう' + top + '連続' : '') + (squares ? '　ネコが' + squares + 'マス進む' : ''), 3.4, 'big fever')
+    ui.sound?.over()
+    ui.sound?.play('rest')
+    ui.sound?.duck(true)
+    // The result is read before the drums and the cat go on.
+    act = { t: 0, time: 2.4 }
+    tell({ text: '緑の輪をねらえ！' })
+    keep()
+  }
+  function party(dt) {
+    if (!bonus.on) { if (ready()) fever('ボーナスタイム！'); return }
+    if (lead > 0) lead -= dt
+    else {
+      const e = bonus.tick(dt)
+      pours += e.rain
+      if (e.over) return calm()
+    }
+    const text = [Math.ceil(bonus.left), Math.floor(bonus.left * 5), bonus.chain, bonus.medals].join()
+    if (text !== shown) { shown = text; side.write({ bonus }) }
   }
   const gain = e => { if (e.medals) pours += e.medals; if (e.giant) giants += e.giant; return e.giant ? '大メダル' : 'メダル' + e.medals + '枚' }
   // One thing after the other: a hop, a chest, a gust of wind. Whatever is won is on its way
@@ -187,16 +238,17 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
   function shoot() {
     if (clock - last < pause || near > .5) return
     const w = wallet()
-    if (!w.medals) {
+    // In the bonus nobody has to stop for want of a medal.
+    const free = !w.medals && bonus.on
+    if (!w.medals && !free) {
       held = false
       if (clock - warned < 1.5) return
       warned = clock
       return w.poi ? change() : toast('メダルがなくなりました。ポイがあれば両替できます')
     }
     if (side.play.items.length > most) return
-    w.play(1, 0)
+    if (!free) { w.play(1, 0); used++ }
     last = clock
-    used++
     side.shot(side.play.drop(side.spout.position.x))
     if (voyage.feed()) tell()
     ui.sound?.click()
@@ -218,11 +270,19 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     }
     if (quiet) return
     if (e.landed) ui.sound?.coin(.5)
-    if (e.gate) { queue = Math.min(5, queue + e.gate); ui.sound?.chance(); side.passed() }
+    if (bonus.on) {
+      for (let i = 0; i < e.own; i++) {
+        const r = bonus.hit()
+        pours += r.medals
+        side.passed(r.chain > 1 ? r.chain + '連続！' : '通った！')
+        ui.sound?.chain(r.chain)
+      }
+      if (e.miss) bonus.miss()
+    } else if (e.gate) { queue = Math.min(5, queue + e.gate); ui.sound?.chance(); side.passed() }
   }
   function drums(dt) {
     if (!lottery) {
-      if (!queue || pours > 6) return
+      if (!queue || pours > 6 || bonus.on || bonus.full) return
       queue--
       const p = draw(), id = p?.id ?? 'none', all = prizes.map(v => v.id), other = () => all[Math.floor(Math.random() * all.length)]
       let end = [id, id, id]
@@ -244,8 +304,11 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
       l.paid = true
       prize(l.prize)
       if (l.prize) {
-        ui.banner(l.prize.name, l.prize.giant ? '1枚出る　' + strides.giant + 'マス進む！' : l.prize.medals + '枚　' + strides[l.prize.id] + 'マス進む！', 1.9, l.prize.id === 'seven' ? 'jackpot' : 'big low won')
-        ui.sound?.win(l.prize.id === 'seven' ? 4 : l.prize.medals > 9 || l.prize.giant ? 2 : 1)
+        if (l.prize.bell) {
+          ui.banner(bonus.full ? '鈴がそろった！' : '鈴', bonus.full ? 'もうすぐボーナスタイム' : 'あと' + (bells - bonus.bells) + 'つでボーナスタイム', 1.7, 'big low won')
+          ui.sound?.bell(bonus.bells)
+        } else ui.banner(l.prize.name, l.prize.giant ? '1枚出る　' + strides.giant + 'マス進む！' : l.prize.medals + '枚　' + strides[l.prize.id] + 'マス進む！', 1.9, l.prize.id === 'seven' ? 'jackpot' : 'big low won')
+        if (!l.prize.bell) ui.sound?.win(l.prize.id === 'seven' ? 4 : l.prize.medals > 9 || l.prize.giant ? 2 : 1)
       }
     }
     if (l.t > stops[2] + (l.prize ? 1.5 : .6)) {
@@ -254,6 +317,7 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     }
   }
   let spare = 0
+  const modal = document.getElementById('modal')
   function frame(time, dt) {
     clock = time
     spare = Math.min(.05, spare + dt)
@@ -263,12 +327,15 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     side.spout.position.x += (aim - side.spout.position.x) * Math.min(1, dt * 16)
     side.ring(dt)
     side.mouth(time, dt, side.board.wanted || near > .3)
+    side.hang(time, dt)
+    // Reading the rules costs no time.
+    if (!modal?.open) party(dt)
     drums(dt)
-    travel(dt)
+    if (!bonus.on || act) travel(dt)
     side.board.tick(time, dt)
     if ((pours > 0 || giants > 0) && clock - poured > .075 && side.play.items.length < most) {
       poured = clock
-      if (pours > 0) { pours--; side.play.pour() } else { giants--; side.play.pour(true) }
+      if (pours > 0) { pours--; bonus.on ? side.play.rain() : side.play.pour() } else { giants--; side.play.pour(true) }
     }
     if ((rest -= dt) < 0) tally = 0
     if (clock - kept > 8) keep()
@@ -288,7 +355,8 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     panel('ネコメダル', `<p>上からメダルを落として、動く台でほかのメダルを押し出します。手前に落ちたメダルが、もらえる枚数です。左右のすき間に落ちた分は戻りません。</p>
       <p>◀ ▶ で落とす場所を決めて、「メダルを入れる」を押します。押したままにすると続けて入ります。台をクリック（タップ）しても、赤い出口の真下に1枚落ちます。</p>
       <h3>緑の輪</h3><p>左右に動く緑の輪にメダルを通すと、画面の抽選が始まります。絵が3つそろうと当たりです。</p>
-      <table class="gtTable">${prizes.map(p => `<tr><td>${p.name}</td><td>${p.giant ? '大メダル（落とすと' + giant.worth + '枚分）' : p.medals + '枚'}</td><td>${strides[p.id]}マス</td></tr>`).join('')}</table>
+      <table class="gtTable">${prizes.map(p => `<tr><td>${p.name}</td><td>${p.giant ? '大メダル（落とすと' + giant.worth + '枚分）' : p.bell ? '鈴が1つ光る' : p.medals + '枚'}</td><td>${p.bell ? '−' : strides[p.id] + 'マス'}</td></tr>`).join('')}</table>
+      <h3>ボーナスタイム</h3><p>地図の下の鈴が${bells}つ光ると、${rule.time}秒のボーナスタイムです。緑の輪が2倍の大きさになり、上からメダルがふってきます。輪に続けて通すと、出るメダルが増えて、時間も${rule.more}秒ずつ延びます（最長${rule.longest}秒）。光った鈴は、席を立っても残ります。</p>
       <h3>ネコの宝島</h3><p>当たると、奥の地図でネコが進みます。島は4つ。進んだところは席を立っても残り、次の日も続きから遊べます。</p>
       <table class="gtTable"><tr><td>宝箱</td><td>通るだけで開く</td></tr><tr><td>メダルのマス</td><td>止まるとメダルがもらえる</td></tr><tr><td>追い風のマス</td><td>止まるともう2マス進む</td></tr><tr><td>カニのマス</td><td>止まると1マス戻る</td></tr><tr><td>分かれ道</td><td>近道か宝の道をえらぶ</td></tr></table>
       <p>ゴールでは3つの宝箱から1つをえらびます。中身は大秘宝・銀の宝（${silver}枚）・銅の宝（${bronze}枚）。大秘宝はメダルを入れるほど増えます。4つめの島では、どの箱にも大秘宝が入っていて、1つは2倍です。</p>`)
@@ -303,7 +371,7 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
       if (e.code in keysDown) { e.preventDefault(); turn = keysDown[e.code] }
       if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) { held = e.code === 'Space'; shoot() } }
     },
-    look: () => ({ used, got, queue, lottery, pours, side, aim, items: side.play.items.length, voyage: voyage.save(), asks: voyage.asks, act: !!act }),
-    set(v) { if (v.queue) queue += v.queue; if (v.passed) side.passed(); if (v.aim != null) aim = v.aim; if (v.shoot) shoot(); if (v.prize) prize(prizes.find(p => p.id === v.prize)); if (v.steps) voyage.steps += v.steps; if (v.voyage) { voyage.restore({ ...voyage.save(), ...v.voyage }); side.board.travel(voyage); asked = act = null; pick.hidden = true; tell() } },
+    look: () => ({ bonus: { ...bonus.save(), chain: bonus.chain, on: bonus.on }, lead, used, got, queue, lottery, pours, side, aim, items: side.play.items.length, voyage: voyage.save(), asks: voyage.asks, act: !!act }),
+    set(v) { if (v.bells != null) { bonus.bells = v.bells; side.lit = v.bells } if (v.left != null) bonus.left = v.left; if (v.queue) queue += v.queue; if (v.passed) side.passed(); if (v.aim != null) aim = v.aim; if (v.shoot) shoot(); if (v.prize) prize(prizes.find(p => p.id === v.prize)); if (v.steps) voyage.steps += v.steps; if (v.voyage) { voyage.restore({ ...voyage.save(), ...v.voyage }); side.board.travel(voyage); asked = act = null; pick.hidden = true; tell() } },
   }
 }
