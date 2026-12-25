@@ -148,10 +148,11 @@ for q in range(4):
             rbox('Side wall',s*(field+.012),1.03,(back+1.31)/2,.024,.17,1.31-back,'gold',.006); rbox('Glass post',s*.72,1.49,1.52,.05,1.12,.05,'steel',.012)
             rbox('Side panel',s*.72,1.49,1.06,.03,1.12,.88,'indigo',.006); pipe('Panel tube',[(s*.695,1.02,1.40),(s*.695,1.95,1.40)],.012,'neonpink',n=6)
             rbox('Corner',s*.79,.45,1.57,.16,.72,.16,'indigo',.05,3)
-        # wall above the pusher with the frame of the lottery screen
-        rbox('Back wall',0,1.57,back-.03,1.40,1.06,.06,'indigo',.006); rbox('Screen frame',0,1.545,back+.012,.64,.30,.04,'gold',.014); rbox('Screen',0,1.545,back+.034,.58,.24,.006,'dark',.003,1)
+        # wall above the pusher: a gold frame for the strip of drums and the relief map below it
+        rbox('Back wall',0,1.57,back-.03,1.40,1.06,.06,'indigo',.006); rbox('Map back',0,1.504,back+.004,1.18,.592,.012,'dark',.004,1); outline('Map frame',rounded(1.190,.600,.030,0,1.504,5),back+.020,.014,'gold',8); pipe('Map bar',[(-.585,1.637,back+.022),(.585,1.637,back+.022)],.007,'gold',n=8)
         rbox('Scraper',0,1.046,back+.006,field*2,.024,.03,'gold',.004)
-        for s in (-1,1): plate('Star',[[(a,b) for a,b in star(s*.50,1.56,.10,.48,s*.1)]],.020,'butter',.005,2,back+.002)
+        for s in (-1,1):
+            for h in (1.206,1.802): ball('Map stud',s*.593,h,back+.030,.020,'butter',rz=.012,seg=12,rings=8)
         # canopy with the name
         profile('Canopy',[(.56,2.06),(1.58,2.06),(1.66,2.14),(1.66,2.36),(1.58,2.42),(.56,2.42)],-.86,.86,'coral',.02)
         for s in (-1,1): pipe('Canopy tube',[(-.82,2.24+s*.135,1.672),(.82,2.24+s*.135,1.672)],.013,'neon',n=8)

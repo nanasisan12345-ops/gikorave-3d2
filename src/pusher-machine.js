@@ -2,6 +2,8 @@
 // side has its own sliding table, paw, screen and medals. Motion is in pusher.js.
 import { T, canvas } from './art.js'
 import { rich, richGeometry, richMaterial } from './rich.js'
+import { Board } from './treasure-board.js'
+import { islands } from './islands.js'
 import { Pusher, field, gate, giant, medal, most, nozzle, prizes, stroke } from './pusher.js'
 
 const up = new T.Vector3(0, 1, 0)
@@ -44,13 +46,33 @@ const cabinet = () => {
 const part = v => v - Math.floor(v)
 const icons = { seven: '7', giant: '●', crown: '♛', fish: '魚', paw: '肉', none: '−' }
 const inks = { seven: '#ffcf3d', giant: '#ffb23d', crown: '#ff8fb0', fish: '#ff9a4a', paw: '#8fe8c4', none: '#8a93b8' }
-// Three drums on a dark screen, drawn only when something changes.
+const font = size => '800 ' + size + 'px "Yu Gothic",Meiryo,sans-serif'
+// The strip above the map: where the cat is, three drums, and what waits at the end. Drawn
+// only when something changes.
+export const strip = { w: 1080, h: 138 }
 export function drawScreen(c, w, h, look) {
   c.fillStyle = '#0c1030'
   c.fillRect(0, 0, w, h)
   const { drums, text, lit } = look
+  if (look.left) {
+    const side = (x, [title, line], ink) => {
+      c.textAlign = 'center'; c.textBaseline = 'middle'
+      c.fillStyle = '#b9c4f2'; c.font = font(33); c.fillText(title, x, h * .29, 325)
+      c.fillStyle = ink; c.font = font(55); c.fillText(line, x, h * .69, 325)
+    }
+    side(174, look.left, '#8ff0b4')
+    side(w - 174, look.right, '#ffd65c')
+    c.save()
+    c.translate(w / 2 - 192, 0)
+    drawDrums(c, 384, h, drums, text, lit)
+    c.restore()
+    return
+  }
+  drawDrums(c, w, h, drums, text, lit)
+}
+function drawDrums(c, w, h, drums, text, lit) {
   if (text) {
-    c.fillStyle = lit ? '#ffd65c' : '#8fe3ff'
+    c.fillStyle = lit ? '#ffd65c' : '#8ff0b4'
     c.textAlign = 'center'; c.textBaseline = 'middle'
     c.font = '800 52px "Yu Gothic",Meiryo,sans-serif'
     c.fillText(text, w / 2, h / 2 + 3, w * .92)
@@ -59,7 +81,7 @@ export function drawScreen(c, w, h, look) {
   drums.forEach((d, i) => {
     const x = w * (.18 + i * .32)
     c.fillStyle = lit ? '#fff3c4' : '#f4f1ff'
-    c.beginPath(); c.roundRect(x - 44, 16, 88, h - 32, 12); c.fill()
+    c.beginPath(); c.roundRect(x - 50, 9, 100, h - 18, 14); c.fill()
     const y = h / 2
     if (d === 'paw') {
       c.fillStyle = '#e2708c'
@@ -111,14 +133,17 @@ class Side {
     this.shade = new T.InstancedMesh(new T.PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2), blot, most + 84)
     this.shade.frustumCulled = false
     this.dish = this.serve(s)
-    this.spout = new T.Mesh(new T.CylinderGeometry(.030, .044, .10, 20, 1, true), new T.MeshStandardMaterial({ color: '#ffd873', emissive: '#7a4a10', roughness: .3, side: T.DoubleSide, fog: false }))
-    this.spout.position.set(0, nozzle.y + .07, nozzle.z)
+    this.spout = new T.Mesh(new T.ConeGeometry(.017, .040, 20).rotateX(Math.PI), new T.MeshStandardMaterial({ color: '#ffd873', emissive: '#8a4d08', roughness: .3, fog: false }))
+    // A small pointer: it must not hide the map behind it.
+    this.spout.position.set(0, nozzle.y + .024, nozzle.z)
     this.spout.visible = false
-    const map = this.map = canvas(384, 160, () => {})
-    this.screen = new T.Mesh(new T.PlaneGeometry(.57, .23), new T.MeshBasicMaterial({ map, fog: false }))
-    this.screen.position.set(0, 1.545, field.back + .044)
-    this.group.add(this.slide, this.paw, ...this.coins, this.shade, this.dish, this.spout, this.screen)
-    this.write({ text: 'メダルを入れてね' })
+    const map = this.map = canvas(strip.w, strip.h, () => {})
+    this.screen = new T.Mesh(new T.PlaneGeometry(1.15, .147), new T.MeshBasicMaterial({ map, fog: false }))
+    this.screen.position.set(0, 1.719, field.back + .016)
+    // Every side shows another island until somebody sits down and goes on with the own journey.
+    this.board = new Board(q)
+    this.group.add(this.slide, this.paw, ...this.coins, this.shade, this.dish, this.spout, this.screen, this.board.group)
+    this.rest()
     this.draw()
   }
   // The handful in the dish on the deck.
@@ -139,11 +164,12 @@ class Side {
     const a = part(turn * 53.71), b = part(turn * 19.37), k = .80 + .24 * Math.sqrt(a)
     return color.setRGB(k, k * (.92 + .08 * b), k * (.76 + .26 * b))
   }
+  rest() { this.write({ text: 'ネコの宝島　〜' + islands[this.board.isle].name + '〜' }) }
   write(look) {
-    drawScreen(this.map.image.getContext('2d'), 384, 160, look)
+    drawScreen(this.map.image.getContext('2d'), strip.w, strip.h, look)
     this.map.needsUpdate = true
   }
-  begin(saved) {
+  begin(saved, voyage) {
     if (saved) {
       const p = new Pusher(Math.random, saved)
       this.play = p
@@ -154,12 +180,14 @@ class Side {
     // The lights turn with the side that is played.
     gold.envMapRotation.y = this.yaw
     this.spout.visible = true
+    this.board.begin(voyage)
   }
   end() {
     this.active = false
     this.coins.forEach((c, i) => { c.geometry = shapes[i] })
     this.spout.visible = false
-    this.write({ text: 'メダルを入れてね' })
+    this.board.end()
+    this.rest()
     this.draw()
   }
   draw() {
@@ -190,6 +218,7 @@ class Side {
     if (this.gone) return
     this.gone = true
     this.map.dispose()
+    this.board.dispose()
     for (const c of [...this.coins, this.shade, this.dish]) c.dispose()
   }
 }

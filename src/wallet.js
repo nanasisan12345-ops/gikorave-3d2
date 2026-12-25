@@ -17,7 +17,7 @@ export function purse(storage, name) {
     slot: saved?.slot && typeof saved.slot === 'object' ? saved.slot : null,
     finds: saved?.finds && typeof saved.finds === 'object' ? saved.finds : {},
     luck: saved?.luck && typeof saved.luck.game === 'string' ? { game: saved.luck.game, left: Math.min(luck.length, whole(saved.luck.left)) } : null,
-    gift: !!saved?.gift, table: saved?.table ?? null, field: Array.isArray(saved?.field) ? saved.field : null, days: saved?.days && typeof saved.days === 'object' ? saved.days : {},
+    gift: !!saved?.gift, table: saved?.table ?? null, field: Array.isArray(saved?.field) ? saved.field : null, voyage: saved?.voyage && typeof saved.voyage === 'object' ? saved.voyage : null, days: saved?.days && typeof saved.days === 'object' ? saved.days : {},
   }
   function save() {
     try { storage.setItem(key, JSON.stringify(state)) } catch {}
@@ -31,6 +31,8 @@ export function purse(storage, name) {
     get finds() { return state.finds },
     get table() { return state.table },
     get field() { return state.field },
+    // How far the cat has come on its journey to the treasure islands.
+    get voyage() { return state.voyage },
     get luck() { return state.luck },
     get days() { return state.days },
     save,

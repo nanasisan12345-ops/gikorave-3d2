@@ -64,6 +64,7 @@ import { coast } from './coast.js'
 import { upperStreet, stalls } from './harborland.js'
 import { club, moves, toggleDance } from './dance.js'
 import { hillLevel, clubLevel, approach } from './audibility.js'
+import { clubMural } from './club-mural.js'
 import { HillRadio } from './radio.js'
 import { Jukebox, jukeboxMenu } from './jukebox.js'
 import { closeUp } from './jukebox-machine.js'
@@ -128,7 +129,8 @@ const core = town(kit, ground, outside),
   board = boardView(kit, embeddedBoard, embeddedDisc),
   shore = coast(kit, ground, outside, embeddedViewer, embeddedWaterfront),
   floors = [...core.floors, ...shore.floors],
-  danceFloor = club(kit, ground, outside, embeddedSpeaker)
+  danceFloor = club(kit, ground, outside, embeddedSpeaker),
+  mural = clubMural(outside)
 // Append after the warehouses so previous door ids remain stable.
 const cart = {x:-15.12,z:-21.38,yaw:Math.PI/2,name:'レモンソーダ',radius:1.66,
   label:'レモンソーダを注文',use:()=>shopsUI.menu(cart.name)}
@@ -2213,6 +2215,7 @@ function loop(now) {
   inside?.animate?.(time,sky.night,sky.lamps,climate.weather,player,climate.season,camera.position)
   inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
+  if (!inside) mural.tick(time, beat, music.playing, music.spectrum(), sky.night, camera.position)
   const dancing = player.action === 'dance'
   if ($('dance').classList.contains('on') !== dancing) {
     $('dance').classList.toggle('on', dancing)

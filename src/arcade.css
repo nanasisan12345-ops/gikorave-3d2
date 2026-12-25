@@ -106,6 +106,14 @@
 .gtBanner.luck strong { color:#ffe27a; text-shadow:0 2px 0 #571068,0 0 24px #ff5adfa8; }
 .gtBanner.low { top:auto; bottom:176px; transform:translate(-50%,0); }
 .gtBanner.low strong { font-size:clamp(15px,3.8vw,20px); }
+.gtBanner.low.won strong { font-size:clamp(22px,4.6vw,34px); }
+.gtBanner.low.found { bottom:92px; }
+.gtBanner.low.treasure strong { font-size:clamp(30px,7vw,56px); color:#ffe27a; text-shadow:0 2px 0 #7b1420,0 0 26px #ff8a2e; }
+.gtPick { pointer-events:auto; align-self:center; width:min(560px,100%); margin-top:auto; margin-bottom:8px; padding:9px 12px 12px; border-radius:16px; text-align:center; color:#fff3d0; background:#1c0d17e8; box-shadow:0 0 0 1px #ffcf6a66,0 8px 26px #0008; }
+.gtPick p { margin:0 0 7px; font-weight:800; font-size:16px; }
+.gtPick div { display:flex; gap:8px; }
+.gtPick button { flex:1; min-height:52px; padding:6px 4px; font-size:17px; font-weight:800; color:#5a0f17; background:linear-gradient(#ffe9a6,#f0ab3a 55%,#d98a25); border-radius:12px; }
+.gtPick button small { display:block; font-size:12px; font-weight:700; color:#6d2a14; }
 .gtBar { align-self:center; display:grid; gap:7px; width:min(600px,100%); }
 .gtBar > div { display:flex; justify-content:center; gap:8px; }
 .gtTools button { min-height:34px; padding:0 14px; font-size:12px; color:#ffe6b8; background:#1b1420d9; }

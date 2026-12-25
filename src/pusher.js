@@ -8,6 +8,8 @@ export const stroke = { mid: 1.0, reach: .095, time: 3.1 }
 export const gate = { y: 1.16, z: .745, reach: .40, half: .07, time: 4.3 }
 export const nozzle = { y: 1.36, z: .745, reach: .50 }
 export const most = 330
+// After this long the table and the ring are both where they started.
+const cycle = 133.3
 // What the lottery gives when a medal passes the paw. Chances for one draw.
 export const prizes = [
   { id: 'seven', name: '777', chance: .006, medals: 100 }, { id: 'giant', name: '大メダル', chance: .02, giant: 1 }, { id: 'crown', name: '王冠', chance: .035, medals: 20 },
@@ -54,9 +56,20 @@ export class Pusher {
     for (let i = 0; i < 560; i++) this.step(1 / 60)
     this.time = 0
   }
-  save() { return this.items.filter(m => m.y < 1.2).map(m => [Math.round(m.x * 1000), Math.round(m.y * 10000), Math.round(m.z * 1000), +m.big]) }
+  // The place of the sliding table comes first. Medals are kept to a tenth of a millimetre:
+  // anything coarser would press them apart and push free medals over the edge.
+  save() { return [[Math.round(this.time % cycle * 1000)], ...this.items.filter(m => m.y < 1.2).map(m => [Math.round(m.x * 1e4), Math.round(m.y * 1e5), Math.round(m.z * 1e4), +m.big, Math.round(m.turn * 1000)])] }
   restore(list) {
     if (!Array.isArray(list) || list.length < 90 || list.length > most + 60) return false
+    if (list[0]?.length === 1) {
+      const [[time], ...rest] = list
+      if (!(time >= 0 && time <= cycle * 1000)) return false
+      if (!rest.every(m => Array.isArray(m) && m.length === 5 && m.every(Number.isFinite) && Math.abs(m[0]) < 6400 && m[1] > 87000 && m[1] < 130000 && m[2] > 6000 && m[2] < 15000)) return false
+      for (const [x, y, z, big, turn] of rest) this.add(x / 1e4, y / 1e5, z / 1e4, !!big).turn = turn / 1000
+      this.time = time / 1000
+      this.face = this.faceAt(this.time)
+      return true
+    }
     if (!list.every(m => Array.isArray(m) && m.length === 4 && m.every(Number.isFinite) && Math.abs(m[0]) < 640 && m[1] > 8700 && m[1] < 13000 && m[2] > 600 && m[2] < 1500)) return false
     for (const [x, y, z, big] of list) this.add(x / 1000, y / 10000, z / 1000, !!big)
     return true
