@@ -16,7 +16,7 @@ function button(label, click, parent = $('contents')) {
   return b
 }
 
-export function streetMenu(player, residents, online, panel, toast, clock, wallet, search, hand, giving = () => null) {
+export function streetMenu(player, residents, online, panel, toast, clock, wallet, search, thank, giving = () => null) {
   // The book of deliveries is read again when the town has sent another one.
   let read, pages
   const book = {
@@ -121,7 +121,7 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
         p.message = giving ? '届けてくれて、ありがとう！' : 'よろしくね！'
         p.until = clock()+3
         if (giving) {
-          if (got.poi) hand?.(p, got.poi)
+          if (got.poi) thank?.(p, got.poi)
         }
         close(giving ? (got.poi ? 'お礼に '+got.poi+'ポイもらった　' : 'きょうはたくさんありがとう！　')+q.stamp : '届け先　'+locate(q.to))
       }).id = 'errandAction'
