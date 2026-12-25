@@ -26,9 +26,11 @@ export const reels = {
   ],
 }
 // What the lever draws, as chances for one spin. The rest of the time nothing lines up.
+// The common wins carry the machine, so that about half of all visits of a hundred spins
+// end with more medals. Return that sits in the cat and the seven is not felt that soon.
 export const odds = {
-  base: { paw: .0300, fish: .0830, yarn: .0440, bell: .0190, crown: .0140, cat: .0065, seven: .00061 },
-  bonus: { paw: .0037, fish: .1977, yarn: .1323, bell: .0647, crown: .0647, cat: .0348, seven: .0101 },
+  base: { paw: .0300, fish: .1250, yarn: .0820, bell: .0500, crown: .0190, cat: .0095, seven: .00061 },
+  bonus: { paw: .0037, fish: .1977, yarn: .1323, bell: .0647, crown: .0647, cat: .0348, seven: .0070 },
 }
 // How often a paw shows on the left reel: not at all, in the middle, above or below.
 export const pawOdds = { base: [11 / 32, 7 / 32, 14 / 32], bonus: [23 / 32, 3 / 32, 6 / 32] }

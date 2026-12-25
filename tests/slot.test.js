@@ -114,10 +114,27 @@ test('the last reel is watched for the best line that is still open', () => {
   const [l, m, r] = row(['seven', 'seven', 'seven'])
   for (const view of [[l, m, null], [l, null, r], [null, m, r]]) assert.equal(reachOf(view).kind, 'seven')
 })
-test('the machine is kind: it returns between 108 and 116 percent', () => {
+test('about half of all short visits end with more medals', () => {
+  const random = seeded(21), visits = []
+  for (let v = 0; v < 900; v++) {
+    let state = machine(), paid = 0
+    for (let n = 0; n < 100 || state.free; ) {
+      if (!state.free) n++
+      const { turn, state: at } = lever(state, 1, random), end = settle(at, turn, undefined, random)
+      paid += end.pay
+      state = end.state
+    }
+    visits.push(paid / 100 / lines.length)
+  }
+  visits.sort((a, b) => a - b)
+  const more = visits.filter(v => v > 1).length / visits.length
+  assert.ok(more > .43 && more < .58, String(more))
+  assert.ok(visits[450] > .92 && visits[90] > .55, visits[450] + ' ' + visits[90])
+})
+test('the machine is kind: it returns between 135 and 147 percent', () => {
   const r = returns()
-  assert.ok(r.total > 1.08 && r.total < 1.16, String(r.total))
-  assert.ok(r.enter > 1 / 220 && r.enter < 1 / 150, String(r.enter))
+  assert.ok(r.total > 1.35 && r.total < 1.47, String(r.total))
+  assert.ok(r.enter > 1 / 120 && r.enter < 1 / 95, String(r.enter))
   // However the reels are stopped, the played machine agrees with the count. The rare
   // sevens are left out of both.
   const sevens = (odds.base.seven + r.enter * r.length * odds.bonus.seven * bonus.times) * pays.seven / lines.length
