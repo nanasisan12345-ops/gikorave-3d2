@@ -1,6 +1,5 @@
 // The game corner behind the curtain of the hall: bright tubes, soft walls and the medal
-// pusher in the middle. Fittings come from tools/blender/corner.py. Machines under dust
-// sheets mark the places of the games still to come.
+// pusher in the middle. Fittings come from tools/blender/corner.py.
 import { T, half, flat, canvas, label } from './art.js'
 import { enclosure } from './furnish.js'
 import { wallRun, ceiling, solid, beyond } from './origin-parts.js'
@@ -8,13 +7,16 @@ import { rich } from './rich.js'
 import { PusherMachine } from './pusher-machine.js'
 import { PachinkoMachine } from './pachinko-machine.js'
 import { BeatCabinet, beatBooth } from './beat-cabinet.js'
+import { CraneMachine, PrizeLocker, stand } from './crane-machine.js'
 
 const height = 4.4
 export const island = { x: -.6, z: -.35, stool: 2.32 }
-// Three pachinko machines in a row at the back wall, left of the ball of yarn.
+// Three pachinko machines in a row at the back wall, on the left.
 export const bank = { x: -4.97, z: -5.42, pitch: .98, stool: -4.42 }
 // GIKO BEAT at the back wall on the right, and its booth at the right wall.
 export const beat = { x: 4.15, z: -5.48, stand: 1.38 }
+// The crane stands beside them, and the locker for its prizes in the middle of the wall.
+export const crane = { x: -2.3, z: -5.44 }, locker = { x: 0, z: -5.76 }
 export const doorway = { z: 3.9, wide: 2.1, high: 2.65 }
 
 function carpet(w, d, cell = 3) {
@@ -134,9 +136,6 @@ function shell(p, updates) {
   for (const [z, n] of [[.6, 3], [3.9, 2]]) for (let i = 0; i < n; i++) g.seat({ x: -6.48, z: z - 90 + (i - (n - 1) / 2) * .92, dir: half, ...bench })
   solid(p, -6.62, .6, .66, 2.8, 1)
   solid(p, -6.62, 3.9, .66, 1.9, 1)
-  g.block(-2.26, -95.2, 1.1, 1.1, 2)
-  k.shade(-2.26, .01, -5.1, 1.5, 1.5)
-  g.round(0, -95.0, 1.12, .2, 0)
   for (const [x, z, r] of [[5.5, .75, .38], [6.15, -.75, .38], [6.4, 1.9, .30], [-6.35, 5.35, .34]]) g.round(x, z - 90, r, 1.1, 0)
 
   // The island and its four stools.
@@ -191,7 +190,21 @@ function shell(p, updates) {
   k.glow(beat.x, 2.5, beat.z + .45, 3.4, 0x2aa8ff, .26)
   k.glow(X - .3, 2.46, -2.55, 3, 0xff4fc0, .24)
   machines.push({ unit: Object.assign(dj, { free: booth.dispose }), seat: null, stand: { x: beat.x, z: beat.z - 90 + beat.stand, dir: Math.PI, side: 'x' } })
-  updates.push(time => { machine.tick(time); dj.tick(time) })
+  const claw = new CraneMachine(), shelf = new PrizeLocker()
+  claw.group.position.set(crane.x, 0, crane.z)
+  shelf.group.position.set(locker.x, 0, locker.z)
+  root.add(claw.group, shelf.group)
+  // Whoever looks into the crane from the side stands where the locker is.
+  claw.aside = on => { shelf.group.visible = !on }
+  g.block(crane.x, crane.z - 89.86, 1.12, 1.22, 2.4)
+  g.block(locker.x, locker.z - 90, 2.28, .5, 2.2)
+  k.shade(crane.x, .01, crane.z + .12, 1.7, 1.8)
+  k.shade(locker.x, .01, locker.z + .08, 2.9, 1.1)
+  k.light(crane.x, 0, crane.z + 1.15, 2.2, 1.7, 0xff9fc0, .40)
+  k.light(locker.x, 0, locker.z + .8, 2.8, 1.6, 0xffdf9a, .34)
+  k.glow(crane.x, 2.05, crane.z + .75, 2.4, 0xff8fb0, .22)
+  machines.push({ unit: claw, seat: null, stand: { x: crane.x, z: crane.z - 90 + stand, dir: Math.PI, side: 'x' } }, { unit: shelf, seat: null })
+  updates.push(time => { machine.tick(time); dj.tick(time); claw.tick(time); shelf.tick() })
   return machines
 }
 
@@ -205,6 +218,8 @@ export const corner = {
     }),
     ...[0, 1, 2].map(i => ({ x: bank.x + (i - 1) * bank.pitch - .04, z: bank.stool + .77, dir: 0, label: 'パチンコで遊ぶ', game: 'pachinko', at: 4 + i, box: box(bank.x + (i - 1) * bank.pitch - .04, 1.2, bank.z + .2, .86, 2.2, .7) })),
     { x: beat.x, z: beat.z + beat.stand, dir: 0, label: 'GIKO BEAT で遊ぶ', game: 'beat', at: 7, box: box(beat.x, 1.45, beat.z + .1, 1.7, 2.7, 1.1) },
+    { x: crane.x, z: crane.z + stand, dir: 0, label: 'まるぬいキャッチで遊ぶ', game: 'crane', at: 8, box: box(crane.x, 1.25, crane.z + .1, 1.14, 2.5, 1.2) },
+    { x: locker.x, z: locker.z + 1.15, dir: 0, label: '自分の景品ロッカーを見る', locker: true, box: box(locker.x, 1.1, locker.z, 2.3, 2.2, .5) },
     { index: 29, x: 5.95, z: doorway.z, dir: -half, label: 'カジノへ戻る', arrive: { x: 5.5, z: -94.05, dir: -half, yaw: -.4 }, box: box(7.4, 1.3, doorway.z, 1.4, 2.6, doorway.wide) },
   ],
 }

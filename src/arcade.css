@@ -186,7 +186,7 @@
 /* Darts at Bar 774 */
 #darts { touch-action:none; }
 #darts .gtBar { min-height:98px; align-content:end; }
-#darts .daHelp { margin:0; padding:8px 14px; border-radius:13px; text-align:center; font-size:14px; font-weight:bold; color:#fff2cf; }
+.gameTable .daHelp { margin:0; padding:8px 14px; border-radius:13px; text-align:center; font-size:14px; font-weight:bold; color:#fff2cf; }
 .daKeys button { flex:0 1 auto; min-height:44px; padding:0 18px; font-size:14px; font-weight:bold; color:#ffe6b8; background:#1b1420ea; white-space:nowrap; }
 .daMarks { position:absolute; left:50%; top:calc(66px + env(safe-area-inset-top)); transform:translateX(-50%); display:flex; gap:6px; align-items:center; }
 .daMarks i { display:block; box-sizing:border-box; min-width:46px; height:28px; padding:0 8px; border-radius:9px; text-align:center; font:700 15px/28px system-ui,sans-serif; color:#fff2cf; background:#1b1420e0; box-shadow:inset 0 0 0 1px #ffffff2b; }
@@ -341,3 +341,34 @@
 #contents .wordNote:empty { display:none; }
 .advice dt { margin-top:11px; font-weight:bold; color:#a9e4df; }
 .advice dd { margin:3px 0 0; line-height:1.6; }
+
+/* The crane: four arrows on the left, one large button on the right. */
+#crane .gtBar { width:min(430px,100%); }
+.crBoard { align-items:center; gap:16px!important; }
+.crPad { display:grid; grid-template:repeat(3,48px)/repeat(3,54px); gap:4px; transition:opacity .2s; }
+.crPad.sleep { opacity:.4; }
+.crPad button { min-height:0; padding:0; font-size:19px; color:#ffe6ee; background:#2a1a34ea; border-radius:13px; touch-action:none; }
+.crPad button.on { background:#ff6f94; color:#fff; }
+.cr-up { grid-area:1/2; } .cr-left { grid-area:2/1; } .cr-right { grid-area:2/3; } .cr-down { grid-area:3/2; }
+.gtBar .crGo { display:flex; flex-direction:column; align-items:center; justify-content:center; flex:0 1 168px; align-self:center; min-height:104px; padding:0 10px; border-radius:52px; font-size:21px; line-height:1.25; color:#fff; background:radial-gradient(circle at 50% 30%,#ff8fa9,#e8365f 70%); box-shadow:inset 0 2px 0 #ffd0dc,0 5px 0 #8b1335; }
+.gtBar .crGo:active { box-shadow:inset 0 2px 0 #ffd0dc,0 2px 0 #8b1335; }
+.crGo small { display:block; font-size:12px; font-weight:bold; }
+#crane [data-win].lit b { color:#ff8fa9; }
+.prizeNames { display:flex; flex-wrap:wrap; gap:6px; }
+.prizeNames span { padding:4px 11px; border-radius:99px; font-size:13px; background:#ffffff14; }
+.prizeNames b { margin-left:6px; font-variant-numeric:tabular-nums; }
+.prizeNames .rare { box-shadow:inset 0 0 0 1px #ffcf6a; }
+.prizeShelf { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.prizeShelf figure { margin:0; padding:6px 4px 8px; border-radius:12px; text-align:center; background:linear-gradient(#fdf3e2,#efd9bb); color:#3a2a22; }
+.prizeShelf .rare { box-shadow:0 0 0 2px #f2b63c; }
+.prizeShelf img { display:block; width:min(100%,104px); margin:0 auto; }
+.prizeShelf figcaption { font-size:12px; font-weight:bold; line-height:1.35; }
+.prizeShelf figcaption b { display:block; font-size:14px; }
+.prizeShelf .lack { background:#ffffff12; color:inherit; }
+.prizeShelf .lack img { filter:brightness(0) opacity(.38); }
+@media(max-width:480px) { .prizeShelf { grid-template-columns:repeat(3,1fr); } }
+@media(max-height:500px) and (orientation:landscape) {
+  .crPad { grid-template:repeat(3,38px)/repeat(3,40px); }
+  .crBoard { flex-wrap:nowrap!important; gap:8px!important; }
+  .gtBar .crGo { min-height:84px; font-size:17px; }
+}

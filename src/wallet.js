@@ -35,6 +35,8 @@ export function purse(storage, name) {
     table: saved?.table ?? null, field: Array.isArray(saved?.field) ? saved.field : null, voyage: saved?.voyage && typeof saved.voyage === 'object' ? saved.voyage : null,
     darts: { best: whole(saved?.darts?.best) }, beat: saved?.beat && typeof saved.beat === 'object' ? saved.beat : null, bonus: saved?.bonus && typeof saved.bonus === 'object' ? saved.bonus : null,
     tilt: saved?.tilt && typeof saved.tilt === 'object' ? saved.tilt : null,
+    // How the plush balls lie in the crane.
+    crane: saved?.crane && typeof saved.crane === 'object' ? saved.crane : null,
     // How the handle of the pachinko machine was left.
     grip: [saved?.grip, saved?.pachi?.power, .4].find(v => typeof v === 'number' && v >= 0 && v <= 1),
   }
@@ -87,6 +89,12 @@ export function purse(storage, name) {
     get bonus() { return state.bonus },
     get tilt() { return state.tilt },
     get luck() { return state.luck },
+    get crane() { return state.crane },
+    // Won from the crane: how many of each. Kept by the town, like the money.
+    get prizes() { return money.prizes },
+    get plays() { return money.plays },
+    coin: () => run({ k: 'coin' }),
+    caught: ids => run({ k: 'prize', ids }),
     get days() { return money.days },
     // The best result at the dartboard of Bar 774.
     get darts() { return state.darts },

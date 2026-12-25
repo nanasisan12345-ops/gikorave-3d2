@@ -10,6 +10,7 @@ import { pusherGame } from './pusher-game.js'
 import { pachinkoGame } from './pachinko-game.js'
 import { dartsGame } from './darts-game.js'
 import { beatGame } from './beat-game.js'
+import { craneGame } from './crane-game.js'
 
 const $ = id => document.getElementById(id)
 export const number = n => n.toLocaleString('ja-JP')
@@ -98,7 +99,7 @@ export function arcade({ player, panel, toast, sound, volume, wallet, sit, still
   }
   function open(name, machine) {
     if (game || !machine) return
-    const make = { slot: slotGame, roulette: rouletteGame, blackjack: blackjackGame, pusher: pusherGame, pachinko: pachinkoGame, darts: dartsGame, beat: beatGame }[name]
+    const make = { slot: slotGame, roulette: rouletteGame, blackjack: blackjackGame, pusher: pusherGame, pachinko: pachinkoGame, darts: dartsGame, beat: beatGame, crane: craneGame }[name]
     game = games[name] ??= make({ player, panel, toast, wallet, change, lend, sound, volume, keeper, paid: result => paid?.(name, result), leave: () => close() })
     const shut = game.shut?.()
     if (shut) { game = null; return toast(shut, true) }

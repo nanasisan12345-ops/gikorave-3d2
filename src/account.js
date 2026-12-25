@@ -2,6 +2,7 @@
 // and what has already been earned, found and delivered. The town server keeps the real one;
 // a visitor's page holds a copy and runs the same rules, so it can show a result at once.
 import { valid } from './pachinko.js'
+import { craneFee, openGames, prizeIds, shelf } from './prizes.js'
 
 export const ballsPerPoi = 25
 export const plates = [{ id: 'large', name: '大', balls: 2500, poi: 100 }, { id: 'medium', name: '中', balls: 500, poi: 20 }, { id: 'small', name: '小', balls: 125, poi: 5 }]
@@ -31,6 +32,8 @@ export function read(saved) {
     // `cased`: the medals of the old page have been brought along. `gift`: the first few were given.
     medals: whole(saved?.medals), cased: !!saved?.cased, gift: !!saved?.gift,
     safe: { poi: whole(saved?.safe?.poi), medals: whole(saved?.safe?.medals) }, book: (Array.isArray(saved?.book) ? saved.book : []).slice(-bookLines),
+    // Won from the crane, and games of it that are paid but not over.
+    prizes: shelf(saved?.prizes), plays: whole(saved?.plays, openGames),
     // Who may open this purse, and the password that lets another device in. Only on the server.
     word: object(saved?.word), keys: (Array.isArray(saved?.keys) ? saved.keys : []).filter(k => typeof k === 'string'),
   }
@@ -53,6 +56,8 @@ export function account(saved) {
     get medals() { return s.medals },
     get safe() { return s.safe },
     get book() { return s.book },
+    get prizes() { return s.prizes },
+    get plays() { return s.plays },
     // What may go into other hands.
     get free() { return Math.max(0, s.poi - s.tied) },
     // Money that is gone was the tied money first.
@@ -92,6 +97,20 @@ export function account(saved) {
       s.gift = true
       s.medals += welcome
       return welcome
+    },
+    // A game of the crane is paid before it begins, and brings something at its end or not.
+    coin() {
+      if (s.plays >= openGames || s.medals < craneFee) return false
+      s.medals -= craneFee
+      s.plays++
+      return true
+    },
+    caught(ids) {
+      if (!s.plays || !ids.every(id => prizeIds.includes(id))) return null
+      s.plays--
+      const fresh = ids.filter((id, i) => !s.prizes[id] && ids.indexOf(id) === i)
+      for (const id of ids) s.prizes = shelf({ ...s.prizes, [id]: (s.prizes[id] ?? 0) + 1 })
+      return { fresh }
     },
     // Between the purse and the bank: into it with 1, out of it with -1. All of it or nothing.
     bank(way, poi, medals, at) {

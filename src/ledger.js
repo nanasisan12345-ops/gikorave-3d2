@@ -5,6 +5,7 @@ import { errands, stampBook } from './errands.js'
 import { finds } from './finds.js'
 import { begin, catchBall, enter, helping, pay as pockets, valid } from './pachinko.js'
 import { amount, medalsPerPoi, whole } from './account.js'
+import { atOnce } from './prizes.js'
 
 // More medals than this nobody wins in a day, counted against what was lost: the greatest wins of
 // the hall several times over. The games run on the page, so this is where made-up wins end.
@@ -131,6 +132,16 @@ export function act(money, op, { now = Date.now(), random = Math.random, guess =
       case 'greet': return money.greet()
       case 'put': return money.bank(1, op.poi, op.medals, now)
       case 'draw': return money.bank(-1, op.poi, op.medals, now)
+      case 'coin': {
+        if (!money.coin()) return null
+        g.coin = now
+        return { plays: money.plays }
+      }
+      // The claw moves on the page. The town sees to it that every prize was paid for and took its time.
+      case 'prize': {
+        if (!Array.isArray(op.ids) || op.ids.length > atOnce || strict && op.ids.length && now - (g.coin ?? 0) < 3500) return null
+        return money.caught(op.ids)
+      }
       case 'balls': return money.lend(op.poi)
       case 'trade': return money.trade()
       case 'sell': return money.sell()

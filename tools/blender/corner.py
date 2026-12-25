@@ -42,28 +42,6 @@ def token(r, t, n, d, grand=False):
             for i in range(16): plate('Medal star',[star(r*.70*sin(i*tau/16),r*.70*cos(i*tau/16),r*.055,.45,-i*tau/16)],d*.8,'brass',.0004,1)
 
 
-def cover(x, z, w, d, h, mat, seed):
-    """A cabinet under a dust sheet: flat on top, folds that open towards the floor."""
-    v, f, n, m = [], [], 56, 9
-    for j in range(m+1):
-        t=j/m; y=h*(1-t)
-        for i in range(n):
-            a=tau*i/n; c,s=cos(a),sin(a); k=(abs(c)**7+abs(s)**7)**(-1/7)
-            fold=.016*t+.040*t*t*sin(i*1.7+seed)*(1 if i%2 else .7); g=.94+.06*min(1,t*7)
-            v.append((x+(w/2+fold)*c*k*g,y+(.012*sin(i*.9+seed) if j==m else 0)+.012,z+(d/2+fold)*s*k*g))
-    for j in range(m):
-        for i in range(n): f.append((j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i))
-    f.append(tuple(range(n))[::-1]); mesh('Dust sheet',v,f,mat,.9)
-    loop=[]
-    for i in range(48):
-        a=tau*i/48; c,s=cos(a),sin(a); k=(abs(c)**7+abs(s)**7)**(-1/7); loop.append((x+(w/2+.022)*c*k,h*.60+.03*sin(a*4+seed),z+(d/2+.022)*s*k))
-    loop3(loop,.017,'rope',6)
-    with at(x,h*.60,z+d/2+.045):
-        for s in (-1,1): pipe('Bow',spline([(0,0,0),(s*.07,.06,.01),(s*.12,.01,.015),(s*.06,-.03,.01)],4),.012,'rope',True,6); pipe('End',[(0,0,0),(s*.05,-.10,.01),(s*.06,-.19,.0)],.011,'rope',n=6)
-        rbox('Label',0,.30,-.012,.46,.20,.014,'milk',.006); outline('Label rim',rounded(.42,.16,.02,0,.30,3),.0,.005,'coral',5)
-        words('じゅんび中',0,.298,-.004,.080,.006,'navy',0,'YuGothB.ttc',1)
-
-
 def bench(x, z, ry, n):
     w=n*.92
     with at(x,0,z,0,ry):
@@ -94,10 +72,6 @@ def dado(a,b,z,ry):
         for i in range(n): rbox('Pad',a+g*(i+.5),.64,-z+.022,g-.03,.86,.05,('indigo','teal','indigo','coral')[i%4],.022)
         pipe('Ledge glow',[(a,1.195,-z+.05),(b,1.195,-z+.05)],.012,('neonblue'),n=6)
 dado(-X,X,Z,0); dado(-Z-8,Z,X,half); dado(-Z,2.78,X,-half); dado(5.02,Z+8,X,-half)
-# --- the machine still to come
-for x,m,h,w,seed in ((-2.26,'clothplum',1.96,1.00,6.3),): cover(x,-5.15,w,.95,h,m,seed)
-# --- low stage for the middle of the back wall, with a big ball of yarn to look at
-lathe('Stage',[(1.12,0),(1.12,.10),(1.06,.14),(0,.14)],'indigo',48,0,0,-5.0); loop3([(1.10*cos(a),.115,-5.0+1.10*sin(a)) for a in (tau*i/48 for i in range(48))],.016,'neonpink',6)
 # --- benches at the left wall and the way in on the right
 bench(-6.55,.6,half,3); bench(-6.55,3.9,half,2)
 with at(X,0,3.9,0,-half):

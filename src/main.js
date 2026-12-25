@@ -44,6 +44,7 @@ import { localClimate } from './weather.js'
 import { tokyo } from './tokyo.js'
 import { weatherFeed } from './weather-feed.js'
 import { viewSettings } from './visibility.js'
+import { showPrizes } from './prize-list.js'
 import { weatherTypes, seasons, japanCalendar } from './climate.js'
 import { japanTime, strikes, DayCycle, periods } from './daycycle.js'
 import { nearbySeat, occupied, sitDown, stepSeat } from './seating.js'
@@ -1189,6 +1190,8 @@ function visitRoom(index,arrive){
   ground=inside.ground
   outside.visible=false
   inside.group.visible=true
+  // Some machines look different for everybody.
+  for(const {unit} of inside.machines??[])if(unit?.mine)unit.connect(()=>ownPurse)
   for(const link of inside.links){
     link.label??=link.index===11?'改札を通ってホームへ':link.index<0?'地上へ上がる':link.index===16?'奥の扉を調べる':rooms[link.index].name+' へ'
     if(ground.flight && link.index===ground.flight.to){
@@ -1196,6 +1199,7 @@ function visitRoom(index,arrive){
       link.use=takeFlight
     }else if(link.act)link.use=()=>link.act({toast,bank:teller})
     else if(link.change)link.use=games.change
+    else if(link.locker)link.use=()=>showPrizes(panel,ownPurse.prizes,renderer)
     else if(link.songs)link.use=()=>sing(inside.machines[0].unit)
     else if(link.juke){inside.machines[0].unit.connect(jukebox);link.use=jukeMenu.open}
     else if(link.roof)link.use=climbOut
