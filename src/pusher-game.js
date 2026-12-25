@@ -138,7 +138,7 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     if (clock - kept > 8) keep()
     side.draw()
     const tall = tallScreen()
-    ui.frame(time, dt, { x: 0, y: 1.27, z: 1.0, w: 1.24, d: .82, h: .86, rise: tall ? .36 : .52, air: 1.0, yaw: side.yaw })
+    ui.frame(time, dt, { x: 0, y: 1.27, z: 1.0, w: 1.24, d: .82, h: .86, rise: tall ? .36 : .52, air: 1.0, yaw: side.yaw, clear: 2.2 })
   }
   // A tap on the field aims there and drops one medal.
   function click(x, y) {

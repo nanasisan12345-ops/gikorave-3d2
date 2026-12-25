@@ -6,14 +6,40 @@ exec((Path(__file__).parent/'casino.py').read_text(encoding='utf-8'))
 fresh()
 finishes.update({
     'navy': ('1b2350',0,.45,0), 'indigo': ('2c2f78',0,.4,0), 'teal': ('1d8f93',0,.4,0), 'coral': ('f2695c',0,.42,0), 'butter': ('ffd25e',0,.42,0), 'mint': ('8fe0c4',0,.45,0), 'milk': ('f6f1e6',0,.4,0),
-    'neon': ('ffb63a',0,.3,1), 'neonpink': ('ff5f8d',0,.3,1), 'neonblue': ('4fd4ff',0,.3,1), 'neongreen': ('7dffb0',0,.3,1), 'bulb': ('fff0c8',0,.3,1),
+    'neon': ('ffb63a',0,.3,1), 'neonpink': ('ff5f8d',0,.3,1), 'neonblue': ('4fd4ff',0,.3,1), 'neongreen': ('10c832',0,.5,1), 'bulb': ('fff0c8',0,.3,1),
     'steel': ('b9c0cc',1,.3,0), 'dark': ('12131f',0,.4,0), 'felt': ('174a55',0,.5,0), 'clothred': ('b8384a',0,.75,0), 'clothblue': ('3a5fb0',0,.75,0), 'clothgreen': ('3c8a63',0,.75,0), 'clothplum': ('74408f',0,.75,0),
+    'brass': ('e6bd62',1,.21,0), 'brassfield': ('b98a3c',1,.40,0),
     'rope': ('f2e2b8',0,.7,0), 'leaf': ('2f8a4c',0,.6,0), 'leafdark': ('1f6038',0,.65,0),
 })
 X, Z, H = 7, 6, 4.4
 
 
 def loop3(points, r, mat, n=8): pipe('Tube',points,r,mat,True,n)
+
+
+def token(r, t, n, d, grand=False):
+    """A struck brass medal lying on y=0: milled edge, raised rim, a duller sunk field, a paw
+    on the upper side and a cat's head on the lower one."""
+    def turned(name, rings, mat, angle, caps=0):
+        v=[(q(i)*sin(i*tau/n),h,q(i)*cos(i*tau/n)) for q,h in rings for i in range(n)]
+        f=[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(rings)-1) for i in range(n)]
+        if caps<0: f.append(tuple(range(n))[::-1])
+        if caps>0: f.append(tuple(range((len(rings)-1)*n,len(rings)*n)))
+        # The faces already look outwards; mesh() would guess wrong on an open ring.
+        me=bpy.data.meshes.new(name); me.from_pydata(v,[],f); finish(me,name,mat,angle)
+    even=lambda k: lambda i: r*k
+    teeth=lambda i: r*(1 if i%2 else .968)
+    turned('Medal rim',[(even(.845),0),(even(.945),0),(teeth,t*.13),(teeth,t*.87),(even(.945),t),(even(.845),t)],'brass',.40)
+    turned('Medal field',[(even(.845),t),(even(.80),t-d)],'brassfield',.5,1)
+    turned('Medal field',[(even(.80),d),(even(.845),0)],'brassfield',.5,-1)
+    with at(0,t-d,0,-half):
+        for l in paw_loops(0,-.02*r,r*(.88 if grand else 1.02),0,2 if grand else 1,14 if grand else 7): cushion('Medal paw',l,-.0002,d*1.05,'brass',3 if grand else 2)
+        if grand:
+            for i in range(16): plate('Medal star',[star(r*.70*sin(i*tau/16),r*.70*cos(i*tau/16),r*.055,.45,-i*tau/16)],d*.8,'brass',.0004,1)
+    with at(0,d,0,half):
+        cushion('Medal cat',scaled(spline(catface,2) if grand else catface,r*(.80 if grand else .92),0,-.06*r),-.0002,d*1.05,'brass',3 if grand else 2)
+        if grand:
+            for i in range(16): plate('Medal star',[star(r*.70*sin(i*tau/16),r*.70*cos(i*tau/16),r*.055,.45,-i*tau/16)],d*.8,'brass',.0004,1)
 
 
 def cover(x, z, w, d, h, mat, seed):
@@ -112,7 +138,6 @@ for q in range(4):
         # what lies on the deck: a dish of medals, the slot they go into and three round lamps
         with at(0,.952,1.665,.23):
             rbox('Dish',-.30,.004,0,.62,.024,.19,'navy',.012,3); pipe('Dish rim',[(-.30+a,.018,b) for a,b in rounded(.62,.19,.05)],.007,'gold',True,6)
-            for i in range(11): lathe('Medal',[(.033,0),(.036,.003),(.036,.007),(.033,.009),(.026,.009),(.025,.007),(0,.007)],'gold',16,-.30+.25*sin(i*2.4)*sqrt(i/11),.017+.006*(i%3),.055*cos(i*2.4))
             rbox('Slot plate',.36,.004,-.01,.24,.018,.14,'gold',.008); rbox('Slot',.36,.014,-.01,.012,.006,.095,'dark',.001,1)
             for i,m in enumerate(('neonpink','neon','neonblue')): ball('Deck lamp',.58+i*.075,.004,.0,.026,m,.014,seg=14,rings=6)
         # bed of the field, its open front edge and the chute
@@ -159,6 +184,9 @@ for s in (-1,1): pipe('Gate arm',spline([(s*.050,0,-.036),(s*.045,.01,-.075),(0,
 with at(0,.030,-.060,-.25):
     for l in paw_loops(0,.03,.062,0,2,10): cushion('Gate paw',l,0,.014,'milk',3)
 pack('pusher-gate')
+# --- the medals of src/pusher.js: medal and giant
+begin('pusher-medal'); token(.036,.0095,56,.0016); pack('pusher-medal')
+begin('pusher-giant'); token(.074,.015,112,.0024,True); pack('pusher-giant')
 begin('pusher-stool')
 lathe('Stool foot',[(.24,0),(.24,.02),(.20,.045),(.045,.07),(.04,.52)],'steel',28); lathe('Seat',[(.06,.50),(.20,.51),(.225,.54),(.225,.585),(.20,.615),(.10,.624),(0,.624)],'coral',30)
 loop3([(.226*cos(a),.548,.226*sin(a)) for a in (tau*i/30 for i in range(30))],.011,'milk',6)

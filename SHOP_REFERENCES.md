@@ -220,6 +220,7 @@
 - ルーレット　[輪のしくみ](https://www.casino.org/blog/roulette-wheel-how-it-works/)、[台の並び](https://www.casino.org/blog/the-roulette-table-explained/)、[Roulette（Wikipedia）](https://en.wikipedia.org/wiki/Roulette)。0が1つの輪の数字の順番、赤黒の並び、賭ける場所と配当に反映。
 - ブラックジャック　[台の図](https://healy.econ.ohio-state.edu/blackjack/table/index.html)、[ニュージャージー州の台の規則](https://www.law.cornell.edu/regulations/new-jersey/N-J-A-C-13-69E-1-10)。半円の台、賭ける輪、札箱と捨て札入れの位置に反映。
 - メダル落とし　[特許 JP5718881B2](https://patents.google.com/patent/JP5718881B2/ja)、[特許 JP3667741B2](https://patentimages.storage.googleapis.com/29/0f/fb/2a65e835273983/JP3667741B2.pdf)、[Medal game（Wikipedia）](https://en.wikipedia.org/wiki/Medal_game)。前後に動く棚、落とし口、抽選の輪の考え方だけを参考にし、形は創作。
+- メダルの形　[遊技用メダルの製造例（IAAPA Expo Europe 出展品）](https://connectplus.iaapa.org/event/iaapa-expo-europe-2026/product/UHJvZHVjdF8xNTA3OTMy)、[25mmのパチスロ用メダル（eBay の出品）](https://www.ebay.com/itm/267477837745)。直径25mm前後、縁の模様・材質・表面仕上げに種類があることを参考にした（検索結果の概要で確認。製造元の仕様書は見つかっていない）。刻印は肉球と猫で、実物の図柄は使っていない。厚みはゲーム内の重なりの計算に合わせ、実物より厚い。
 - 店内の分け方　[遊技場の配置の解説](https://grouppinnacle.com/amusement-game-floor-strategies/)、[ゲームセンター（ニコニコ大百科）](https://dic.nicovideo.jp/a/ゲームセンター)。竣工写真と寸法の資料は見つからなかったので、通路の幅は町の体格に合わせて決めた。
 - 編集元は assets/tables.blend、game-corner.blend、den.blend。
 

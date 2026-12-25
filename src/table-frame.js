@@ -90,6 +90,9 @@ export function tableFrame({ id, stake = '賭け', leave, audio, volume }) {
       eye.copy(look).add({ x: Math.sin(a) * flat, y: Math.sin(blend.rise) * blend.far, z: Math.cos(a) * flat })
       camera.position.copy(eye)
       camera.lookAt(look)
+      // On a tall screen the eye stands far back, even behind the wall of the room: whatever is
+      // closer than this in front of the table is left out.
+      camera.near = Math.max(.05, view.clear ? blend.far - view.clear : 0)
       camera.setViewOffset(w, h, blend.side, blend.shift, w, h)
       camera.updateProjectionMatrix()
     },

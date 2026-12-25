@@ -1,21 +1,47 @@
 // The medal pusher in the middle of the game corner: one cabinet for four players. Every
 // side has its own sliding table, paw, screen and medals. Motion is in pusher.js.
 import { T, canvas } from './art.js'
-import { rich, richMaterial } from './rich.js'
+import { rich, richGeometry, richMaterial } from './rich.js'
 import { Pusher, field, gate, giant, medal, most, nozzle, prizes, stroke } from './pusher.js'
 
 const up = new T.Vector3(0, 1, 0)
-// A flat medal with a softened rim, light enough for hundreds of them.
+// A plain medal for the three sides nobody plays at. The side in use shows the struck ones
+// of tools/blender/corner.py: milled edge, paw above, cat below.
 function disc(r, t, n) {
   const ring = [[0, t], [r * .70, t], [r * .74, t * .82], [r * .90, t * .82], [r * .94, t], [r, t * .72], [r, t * .2], [r * .96, 0]]
   const geo = new T.LatheGeometry(ring.map(([a, b]) => new T.Vector2(a, b)).reverse(), n), k = geo.attributes.position.count
-  const color = new T.Color('#f0b445'), c = new Float32Array(k * 3), f = new Float32Array(k * 3)
+  const color = new T.Color('#e6bd62'), c = new Float32Array(k * 3), f = new Float32Array(k * 3)
   for (let i = 0; i < k; i++) { c.set([color.r, color.g, color.b], i * 3); f.set([1, .26, 0], i * 3) }
   geo.setAttribute('color', new T.BufferAttribute(c, 3))
   geo.setAttribute('finish', new T.BufferAttribute(f, 3))
   return geo
 }
-let shapes, gold
+let shapes, struck, gold, blot
+// What the brass sees from inside the cabinet: dark blue walls, the white light under the
+// canopy, the tubes on both sides and the player's bright front.
+const cabinet = () => {
+  const map = canvas(512, 256, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h)
+    for (const [y, s] of [[0, '#f3e6d2'], [.2, '#cdb798'], [.36, '#96806f'], [.47, '#4a3f5c'], [.56, '#2c2234'], [1, '#17121c']]) g.addColorStop(y, s)
+    c.fillStyle = g
+    c.fillRect(0, 0, w, h)
+    const glow = (x, y, a, b, s) => {
+      for (const at of [x - w, x, x + w]) {
+        const r = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+        r.addColorStop(0, s); r.addColorStop(.5, s); r.addColorStop(1, 'rgba(255,240,220,0)')
+        c.save(); c.translate(at, y); c.scale(a, b); c.fillStyle = r; c.fillRect(-1, -1, 2, 2); c.restore()
+      }
+    }
+    // Narrow lights with dark between them: that contrast is what makes metal look like metal.
+    // The player looks down at the table: what a flat medal shows is the lit wall behind it.
+    glow(128, 74, 74, 13, '#fffaf0'); glow(128, 50, 60, 6, '#fff1d6'); glow(384, 40, 70, 12, '#ffe9c8'); glow(256, 12, 200, 7, '#fff4e0')
+    glow(20, 88, 7, 44, '#ff8fb0'); glow(236, 88, 7, 44, '#ff8fb0'); glow(300, 92, 8, 40, '#9fdcff'); glow(470, 92, 8, 40, '#9fdcff')
+    glow(128, 104, 60, 7, '#ffcf8a')
+  }, true)
+  map.mapping = T.EquirectangularReflectionMapping
+  return map
+}
+const part = v => v - Math.floor(v)
 const icons = { seven: '7', giant: '●', crown: '♛', fish: '魚', paw: '肉', none: '−' }
 const inks = { seven: '#ffcf3d', giant: '#ffb23d', crown: '#ff8fb0', fish: '#ff9a4a', paw: '#8fe8c4', none: '#8a93b8' }
 // Three drums on a dark screen, drawn only when something changes.
@@ -71,18 +97,47 @@ class Side {
     this.paw = rich('pusher-gate')
     this.paw.position.set(0, gate.y, gate.z)
     shapes ??= [disc(medal.r, medal.t, 18), disc(giant.r, giant.t, 32)]
-    gold ??= richMaterial()
+    struck ??= ['pusher-medal', 'pusher-giant'].map(richGeometry)
+    gold ??= richMaterial({ envMap: cabinet(), envMapIntensity: 1.7 })
     this.coins = [new T.InstancedMesh(shapes[0], gold, most + 60), new T.InstancedMesh(shapes[1], gold, 24)]
-    for (const c of this.coins) c.frustumCulled = false
+    for (const c of this.coins) { c.frustumCulled = false; c.setColorAt(0, new T.Color()) }
+    // The soft dark rim where a medal touches what it lies on.
+    blot ??= new T.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, map: canvas(64, 64, c => {
+      const g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
+      for (const [r, a] of [[0, .55], [.68, .55], [.78, .32], [.9, .1], [1, 0]]) g.addColorStop(r, 'rgba(14,8,10,' + a + ')')
+      c.fillStyle = g
+      c.fillRect(0, 0, 64, 64)
+    }) })
+    this.shade = new T.InstancedMesh(new T.PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2), blot, most + 84)
+    this.shade.frustumCulled = false
+    this.dish = this.serve(s)
     this.spout = new T.Mesh(new T.CylinderGeometry(.030, .044, .10, 20, 1, true), new T.MeshStandardMaterial({ color: '#ffd873', emissive: '#7a4a10', roughness: .3, side: T.DoubleSide, fog: false }))
     this.spout.position.set(0, nozzle.y + .07, nozzle.z)
     this.spout.visible = false
     const map = this.map = canvas(384, 160, () => {})
     this.screen = new T.Mesh(new T.PlaneGeometry(.57, .23), new T.MeshBasicMaterial({ map, fog: false }))
     this.screen.position.set(0, 1.545, field.back + .044)
-    this.group.add(this.slide, this.paw, ...this.coins, this.spout, this.screen)
+    this.group.add(this.slide, this.paw, ...this.coins, this.shade, this.dish, this.spout, this.screen)
     this.write({ text: 'メダルを入れてね' })
     this.draw()
+  }
+  // The handful in the dish on the deck.
+  serve(seed) {
+    const n = 15, heap = new T.InstancedMesh(struck[0], gold, n), deck = new T.Matrix4().makeRotationX(.23).setPosition(0, .952, 1.665), m = new T.Matrix4(), e = new T.Euler(), q = new T.Quaternion(), one = new T.Vector3(1, 1, 1), at = new T.Vector3(), tone = new T.Color()
+    for (let i = 0; i < n; i++) {
+      const a = part(seed * .013 + i * .618), layer = i < 9 ? 0 : i < 13 ? 1 : 2, spread = [.225, .15, .05][layer]
+      const x = layer ? (part(i * .39 + a) - .5) * 2 * spread : -.225 + (i % 5) * .112 + (i > 4 ? .056 : 0)
+      at.set(-.30 + x, .0165 + layer * .0098, layer ? (a - .5) * .05 : i > 4 ? .037 : -.037)
+      m.compose(at, q.setFromEuler(e.set((a - .5) * .16, i * 2.4, (part(a * 7) - .5) * .16)), one)
+      heap.setMatrixAt(i, m.premultiply(deck))
+      heap.setColorAt(i, this.tone(a * 6.28, tone))
+    }
+    return heap
+  }
+  // No two medals are worn alike: most are clean brass, some have gone dark or reddish.
+  tone(turn, color) {
+    const a = part(turn * 53.71), b = part(turn * 19.37), k = .80 + .24 * Math.sqrt(a)
+    return color.setRGB(k, k * (.92 + .08 * b), k * (.76 + .26 * b))
   }
   write(look) {
     drawScreen(this.map.image.getContext('2d'), 384, 160, look)
@@ -95,25 +150,38 @@ class Side {
     }
     this.play.random = Math.random
     this.active = true
+    this.coins.forEach((c, i) => { c.geometry = struck[i] })
+    // The lights turn with the side that is played.
+    gold.envMapRotation.y = this.yaw
     this.spout.visible = true
   }
   end() {
     this.active = false
+    this.coins.forEach((c, i) => { c.geometry = shapes[i] })
     this.spout.visible = false
     this.write({ text: 'メダルを入れてね' })
     this.draw()
   }
   draw() {
-    const m = new T.Matrix4(), at = new T.Vector3(), q = new T.Quaternion(), tilt = new T.Vector3(), one = new T.Vector3(1, 1, 1), spin = new T.Quaternion(), n = [0, 0]
+    const m = new T.Matrix4(), at = new T.Vector3(), q = new T.Quaternion(), tilt = new T.Vector3(), one = new T.Vector3(1, 1, 1), spin = new T.Quaternion(), n = [0, 0], color = new T.Color(), over = new T.Quaternion(1, 0, 0, 0), lift = new T.Vector3(), flat = new T.Quaternion()
+    let shades = 0
     for (const c of this.play.items) {
       const i = +c.big
       if (n[i] >= this.coins[i].instanceMatrix.count) continue
-      const lean = Math.hypot(c.tx, c.tz)
+      // Nothing lies perfectly level, so every medal catches the light at its own angle.
+      const tx = c.tx + .035 * Math.sin(c.turn * 37), tz = c.tz + .035 * Math.cos(c.turn * 23), lean = Math.hypot(tx, tz)
       q.setFromAxisAngle(up, c.turn)
-      if (lean > .004) q.premultiply(spin.setFromAxisAngle(tilt.set(c.tx / lean, 0, c.tz / lean), Math.min(1.2, lean)))
-      this.coins[i].setMatrixAt(n[i]++, m.compose(at.set(c.x, c.y, c.z), q, one))
+      if (lean > .004) q.premultiply(spin.setFromAxisAngle(tilt.set(tx / lean, 0, tz / lean), Math.min(1.2, lean)))
+      at.set(c.x, c.y, c.z)
+      if (c.on) this.shade.setMatrixAt(shades++, m.compose(lift.set(c.x, c.y + .0007, c.z), flat, tilt.set(c.r, 1, c.r)))
+      // Half of them show the cat.
+      if (part(c.turn * 17.3) < .5) { at.add(lift.set(0, c.t, 0).applyQuaternion(q)); q.multiply(over) }
+      this.coins[i].setColorAt(n[i], this.tone(c.turn, color))
+      this.coins[i].setMatrixAt(n[i]++, m.compose(at, q, one))
     }
-    n.forEach((k, i) => { this.coins[i].count = k; this.coins[i].instanceMatrix.needsUpdate = true })
+    n.forEach((k, i) => { this.coins[i].count = k; this.coins[i].instanceMatrix.needsUpdate = this.coins[i].instanceColor.needsUpdate = true })
+    this.shade.count = shades
+    this.shade.instanceMatrix.needsUpdate = true
     this.slide.position.z = this.play.face
     this.paw.position.x = this.play.gateX
   }
@@ -122,7 +190,7 @@ class Side {
     if (this.gone) return
     this.gone = true
     this.map.dispose()
-    for (const c of this.coins) c.dispose()
+    for (const c of [...this.coins, this.shade, this.dish]) c.dispose()
   }
 }
 export class PusherMachine {
