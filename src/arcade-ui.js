@@ -110,5 +110,6 @@ export function arcade({ player, panel, toast, sound, volume, wallet, sit, still
     key: e => game?.key(e),
     test: v => game?.set?.(v),
     open, close, change,
+    renew: () => games.pachinko?.renew(),
   }
 }

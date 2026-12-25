@@ -3,7 +3,7 @@
 import { FestivalSound } from './pachinko-sound.js'
 import { number, tableFrame } from './table-frame.js'
 import { Field } from './pachinko-board.js'
-import { begin, calmSpins, catchBall, enter, helping, inRound, pay, roundsOf, timing, valid } from './pachinko.js'
+import { begin, calmSpins, catchBall, enter, helping, inRound, pay, kindness, roundsOf, settings, timing, valid } from './pachinko.js'
 import { festival } from './pachinko-scenes.js'
 
 const pause = .6, step = 1 / 60
@@ -15,7 +15,8 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
   const fire = ui.button('打つ', () => toggle(), 'gtMain', keys)
   ui.button('玉を借りる', () => { stop(); lend() }, '', keys)
   ui.button('遊び方', () => rules(), '', keys)
-  let host, unit, field, state, power = .5, firing = false, last = 0, clock = 0, spare = 0, turn = null, since = 0, times = null, hold = 0, kept = 0, seen = '', wing = 0, great = 0, painted = 0, idle = 0, said = 0, cheer = 0, warned = -9, near = 0, dirty = true, veil = null, helped = false, heard = 0, step3 = 0, stirred = 0, rolled = false
+  let host, unit, field, state, power = .5, firing = false, last = 0, clock = 0, spare = 0, turn = null, since = 0, times = null, hold = 0, kept = 0, seen = '', wing = 0, great = 0, painted = 0, idle = 0, said = 0, cheer = 0, warned = -9, near = 0, dirty = true, veil = null, helped = false, heard = 0, step3 = 0, stirred = 0, rolled = false, drawn = [], nature = null
+  const natures = new Map()
   slider.oninput = () => { power = slider.value / 100; show() }
   const show = () => { slider.value = Math.round(power * 100); strength.textContent = Math.round(power * 100) }
   // A win is settled when the figures start to turn. Until the last one stops, lamps, screen and
@@ -24,6 +25,8 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
   const open = machine => {
     host = machine
     unit = machine.unit
+    if (!natures.has(machine)) { if (!drawn.length) drawn = settings(); natures.set(machine, drawn.pop()) }
+    nature = natures.get(machine)
     const saved = wallet().pachi
     state = valid(saved)
     power = typeof saved?.power === 'number' ? Math.max(0, Math.min(1, saved.power)) : .4
@@ -150,7 +153,7 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
       unit.party = clock + 6
       hold = clock + 3.0
       ui.win(state.won)
-      ui.banner('大当たり！', roundsOf(n) + 'ラウンド' + (n % 2 ? '　確変！' : ''), 2.8, n === 7 ? 'jackpot' : 'big')
+      ui.banner(state.round.of > roundsOf(n) ? 'ラッシュボーナス！' : '大当たり！', state.round.of + 'ラウンド' + (n % 2 ? '　確変！' : ''), 2.8, n === 7 ? 'jackpot' : 'big')
       ui.sound?.fanfare(n === 7)
       cheer = clock + 2.8
     } else {
@@ -190,7 +193,7 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
       if (!wallet().balls) empty()
       else {
         wallet().roll(1, 0)
-        field.shoot(power)
+        field.shoot(power, kindness(nature, power))
         last = Math.max(last + pause, clock - .1)
         idle = clock
         dirty = true
@@ -243,8 +246,9 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
   }
   function rules() {
     panel('ネコ夏祭り', `<p>「打つ」で玉が出ます。もう一度押すと止まります。つまみで強さを決めて、画面の左上をねらうのがこつです。強すぎると右へ落ちて損をします。</p>
+      <p>ちょうどいい強さと、玉の入りやすさは、台ごとに違います。お店に来るたびに変わるので、「スタート」がよく増える台と強さを探してみてください。</p>
       <h3>当たりまで</h3><p>画面の下の「ヘソ」に玉が入ると数字が回ります。3つそろうと大当たり。回っている間に入った分は、4つまで待ってくれます。待っている玉の色が青・赤・金になると期待できます。</p>
-      <h3>大当たり</h3><p>下の大きな入口が開きます。1ラウンドは${inRound}個まで、1個で${pay.great}玉もらえます。7がそろうと${roundsOf(7)}ラウンド、ほかは${roundsOf(1)}ラウンドです。</p>
+      <h3>大当たり</h3><p>下の大きな入口が開きます。1ラウンドは${inRound}個まで、1個で${pay.great}玉もらえます。7がそろうと${roundsOf(7)}ラウンド、ほかは${roundsOf(1)}ラウンドです。お祭りラッシュ中の当たりは大きくなり、7で${roundsOf(7, true)}ラウンド、ほかは${roundsOf(1, true)}ラウンドになります。</p>
       <table class="gtTable"><tr><td>1・3・5・7</td><td>お祭りラッシュ（次の当たりまで続く）</td></tr><tr><td>2・4・6</td><td>夏祭りタイム（${calmSpins}回転）</td></tr><tr><td>ヘソ</td><td>${pay.start}玉</td></tr><tr><td>桜の入口</td><td>${pay.sideL}玉</td></tr></table>
       <p>席を立っても、玉と当たりの途中はそのまま残ります。玉は、カジノ側の両替所で景品に替えられます。</p>
       <p class="keyHelp">Space：打つ・止める　← →：強さ</p>`)
@@ -259,7 +263,9 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
       if (e.code in turnBy) { e.preventDefault(); power = Math.max(0, Math.min(1, power + turnBy[e.code])); return show() }
       if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) toggle() }
     },
-    look: () => ({ tune: ui.sound?.style, shows: seen, state, turn, t: turn ? clock - since : 0, firing, power, balls: wallet().balls, field, near, hold: hold - clock }),
+    // Somebody has left the hall: next time every machine is set differently.
+    renew() { natures.clear(); drawn = [] },
+    look: () => ({ nature, tune: ui.sound?.style, shows: seen, state, turn, t: turn ? clock - since : 0, firing, power, balls: wallet().balls, field, near, hold: hold - clock }),
     set(v) {
       if (v.power != null) { power = v.power; show() }
       if (v.fire != null) { firing = v.fire; label() }

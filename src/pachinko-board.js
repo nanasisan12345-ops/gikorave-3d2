@@ -2,7 +2,7 @@
 // field at 0/0. Every ball is worked out: rail, nails, windmills, pockets. No drawing here,
 // so the same board can be played by a test.
 export const R = 210, ball = 5.5, pin = .95
-const g = 5200, reach = ball + pin, step = 1 / 600
+const g = 5200, reach = ball + pin, step = 1 / 600, lead = 420
 // Inner rail on the left: up to there the way of a shot, on the field side a wall.
 export const rail = { inner: 192, from: 226, exit: 141, blend: 118 }
 const rad = Math.PI / 180
@@ -106,10 +106,11 @@ export class Field {
   great = false
   time = 0
   constructor(random = Math.random) { this.random = random }
-  shoot(power) {
+  // kind: how well the nails over the start pocket suit this strength, from -1 to 1.
+  shoot(power, kind = 0) {
     // No two strokes of the hammer are alike.
     const v = speedOf(power) + (this.random() + this.random() - 1) * 48
-    this.balls.push({ rail: rail.from, v: Math.sqrt(Math.max(0, 2 * g * drop * .92 + v * Math.abs(v))), x: 0, y: 0, vx: 0, vy: 0, life: 0, still: 0, turn: 0 })
+    this.balls.push({ rail: rail.from, v: Math.sqrt(Math.max(0, 2 * g * drop * .92 + v * Math.abs(v))), x: 0, y: 0, vx: 0, vy: 0, life: 0, still: 0, turn: 0, kind })
   }
   // Moves everything on by a sixtieth of a second and tells what happened.
   tick(events = []) {
@@ -186,6 +187,7 @@ export class Field {
   }
   fly(b, events) {
     b.vy -= g * step
+    if (b.kind && b.y < -56 && b.y > pockets.start.y && Math.abs(b.x) < 36) b.vx -= b.x * b.kind * lead * step
     const oldY = b.y
     b.x += b.vx * step
     b.y += b.vy * step
@@ -235,7 +237,7 @@ export class Field {
     if (over(gate)) { events.push({ type: 'gate' }); b.gated = this.time }
     if (Math.abs(b.y - warp.y) < warp.h / 2 - 2 && b.x > warp.x - ball - .6 && b.x < warp.x && b.vx >= -30) {
       // Most drop a finger's breadth beside the pocket.
-      b.stage = { t: 0, long: 1.5 + this.random() * 1.5, end: (this.random() + this.random() - 1) * 13 }
+      b.stage = { t: 0, long: 1.5 + this.random() * 1.5, end: (this.random() + this.random() - 1) * 13 * (1 - .55 * b.kind) }
       events.push({ type: 'warp' })
       return
     }
