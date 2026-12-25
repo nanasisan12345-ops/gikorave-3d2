@@ -12,6 +12,8 @@ import { stadium } from './stadium.js'
 import { start as startLine, finish as finishLine, laneAt } from './stadium-plan.js'
 import { hurdleRun } from './hurdle-run.js'
 import { clapButton } from './karaoke-beat.js'
+import { dress } from './money.js'
+import { handover } from './money-view.js'
 import { left as worksLeft, pay, words as thanksFor } from './earnings.js'
 import { newcomer, purse, welcomeGift } from './wallet.js'
 import { secrets } from './secrets.js'
@@ -203,7 +205,8 @@ const muted = new Set()
 const routines = outings(world, npcs, spectators, muted)
 const cats = streetCats(world)
 const drawStreet = streetView(outside, cats.cats)
-const hidden = secrets(outside, player, cats.cats, toast)
+const passing = handover(scene)
+const hidden = secrets(outside, player, cats.cats, toast, (from, poi) => passing.give(from, visuals[0].mesh.position, poi, time))
 let ownPurse
 function seatNeighbors(){
   return npcs.concat(watchers.guests.filter(p=>!p.hidden),onlineChat.nearby())
@@ -378,6 +381,9 @@ const onlineChat = townChat(player, scene, returnToArrival, {
 const street = streetMenu(player, npcs, onlineChat, panel, toast, () => time, () => ownPurse, where => {
   const near = world.vendors.map((v,i) => [Math.hypot(v.x-player.x,v.z-player.z),i]).sort((a,b) => a[0]-b[0])[0]
   hidden.search(near[1], where)
+}, (person, poi) => {
+  const giver = visuals[actors.indexOf(person)]
+  if (giver) passing.give(giver.mesh.position, visuals[0].mesh.position, poi, time)
 })
 const canTalkTo = (p) => p.room === player.room && Math.hypot(p.x - player.x, p.z - player.z) <= 12
 function chooseNPC(p) {
@@ -438,6 +444,7 @@ function toast(text, above = false) {
   clearTimeout(toastHandle)
   $('toast').classList.toggle('above', above === true)
   $('toast').textContent = text
+  dress($('toast'))
   $('toast').hidden = false
   toastHandle = setTimeout(() => ($('toast').hidden = true), Math.max(2450, text.length * 90))
 }
@@ -2253,6 +2260,7 @@ function loop(now) {
     drawStreet(time, player, sky.lamps, actors, onlineChat.nearby)
   }
   hidden.tick(time, !!inside || !playing)
+  passing.tick(time)
   if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, player, { ...towerTime, night: sky.night })
   if (!inside) hallFront.tick(time, lens.position, sky.lamps)
   if (playing && !player.gallery) trail(time,player,climate)

@@ -1,3 +1,4 @@
+import { dress } from './money.js'
 import { T } from './art.js'
 import { actor } from './actors.js'
 import { makeVisual } from './avatar.js'
@@ -187,7 +188,7 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
       add(box,'p',names[1]+'「'+reply+'」')
       add(box,'small','対戦成績　'+record(player.name,level,!winner ? 2 : winner===1 ? 0 : 1))
       const thanks = winner===1 && paid(level)
-      if (thanks) add(box,'p',thanks).className = 'thanks'
+      if (thanks) dress(add(box,'p',thanks)).className = 'thanks'
       action(box,'もう一度遊ぶ','againGame',()=>begin(null,level))
     } else if (me && server) {
       lastResult = server.id

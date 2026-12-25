@@ -1,4 +1,5 @@
 // Playing GIKO BEAT: choosing a song, the song itself, the result, and setting the delay.
+import { dress } from './money.js'
 import { Play, along, better, heatOf } from './beat.js'
 import { charts } from './beat-charts.js'
 import { levels, songs } from './beat-songs.js'
@@ -229,7 +230,7 @@ export function beatGame({ toast, wallet, sound: audio, volume, leave, paid, pan
     if (far) note.append(button('このずれを直す', e => { set.offset = Math.max(-200, Math.min(500, Math.round((set.offset + lean) / 5) * 5)); save(); e.target.disabled = true; e.target.textContent = '直しました' }))
     const go = h('div', 'beGo')
     go.append(button('曲を選ぶ', choose), button('もう一度', () => start(), 'beMain'))
-    menu.replaceChildren(head, table, note, ...(thanks ? [h('p', 'beThanks', thanks)] : []), go)
+    menu.replaceChildren(head, table, note, ...(thanks ? [dress(h('p', 'beThanks', thanks))] : []), go)
     menu.hidden = false
   }
 

@@ -1,5 +1,6 @@
 // Helping out at a counter: three customers say what they would like, and the visitor
 // puts the same things on the tray from memory. Every shop uses its own menu.
+import { dress } from './money.js'
 import { drawServing } from './serving.js'
 
 const sizes = [2, 3, 5]
@@ -123,7 +124,7 @@ export function helpShop({ name, items, panel, modal, paid }) {
       if (!t) continue
       const p = document.createElement('p')
       p.textContent = t
-      stage.append(p)
+      stage.append(dress(p))
     }
     const b = document.createElement('button')
     b.textContent = 'お店に戻る'

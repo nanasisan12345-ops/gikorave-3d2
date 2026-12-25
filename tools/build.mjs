@@ -1,7 +1,7 @@
 import { samples } from '../src/piano-pieces.js'
 import { publishMusic } from './music.mjs'
 import { publishBeat } from './beat/cut.mjs'
-import { loadModel, originModels, waterfrontModels, richModels, symbolSheet } from './model.mjs'
+import { loadModel, originModels, waterfrontModels, richModels, symbolSheet, moneyPictures } from './model.mjs'
 import { build } from 'esbuild'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 // The shogi opponent thinks in a worker that travels inside the page.
@@ -14,6 +14,7 @@ const {
     embeddedMind: JSON.stringify(mind.text),
     embeddedRich: JSON.stringify(await richModels()),
     embeddedSymbols: JSON.stringify(await symbolSheet()),
+    embeddedPoi: JSON.stringify(await moneyPictures()),
     embeddedOrigin: JSON.stringify(await originModels()),
     embeddedWaterfront: JSON.stringify(await waterfrontModels()),
     embeddedCampus: JSON.stringify(Object.fromEntries(await Promise.all([...['bench','bin','bollard','shelter','sign'].map(n=>'stop-'+n),...['camera','clock','cone','endbox','fence','gate','goal','hurdle','light','marker'].map(n=>'stad-'+n),...['fish','catface','cateye','catpupil','catwink','whisker','winkstar','octohead','octoband','octomouth','octoeye','octopupil','octoarms','octohand','specseye','specspupil','disc','tonearm','hourhand','minutehand','cuckoo','shutter','pendulum','bladea','bladeb','swirlin','swirlout','vane','dome','bubble','dot','sticks','noodles'].map(n=>'move-'+n),'front-arcade','front-karaoke','academy','gymhall','catclock','yard-animal','yard-coop','yard-fence','yard-flag','yard-gate','yard-hen','yard-jungle','yard-lamp','yard-mikan','yard-platform','yard-sandpit','yard-swing','yard-swingseat','yard-trough','yard-walkway','yard-wall','cubbies','pupildesk','basket',...['nanashi','bar774','enkai','yojo','hacker','bar','giko','mart','gyudon','mona','shashin','hatoya','megane','ginga','yoimachi','koban','hana','yuzuki','kingyo','sabo','hiyori','tenmon','mizuiro','radio','yofukashi','udon','rihatsu','shiranami','coffee','hoshimi','kaihatsu','tsukimi','ramune','umikaze','nichiyo','wagashi','castella','kosho','seika','kazami','tokei','tako','midori','yubae','record'].map(n=>'front-'+n),'silo-body','silo-turbine','silo-rotor','silo-piano','silo-bench','schoolslide','schoolwindow',...['bamboofence','banner','bell','ema','fence','fox','hall','house','komainu','lantern','office','omikuji','rocks','sasa','seat','stakes','stele','stool','ban','komadai','tray','koma','take','take-b','tearai','torii','tree','whitewall'].map(n=>'shrine-'+n),...['bench','counter','float','frame','guns','horn','jaga','kakigori','kuji','kujishelf','kyuri','lamp-red','lamp-white','nebuta','pool','prize-a','prize-b','prize-c','prize-d','prize-e','prize-f','taiyaki','tako','tiers','wataame','yakisoba'].map(n=>'fest-'+n),...['bench','bench-snow','bridge','bridge-snow','clover','cosmos','dandelion','flowers','grass','pampas','seatstone','stones-a','stones-b','stones-c','stool','tall','well','well-snow'].map(n=>'brook-'+n),...['sakura-a','sakura-b','shidare','keyaki','ichou','momiji','kunugi','shirakaba','yanagi','kusu','matsu-a','matsu-b','sugi-a','sugi-b','hinoki','momi'].map(n=>'tree-'+n)].map(async n=>[n,await loadModel(n)])))),

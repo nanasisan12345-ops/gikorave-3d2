@@ -7,6 +7,8 @@
 #modal .purse i { width:auto; height:auto; margin:0; border-radius:0; box-shadow:none; background:none; font-style:normal; color:#c6d3e6; }
 :is(#changeRow,#lendRow,#prizeRow) { display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:8px; }
 :is(#changeRow,#lendRow,#prizeRow) button { margin:0; min-height:58px; }
+:is(#changeRow,#lendRow) button { display:grid; justify-items:center; align-content:center; gap:0; }
+:is(#changeRow,#lendRow) .cash { display:flex; justify-content:center; height:32px; margin:0 0 5px; }
 :is(#changeRow,#lendRow,#prizeRow) small { display:block; margin-top:3px; font-weight:normal; opacity:.86; }
 :is(#changeRow,#lendRow,#prizeRow) button:disabled { opacity:.42; }
 .purse + h3, #changeRow + h3, #lendRow + h3, #prizeRow + h3 { margin:14px 0 7px; font-size:15px; }
@@ -19,6 +21,7 @@
 .koban.small { width:22px; height:32px; font-size:11px; }
 .hush { margin:4px 0; color:#d9cfe6; }
 #modal .streetChoice.quiet { margin-top:8px; opacity:.72; background:none; border:1px dashed #ffffff30; }
+.envelope + .tray { margin-top:0; }
 #modal .envelope { margin:16px auto 4px; width:max-content; min-width:150px; padding:20px 26px 14px; text-align:center; font-size:30px; font-weight:800; color:#4a2a12; background:linear-gradient(#e2c48f 0 26%,#f0d8a8 26%); border-radius:4px; box-shadow:0 6px 18px #0007,inset 0 0 0 1px #b58d52; }
 #modal .envelope small { display:inline; color:inherit; margin-left:4px; font-size:14px; }
 .paGrip { align-items:center; gap:10px!important; padding:7px 16px; border-radius:16px; pointer-events:auto; color:#ffe6b8; font-weight:bold; background:#1b1420ea; }

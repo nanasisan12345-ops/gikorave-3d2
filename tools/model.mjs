@@ -26,7 +26,7 @@ export async function loadModel(name) {
 
 // Models that keep their smooth normals and the finish of each surface: ten bytes
 // for a corner, so the slot cabinet stays small inside the page.
-export const richNames = [...['beer', 'highball', 'sunrise', 'mojito', 'umeshu', 'oldfash', 'mule', 'martini', 'margarita', 'secret', 'sake', 'water', 'highball-trim', 'mule-trim', 'umeshu-trim', 'mojito-trim', 'martini-trim', 'margarita-trim', 'sunrise-trim', 'oldfash-trim', 'secret-trim', 'ice', 'bigice', 'iceball', 'coaster', 'whisky', 'gin', 'rum', 'beerbottle', 'soda', 'juice', 'tokkuri', 'shaker', 'shakercap', 'mixer'].map((n) => 'drink-' + n), 'beat-cabinet', 'beat-dome', 'beat-booth', 'darts-board', 'darts-cabinet', 'darts-lamp', 'darts-mat', 'darts-orange', 'darts-blue', 'den-hall', 'den-stool', 'corner-room', 'pusher-body', 'pusher-slide', 'pusher-gate', 'pusher-spout', 'pusher-rail', 'pusher-bell', 'pusher-ring', 'pusher-medal', 'pusher-giant', 'pusher-stool', 'pachi-body', 'pachi-field', 'pachi-lamps', 'pachi-button', 'pachi-handle', 'pachi-wheel', 'pachi-wing', 'pachi-door', 'pachi-bank', 'pachi-chair', 'pachi-box', 'koban-case', 'koban-tray', 'club-mural', 'club-moon', 'club-fish', 'isle-0', 'isle-1', 'isle-2', 'isle-3', 'isle-cat', 'isle-chest', 'isle-lid', 'isle-gold', 'roulette-table', 'roulette-rotor', 'blackjack-table', 'dealer-calico', 'dealer-tabby', 'slot-body', 'slot-idle', 'slot-lever', 'slot-spin', 'slot-stop', 'slot-medal', 'slot-coin', 'slot-chip']
+export const richNames = ['poi-one', 'poi-five', 'poi-ten', ...['beer', 'highball', 'sunrise', 'mojito', 'umeshu', 'oldfash', 'mule', 'martini', 'margarita', 'secret', 'sake', 'water', 'highball-trim', 'mule-trim', 'umeshu-trim', 'mojito-trim', 'martini-trim', 'margarita-trim', 'sunrise-trim', 'oldfash-trim', 'secret-trim', 'ice', 'bigice', 'iceball', 'coaster', 'whisky', 'gin', 'rum', 'beerbottle', 'soda', 'juice', 'tokkuri', 'shaker', 'shakercap', 'mixer'].map((n) => 'drink-' + n), 'beat-cabinet', 'beat-dome', 'beat-booth', 'darts-board', 'darts-cabinet', 'darts-lamp', 'darts-mat', 'darts-orange', 'darts-blue', 'den-hall', 'den-stool', 'corner-room', 'pusher-body', 'pusher-slide', 'pusher-gate', 'pusher-spout', 'pusher-rail', 'pusher-bell', 'pusher-ring', 'pusher-medal', 'pusher-giant', 'pusher-stool', 'pachi-body', 'pachi-field', 'pachi-lamps', 'pachi-button', 'pachi-handle', 'pachi-wheel', 'pachi-wing', 'pachi-door', 'pachi-bank', 'pachi-chair', 'pachi-box', 'koban-case', 'koban-tray', 'club-mural', 'club-moon', 'club-fish', 'isle-0', 'isle-1', 'isle-2', 'isle-3', 'isle-cat', 'isle-chest', 'isle-lid', 'isle-gold', 'roulette-table', 'roulette-rotor', 'blackjack-table', 'dealer-calico', 'dealer-tabby', 'slot-body', 'slot-idle', 'slot-lever', 'slot-spin', 'slot-stop', 'slot-medal', 'slot-coin', 'slot-chip']
 export async function loadRich(name) {
   const file = await readFile(new URL('../assets/' + name + '.glb', import.meta.url))
   const { scene } = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '')
@@ -60,6 +60,10 @@ export async function loadRich(name) {
 }
 export const richModels = async () => Object.fromEntries(await Promise.all(richNames.map(async (n) => [n, await loadRich(n)])))
 export const symbolSheet = async () => 'data:image/webp;base64,' + (await readFile(new URL('../assets/slot-symbols.webp', import.meta.url))).toString('base64')
+
+// Pictures of the coins and notes, both sides, for the purse and for the paper itself.
+export const moneyNames = ['1', '5', '10', '50', '100'].flatMap((n) => [n, n + '-back'])
+export const moneyPictures = async () => Object.fromEntries(await Promise.all(moneyNames.map(async (n) => [n, 'data:image/webp;base64,' + (await readFile(new URL('../assets/poi/' + n + '.webp', import.meta.url))).toString('base64')])))
 
 // Fittings and goods for the rooms rebuilt after the original floor plans.
 export async function originModels() {

@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ポイ札</title>
+<style>
+body{margin:0;background:#777}
+#note{background:#cfae7c;position:relative;width:1500px;height:800px;overflow:hidden}
+#note>*{position:absolute;left:0;top:0}
+svg{display:block}
+</style>
+<div id="note"></div>
+<!-- The four faces of the notes, 1500 x 800. The view of the town is a picture of the game itself
+     (colour, normals and distance, assets/poi/scene-*), printed again as ink lines and washes; the frame,
+     waves, cats, lanterns, fireworks and lettering are drawn here. ?note=50-front and so on. -->
+<script type="module">
+import { back, claws, crest, drops, f, head, inner, mouth, move, range, whiskers } from './motifs.js'
+const name = new URLSearchParams(location.search).get('note') || '50-front', note = document.getElementById('note')
+const X = 62, Y = 58, W = 1376, H = 684
+const faces = {
+  '50-front': { scene: 'plaza', paper: '#f8ecd6', ink: '#5e2b2b', tint: ['#6d2a30', '#dc7b70', '#fbead8'], mix: .42, sky: ['#fdeedd', '#fbd9c8'], main: '#cf4a4c', dark: '#8d2f33', light: '#fff3e6', wave: ['#d9605c', '#f4aaa0', '#fff5ea'], lift: 1.12, small: '海辺の商店街・噴水広場' },
+  '50-back': { scene: 'fest', paper: '#f8ecd6', ink: '#3b2026', tint: ['#33243f', '#c9695a', '#fde0b0'], mix: .3, sky: ['#2f3f66', '#8b6a80'], main: '#a83a30', dark: '#6b231f', light: '#fff0d8', wave: ['#3d7f8f', '#9ccac4', '#fff5ea'], lift: 2.5, small: '祭屋台・提灯・夜市' },
+  '100-front': { scene: 'sea', paper: '#f4ead2', ink: '#0b2340', tint: ['#0a2444', '#2f7ba4', '#f8ecc9'], mix: .52, sky: ['#0e3358', '#3a7fa3'], main: '#e9c677', dark: '#0c2a4c', light: '#fff4d4', wave: ['#1d5f8c', '#79b8cc', '#fff8e6'], lift: 1, horizon: .607, small: 'ギコシーサイド・観覧車・灯台' },
+  '100-back': { scene: 'night', paper: '#f4ead2', ink: '#071a33', tint: ['#071c38', '#1f5d86', '#ffe2a0'], mix: .34, sky: ['#071c38', '#1d5478'], main: '#e9c677', dark: '#0a2342', light: '#fff4d4', wave: ['#17507b', '#6aaac2', '#fff8e6'], lift: 2.3, horizon: .592, small: '夜の海・花火・灯台' },
+}
+const F = faces[name], hundred = name.startsWith('100'), front = name.endsWith('front'), n = hundred ? '100' : '50'
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255)
+
+/* ------- the view: flat washes with ink along every edge */
+async function print() {
+  const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; c.style.cssText = `left:${X}px;top:${Y}px;width:${W}px;height:${H}px`
+  const g = c.getContext('webgl', { preserveDrawingBuffer: true, premultipliedAlpha: false })
+  const pictures = await Promise.all(['color', 'normal', 'depth'].map(k => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(Error('no scene ' + k)); i.src = `/scene/scene-${F.scene}-${k}.webp` })))
+  const vs = 'attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'
+  const fs = `precision highp float;varying vec2 u;uniform sampler2D c,n,d;uniform vec2 px;uniform vec3 a,b,e,ink,s0,s1;uniform float mixer,lift,horizon;
+float far(vec2 q){vec2 t=texture2D(d,q).rg;return exp2((floor(t.r*255.+.5)+t.g)/255.*9.)-1.;}
+vec3 wash(vec2 q){vec3 best=vec3(0.);float low=9.;for(int k=0;k<4;k++){vec2 o=vec2(k==0||k==2?-1.:1.,k<2?-1.:1.);vec3 m=vec3(0.),s=vec3(0.);for(int i=0;i<5;i++)for(int j=0;j<5;j++){vec3 t=texture2D(c,q+o*vec2(float(i),float(j))*px).rgb;m+=t;s+=t*t;}m/=25.;s=abs(s/25.-m*m);float v=s.r+s.g+s.b;if(v<low){low=v;best=m;}}return best;}
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),t=fract(p);t=t*t*(3.-2.*t);return mix(mix(hash(i),hash(i+vec2(1.,0.)),t.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),t.x),t.y);}
+void main(){
+  vec2 w=(vec2(noise(u*90.),noise(u*90.+7.))-.5)*1.6*px,q=u+w;float z=far(q);bool open=z>420.,sky=open&&u.y<horizon;
+  float line=0.;vec3 n0=texture2D(n,q).rgb;
+  for(int k=0;k<4;k++){vec2 o=(k==0?vec2(1.,0.):k==1?vec2(0.,1.):k==2?vec2(1.,1.):vec2(1.,-1.))*px*1.15;float z1=far(q+o),z2=far(q-o);
+    line=max(line,smoothstep(.035,.11,abs(z1+z2-2.*z)/min(z,min(z1,z2))));
+    line=max(line,smoothstep(.35,.95,length(texture2D(n,q+o).rgb-texture2D(n,q-o).rgb))*smoothstep(150.,25.,z)*.8);}
+  vec3 t=wash(q);t=1.-pow(1.-min(t,1.),vec3(lift));float g=dot(t,vec3(.3,.59,.11));
+  float h=floor(g*7.+noise(u*46.)*.55)/7.;g=mix(g,h,.55);
+  vec3 tone=g<.5?mix(a,b,g*2.):mix(b,e,g*2.-1.);vec3 r=mix(t,tone,mixer);
+  r=mix(r,vec3(dot(r,vec3(.3,.59,.11))),-.12);
+  float mist=open&&!sky?smoothstep(.15,.055,u.y-horizon)*.96:smoothstep(60.,320.,z);r=mix(r,s1,mist*(open?1.:.55));
+  if(sky){r=mix(s0,s1,pow(clamp(u.y*1.55,0.,1.),1.4));r+=(noise(u*vec2(5.,9.))-.5)*.05;}
+  r=mix(r,ink,line*(sky?.35:.88)*(1.-mist*.55));
+  r*=.97+.06*noise(u*vec2(240.,130.));r+=(noise(u*18.)-.5)*.045;
+  gl_FragColor=vec4(r,1.);}`
+  const program = g.createProgram()
+  for (const [type, text] of [[g.VERTEX_SHADER, vs], [g.FRAGMENT_SHADER, fs]]) { const s = g.createShader(type); g.shaderSource(s, text); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw Error(g.getShaderInfoLog(s)); g.attachShader(program, s) }
+  g.linkProgram(program); g.useProgram(program); g.viewport(0, 0, c.width, c.height)
+  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW)
+  const p = g.getAttribLocation(program, 'p'), at = k => g.getUniformLocation(program, k); g.enableVertexAttribArray(p); g.vertexAttribPointer(p, 2, g.FLOAT, false, 0, 0)
+  pictures.forEach((im, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, g.createTexture()); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); for (const [k, v] of [[g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE], [g.TEXTURE_MIN_FILTER, i ? g.NEAREST : g.LINEAR], [g.TEXTURE_MAG_FILTER, i ? g.NEAREST : g.LINEAR]]) g.texParameteri(g.TEXTURE_2D, k, v); g.uniform1i(at('cnd'[i]), i) })
+  g.uniform2f(at('px'), 1 / pictures[0].width, 1 / pictures[0].height); g.uniform1f(at('mixer'), F.mix); g.uniform1f(at('lift'), F.lift); g.uniform1f(at('horizon'), F.horizon ?? 2)
+  for (const [k, v] of [['a', F.tint[0]], ['b', F.tint[1]], ['e', F.tint[2]], ['ink', F.ink], ['s0', F.sky[0]], ['s1', F.sky[1]]]) g.uniform3f(at(k), ...rgb(v))
+  g.drawArrays(g.TRIANGLES, 0, 3)
+  return c
+}
+
+/* ------- drawn over it */
+const stroke = (d, color, w, more = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${more}/>`
+const wave = (x, y, s, flip = 1) => move(x, y, s, `<path d="${crest}" fill="${F.wave[0]}" stroke="${F.ink}" stroke-width="5" stroke-linejoin="round"/><path d="M-150 100C-138 18 -92 -66 -2 -80C-60 -50 -92 10 -84 100Z" fill="${F.wave[1]}" opacity=".5"/>` + back.map(d => stroke(d, F.wave[2], 5, 'opacity=".85"')).join('') +
+  claws.map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r + 2.4}" fill="${F.ink}"/>`).join('') + claws.map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="${F.wave[2]}"/>`).join('') + stroke('M-104 -46C-70 -76 -40 -84 -2 -80', F.wave[2], 8) +
+  drops.map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="${F.wave[2]}" stroke="${F.ink}" stroke-width="2"/>`).join(''), 0, flip)
+// A band of swells along the foot of the picture.
+function foot(top, rows = 3) {
+  let s = ''
+  for (let j = 0; j < rows; j++) {
+    const y = top + j * 24, w = 118, line = k => 'M' + (X - 130 + (j % 2) * w / 2) + ' ' + (y + k) + range(14).map(() => `q${w / 4} -25 ${w / 2} 0t${w / 2} 0`).join('')
+    s += `<path d="${line(0)}V${Y + H + 20}H${X - 130}Z" fill="${j % 2 ? F.wave[1] : F.wave[0]}" stroke="${F.ink}" stroke-width="3"/>` + stroke(line(8), F.wave[2], 2.6, 'opacity=".8"')
+  }
+  return s
+}
+const blossom = (x, y, s, turn = 0) => move(x, y, s, range(5).map(i => `<g transform="rotate(${i * 72})"><path d="M0 -4C-15 -14 -15 -34 -5 -39L0 -33L5 -39C15 -34 15 -14 0 -4Z" fill="#f7a9ad" stroke="${F.dark}" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 -8V-19" stroke="#c9414d" stroke-width="2"/><circle cy="-21" r="2.4" fill="#c9414d"/></g>`).join('') + `<circle r="5" fill="#fbe6a4" stroke="#c9414d" stroke-width="1.6"/>`, turn)
+const petal = (x, y, s, t) => move(x, y, s, `<path d="M0 -10C-9 -4 -8 8 0 11C8 8 9 -4 0 -10Z" fill="#f4a0a5" stroke="${F.dark}" stroke-width="1.4"/>`, t)
+const spark = (x, y, s, c = '#f6dc98') => move(x, y, s, `<path d="M0 -20C2 -5 5 -2 20 0C5 2 2 5 0 20C-2 5 -5 2 -20 0C-5 -2 -2 -5 0 -20Z" fill="${c}"/>`)
+const gull = (x, y, s, t = 0) => move(x, y, s, `<path d="M-46 -6C-30 -22 -12 -16 0 0C12 -16 30 -22 46 -6C30 -12 16 -4 5 9C2 12 -2 12 -5 9C-16 -4 -30 -12 -46 -6Z" fill="${F.light}" stroke="${F.ink}" stroke-width="2.6" stroke-linejoin="round"/>`, t)
+function burst(x, y, r, colors, seed) {
+  let s = `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#glow)"/>`
+  for (let ring = 3; ring > 0; ring--) { const m = 9 + ring * 5, R = r * [.34, .66, 1][ring - 1]; for (let i = 0; i < m; i++) {
+    const a = i / m * Math.PI * 2 + seed + ring, x0 = x + Math.cos(a) * R * .55, y0 = y + Math.sin(a) * R * .55, x1 = x + Math.cos(a) * R, y1 = y + Math.sin(a) * R + r * .05
+    s += stroke(`M${f(x0)} ${f(y0)}Q${f((x0 + x1) / 2)} ${f((y0 + y1) / 2 - r * .02)} ${f(x1)} ${f(y1)}`, colors[(i + ring) % colors.length], 3.4) + `<circle cx="${f(x1)}" cy="${f(y1)}" r="4.4" fill="#fff0c0"/>`
+  } }
+  return s
+}
+function lantern(x, y, s, warm) {
+  const c = warm ? ['#e8593a', '#ffb066'] : ['#f0a53a', '#ffe6a0']
+  return move(x, y, s, `<circle cy="26" r="62" fill="url(#glow)"/><path d="M0 -20V-10" stroke="${F.ink}" stroke-width="3"/><rect x="-15" y="-12" width="30" height="9" rx="2" fill="${F.ink}"/><path d="M-15 -4C-40 6 -40 46 -15 56H15C40 46 40 6 15 -4Z" fill="${c[0]}" stroke="${F.ink}" stroke-width="3.4"/><path d="M-9 -2C-23 10 -23 42 -9 54H9C23 42 23 10 9 -2Z" fill="${c[1]}"/>` + range(5).map(i => stroke(`M${-[25, 32, 34, 32, 25][i]} ${6 + i * 10}Q0 ${11 + i * 10} ${[25, 32, 34, 32, 25][i]} ${6 + i * 10}`, F.ink, 1.6, 'opacity=".6"')).join('') + `<rect x="-14" y="55" width="28" height="8" rx="2" fill="${F.ink}"/>`)
+}
+const along = (a, b, sag, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + sag * 4 * t * (1 - t)]
+const string = (a, b, sag) => stroke(`M${a}Q${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2 + sag * 2} ${b}`, F.ink, 3.4)
+const flags = (a, b, sag, m) => string(a, b, sag) + range(m).map(i => { const [x, y] = along(a, b, sag, (i + .5) / m); return move(x, y, 1, `<path d="M-15 0H15L0 30Z" fill="${['#df6b66', '#fbead2', '#8fb9b0', '#f2b65f'][i % 4]}" stroke="${F.ink}" stroke-width="2.6" stroke-linejoin="round"/>`, (i / m - .5) * -14) }).join('')
+
+/* ------- a sitting cat; about 230 wide, 330 tall, its feet at y = 170 */
+const bodyPath = 'M-60 40C-88 70 -98 120 -86 158C-80 174 -40 174 0 174C40 174 80 174 86 158C98 120 88 70 60 40Z', tail = 'M78 156C120 160 140 124 128 92C122 74 104 78 108 94C114 116 102 130 80 126Z'
+function cat(x, y, s, { fur, patch, patches = '', bow = '', crown = false, flip = 1, shade }) {
+  const line = '#33211f', all = `<path d="${tail}"/><path d="${bodyPath}"/><path d="${head}"/>`
+  return move(x, y, s, `<g fill="${F.paper}" stroke="${F.paper}" stroke-width="22" stroke-linejoin="round">${all}${crown ? '<path d="M-34 -64L-42 -112L42 -112L34 -64Z"/>' : ''}</g>` +
+    `<path d="${tail}" fill="${patch}" stroke="${line}" stroke-width="6" stroke-linejoin="round"/><path d="${bodyPath}" fill="${fur}"/><clipPath id="body"><path d="${bodyPath}"/></clipPath><g clip-path="url(#body)">${patches.body ?? ''}<path d="M-90 180C-90 120 -76 80 -52 60C-66 100 -62 150 -40 180Z" fill="${shade}" opacity=".5"/></g><path d="${bodyPath}" fill="none" stroke="${line}" stroke-width="6"/>` +
+    stroke('M-30 108C-34 132 -34 150 -32 168M30 108C34 132 34 150 32 168M0 124V168M-52 164C-50 152 -40 150 -34 156M52 164C50 152 40 150 34 156', line, 4.4) +
+    `<path d="${head}" fill="${fur}"/><clipPath id="face"><path d="${head}"/></clipPath><g clip-path="url(#face)">${patches.face ?? ''}<path d="M-100 20C-80 70 -40 84 0 84C40 84 80 70 100 20V100H-100Z" fill="${shade}" opacity=".4"/></g>` + inner.map(d => `<path d="${d}" fill="#f2a5a3"/>`).join('') + `<path d="${head}" fill="none" stroke="${line}" stroke-width="6" stroke-linejoin="round"/>` +
+    `<ellipse cx="-58" cy="36" rx="13" ry="8" fill="#f39a96" opacity=".75"/><ellipse cx="58" cy="36" rx="13" ry="8" fill="#f39a96" opacity=".75"/>` + [-1, 1].map(k => `<ellipse cx="${k * 36}" cy="8" rx="11.5" ry="14.5" fill="${line}"/><circle cx="${k * 36 + 4}" cy="2" r="4.6" fill="#fff"/><circle cx="${k * 36 - 4}" cy="13" r="2.2" fill="#fff"/>`).join('') +
+    `<path d="M-6 24H6L0 31Z" fill="#e07a78" stroke="${line}" stroke-width="2" stroke-linejoin="round"/>` + stroke(mouth, line, 4) + whiskers.map(d => stroke(d, line, 3)).join('') + bow + (crown ? `<path d="M-32 -62L-40 -104L-18 -86L0 -114L18 -86L40 -104L32 -62Q0 -54 -32 -62Z" fill="#eebf55" stroke="${line}" stroke-width="5" stroke-linejoin="round"/><circle cy="-76" r="6" fill="#d8443f"/><circle cx="-19" cy="-73" r="4" fill="#3b86b8"/><circle cx="19" cy="-73" r="4" fill="#3b86b8"/>` + [[-40, -106], [0, -117], [40, -106]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="6" fill="#fbe3a0" stroke="${line}" stroke-width="3"/>`).join('') : ''), 0, flip)
+}
+const bowTie = `<path d="M0 84L-36 66V104ZM0 84L36 66V104Z" fill="#dd4a4c" stroke="#33211f" stroke-width="5" stroke-linejoin="round"/><circle cy="85" r="9" fill="#dd4a4c" stroke="#33211f" stroke-width="5"/>`
+const collar = `<path d="M-48 72Q0 96 48 72" fill="none" stroke="#33211f" stroke-width="13" stroke-linecap="round"/><path d="M-48 72Q0 96 48 72" fill="none" stroke="#eebf55" stroke-width="6.5" stroke-linecap="round"/><circle cy="96" r="12" fill="#eebf55" stroke="#33211f" stroke-width="4.5"/><circle cy="98" r="3" fill="#33211f"/>`
+const cats = {
+  '50-front': () => cat(1186, 592, .8, { fur: '#fffaf0', patch: '#fffaf0', shade: '#ecc9b4', bow: bowTie, patches: { face: `<path d="M-10 -80V-44M-28 -78V-48M8 -80V-48" stroke="#dba97c" stroke-width="9" stroke-linecap="round"/>` } }),
+  '50-back': () => cat(1212, 592, .8, { fur: '#fffaf0', patch: '#3a3038', shade: '#cdb9b4', bow: collar, patches: { face: '<path d="M-110 -120H110V40C80 40 60 10 40 -10C20 -26 8 -50 0 -70C-8 -50 -20 -26 -40 -10C-60 10 -80 40 -110 40Z" fill="#3a3038"/>', body: '<path d="M-110 30H-26C-40 80 -46 130 -56 180H-110ZM110 30H26C40 80 46 130 56 180H110Z" fill="#3a3038"/>' } }).replace(/(<ellipse cx="-?36"[^>]*fill=")#33211f"/g, '$1#1d1518" stroke="#fffaf0" stroke-width="3"'),
+  '100-front': () => cat(1204, 588, .82, { fur: '#fffaf0', patch: '#8b8f96', shade: '#c9ccd6', crown: true, bow: collar, patches: { face: '<path d="M-110 -120H110V34C84 34 62 14 46 -4C28 -24 10 -44 2 -72C-8 -44 -26 -22 -46 -4C-66 14 -86 30 -110 32Z" fill="#a1a4aa"/><path d="M-96 -10L-74 -4M-96 6L-76 8M96 -10L74 -4M96 6L76 8" stroke="#6f737b" stroke-width="7" stroke-linecap="round"/>', body: '<ellipse cx="-70" cy="96" rx="34" ry="42" fill="#a1a4aa"/><ellipse cx="62" cy="130" rx="38" ry="36" fill="#a1a4aa"/>' } }),
+}
+// Only a shape against the lights of the town, on the rocks.
+const shadowCat = () => `<circle cx="298" cy="540" r="150" fill="url(#glow)"/>` + move(298, 566, .5, `<g fill="#0a1a30" stroke="#f4cf86" stroke-width="5" stroke-linejoin="round"><path d="${tail}"/><path d="${bodyPath}"/><path d="${head}"/><path d="M-32 -62L-40 -104L-18 -86L0 -114L18 -86L40 -104L32 -62Z"/></g>`)
+const rocks = `<path d="M${X} 800V640C100 618 130 628 160 642C184 624 236 628 262 642C300 632 352 640 372 660C420 660 452 694 470 800Z" fill="#17304c" stroke="${F.ink}" stroke-width="5"/>` + stroke('M160 642C172 676 160 706 168 740M262 642C286 672 280 700 300 724M372 660C366 690 384 706 380 734M100 660C112 676 108 690 120 704M210 660L228 694M330 668L322 690', '#5b86a0', 4)
+
+/* ------- frame, numbers, words */
+// Fine turned lines like those of a real note.
+function rosette(x, y, r, color, w = 1.2) {
+  return range(3).map(k => { const p = range(361).map(i => { const a = i * Math.PI / 180, q = r * (.74 + .2 * Math.cos(a * 12 + k * 2.1) + .06 * Math.cos(a * 24)); return f(x + q * Math.cos(a)) + ' ' + f(y + q * .8 * Math.sin(a)) }); return `<path d="M${p.join('L')}Z" fill="none" stroke="${color}" stroke-width="${w}"/>` }).join('')
+}
+const curl = 'M0 0C34 -4 62 10 66 34C68 52 46 58 42 44C40 36 50 32 54 38M18 2C30 26 22 52 4 58C-10 60 -14 44 -4 42M66 30C84 20 110 22 126 34', corner = (x, y, a, b) => `<g transform="translate(${x} ${y}) scale(${a} ${b})">` + stroke(curl, F.ink, 8) + stroke(curl, '#e3b65c', 4.4) + stroke('M0 0C-4 34 8 72 32 84C50 92 60 74 46 68M0 60C-8 84 -2 112 12 126', F.ink, 8) + stroke('M0 0C-4 34 8 72 32 84C50 92 60 74 46 68M0 60C-8 84 -2 112 12 126', '#e3b65c', 4.4) + '</g>'
+const shellMark = (x, y, s, t) => move(x, y, s, `<path d="M0 26C-10 24 -30 4 -32 -8C-28 -22 -12 -30 0 -30C12 -30 28 -22 32 -8C30 4 10 24 0 26Z" fill="#f3d9a0" stroke="${F.ink}" stroke-width="3.4"/>` + stroke('M0 22V-26M-4 22L-14 -25M4 22L14 -25M-8 20L-26 -14M8 20L26 -14', '#a87a34', 2.4), t)
+const serif = 'font-family="Yu Mincho" font-weight="600"', words = (t, x, y, size, fill, edge, w, more = '') => `<text x="${x}" y="${y}" ${serif} font-size="${size}" text-anchor="middle" fill="${fill}" stroke="${edge}" stroke-width="${w}" paint-order="stroke" stroke-linejoin="round" ${more}>${t}</text>`
+const number = (x, y, size) => `<g font-family="Georgia" font-weight="bold" font-size="${size}" text-anchor="middle" style="font-variant-numeric:lining-nums"><text x="${x}" y="${y}" fill="${hundred ? 'url(#metal)' : F.main}" stroke="${hundred ? F.ink : F.light}" stroke-width="${size * .12}" paint-order="stroke" stroke-linejoin="round">${n}</text></g>`
+const frame = () => {
+  const box = (i, c, w, r) => `<rect x="${X + i}" y="${Y + i}" width="${W - 2 * i}" height="${H - 2 * i}" rx="${r}" fill="none" stroke="${c}" stroke-width="${w}"/>`
+  return hundred ? box(0, F.dark, 12, 6) + box(11, '#e3b65c', 4, 4) + box(19, '#e3b65c', 1.6, 3) + corner(X + 16, Y + 16, .62, .62) + corner(X + W - 16, Y + 16, -.62, .62) + corner(X + 16, Y + H - 16, .8, -.8) + corner(X + W - 16, Y + H - 16, -.8, -.8) : box(0, F.main, 9, 14) + box(11, F.light, 5, 10) + box(17, F.main, 3, 8)
+}
+// Waves of thin lines behind the title, as on the edge of a real note.
+const ribbon = () => range(7).map(k => stroke('M' + range(93).map(i => { const x = X + 20 + i * (W - 40) / 92; return f(x) + ' ' + f(Y + 34 + k * 4 + Math.sin(i * .42 + k * .55) * 9) }).join('L'), hundred ? '#e3b65c' : F.main, 1.3, `opacity="${hundred ? .5 : .55}"`)).join('')
+const edge = hundred ? F.ink : F.light, title = hundred ? 'url(#metal)' : F.main
+const heading = () => `<ellipse cx="750" cy="196" rx="330" ry="150" fill="url(#veil)"/>` + words('ポイ札', 750, 158, 62, title, edge, 12, 'letter-spacing="6"') + words(hundred ? '百ポイ' : '五十ポイ', 750, 264, 104, title, edge, 17, 'letter-spacing="4"')
+const label = () => { const w = F.small.length * 27 + 60; return `<path d="M${750 - w / 2} 686Q${750 - w / 2 - 14} 708 ${750 - w / 2} 730H${750 + w / 2}Q${750 + w / 2 + 14} 708 ${750 + w / 2} 686Z" fill="${hundred ? F.dark : F.light}" stroke="${hundred ? '#e3b65c' : F.main}" stroke-width="3"/>` + words(F.small, 750, 717, 27, hundred ? '#fbe7b4' : F.dark, 'none', 0) }
+const seaside = '<path id="bow" d="M590 322Q750 280 910 322" fill="none"/><text font-family="Georgia" font-weight="bold" font-size="36" text-anchor="middle" fill="#fdf0cb" stroke="#0b2340" stroke-width="8" paint-order="stroke" letter-spacing="3"><textPath href="#bow" startOffset="50%">GIKO SEASIDE</textPath></text>'
+const layers = {
+  '50-front': () => flags([X + 250, Y + 26], [560, Y + 40], 34, 9) + flags([940, Y + 40], [X + W - 220, Y + 26], 34, 9) + heading() + rosette(200, 142, 118, F.main, 1.1) + rosette(1318, 130, 92, F.main, 1.1) + wave(196, 612, 1.06) + wave(438, 660, .62) + foot(696) + label() + cats[name]() + number(200, 180, 128) + number(1318, 160, 90) + number(1352, 700, 90) + blossom(96, 470, .9, 10) + blossom(1402, 440, .95, -8) + blossom(100, 716, .8, 20) + blossom(350, 128, .7, 5) + blossom(402, 176, .46, 30) + petal(456, 220, 1, 30) + petal(1090, 230, 1, -40) + petal(330, 250, .9, 80) + petal(1190, 262, 1.1, 10),
+  '50-back': () => { const a = [X, 210], b = [610, 116], c = [890, 116], d = [X + W, 210]; return string(a, b, 46) + string(c, d, 46) + heading() + [.08, .27, .45, .62, .78].map((t, i) => lantern(...along(a, b, 46, t), 1.18 - i * .13, i % 2)).join('') + [.92, .73, .55, .38, .22].map((t, i) => lantern(...along(c, d, 46, t), 1.18 - i * .13, i % 2)).join('') + wave(176, 668, .62) + foot(700) + label() + cats[name]() + blossom(108, 104, 1.05, 8) + blossom(1392, 104, 1.05, -8) + blossom(104, 706, .95, 20) + blossom(1396, 706, .95, 0) + petal(560, 380, .9, 30) + petal(980, 330, .9, -40) },
+  '100-front': () => rosette(248, 178, 122, '#e3b65c') + rosette(1252, 178, 122, '#e3b65c') + gull(500, 150, .8, -8) + gull(1000, 130, .62, 8) + gull(1330, 330, .8, 4) + gull(440, 322, .6) + heading() + seaside + wave(190, 618, 1) + wave(424, 668, .6) + foot(700) + label() + spark(1052, 560, 1.1) + spark(1084, 480, .7) + spark(1364, 420, 1) + cats[name]() + number(248, 214, 106) + number(1252, 214, 106) + shellMark(104, 706, .95, -20) + shellMark(1398, 704, .95, 20),
+  '100-back': () => `<path d="M256 118A56 56 0 1 0 306 196A46 46 0 1 1 256 118Z" fill="#fbe7b4" stroke="${F.ink}" stroke-width="4"/>` + burst(470, 210, 104, ['#ffce7a', '#ff9e6b', '#ffe6a8'], .3) + burst(1060, 200, 108, ['#ffd98c', '#f7a35f', '#ff8c78'], .8) + burst(1180, 400, 66, ['#ffcf80', '#ffab7a'], .1) + burst(640, 382, 52, ['#ffe0a0', '#ff9e6b'], .5) + range(26).map(i => `<circle cx="${110 + i * 191 % 1290}" cy="${100 + i * 83 % 250}" r="${1.6 + i % 3}" fill="#fff0c4"/>`).join('') + heading() + rocks + shadowCat() + wave(1272, 622, 1, -1) + wave(1040, 672, .6, -1) + foot(704) + label() + spark(420, 340, .6) + spark(960, 350, .7) + number(1290, 212, 100) + shellMark(1398, 704, .95, 20),
+}
+const paper = () => {
+  // An old edge: the outline of the note wavers a little and has darker corners.
+  const pts = [], wob = i => 5 + 3.4 * Math.sin(i * 1.7) + 2.4 * Math.sin(i * 4.1 + 2)
+  range(60).forEach(i => pts.push([i * 25, wob(i)])); range(32).forEach(i => pts.push([1500 - wob(i + 70), i * 25])); range(60).forEach(i => pts.push([1500 - i * 25, 800 - wob(i + 120)])); range(32).forEach(i => pts.push([wob(i + 190), 800 - i * 25]))
+  return `<path d="M${pts.map(p => p.map(f).join(' ')).join('L')}Z" fill="${F.paper}"/><path d="M${pts.map(p => p.map(f).join(' ')).join('L')}Z" fill="url(#age)" filter="url(#fibre)"/>`
+}
+const defs = `<defs><linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d6"/><stop offset=".45" stop-color="#f3d283"/><stop offset=".6" stop-color="#d9a344"/><stop offset="1" stop-color="#fbe8b4"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".62"/><stop offset="1" stop-color="#ffb65a" stop-opacity="0"/></radialGradient>
+<radialGradient id="veil"><stop offset="0" stop-color="${hundred ? F.sky[0] : F.light}" stop-opacity="${hundred ? .5 : .96}"/><stop offset=".62" stop-color="${hundred ? F.sky[0] : F.light}" stop-opacity="${hundred ? .3 : .8}"/><stop offset="1" stop-color="${hundred ? F.sky[0] : F.light}" stop-opacity="0"/></radialGradient>
+<radialGradient id="age" cx=".5" cy=".5" r=".72"><stop offset=".72" stop-color="#c99b5c" stop-opacity="0"/><stop offset="1" stop-color="#b07a3c" stop-opacity=".62"/></radialGradient>
+<filter id="fibre" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".035 .05" numOctaves="4" seed="7" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="26"/></filter>
+<filter id="ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="t"/><feColorMatrix in="t" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.28" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in" result="worn"/><feMerge><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="print"><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="10"/></clipPath></defs>`
+const sheet = body => `<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="800" viewBox="0 0 1500 800">${defs}${body}</svg>`
+try {
+  await document.fonts.ready
+  note.insertAdjacentHTML('beforeend', sheet(paper()))
+  note.append(await print())
+  note.insertAdjacentHTML('beforeend', sheet(`<g clip-path="url(#print)">${ribbon()}${layers[name]()}</g>${frame()}`))
+} catch (e) { setTimeout(() => { throw e }) }
+setTimeout(() => { document.body.dataset.ready = 1 }, 300)
+</script>

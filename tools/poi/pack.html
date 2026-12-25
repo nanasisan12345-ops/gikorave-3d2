@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>画像を webp にする</title>
+<!-- render.mjs pack: one picture after the other, made smaller in the browser and handed back. -->
+<script>
+globalThis.pack = async (url, width, height, quality) => {
+  const im = new Image()
+  im.src = url
+  await im.decode()
+  const c = document.createElement('canvas')
+  c.width = width || im.width
+  c.height = height || im.height
+  const g = c.getContext('2d')
+  g.imageSmoothingQuality = 'high'
+  g.drawImage(im, 0, 0, c.width, c.height)
+  return c.toDataURL('image/webp', quality)
+}
+document.documentElement.dataset.ready = 1
+</script>
+<body data-ready="1"></body>

@@ -1,5 +1,6 @@
 // Playing shogi in the shrine precinct: lobby, seats, the view from the player's side,
 // tapping, the clock-free opponent and matches with people in town.
+import { dress } from './money.js'
 import { T } from './art.js'
 import { seated, sitDown } from './seating.js'
 import { Board, base, describe, dropOf, encode, fromOf, move, names, resign, square, start, startGame, toOf, upOf, PAWN } from './shogi.js'
@@ -275,7 +276,7 @@ export function shogiUI({ world, board, player, online, panel, toast, prepare, s
       add(box, 'p', them[0] + '「' + (!won ? 'いい勝負だったね。' : won === me ? them[4] : them[3]) + '」')
       add(box, 'small', '対戦成績　' + record(player.name, level, !won ? 2 : won === me ? 0 : 1))
       const thanks = won && won === me && paid(level)
-      if (thanks) add(box, 'p', thanks).className = 'thanks'
+      if (thanks) dress(add(box, 'p', thanks)).className = 'thanks'
       action(box, 'もう一度指す', 'shogiAgain', () => begin(null, level)).className = 'main'
       action(box, 'ほかの相手をえらぶ', 'shogiOther', lobby)
     } else if (me && server) {

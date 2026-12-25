@@ -64,14 +64,14 @@ export function finds(name, wallet, random = Math.random) {
     glint(now = Date.now()) {
       if (!there('fountain', 0, now)) return null
       const [x, z] = glintPlaces[Math.floor(roll('fountain', 0, now, 'place') * glintPlaces.length)]
-      return { x, z, ring: roll('fountain', 0, now, 'ring') < .06 }
+      const ring = roll('fountain', 0, now, 'ring') < .06
+      return { x, z, ring, poi: ring ? 40 : coins(roll('fountain', 0, now, 'sum')) }
     },
     takeGlint(now = Date.now()) {
       const glint = this.glint(now)
       if (!glint) return null
-      const poi = glint.ring ? 40 : coins(roll('fountain', 0, now, 'sum'))
       take('fountain', 0, now)
-      return { ...glint, poi: wallet.earn(poi) }
+      return { ...glint, poi: wallet.earn(glint.poi) }
     },
     sea(now = Date.now()) {
       const list = []
@@ -79,7 +79,7 @@ export function finds(name, wallet, random = Math.random) {
         if (!there('sea', i, now)) continue
         // Three groups of places, so two coins never share one.
         const pool = seaPlaces.filter((_, j) => j % 3 === i), [x, z] = pool[Math.floor(roll('sea', i, now, 'place') * pool.length)]
-        list.push({ i, x, z })
+        list.push({ i, x, z, poi: between(roll('sea', i, now, 'sum'), 2, 6) })
       }
       return list
     },

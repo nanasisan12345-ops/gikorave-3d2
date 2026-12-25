@@ -1,5 +1,6 @@
 // Playing darts: hold on the board to aim, let go when the circle is small. Alone for the most
 // points in eight rounds, or from 301 down to nothing against the barman.
+import { dress } from './money.js'
 import { T } from './art.js'
 import { award, bedAt, circle, finishes, goal, land, levels, match, perRound, rings, rival, rounds, sum, sway } from './darts.js'
 import { centre, face, release, scale } from './darts-corner.js'
@@ -54,7 +55,7 @@ export function dartsGame({ panel, toast, wallet, sound: audio, volume, leave, k
   function ask(title, options, ...notes) {
     const p = Object.assign(document.createElement('p'), { textContent: title }), row = document.createElement('div')
     row.append(...options)
-    menu.replaceChildren(p, ...notes.filter(Boolean).map(text => Object.assign(document.createElement('p'), { className: 'daNote', textContent: text })), row)
+    menu.replaceChildren(p, ...notes.filter(Boolean).map(text => dress(Object.assign(document.createElement('p'), { className: 'daNote', textContent: text }))), row)
     menu.hidden = false
   }
   function choose() {

@@ -1,5 +1,6 @@
 // Ordering and the three small games on the festival ground. Results stay on
 // this screen; other people only see the food in someone's hand.
+import { dress } from './money.js'
 import { festival } from './shrine-plan.js'
 import { prizes, tiers } from './matsuri.js'
 
@@ -62,7 +63,7 @@ export function festivalVisit({ panel, toast, fair, menu, modal, paid = () => ''
     }
     if (action) $('fairAct').onclick = () => press(now())
     requestAnimationFrame(frame)
-    return s => { $('fairNote').textContent = s }
+    return s => { $('fairNote').textContent = s; dress($('fairNote')) }
   }
   const again = (label, run) => {
     let b = $('fairAct')

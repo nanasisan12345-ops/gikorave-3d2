@@ -1,3 +1,4 @@
+import { tray } from './money.js'
 import {menus,cellar,water,bite,serve,finished,servedIn} from './orders.js'
 import {drawServing} from './serving.js'
 import {wings} from './room-list.js'
@@ -118,7 +119,7 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,
       quiet.onclick=()=>{
         const poi=helping.sell()
         if(!poi)return
-        panel('夕映え','<p>店員は何も言わず、小判を木の盆に並べた。</p><p>パチ、パチ、とそろばんの音がする。</p><p>すこし厚みのある封筒が、すっと差し出された。</p><p class="envelope">'+poi.toLocaleString('ja-JP')+'<small>ポイ</small></p>')
+        panel('夕映え','<p>店員は何も言わず、小判を木の盆に並べた。</p><p>パチ、パチ、とそろばんの音がする。</p><p>すこし厚みのある封筒が、すっと差し出された。</p><p class="envelope">'+poi.toLocaleString('ja-JP')+'<small>ポイ</small></p>'+tray(poi))
       }
       $('contents').append(quiet)
     }
@@ -141,8 +142,8 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,
       case '交番':{
         if(!lost?.carrying)return $('rooms').click()
         const thanks=lost.handIn()
-        return panel('落とし物',thanks.rich?'<p>巡「ああ、これは……！ 持ち主の方が、ちょうどいらしてます」</p><p>身なりのいい人が深々と頭を下げて、ぶ厚い封筒を手渡してくれた。</p><p><b>'+thanks.poi+'ポイ</b> もらった！</p>'
-          :'<p>巡「届けてくれてありがとう。持ち主の方からお礼です」</p><p><b>'+thanks.poi+'ポイ</b> もらった。</p>')
+        return panel('落とし物',thanks.rich?'<p>巡「ああ、これは……！ 持ち主の方が、ちょうどいらしてます」</p><p>身なりのいい人が深々と頭を下げて、ぶ厚い封筒を手渡してくれた。</p><p><b>'+thanks.poi+'ポイ</b> もらった！</p>'+tray(thanks.poi)
+          :'<p>巡「届けてくれてありがとう。持ち主の方からお礼です」</p><p><b>'+thanks.poi+'ポイ</b> もらった。</p>'+tray(thanks.poi))
       }
       case 'ラヂヲ局':return visitRoom(wings[shop])
       case '時計堂':

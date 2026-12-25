@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>ポイの硬貨　高さの図</title>
+<style>body{margin:0;background:#444}svg{display:block}</style>
+<div id="at"></div>
+<!-- Height maps of the coins, 1000 x 1000: grey 128 is the field, lighter stands out, darker is
+     cut in. ?coin=ten-front and so on; tools/poi/render.mjs photographs them for Blender. -->
+<script type="module">
+import { back, claws, cloud, crest, drops, head, inner, mouth, move, pawPath, range, scales, stripes, whiskers } from './motifs.js'
+const grey = v => `rgb(${v},${v},${v})`, numeral = (text, x, y, size, v) => `<text x="${x}" y="${y}" font-family="Georgia" font-weight="bold" font-size="${size}" text-anchor="middle" fill="${grey(v)}" style="font-variant-numeric:lining-nums">${text}</text>`
+const inside = (id, r, body) => `<clipPath id="${id}"><circle cx="500" cy="500" r="${r}"/></clipPath><g clip-path="url(#${id})">${body}</g>`
+
+// Raised waves of the silver coin.
+const wave = (x, y, s, flip = 1, base = 158) => move(x, y, s, `<path d="${crest}" fill="${grey(base)}"/><path d="${crest}" fill="none" stroke="${grey(base + 34)}" stroke-width="7"/>` +
+  back.map(d => `<path d="${d}" fill="none" stroke="${grey(base + 36)}" stroke-width="7" stroke-linecap="round"/>`).join('') +
+  claws.map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="${grey(226)}"/>`).join('') +
+  drops.map(([a, b, r]) => `<circle cx="${a}" cy="${b}" r="${r}" fill="${grey(200)}"/>`).join(''), 0, flip)
+// Long swells one behind the other.
+function swells(top, rows, step) {
+  let s = ''
+  for (let j = 0; j < rows; j++) {
+    const y = top + j * step, w = 215, shift = j % 2 ? w / 2 : 0
+    const line = k => 'M-60 ' + (y + k) + range(8).map(i => `q${w / 4} ${-46} ${w / 2} 0t${w / 2} 0`).join('')
+    s += `<g transform="translate(${-shift} 0)"><path d="${line(0)}V1100H-60Z" fill="${grey(146 + j * 5)}"/>` + [0, 17, 34].map(k => `<path d="${line(k)}" fill="none" stroke="${grey(198 + j * 3)}" stroke-width="7"/>`).join('') + '</g>'
+  }
+  return s
+}
+const clouds = list => list.map(([x, y, s]) => move(x, y, s, `<path d="${cloud}" fill="none" stroke="${grey(186)}" stroke-width="8" stroke-linecap="round"/>`)).join('')
+// The cat of the silver coin is another metal: a raised head with cut-in features.
+const cat10 = move(500, 452, 1.5, `<path d="${head}" fill="${grey(206)}"/>` + inner.map(d => `<path d="${d}" fill="${grey(180)}"/>`).join('') +
+  `<g stroke="${grey(206)}" stroke-width="6" stroke-linecap="round">${whiskers.map(d => `<path d="${d}"/>`).join('')}</g>` +
+  `<circle cx="-36" cy="10" r="11" fill="${grey(248)}"/><circle cx="36" cy="10" r="11" fill="${grey(248)}"/><path d="${mouth}" fill="none" stroke="${grey(248)}" stroke-width="6.5" stroke-linecap="round"/>`)
+
+// Lines cut into the wood.
+const cut = grey(62), groove = (d, w) => `<path d="${d}" fill="none" stroke="${cut}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
+const carved = (r) => `<style>.ground{fill:${grey(134)}}.arc{stroke:${cut};stroke-width:9}</style>`
+const hook = (x, y, s, flip) => move(x, y, s, groove('M-70 78C-74 8 -34 -56 22 -52C64 -48 72 4 38 14C16 18 8 -6 24 -14', 13) + groove('M-34 78C-38 34 -20 -6 6 -18', 10), 0, flip)
+
+const coins = {
+  'ten-front': inside('a', 440, clouds([[300, 210, 1.15], [700, 214, 1.15], [500, 156, .8]]) + wave(206, 560, 1.35) + wave(794, 560, 1.35, -1) + swells(650, 4, 84) + cat10),
+  'ten-back': inside('b', 440, clouds([[300, 232, 1.2], [735, 300, 1.05]]) + wave(420, 470, 2.75, 1, 160) + [[690, 200, 11], [800, 420, 9], [232, 396, 9], [560, 150, 8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${grey(200)}"/>`).join('') + swells(720, 3, 84) +
+    `<circle cx="770" cy="640" r="92" fill="${grey(150)}"/><circle cx="770" cy="640" r="92" fill="none" stroke="${grey(214)}" stroke-width="10"/>` + numeral('10', 768, 685, 126, 232)),
+  'five-front': inside('c', 432, carved() + scales(20, 640, 960, 330, 92, 9) + `<path d="M330 960V716Q330 640 500 640T670 716V960Z" fill="${grey(128)}"/>` + hook(196, 560, 1.12, 1) + hook(804, 560, 1.12, -1) +
+    move(500, 420, 2.02, `<path d="${head}" fill="${grey(150)}"/>` + groove(head, 8) + stripes.map(d => groove(d, 8)).join('') + inner.map(d => groove(d, 4)).join('') + whiskers.map(d => groove(d, 5.5)).join('') + groove(mouth, 6.5) + `<circle cx="-38" cy="8" r="11" fill="${cut}"/><circle cx="38" cy="8" r="11" fill="${cut}"/>`) +
+    numeral('5', 500, 868, 218, 58)),
+  'five-back': inside('d', 432, carved() + scales(20, 690, 960, 330, 92, 9) + move(500, 452, 3.0, pawPath(`fill="${cut}"`)) + numeral('5', 500, 868, 10, 128)),
+  // Only what stands on the shell; ribs and dome are made in Blender.
+  'one-front': move(500, 420, 1.72, pawPath(`fill="${grey(230)}"`)) + numeral('1', 500, 806, 236, 230),
+}
+const masks = { 'ten-front': move(500, 452, 1.5, `<path d="${head}" fill="#fff" stroke="#fff" stroke-width="3"/><g stroke="#fff" stroke-width="7" stroke-linecap="round">${whiskers.map(d => `<path d="${d}"/>`).join('')}</g><circle cx="-36" cy="10" r="12" fill="#000"/><circle cx="36" cy="10" r="12" fill="#000"/><path d="${mouth}" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round"/>`) }
+const q = new URLSearchParams(location.search), name = q.get('coin') || 'ten-front', mask = q.has('mask')
+document.getElementById('at').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000"><filter id="soft" x="0" y="0" width="1" height="1"><feGaussianBlur stdDeviation="${mask ? .1 : 2.6}"/></filter><g filter="url(#soft)"><rect width="1000" height="1000" fill="${mask ? '#000' : grey(128)}"/>${mask ? masks[name] : coins[name]}</g></svg>`
+document.fonts.ready.then(() => { document.body.dataset.ready = 1 })
+</script>
