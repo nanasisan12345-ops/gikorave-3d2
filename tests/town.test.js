@@ -1163,7 +1163,7 @@ test('rebuilt bar, chat lounge and live house: aisles, seats and doors are reach
   const {daisLevel,hitDais}=await import('../src/station-steps.js')
   const cases={
     // Behind the counter, both tables, the way out.
-    10:{open:[[-2.2,0],[-3.7,3.6],[2.1,-5],[2.2,5.35]],solid:[[-.74,0],[-2,3.77],[3.4,2.25],[3.4,-3.75],[-3.72,-5.2]],links:[28]},
+    10:{open:[[-2.2,0],[-3.7,3.6],[2.1,-5],[2.2,5.35]],solid:[[-.74,0],[-2,3.77],[3.4,2.25],[3.4,-3.75],[-3.72,-5.2]],links:[28,undefined]},
     // White side of the input counter, the ladder, the wall screen.
     17:{open:[[0,-2],[3.6,-2.4],[-4.02,-1.25],[4,1.4],[3.1,3.6]],solid:[[-.35,0],[3.5,0],[1.875,-3],[-3.95,3.28],[-2,3.55]],links:[18]},
     // Steps, stage, backstage, sound door.
@@ -1734,4 +1734,21 @@ test('the fireworks can be watched from every place where they are announced',as
   assert.equal(roomAt(standIn({x:16.5,z:3,under:true,room:'sea'}).x,3.32),'hill')
   assert.ok(standIn({x:55,z:-26.4,room:'island'}).z> -21)
   assert.equal(standIn({x:55,z:-22,room:'island'}),null)
+})
+test('darts at bar 774: the lane is free, the thrower stands clear and nothing else has moved',async()=>{
+  const {originRoom}=await import('../src/origin-rooms.js'),{lane}=await import('../src/origin-halls.js'),{line}=await import('../src/darts-corner.js'),{rooms}=await import('../src/room-list.js')
+  const plan=rooms[10],r=originRoom(new T.Group(),plan),g=r.ground,link=r.links.find(l=>l.game==='darts'),{unit,stand,seat}=r.machines[link.at]
+  assert.equal(g.seats.length,plan.count)
+  assert.equal(seat,null)
+  // From the wall to behind the line there is room for two side by side.
+  for(let x=2;x<4;x+=.1)for(const d of [-.55,0,.55])assert(g.can(x,lane.z-90+d,.29),x+' '+d)
+  for(const d of [0,.62,-.62])assert(g.can(stand.x,stand.z+d,.29),'thrower '+d)
+  assert(stand.x<4.5-line&&stand.x>4.5-line-.6,'just behind the line')
+  assert(g.route(r.start,link).length,'the way from the stairs')
+  assert(Math.hypot(link.x-stand.x,link.z-stand.z)<1.2)
+  // A whole turn on the board: darts fly, stick, light their bed and are pulled out.
+  unit.toss(0,0,10,103,1,{x:.1,y:1.5,z:1.2})
+  assert(unit.flying(1.1));unit.tick(1.1);unit.tick(1.5);assert(!unit.flying(1.5))
+  unit.flash({n:20,times:3},1.5);unit.hint([{n:16,times:2},{n:8,times:1},{n:25,times:2}]);unit.aim({x:0,y:0},20,.001,true);unit.tick(1.7)
+  unit.clear();r.dispose()
 })

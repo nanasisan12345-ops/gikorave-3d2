@@ -72,7 +72,7 @@ export function tableFrame({ id, stake = '賭け', unit = 'メダル', Sound = S
       }
       if (clock > until) note.hidden = true
       const w = innerWidth, h = innerHeight, beside = h <= 500 && w > h
-      const upper = beside ? 6 : $('.gtTop').offsetHeight + 16, lower = beside ? 6 : bar.offsetHeight + 16, right = beside ? bar.offsetWidth + 16 : 0
+      const upper = (beside ? 6 : $('.gtTop').offsetHeight + 16) + (view.over ?? 0), lower = beside ? 6 : bar.offsetHeight + 16, right = beside ? bar.offsetWidth + 16 : 0
       const tall = Math.max(150, h - upper - lower), wide = Math.max(150, w - right)
       camera.aspect = w / h
       const f = Math.tan(camera.fov * Math.PI / 360), rise = view.rise ?? 1.1, across = view.turned ? view.d : view.w, along = view.turned ? view.w : view.d

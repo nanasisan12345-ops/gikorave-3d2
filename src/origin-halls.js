@@ -3,6 +3,7 @@
 import {T,half,flat,canvas,label} from './art.js'
 import {enclosure} from './furnish.js'
 import {library,place,paint,beyond,wallRun,pierced,ceiling,solid} from './origin-parts.js'
+import {dartsCorner} from './darts-corner.js'
 
 // Canvas shading along a wall or floor. Stops run from left to right, or at a slant.
 function shaded(stops,{lit=false,w=512,h=256,to=[1,0],draw}={}){
@@ -64,7 +65,9 @@ function plates(color,seam){
   }
 }
 const steelFloor=plates('#c2c4c7','#9b9ea4')
-function cellar(p){
+// Middle of the lane, between the two tables, and where the thrower stands.
+export const lane={z:-.75,x:1.79}
+function cellar(p,updates){
   const {k,X,Z,box,cyl,tag}=p,h=4.1
   enclosure(k,X,Z)
   k.ground(0,-.006,Z+beyond/2,2*X,beyond+.1,steelFloor(2*X,beyond,true))
@@ -93,14 +96,8 @@ function cellar(p){
   }
   sit(p,'cellar-crate',-3.72,-5.2,0,{kind:'木箱',height:.67,forward:.92,size:.98})
   for(let i=0;i<6;i++)sit(p,'cellar-barstool',.72,2.6-i*1.5,-half,{kind:'スツール',height:.74})
-  // The unseen fourth side: dartboard and a chalked menu on the right wall.
+  // The unseen fourth side: darts and a chalked menu on the right wall.
   k.group(X,0,0,-half,()=>{
-    k.group(-.6,2.05,0,0,()=>{
-      box(0,0,.06,1.5,1.5,.12,'#4e2a1b');cyl(0,0,.13,.6,.05,'#1b1b1e',24,.6,half);cyl(0,0,.16,.5,.03,'#e9dfc2',20,.5,half)
-      for(let i=0;i<20;i++)if(i%2)box(.31*Math.sin(i*Math.PI/10),.31*Math.cos(i*Math.PI/10),.18,.085,.34,.012,i%4===1?'#1d1d20':'#8f2a22',0,0,-i*Math.PI/10)
-      cyl(0,0,.19,.1,.02,'#2d7a46',14,.1,half);cyl(0,0,.2,.045,.02,'#c22c22',12,.045,half)
-      for(const [u,v] of [[.14,.2],[-.22,.05]]){k.beam([u,v,.19],[u+.03,v+.05,.44],.02,'#d9dde0');box(u+.03,v+.05,.45,.09,.09,.06,'#1187b4')}
-    })
     k.group(1.9,2.05,0,0,()=>{
       box(0,0,.04,1.5,1.3,.08,'#6b3d28');box(0,0,.085,1.36,1.16,.012,'#26302d')
       tag('本日の一杯',0,.38,.1,1.1,.26,'#26302d','#f5efdc')
@@ -115,6 +112,10 @@ function cellar(p){
     k.light(x,0,z,3.4,3.4,0xffe6b8,.24)
   }
   backWall(p,side,2.2,{frame:'#6b3d28',leaf:'#8b9197',panel:'#9ea4aa',pull:'#1d1d20'},'地下街',['#dff4ff','#27406e'])
+  const unit=dartsCorner(k.root,X,lane.z-90,-half)
+  k.light(2.9,0,lane.z,3.6,1.9,0xffe2ae,.26)
+  updates.push(time=>unit.tick(time))
+  return [{unit,seat:null,stand:{x:lane.x,z:lane.z-90,dir:half}}]
 }
 
 /* --------------------------------------------------------------- monachat */
@@ -229,7 +230,8 @@ function squid(p){
 }
 
 export const halls={
-  10:{shell:cellar,snug:true,floor:(w,d)=>steelFloor(w,d,true),start:{x:1.7,z:3.7},links:[{index:28,x:2.2,z:5.35,dir:Math.PI}]},
+  10:{shell:cellar,snug:true,floor:(w,d)=>steelFloor(w,d,true),start:{x:1.7,z:3.7},links:[{index:28,x:2.2,z:5.35,dir:Math.PI},
+    {x:2.3,z:lane.z,dir:half,label:'ダーツで遊ぶ',game:'darts',at:0,box:new T.Box3(new T.Vector3(4.2,1.2,-91.45),new T.Vector3(4.6,2.3,-90.05))}]},
   17:{shell:monachat,snug:true,floor:chatFloor,start:{x:.2,z:3.05},links:[{index:18,x:-4.02,z:-1.25,dir:half,label:'屋根裏 へ'}]},
   25:{shell:squid,snug:true,floor:clubFloor,start:{x:0,z:5.95},links:[
     {index:21,x:-4.72,z:5.85,dir:half,label:'ラヂヲ局 へ'},{index:26,x:-4.75,z:-6.85,dir:0,label:'舞台裏 へ'}]},

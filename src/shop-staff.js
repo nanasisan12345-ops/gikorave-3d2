@@ -17,7 +17,7 @@ export const crews = {
   1: [{ name: 'ふじ', type: 'moon', x: 9.75, z: -.7, dir: -half, outfit: dress(1, 5), line: 'お膳はまだまだありますよ。ゆっくりしていってくださいね。' }],
   8: [{ name: 'のぞみ', type: 'sprout', x: 2.6, z: -4.5, dir: 0, step: .32, outfit: dress(1, 1, 1), line: 'いらっしゃいませ！ 揚げたて、いま並べたところです。' }],
   9: [{ name: 'てつ', type: 'tanuki', x: 1.75, z: -3.75, dir: 0, outfit: dress(1, 6), line: 'へい、らっしゃい！ 好きな座布団にどうぞ。' }],
-  10: [{ name: 'ジン', type: 'lens', x: -2.15, z: -.4, dir: half, step: .28, outfit: dress(2, 6, 0, 0, 1), line: '今夜はライムソーダがおすすめだよ。' }],
+  10: [{ name: 'ジン', type: 'lens', x: -2.15, z: -.4, dir: half, step: .28, outfit: dress(2, 6, 0, 0, 1), line: '今夜はライムソーダがおすすめだよ。ダーツの相手もするよ。' }],
   12: [{ name: 'クロエ', type: 'dj', x: .95, z: -2.6, dir: 0, step: .47, outfit: dress(2, 0, 0, 0, 1), line: 'いらっしゃい。音楽はジュークボックスでどうぞ。' }],
   13: [
     { name: 'ミドリ', type: 'frog', x: -4.3, z: -1.7, dir: -half, step: .34, outfit: dress(1, 2), line: 'まいど！ 一杯どう？' },

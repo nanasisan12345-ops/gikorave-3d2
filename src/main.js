@@ -457,8 +457,16 @@ const openCloset = closet(player, panel, avatarPicker(player), toast)
 const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom,hidden,{left:()=>worksLeft(ownPurse,'helping'),paid:right=>paidFor('helping',right),plates:()=>ownPurse.kobans,sell:()=>ownPurse.sell()})
 const games=arcade({player,panel,toast,wallet:()=>ownPurse,
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
+  paid:paidFor,keeper:()=>keepers.people.find(p=>p.indoor&&!p.hidden),
   sit(machine){
     const slot=machine.seat
+    if(machine.stand){
+      // Nobody has to wait: a second visitor throws from beside the first.
+      const {x,z,dir}=machine.stand,others=seatNeighbors()
+      const free=[0,.62,-.62].find(d=>!others.some(p=>Math.hypot(p.x-x,p.z-z-d)<.5))??0
+      Object.assign(player,{x,z:z+free,dir,seat:null,gesture:null,action:'idle'})
+      return
+    }
     if(player.seat?.slot===slot)return
     player.gesture=null
     Object.assign(player,{x:slot.x,z:slot.z,dir:slot.dir})
@@ -1158,7 +1166,7 @@ function visitRoom(index,arrive){
     else if(link.game){
       const machine=inside.machines[link.at]
       link.use=()=>{
-        if(player.seat?.slot!==machine.seat && occupied(machine.seat,player,seatNeighbors()))return toast('ほかの人が遊んでいます。となりの台へどうぞ')
+        if(machine.seat && player.seat?.slot!==machine.seat && occupied(machine.seat,player,seatNeighbors()))return toast('ほかの人が遊んでいます。となりの台へどうぞ')
         games.open(link.game,machine)
       }
     }else link.use=()=>visitRoom(link.index,link.arrive)

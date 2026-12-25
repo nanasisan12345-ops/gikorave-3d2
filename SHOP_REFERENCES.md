@@ -254,3 +254,9 @@
 ## パチンコ「ネコ夏祭り」の音
 
 - 開発者インタビュー（ななプレス、ハイハイシオサイ編）　https://nana-press.com/post/15043/2 　そろえた図柄で曲が変わること、当たりが続くと曲が変わることを参考にした。曲そのものはすべて新しく作った。
+
+## バー774のダーツ
+- [WDF 公認の的の寸法](https://site.dartswdf.com/rules/approved-by-wdf/)　直径451mm、中心の丸12.7mm、その外の輪31.8mm、トリプルの外側107.4mm、ダブルの外側170mm、針金の間8mm。的の区画はこの比率で作った。
+- [DartCounter の設置の説明](https://dartcounter.net/darts-manual/dartboard-height-distance)　中心の高さ173cm、的の表面から投げる線まで237cm（壁からではない）。ゲームでも同じ長さにした。
+- [DARTSLIVE カウントアップ](https://dartslive.com/beginner/en/countup)、[佐賀市の資料](https://www.city.saga.lg.jp/material/files/group/62/42081_20140919110853.pdf)　3本ずつ8回で合計を競う。ブルを内外とも50点にするのはソフトダーツの数え方に合わせた。
+- 上の寸法と決まりは検索結果の抜粋で確かめた。規則書の本文は読んでいない。開き戸の木箱、黒板、照明、マットの足あとは独自の形で、実在の商品・銘柄は写していない。
