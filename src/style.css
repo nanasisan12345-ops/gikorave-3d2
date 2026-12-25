@@ -1896,7 +1896,7 @@ header #status[hidden], #status [hidden] { display:none; }
 #status b { font-size:15px; font-variant-numeric:tabular-nums; color:var(--gold); border:0; padding:0; overflow:visible; }
 #status span { font-size:11px; }
 #status i { width:25px; height:25px; margin:0 -1px 0 -3px; filter:drop-shadow(0 1px 1px #0009); }
-#status em { position:absolute; left:10px; top:100%; margin-top:5px; display:flex; align-items:center; font:800 16px/1 inherit; font-style:normal; color:#ffe27a; text-shadow:0 1px 3px #000c; opacity:0; pointer-events:none; }
+#status em { position:absolute; z-index:2; left:100%; top:0; height:100%; margin-left:5px; padding:0 12px 0 10px; border-radius:99px; background:#17233cee; display:flex; align-items:center; font:800 16px/1 inherit; font-style:normal; color:#ffe27a; text-shadow:0 1px 3px #000c; opacity:0; pointer-events:none; }
 /* The money of the town. money.js adds the pictures; notes are 15 : 8, coins are round. */
 .poi { display:inline-block; flex:none; width:28px; height:28px; background:center/contain no-repeat; }
 .poi.note { width:58px; height:31px; border-radius:2px; box-shadow:0 1px 4px #000a; background-size:100% 100%; }

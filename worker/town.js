@@ -1,6 +1,7 @@
 import { wetPose } from '../src/swimming.js'
 import { inPassage,stationGate } from '../src/station-steps.js'
 import { boundsFor } from '../src/room-list.js'
+import { balcony, onBalcony } from '../src/balcony.js'
 import { attraction } from './attractions.js'
 import { active } from '../src/attractions.js'
 import { characters } from '../src/characters.js'
@@ -215,7 +216,8 @@ export class Town extends DurableObject {
         z > 80 ||
         Math.abs(dir) > 100 ||
         (state.room.startsWith('door')
-          ? Math.abs(x) > (plan?.w ?? 13)/2 || (Math.abs(z + 90) > (plan?.d ?? 12)/2 && !inPassage(stationGate[plan?.i],x,z))
+          ? !(plan?.i === balcony.room && onBalcony(balcony,x,z)) &&
+            (Math.abs(x) > (plan?.w ?? 13)/2 || (Math.abs(z + 90) > (plan?.d ?? 12)/2 && !inPassage(stationGate[plan?.i],x,z)))
           : roomAt(x, z) !== state.room) ||
         !Number.isInteger(avatar) ||
         !characters[avatar] ||

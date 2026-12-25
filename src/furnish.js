@@ -224,7 +224,7 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
   const view=!shell && !sideWindow && window && painting(window)
   if(!open)k.ground(0,-.09,-90,70,sidePassage?d:70,flat('#291c24'))
   if(!sidePassage&&!open)g.overhead(0,-90-Z,w,.08,6,0)
-  if(!open)for(const s of [-1,1])g.overhead(s*X,-90,.08,d,6,0)
+  if(!open)g.sides=[-1,1].map(s=>g.overhead(s*X,-90,.08,d,6,0))
   k.group(0,0,-90,0,()=>{
     if(!shell)enclosure(k,X,Z)
     if(tatami)mats(0,0,w,d)

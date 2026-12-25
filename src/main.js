@@ -22,6 +22,7 @@ import {beach,beachMenu,counter} from './beach.js'
 import { atIslandShore, landings, lagoon, swimPoint, swimY, embark, waveGap, ride, strandAt, waterAt, depthAt } from './swimming.js'
 import { upper, lower, stepY, ascentView, descentView, stairTarget, landing, length as stairLength } from './metro.js'
 import { northStreet } from './north.js'
+import { balconyLevel,glimpse,hitBalcony } from './balcony.js'
 import { stairLevel,indoorLevel,stationGate,stationLength,hitFlight,hitDais } from './station-steps.js'
 import { rooms, streetExit, wings } from './room-list.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
@@ -946,7 +947,7 @@ function sit(slot) {
   if(slot?.kind==='ロングシート'){yaw=slot.dir+(slot.center.z< -90?.43:-.43);pitch=.19;zoom=3.92}
   if(slot?.kind==='湯船'){yaw=-1.38;pitch=.29;zoom=4.28}
   // High seats: keep the lens on the room side, below the roof.
-  if(slot?.kind==='二階席'){yaw=-1.02;pitch=.14;zoom=5.4}
+  if(slot?.kind==='二階席'){const end=slot.center.z>-86;yaw=end?-1.5:-1.02;pitch=.14;zoom=end?3.5:5.4}
   if(slot?.kind==='ハンモック'){yaw=-1.1;pitch=.02;zoom=4.6}
   sitDown(player, slot)
 }
@@ -1785,7 +1786,7 @@ function clickWalk(x, y) {
         return setPath(ground.route(player,door))
     }
   }
-  const raised=inside && ground.dais && hitDais(ray.ray,ground.dais)
+  const raised=inside && (hitBalcony(ray.ray,ground.balcony) || ground.dais && hitDais(ray.ray,ground.dais))
   const hit = raised ? {point:raised} : ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
   if (!hit) return toast('歩ける場所を選んでください',true)
   const entrances=inside?inside.links:hit.point.z< -37?ground.doors:null
@@ -1938,7 +1939,7 @@ function walk(dt) {
   const step = path.length ? Math.min(dt, Math.hypot(x, z) / (fast ? 6.4 : 3.68)) : dt
   const stairs=ground.stair
   const flight=ground.flight
-  const onStairs=stairLevel(flight,player.x,player.z)!=null || stairs && stepY(stairs,player.x,player.z)!=null
+  const onStairs=stairLevel(flight,player.x,player.z)!=null || balconyLevel(ground.balcony,player.x,player.z)<2.7 || stairs && stepY(stairs,player.x,player.z)!=null
   let sober=1
   if((x||z)&&!onStairs)({x,z,pace:sober}=tipsy.walk(time,x,z,path.length?Math.hypot(x,z):1))
   stride(player,onStairs?step*.79:player.swim?step*(player.swim===2?.72:.88):step*sober,player.swim?lagoon:ground,x,z,fast)
@@ -1966,6 +1967,7 @@ function walk(dt) {
 const eye = new T.Vector3(),
   look = new T.Vector3()
 const resolveCamera = createOrbit()
+let peek=0
 function follow(dt) {
   if (player.activity?.kind==='wheel' && player.seat?.slot.ride) {
     if (!wheelOverview) {
@@ -2117,12 +2119,24 @@ function follow(dt) {
   const aimHeight = look.y
   // Cast from below the eaves, and keep the entire figure in a short view.
   look.y = Math.min(aimHeight, y + 1.1)
+  // Behind the hall wall the camera may stand on either side of it, below the ceiling.
+  if(ground.screen){
+    const above=x>ground.balcony.wall-.4 && sy>1
+    ground.screen.h=above?ground.screen.low:6
+    // On the stair keep out of the closed space below the passage.
+    if(sy!=null && x<ground.balcony.inner && eye.z<ground.balcony.foot+.3 && eye.y<ground.balcony.h+.5)eye.x=Math.min(eye.x,ground.balcony.inner-.14)
+  }
   if(player.seat?.slot.kind==='二階席'){
     // The gallery lies beyond the side wall: watch it from inside the hall.
     eye.x=Math.min(eye.x,ground.bounds.x-2.1)
     eye.y=Math.min(eye.y,4.9)
   }
   else if (player.activity?.kind!=='wheel') resolveCamera(ground, look, eye, dt)
+  if(ground.screen?.h===ground.screen?.low && ground.screen){
+    eye.y=Math.min(eye.y,4.62)
+    peek+=(glimpse(ground.balcony,{x,z},eye,player.seat?.8:.68)-peek)*(1-Math.exp(-dt*7))
+    eye.z+=peek
+  }else peek=0
   look.y = T.MathUtils.lerp(look.y, aimHeight, T.MathUtils.smoothstep(eye.distanceTo(look), 3.45, 5.7))
   camera.position.copy(eye)
   camera.lookAt(look)

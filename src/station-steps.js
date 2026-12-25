@@ -1,4 +1,5 @@
 // rail-stair in station.py, expressed in the local coordinates of each room.
+import {balconyLevel} from './balcony.js'
 const steps=9, run=.38, rise=.19
 export const stationLength=steps*run
 export const stationGate={
@@ -26,7 +27,7 @@ export function hitDais({origin:p,direction:v},o){
   const t=(o.h-p.y)/v.y,x=p.x+t*v.x,z=p.z+t*v.z
   if(t>0 && daisLevel(o,x,z)!=null)return {x,y:o.h,z}
 }
-export const indoorLevel=(g,x,z,smooth)=>stairLevel(g.flight,x,z,smooth) ?? daisLevel(g.dais,x,z,smooth)
+export const indoorLevel=(g,x,z,smooth)=>stairLevel(g.flight,x,z,smooth) ?? daisLevel(g.dais,x,z,smooth) ?? balconyLevel(g.balcony,x,z,smooth)
 export function hitFlight(ray,o){
   const {origin:p,direction:v}=ray
   let nearest=Infinity

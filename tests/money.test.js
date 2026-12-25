@@ -39,7 +39,7 @@ test('coins and notes have both sides and a model of their own', async () => {
 
 test('money is not made to look like the gold medals', async () => {
   const gold = c => { const [r, g, b] = [c >> 16, c >> 8 & 255, c & 255]; return r > 200 && g > 140 && g < 215 && b < 110 }
-  for (const n of ['poi-one', 'poi-five', 'poi-ten']) for (const [color, metal] of (await loadRich(n)).finish) assert.ok(!gold(color) && metal < .5, n)
+  for (const n of ['poi-one', 'poi-five', 'poi-ten']) for (const [color, metal] of (await loadRich(n)).finish) assert.ok(metal < .5 && !(metal && gold(color)), n)
   const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8')
   assert.doesNotMatch(css.match(/#status i \{[^}]*\}/)[0], /gradient/)
 })

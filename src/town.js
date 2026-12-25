@@ -1,5 +1,6 @@
 import { deck, onDeck } from './bar-roof-plan.js'
 import { inPassage } from './station-steps.js'
+import { onBalcony } from './balcony.js'
 import { strandAt } from './swimming.js'
 import { raised, inInlet, onLink, link } from './quarter.js'
 import { inShrine, isShrine, shrineLevel, inFestival, isBrook, isStadium } from './shrine-plan.js'
@@ -227,7 +228,7 @@ export class Ground {
     if (x > 47) return onIsland(x, z, r) && !this.solids.some(blocked)
     if (x > 20 && z > 8 && inInlet(x, z, r)) return false
     if (z < -80)
-      return (inPassage(this.flight,x,z,r) || Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r) && !this.solids.some(blocked)
+      return (inPassage(this.flight,x,z,r) || onBalcony(this.balcony,x,z,r) || Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r) && !this.solids.some(blocked)
     const town = (x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 45 - r) ||
       (x >= -31.48 + r && x <= 4.02 - r && z >= schoolLine + r && z <= -30) || (x < -30 && inShrine(x, z, r))
     const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
@@ -317,7 +318,7 @@ export class Ground {
       g = islet ? (this.islandGrid ??= new Map()) : roof ? (this.roofGrid ??= new Map()) : (this.grid ??= new Map())
     const indoor = from.z < -80
     if (!g.size)
-      for (let i = islet ? 95 : indoor ? -24 : -160; i <= (islet ? 125 : indoor ? 24 : 89); i++)
+      for (let i = islet ? 95 : indoor ? -24 : -160; i <= (islet ? 125 : indoor ? 25 : 89); i++)
         for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 90); j++) {
           const x = i * 0.5,
             z = j * 0.5

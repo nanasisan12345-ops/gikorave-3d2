@@ -82,8 +82,8 @@
 - 開発局　段違いの2枚の棚板を短い束でつなぎ、上の棚の端に筆返しを付け、下を引き戸の地袋にする構成は [JAANUS の違い棚](https://projects.mcah.columbia.edu/jaanus/record/chigaidana) と [地袋](https://projects.mcah.columbia.edu/jaanus/record/jibukuro) で確かめた。
 - 屋根裏　梁を見せる天井、板の床、巾木は [古民家の屋根裏改修の記事](https://nlab.itmedia.co.jp/cont/articles/3728956/)（1ページ目のみ確認）を参考にした。
 - 検索結果の要約だけを見たもの（本文は未確認。寸法の根拠にはしていない）　[花巻温泉の宴会場資料](https://www.hanamakionsen.co.jp/files/images/pamphlet/pamph-conference.pdf)、[京都府の梁を見せた住宅の事例](https://www.pref.kyoto.jp/modelforest/woody/documents/kawabata_yurika.pdf)、[57north](https://www.57north.org.uk/our-space)、[Noisebridge](https://magazine.raspberrypi.com/articles/noisebridge-space-of-the-month)、[Circuit Cellar の作業場](https://circuitcellar.com/workspaces/)。宴会場の舞台の寸法は資料が見つからず、アバターの縮尺に合わせた。
-- 元ネタとの違い　宴会場の額は別の文面「大漁祝賀会」、水着のポスターは飲み物のポスターにした。アジトの缶と開発局の掛け軸も、実在の銘柄や元の文面を使わない。宴会場の二階は歩いて上がれず、下の廊下の席から座る。
-- 元ネタにない追加　囲炉裏の蓑と笠・水がめ・薪・干し柿・雨戸・天井の丸太、宴会場の二階席への階段（飾り）・品書き・格天井・松の襖、開発局の縁側の先の生け垣と左側の壁（机・予定表・掲示板は2026-12-24に外した）、忘れられた開発局のふさいだ窓・段ボール箱・裸電球・クモの巣・外した畳の下の床組み、アジトの工具板・配線図・心得・玄関扉、屋根裏の双六・星図・本棚・はしご口2か所・季節で変わる丸窓の景色、各部屋の入口側の壁と天井。
+- 元ネタとの違い　宴会場の額は別の文面「大漁祝賀会」、水着のポスターは飲み物のポスターにした。アジトの缶と開発局の掛け軸も、実在の銘柄や元の文面を使わない。宴会場の二階は2026-12-25に、階段から歩いて上がれるようにした（下の「宴会場の2階席」）。
+- 元ネタにない追加　囲炉裏の蓑と笠・水がめ・薪・干し柿・雨戸・天井の丸太、宴会場の二階席への階段・品書き・格天井・松の襖、開発局の縁側の先の生け垣と左側の壁（机・予定表・掲示板は2026-12-24に外した）、忘れられた開発局のふさいだ窓・段ボール箱・裸電球・クモの巣・外した畳の下の床組み、アジトの工具板・配線図・心得・玄関扉、屋根裏の双六・星図・本棚・はしご口2か所・季節で変わる丸窓の景色、各部屋の入口側の壁と天井。
 - 編集元は assets/irori.blend、enkai.blend、bureau.blend（開発局2部屋）、hacker.blend、loft.blend。tools/blender の同名スクリプトで再生成する。座布団・スリッパ・小皿は seating.py を共用。部屋の組み立ては src/origin-inn.js（囲炉裏・宴会場・屋根裏）と src/origin-offices.js（開発局2部屋・アジト）。
 
 ## ギコシーサイド（神戸ハーバーランドを参考にしたモザイク・煉瓦倉庫・はねっこ広場）
@@ -274,3 +274,16 @@
 - ハイボール　サントリーの[工場の案内](https://www.suntory.co.jp/factory/blog-d/000131.html)、[研究の紹介](https://www.suntory.co.jp/company/research/flavour/highball.html)。氷を詰め、ウイスキーの後に冷えたソーダを静かに注ぐ。検索結果の抜粋で確かめた。割る比率は確かめていない。
 - 熱燗　[Sake set](https://en.wikipedia.org/wiki/Sake_set)。徳利は胴がふくらみ首が細い。猪口は小さい。
 - 大きさは町の体格に合わせて1.35倍。瓶のラベルは肉球の独自の柄で、実在の銘柄は写していない。「ないしょの一杯」は創作。編集元は assets/drinks.blend。
+
+## ポイの通貨（2026-12-25）
+- 利用者から受け取ったデザイン画2枚。貝がらの1ポイ、木の5ポイ、銀青の10ポイ、桃色の50ポイ札、青と金の100ポイ札という方向だけを使い、絵はこの街の噴水広場・祭屋台・灯台・観覧車を撮った形から描き起こした。画像そのものはゲームに入れていない。
+- 札　日本銀行の[千円券の説明](https://www.boj.or.jp/note_tfjgs/note/valid/issue.htm)と[偽造防止の技術](https://www.boj.or.jp/note_tfjgs/note/security/gizod.htm)、財務省の[発表資料](https://www.mof.go.jp/policy/currency/bill/20190409.html)。縁の細かい線、すかしの丸い余白、印章の置き方の参考。実在の札の図柄・文字・番号は写していない。大きさの比は15対8で、本物の千円券（150×76mm）とは少し違う。
+- 硬貨　財務省の[硬貨の一覧](https://www.mof.go.jp/policy/currency/coin/general_coin/list.htm)。直径が額ごとに少しずつ違うこと。町では見つけやすいよう約18cmに広げた。
+- 貝がら　[ホタテガイ類の形](https://en.wikipedia.com/wiki/Scallop)、[Pecten属](https://en.wikipedia.com/wiki/Pecten_(genus))、[部分の名前](https://naturalhistory.museumwales.ac.uk/britishbivalves/Morphology.php)。扇形、放射の肋、付け根の両側の耳。
+- 編集元は assets/poi.blend と assets/poi/master-*.webp。tools/blender/poi.py と tools/poi/render.mjs で作り直せる。
+
+## 宴会場の2階席（2026-12-25）
+- [八千代座](https://bunkazai-map.colour-field.jp/cultural-property/B/I/02208/00)　2階桟敷席の前方三方に朱漆塗の欄干がめぐる。検索結果の抜粋で確かめた。階段・踊り場・通路の手すりを朱色にした。もとからある席の前の低い手すりは元ネタの色のまま。
+- [枡席](https://ja.wikipedia.org/wiki/枡席)　江戸期の芝居小屋で、土間の両脇に畳敷きの桟敷、その上に場内を囲む畳敷きの上桟敷があった。席を畳に、うしろの通路を板張りにした。
+- 階段の一段は高さ21.2cm・奥行30.8cm。建築基準法施行令第23条の「その他」（22cm以下・21cm以上）を目安にした。値は検索結果の抜粋で見たもので、条文そのものは確かめていない。
+- 元ネタとの違い　元ネタの2階席は背景の絵で、歩いて行けない。階段・踊り場・通路・丸窓・行灯は創作。編集元は assets/enkai.blend。

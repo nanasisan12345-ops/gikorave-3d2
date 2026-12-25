@@ -5,6 +5,7 @@ import {enclosure} from './furnish.js'
 import {outlook} from './shop-fitout.js'
 import {brush,sheet,framed,place,paint,beyond,wallRun,ceiling,solid,garden} from './origin-parts.js'
 import {openings} from './origin-bars.js'
+import {balcony} from './balcony.js'
 
 // Planks run along Z unless turned. One tile holds four boards with staggered ends.
 export function planks(tones,line,w,d,{board=.36,length=3.2,across=false,lit=true}={}){
@@ -135,6 +136,65 @@ function cheerful(c,x,y,s){
   for(const d of [-1,1]){c.beginPath();c.moveTo(x+d*s*.32,y+s*.02);c.lineTo(x+d*s*.2,y-s*.1);c.lineTo(x+d*s*.1,y+s*.02);c.stroke()}
   c.fillStyle='#d9202a';c.beginPath();c.moveTo(x-s*.13,y+s*.12);c.lineTo(x+s*.13,y+s*.12);c.lineTo(x,y+s*.34);c.closePath();c.fill();c.stroke()
 }
+// Behind the right wall. The back, the ceiling and the ends face inwards only, so
+// a camera outside looks over the guests' shoulders into the hall. Floor, ceiling
+// and walls run on past them, as the hall itself does behind its entrance.
+function upstairs({k,g,X,Z},up,plaster){
+  const o=g.balcony=balcony,foot=o.foot+90,head=o.head+90,end=o.end+90,H=o.h,deep=o.back-X,mid=X+deep/2
+  place(k,'enkai-stair',(o.left+o.inner)/2,0,foot)
+  g.block(o.inner,(foot+head)/2-90,.08,foot-head,H,0);g.block((X+o.inner)/2,foot+.03-90,o.inner-X,.06,H,0)
+  // The newel and rail on the open side of the first treads.
+  g.block(o.left-.02,(foot-4.86)/2-90,.1,foot+4.96,1.1,0)
+  // Seen from below the hall wall is closed; upstairs the camera may cross it.
+  const wall=g.sides[1]
+  g.camera=g.camera.filter(b=>b!==wall);g.sight=g.sight.filter(b=>b!==wall)
+  g.screen=g.overhead(X,(foot+Z)/2-90,.08,Z-foot,6,0);g.screen.low=H-.1
+  // The end wall continues, also for the camera.
+  g.overhead(X+3.8,-Z-90,7.6,.08,6,0)
+  k.plane((X+o.inner)/2,H/2,foot-.004,o.inner-X,H,plaster,Math.PI)
+  // Back wall: papered doors with bands of mist and a few birds.
+  const long=end+Z,doors=sheet(3.6,2.02,(r,t,c)=>{
+    r(0,0,3.6,2.02,'#ead9ae');for(let i=0;i<60;i++)r(i*1.31%3.6,i*i*.27%2.02,.34,.012,i%2?'#f3e6c2':'#dcc792')
+    for(const [x,y,a,col] of [[.7,.62,.62,'#cfe0d4'],[1.5,.48,.5,'#bcd4cc'],[2.7,1.5,.7,'#cfe0d4'],[3.2,1.36,.4,'#bcd4cc'],[.3,1.62,.4,'#dfe9dc']]){c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,.1,0,0,7);c.ellipse(x+a*.4,y-.09,a*.55,.09,0,0,7);c.fill()}
+    c.strokeStyle='#3c5a78';c.lineWidth=.022;for(const [x,y] of [[1.9,.6],[2.14,.48],[2.4,.62],[1.1,1.18],[1.3,1.08]]){c.beginPath();c.moveTo(x-.1,y-.05);c.quadraticCurveTo(x-.04,y-.07,x,y);c.quadraticCurveTo(x+.04,y-.07,x+.1,y-.05);c.stroke()}
+    for(let i=0;i<=4;i++)r(i*.9-.025,0,.05,2.02,'#3a2318');r(0,0,3.6,.05,'#3a2318');r(0,1.95,3.6,.07,'#3a2318')
+    for(let i=0;i<4;i++){c.fillStyle='#3a2318';c.beginPath();c.arc(i*.9+(i%2?.14:.76),1.06,.045,0,7);c.fill()}
+  },120)
+  k.group(0,0,0,-half,()=>{
+    wallRun(k,plaster,-Z,end,-o.back,H-.1,up)
+    for(const u of [-2.3,1.4,5.1])k.plane(u,H+1.01,-o.back+.012,3.6,2.02,doors)
+    // A round paper window over the passage: the moon behind bamboo.
+    k.plane(-6.65,H+1.02,-o.back+.012,1.5,1.5,flat(0xffffff,{transparent:true,map:canvas(256,256,(c,q)=>{
+      c.scale(q/1.5,q/1.5);c.fillStyle='#5a3218';c.beginPath();c.arc(.75,.75,.74,0,7);c.fill();c.fillStyle='#fff1cf';c.beginPath();c.arc(.75,.75,.66,0,7);c.fill()
+      c.save();c.beginPath();c.arc(.75,.75,.66,0,7);c.clip();c.fillStyle='#e8c98c';c.beginPath();c.arc(1.02,.5,.2,0,7);c.fill()
+      c.strokeStyle='#7d8f74';c.lineWidth=.035;for(const [x,d] of [[.3,.2],[.48,.1],[.62,.26]]){c.beginPath();c.moveTo(x,1.5);c.quadraticCurveTo(x-.02,.8,x+d,.28);c.stroke()}
+      c.fillStyle='#7f9775';for(const [x,y] of [[.34,.92],[.45,.55],[.55,.86],[.72,.5],[.84,.36]])for(const a of [.35,1.05,1.85,2.6]){c.beginPath();c.ellipse(x+.1*Math.cos(a),y+.1*Math.sin(a),.1,.02,a,0,7);c.fill()}
+      c.fillStyle='#8a5a2c';for(const x of [.42,.75,1.08])c.fillRect(x-.012,0,.024,1.5);for(const y of [.5,1])c.fillRect(0,y-.012,1.5,.024);c.restore()
+    })}))
+    for(const [y,t] of [[H+.03,.08],[H+2.03,.06]])k.plane((end-Z)/2,y,-o.back+.02,long,t,flat('#7d4a20'))
+  })
+  const far=X+7.6,z0=-Z,z1=end+6,wide=far-X,cx=(far+X)/2
+  k.plane(cx,up,(z0+z1)/2,wide,z1-z0,flat('#c9a878'),0,half)
+  for(let z=-8.4;z<z1;z+=1.05)k.plane(cx,up-.012,z,wide,.07,flat('#8a5426'),0,half)
+  const boards=planks(['#b87f42','#c08a4a','#b27a3e','#bc8547'],'#6b4422',far-o.back,z1-z0,{board:.25})
+  k.ground((far+o.back)/2,H-.004,(z0+z1)/2,far-o.back,z1-z0,boards)
+  k.ground(mid,H-.004,(end+z1)/2,deep,z1-end,boards)
+  k.group(0,0,0,-half,()=>wallRun(k,plaster,end,z1,-o.back,H-.1,up))
+  k.plane(cx,(H+up)/2-.05,end,wide,up-H+.1,plaster,Math.PI)
+  k.plane((far+o.back)/2,(H+up)/2-.05,-Z,far-o.back,up-H+.1,plaster)
+  k.plane(mid,H+1.05,end-.012,.52,1.35,sheet(.52,1.35,(r,t,c)=>{r(0,0,.52,1.35,'#8fa7a0');r(.06,.12,.4,1.1,'#fff6da');for(const [i,ch] of [...'満員御礼'].entries())t(ch,.26,.27+i*.265,.25,'#1d1512',{font:brush})}),Math.PI)
+  k.plane(mid,up/2,-Z,deep,up,plaster)
+  k.plane(mid+.1,H+1,-Z+.012,.7,1,sheet(.7,1,(r,t,c)=>{r(0,0,.7,1,'#6b3a1c');c.translate(.04,.04);r(0,0,.62,.92,'#f6e7c0');cheerful(c,.31,.34,.42);t('お席は',.31,.64,.13,'#1d1512',{font:brush});t('こちら →',.31,.8,.13,'#c4202c',{font:brush})}))
+  for(const z of [-Z+.3,-.45,3.25,end-.36]){
+    place(k,'enkai-andon',o.back-.24,H,z);g.block(o.back-.2,z-90,.34,.34,.6,H)
+    k.glow(o.back-.3,H+.36,z,1.5,0xffc878,.42);k.light(o.back-.6,H+.03,z,1.8,1.8,0xffc878,.34)
+  }
+  for(const z of [-.45,3.25])place(k,'enkai-flasks',X+.62,H+.004,z,.6+z)
+  // The sign hangs before the stair, above everybody's ears.
+  const sx=(o.left+X)/2
+  framed(k,sx,2.92,foot+.12,1.16,.36,'#6b3a1c',(r,t)=>{r(0,0,1.16,.36,'#f7e6b0');t('二階席 ↑',.58,.18,.23,'#1d1512')},.04)
+  for(const s of [-1,1])k.beam([sx+s*.5,3.1,foot+.14],[sx+s*.5,5.24,foot+.14],.024,'#6b3a1c')
+}
 function enkai(p,updates){
   const {k,g,X,Z,box}=p,h=5.3,oak='#c98640',oak2='#9c5f28',long=2*Z+beyond
   enclosure(k,X,Z)
@@ -181,9 +241,9 @@ function enkai(p,updates){
   for(const [x,z,a] of [[-3.5,.3,.4],[4.9,.15,2],[-3.4,4.9,1.1],[.75,5,.2]])place(k,'enkai-flasks',x,.02,z,a)
   for(const z of [-3.1,-.2,3.4])place(k,'enkai-slippers',8.72,.0,z,half);for(const x of [-5,-1.9,3.6])place(k,'enkai-slippers',x,0,7.72,Math.PI)
   // Right wall: screens and a poster below, the gallery above with its own guests.
-  const bays=[-2.3,1.4,5.1]
+  const bays=[-2.3,1.4,5.1],up=4.82
   k.group(0,0,0,-half,()=>{
-    openings(k,plaster,-Z,Z+beyond,-X,bays.map(u=>[u,2.75,3.6,1.72]))
+    openings(k,plaster,-Z,Z+beyond,-X,[[(-Z-4.1)/2,0,Z-4.1,up],...bays.map(u=>[u,2.75,3.6,up-2.75])])
     framed(k,1.4,1.42,-X+.02,1.5,1.95,'#6b3a1c',(r,t,c)=>{
       const s=c.createLinearGradient(0,0,0,1.95);s.addColorStop(0,'#38a0e0');s.addColorStop(.5,'#bfeaf6');s.addColorStop(.52,'#2f86c4');s.addColorStop(.72,'#7fd0e0');s.addColorStop(.74,'#f7e3ae');c.fillStyle=s;c.fillRect(0,0,1.5,1.95)
       c.fillStyle='#fffdf6';for(const [x,y,a] of [[.3,.3,.13],[.44,.26,.16],[.6,.32,.12]]){c.beginPath();c.arc(x,y,a,0,7);c.fill()}
@@ -194,23 +254,16 @@ function enkai(p,updates){
   })
   for(const [i,z] of bays.entries()){
     place(k,'enkai-gallery',X,2.75,z,-half)
-    // One-sided, so the room behind never hides its guests from the hall.
-    k.plane(X+1.5,3.62,z,3.6,1.76,plaster,-half);k.plane(X+.76,4.48,z,1.5,3.6,flat('#c9a878'),0,half)
     if(i!==1)for(const s of [-.78,.78])place(k,'enkai-screen',X-(s<0?.02:.07),.04,z+s,-half)
-    k.glow(X+.7,3.9,z,2.6,0xffe2a8,.26)
+    k.glow(X+.9,4.1,z,2.8,0xffe2a8,.26);k.light(X+1.3,2.79,z,2.2,3.4,0xffe0a8,.26)
     for(const u of i?[-1,0,1]:[-.55,.55]){
       place(k,'enkai-cushion',X+.62,2.77,z+u,half)
-      g.seat({x:X+.62,z:z+u-90,dir:-half,kind:'二階席',height:2.94,forward:1.42})
+      g.seat({x:X+.62,z:z+u-90,dir:-half,kind:'二階席',height:.18,forward:-.82})
     }
     if(i!==1)place(k,'enkai-rod',X-.06,3.18,z-.2,-half)
   }
-  for(const z of [-4.2,-.45,3.25,6.98])box(X-.05,h/2,z,.16,h,.18,oak)
-  // Stair up beside the stage.
-  for(let i=0;i<6;i++)box(9.85,.13+i*.26,-6.9-i*.36,1.24,.26+i*.52*.0,.42,i%2?'#a8642c':'#b87434')
-  for(let i=0;i<6;i++)box(9.85,(.26*i)/2,-6.9-i*.36,1.2,.26*i+.01,.36,'#7d4a20')
-  solid(p,9.85,-7.8,1.26,2.4,1.3);k.plane(9.85,2.95,-Z+.2,1.3,2.8,flat('#3a2318'))
-  framed(k,9.85,2.55,-6.3,1.1,.36,'#6b3a1c',(r,t)=>{r(0,0,1.1,.36,'#f7e6b0');t('二階席 ↑',.55,.18,.23,'#1d1512')},.04)
-  k.beam([9.85,2.7,-6.3],[9.85,4.5,-6.3],.03,'#6b3a1c')
+  for(const z of [-4,-.45,3.25,6.98])box(X-.05,h/2,z,.16,h,.18,oak)
+  upstairs(p,up,plaster)
   garden(p,X+.1,-1,updates)
   // Left wall: sliding screens drawn half open on the garden side, menu slips above.
   k.group(0,0,0,half,()=>{
@@ -223,7 +276,11 @@ function enkai(p,updates){
     }
     for(const u of doors)place(k,'enkai-screen',u-.75,.04,-X+.04)
   })
-  for(const s of [-1,1]){box(s*(X-.04),2.58,beyond/2,.1,.14,long,oak);box(s*(X-.04),.05,beyond/2,.08,.1,long,oak2);box(s*(X-.04),h-.08,beyond/2,.1,.16,long,oak2)}
+  for(const s of [-1,1]){
+    // On the right they start beyond the stair.
+    const from=s>0?-4.1:-Z,run=Z+beyond-from,mid=from+run/2
+    box(s*(X-.04),2.58,mid,.1,.14,run,oak);box(s*(X-.04),.05,mid,.08,.1,run,oak2);box(s*(X-.04),h-.08,beyond/2,.1,.16,long,oak2)
+  }
   for(const z of [-1.5,2.4,6.3,-5.0])box(-X+.05,h/2,z+.45,.16,h,.18,oak)
   // Coffered ceiling with paper lamps.
   const coffer=canvas(128,128,(c,s)=>{
