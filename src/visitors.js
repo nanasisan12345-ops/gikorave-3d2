@@ -2,7 +2,7 @@ import { actor } from './actors.js'
 import { validGesture } from './gestures.js'
 import { makeVisual } from './avatar.js'
 import { seated } from './seating.js'
-import { galleryPoint } from './town.js'
+import { fromWire, galleryPoint, inTunnel, roomOf, toWire } from './town.js'
 
 const round = (n) => Math.round(n * 100) / 100
 export function visitors(scene, player, peers, muted, send, view, cruise, seaside) {
@@ -18,6 +18,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     others.delete(id)
   }
   function receive(m) {
+    m = fromWire(m)
     if (m.type === 'gone' || m.type === 'left') return remove(m.id)
     if (!peers.has(m.id) || m.id === self) return
     let other = others.get(m.id)
@@ -43,7 +44,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
       }
     }
     spawn = false
-    const { x, z, dir, action, avatar, move, seat } = player
+    const { dir, action, avatar, move, seat } = player, { x, z } = toWire(player)
     const pose = {
       type: 'pose',
       x: round(x),
@@ -111,10 +112,12 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
         p.hidden =
           muted.has(t.id) || (room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
         const dist = Math.hypot(t.x - p.x, t.z - p.z)
-        const mix = dist > 4 || p.hidden || p.seat?.slot.deck || p.seat?.slot.ride || !!p.gallery !== !!t.gallery ?
+        // The two floors at one place are never blended into each other.
+        const mix = dist > 4 || !!p.under !== !!t.under && inTunnel(p.x, p.z) && roomOf(p) !== 'sea' || p.hidden || p.seat?.slot.deck || p.seat?.slot.ride || !!p.gallery !== !!t.gallery ?
           1 : Math.min(1, dt * Math.min(14, 6 / Math.max(dist, 0.01)))
         p.swim=t.swim
         p.gear=t.gear
+        p.under = !!t.under
         p.gallery = !!t.gallery
         if (p.gallery) {
           // Interpolate along the circular railing, never through the lantern.

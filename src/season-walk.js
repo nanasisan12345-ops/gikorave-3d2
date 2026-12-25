@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { onWharf, footHeight } from './town.js'
+import { onWharf, footHeight, isUnder } from './town.js'
 
 export function trailType(season, weather) {
   if (weather === '雪') return season === '冬' ? 'snow' : null
@@ -20,8 +20,8 @@ export function seasonalWalk(root) {
     if (time-last < .066) return
     last = time
     const count = climate.settings.density * 12
-    const sand=player.room==='sea' && !player.swim && !player.ticket && player.x>14 && !onWharf(player.x,player.z)
-    const next = sand?'sand':count && !player.swim && player.room !== 'inside' && player.room !== 'club' &&
+    const sand=player.room==='sea' && !player.swim && !player.ticket && player.x>14 && !onWharf(player.x,player.z) && !isUnder(player)
+    const next = sand?'sand':count && !isUnder(player) && !player.swim && player.room !== 'inside' && player.room !== 'club' &&
       trailType(climate.season,climate.weather)
     if (next !== type || Math.hypot(player.x-lastX,player.z-lastZ) > 3) {
       type = next

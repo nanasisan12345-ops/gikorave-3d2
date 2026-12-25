@@ -1,7 +1,8 @@
 import { promenade, lookout } from './lookout.js'
 import { T, half, rand, TAU, tiled, worldPlane, flat } from './art.js'
 import { wood, stone, iron, brass, cream, board, tree, lamp, bench, rail, pot, strand } from './props.js'
-import { ramps } from './town.js'
+import { ramps, tunnel } from './town.js'
+import { passage } from './passage.js'
 import { harborFront } from './harbor.js'
 import { lighthouseIsland } from './island.js'
 import { strandAt } from './swimming.js'
@@ -27,8 +28,7 @@ export function coast(k, g, scene, viewer, models) {
     ramp.rotation.z = -Math.atan(0.15)
     return ramp
   })
-  k.box(18, 1.86, 3.5, 8, 5.22, 8, stone)
-  g.overhead(18, 3.5, 8, 8, 5.22, -0.75)
+  const under = passage(k, g, scene, models, stone)
   const platform = promenade(scene)
   const stairs = worldPlane(
     scene,
@@ -153,11 +153,12 @@ export function coast(k, g, scene, viewer, models) {
     k.ball(x, -0.586, z, 0.04 + rand() * 0.1, 0.045, 0.061, i % 2 ? '#fff3d6' : '#bc8a6c')
   }
   board(k, g, 14.61, -0.6, -10.26, -half, ['噴水広場 →', '高台は通り側'])
-  for (const z of [-29.19, -25.66, -18.6, -2.05, 16, 38]) bench(k, g, 16.7, -0.6, z, half)
+  for (const z of [-29.19, -25.66, -18.6, -4.6, 16, 38]) bench(k, g, z === -4.6 ? 14.55 : 16.7, -0.6, z, half)
   for (const [x, z] of [
     [14.55, -17.7],
     [14.6, -8.3],
-    [15.7, 9.53],
+    // Beside the mouth of the way under the lookout, not in it.
+    [18.95, 9.75],
     [23, -26.8],
     [15.7, 19.25],
     [14.5, 28.6],
@@ -193,6 +194,6 @@ export function coast(k, g, scene, viewer, models) {
   const port = harborFront(k, g, scene, models)
   const island=lighthouseIsland(k,g,scene)
   g.seats.push(...extra)
-  return { floors: [sand, ...slopes, platform, stairs, ...port.floors, ...island],
+  return { floors: [sand, ...slopes, platform, stairs, under, ...port.floors, ...island],
     radio, tick: port.tick, place: port.place, windows: port.windows }
 }

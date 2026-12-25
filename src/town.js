@@ -94,6 +94,22 @@ export const shoreBenches = {
 export const clubStage = { x: -18, z: -14, dir: Math.PI / 2, djHeight: 1.1 }
 // Inner face of the school house, at the far side of the playground.
 export const schoolLine = -78.6
+// A vaulted way under the lookout, from the northern beach to the southern one. Only here
+// do two floors lie over each other: whoever walks below carries `under`, all else is above.
+export const tunnel = { x: 16.5, half: 1.45, z0: -.6, z1: 7.6, level: -.58, spring: 1.35, crown: 2.8 }
+export const inTunnel = (x, z, r = 0) => Math.abs(x - tunnel.x) < tunnel.half - r && z > tunnel.z0 && z < tunnel.z1
+export const isUnder = p => !!p.under && inTunnel(p.x, p.z)
+// The floor below a point in the air, and below a person.
+export const levelAt = (x, z, y) => y < 3 && inTunnel(x, z) ? tunnel.level : height(x, z)
+export const floorOf = p => isUnder(p) ? tunnel.level : height(p.x, p.z)
+export const roomOf = p => isUnder(p) ? 'sea' : roomAt(p.x, p.z)
+// Stepping from p to a place in the strip: below if it comes from below or from the sand.
+const passes = (p, x, z) => inTunnel(x, z) && (isUnder(p) || roomAt(p.x, p.z) !== 'hill')
+// On the wire the lower floor is a place out at sea that nobody can reach. The room stays the
+// beach for the server, and no message changes its form.
+const AWAY = 45
+export const toWire = p => isUnder(p) ? { x: p.x + AWAY, z: p.z } : { x: p.x, z: p.z }
+export const fromWire = m => !m.swim && m.room === 'sea' && inTunnel(m.x - AWAY, m.z) ? { ...m, x: m.x - AWAY, under: true } : m
 export const plazaLampX = { north: 8.92, south: 6.12 }
 export function roomAt(x, z) {
   if (x > 47 && onIsland(x, z)) return 'island'
@@ -202,7 +218,8 @@ export class Ground {
     }
     return nearest
   }
-  can(x, z, r = 0.32) {
+  can(x, z, r = 0.32, under = false) {
+    under &&= inTunnel(x, z)
     const blocked = (b) =>
       Math.abs(x - b.x) < b.w + r &&
       Math.abs(z - b.z) < b.d + r &&
@@ -214,27 +231,32 @@ export class Ground {
     const town = (x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 45 - r) ||
       (x >= -31.48 + r && x <= 4.02 - r && z >= schoolLine + r && z <= -30) || (x < -30 && inShrine(x, z, r))
     const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
-    const lookout = x >= 14 && x < 21.85 - r && z > -0.38 + r && z < 7.35 - r
+    const mouth = Math.abs(x - tunnel.x) < tunnel.half - r && (under || z < tunnel.z0 || z > tunnel.z1)
+    const lookout = !under && x >= 14 && x < 21.85 - r && z > -0.38 + r && z < 7.35 - r
     const beach =
       (x >= 9.7 && x <= 15 && ramps.some((center) => Math.abs(z - center) < 3.3 - r)) ||
       (x > 14 + r &&
         x < strandAt(z) - .19 - r &&
         z > -31 + r &&
         z < 41 - r &&
-        (z < -0.67 - r || z > 7.63 + r || x > 22.15 + r)) ||
+        (z < -0.67 - r || z > 7.63 + r || x > 22.15 + r || mouth)) ||
       onWharf(x, z, r) || onLink(x, z, r)
     if (x > 4.98 && x < 14 && z > -0.68 && z < 6.25 && !path) return false
     if (!(town || path || lookout || beach)) return false
-    return !this.solids.some(blocked)
+    return !this.solids.some(under ? b => b.base < 3 && blocked(b) : blocked)
   }
   advance(p, dx, dz, r = 0.32) {
     const ox = p.x, oz = p.z
     const nx = ox + dx, nz = oz + dz
-    if (this.can(nx,nz,r) && Math.abs(height(nx,nz)-height(ox,oz)) < .23) {
-      p.x = nx
-      p.z = nz
-      return Math.hypot(dx,dz)
+    const go = (x, z) => {
+      const under = passes(p, x, z)
+      if (!this.can(x, z, r, under) || Math.abs((under ? tunnel.level : height(x, z)) - floorOf(p)) >= .23) return false
+      p.x = x
+      p.z = z
+      if (under || p.under) p.under = under
+      return true
     }
+    if (go(nx, nz)) return Math.hypot(dx,dz)
     // Remove just the inward component at a round post or pot. Test the
     // tangent as well so it cannot slide through a neighbouring wall.
     for (const b of this.solids) {
@@ -244,14 +266,10 @@ export class Ground {
       const inward = (dx*x+dz*z)/(x*x+z*z)
       if (!(inward < 0)) continue
       const tx = nx-x*inward, tz = nz-z*inward
-      if (this.can(tx,tz,r) && Math.abs(height(tx,tz)-height(ox,oz)) < .23) {
-        p.x = tx
-        p.z = tz
-        return Math.hypot(tx-ox,tz-oz)
-      }
+      if (go(tx, tz)) return Math.hypot(tx-ox,tz-oz)
     }
-    if (this.can(p.x + dx, p.z, r) && Math.abs(height(p.x + dx, p.z) - height(p.x, p.z)) < 0.23) p.x += dx
-    if (this.can(p.x, p.z + dz, r) && Math.abs(height(p.x, p.z + dz) - height(p.x, p.z)) < 0.23) p.z += dz
+    go(p.x + dx, p.z)
+    go(p.x, p.z + dz)
     return Math.hypot(p.x - ox, p.z - oz)
   }
   // First obstruction along a sight line, including objects above the path.
@@ -286,12 +304,13 @@ export class Ground {
     const dx = to.x-from.x, dz = to.z-from.z
     const steps = Math.ceil(Math.hypot(dx,dz)/.12)
     if (!Number.isFinite(steps)) return []
-    let y = height(from.x,from.z)
+    const below = !!to.under && inTunnel(to.x, to.z)
+    let at = { x: from.x, z: from.z, under: isUnder(from) }
     for (let i=1;i<=steps;i++) {
-      const x=from.x+dx*i/steps, z=from.z+dz*i/steps
-      if (!this.can(x,z,.34) || Math.abs(height(x,z)-y)>.2) break
-      if (i===steps) return [to]
-      y=height(x,z)
+      const x=from.x+dx*i/steps, z=from.z+dz*i/steps, next={ x, z, under: passes(at, x, z) }
+      if (!this.can(x,z,.34,next.under) || Math.abs(floorOf(next)-floorOf(at))>.2) break
+      if (i===steps && next.under===below) return [to]
+      at=next
     }
     const key = (x, z) => x * 256 + z,
       // The roof of the bar has a grid of its own, so nobody below is sent up to it.
@@ -303,11 +322,16 @@ export class Ground {
           const x = i * 0.5,
             z = j * 0.5
           if (onDeck(x, z) === roof && this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })
+          // The lower floor has nodes of its own beside those of the lookout.
+          if (!islet && !roof && !indoor && this.can(x, z, .36, true) && inTunnel(x, z)) g.set(key(i, j) + .25, { i, j, x, z, y: tunnel.level, under: true })
         }
-    function closest(p) {
+    // Of two floors at one place, the one that can be reached from height y.
+    const node = (i, j, y) => [g.get(key(i, j)), g.get(key(i, j) + .25)].find(n => n && Math.abs(n.y - y) <= .28)
+    function closest(p, under) {
       let best = Infinity,
         at
       for (const n of g.values()) {
+        if (!!n.under !== under) continue
         const d = (p.x - n.x) ** 2 + (p.z - n.z) ** 2
         if (d < best) {
           at = n
@@ -316,8 +340,8 @@ export class Ground {
       }
       return at
     }
-    let start = closest(from),
-      end = closest(to),
+    let start = closest(from, isUnder(from)),
+      end = closest(to, below),
       trail = new Map([[start, null]]),
       queue = [start]
     for (let i = 0; i < queue.length; i++) {
@@ -333,9 +357,9 @@ export class Ground {
         [-1, 1],
         [-1, -1],
       ]) {
-        const next = g.get(key(n.i + di, n.j + dj))
-        if (!next || trail.has(next) || Math.abs(n.y - next.y) > 0.28) continue
-        if (di * dj && (!g.has(key(n.i + di, n.j)) || !g.has(key(n.i, n.j + dj)))) continue
+        const next = node(n.i + di, n.j + dj, n.y)
+        if (!next || trail.has(next)) continue
+        if (di * dj && (!node(n.i + di, n.j, n.y) || !node(n.i, n.j + dj, n.y))) continue
         queue.push(next)
         trail.set(next, n)
       }
@@ -343,7 +367,7 @@ export class Ground {
     if (!trail.has(end)) return []
     const out = []
     for (let n = end; n !== start; n = trail.get(n)) out.unshift(n)
-    if (this.can(to.x, to.z) && Math.abs(height(to.x, to.z) - end.y) < 0.3) out.push(to)
+    if (this.can(to.x, to.z, .32, below) && Math.abs((below ? tunnel.level : height(to.x, to.z)) - end.y) < 0.3) out.push(to)
     return out
   }
 }

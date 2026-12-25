@@ -1,5 +1,5 @@
 import { Vector3, MathUtils } from 'three'
-import { height } from './town.js'
+import { levelAt } from './town.js'
 
 function clearance(ground, origin, eye) {
   let fraction = ground.obstruct(origin, eye, origin.x>23 && origin.x<43 ? .42 : .26, true)
@@ -9,7 +9,8 @@ function clearance(ground, origin, eye) {
     const t = i / steps
     const x = MathUtils.lerp(origin.x, eye.x, t)
     const z = MathUtils.lerp(origin.z, eye.z, t)
-    if (MathUtils.lerp(origin.y, eye.y, t) < height(x, z) + 0.32) {
+    const y = MathUtils.lerp(origin.y, eye.y, t)
+    if (y < levelAt(x, z, y) + 0.32) {
       fraction = (i - 1) / steps
       break
     }

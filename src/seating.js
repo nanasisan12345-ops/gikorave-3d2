@@ -1,4 +1,4 @@
-import { height } from './town.js'
+import { floorOf, height } from './town.js'
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const poseOf = (p) => p.seat ?? p.life?.seat
 export const occupied = (slot, actor, others) =>
@@ -29,7 +29,7 @@ export function nearbySeat(ground, actor, others) {
     // Don't reach through the back of a chair or cross a counter.
     if (
       ground.obstruct(
-        { x: actor.x, z: actor.z, y: height(actor.x, actor.z) + 0.2 },
+        { x: actor.x, z: actor.z, y: floorOf(actor) + 0.2 },
         { x: approach.x, z: approach.z, y: height(approach.x, approach.z) + 0.2 },
         0.18,
       ) < 0.999

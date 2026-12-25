@@ -1,9 +1,9 @@
 import { acoustics } from './live-rooms.js'
-import { height, lighthouseDeck } from './town.js'
+import { floorOf, lighthouseDeck } from './town.js'
 
 export function soundPath(player, person, camera, ground, count) {
   const pos = person.seat || person, ear = player.seat || player
-  const point = ({ x, z, y = 0, gallery }) => ({ x, z, y: (gallery ? lighthouseDeck.y : height(x,z)) + y + 1.15 })
+  const point = p => ({ x: p.x, z: p.z, y: (p.gallery ? lighthouseDeck.y : floorOf(p)) + (p.y || 0) + 1.15 })
   const blocked = ground.obstruct(point(ear), point(pos), 0.04) < 0.99
   const matrix = camera.matrixWorld.elements
   return acoustics(pos.x - ear.x, pos.z - ear.z, { x: matrix[0], z: matrix[2] }, blocked, count)

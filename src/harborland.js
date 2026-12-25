@@ -13,7 +13,7 @@ const y = wharf.level, hidden = flat(0xffffff, { visible: false })
 const navy = '#1d405b', ivory = '#fff4da'
 
 // Masonry with openings cut right through, in metres so bricks keep one size.
-function masonry(k, mat, w, h, holes, depth, x, z, yaw) {
+export function masonry(k, mat, w, h, holes, depth, x, z, yaw) {
   const shape = new T.Shape([[-w/2,0],[w/2,0],[w/2,h],[-w/2,h]].map(p => new T.Vector2(...p)))
   for (const [at, r, sill, spring, rise] of holes) {
     const hole = new T.Path([new T.Vector2(at-r,Math.max(.01,sill)), new T.Vector2(at-r,spring)])
@@ -47,10 +47,18 @@ function shed(k, g, brick, windows, model, [x0,x1], name, sea) {
   })
 }
 
+let laid
+export function brickwork() {
+  if (!laid) {
+    laid=tiled('brick',.72,.72)
+    laid.userData.pavement=false
+    laid.color.setRGB(1.02,.42,.27)
+  }
+  return laid
+}
+
 export function warehouses(k, g, models, windows) {
-  const brick=tiled('brick',.72,.72)
-  brick.userData.pavement=false
-  brick.color.setRGB(1.02,.42,.27)
+  const brick=brickwork()
   shed(k,g,brick,windows,models['shed-sea'],sheds.sea,'波音カフェ',true)
   shed(k,g,brick,windows,models['shed-land'],sheds.land,'港の雑貨店',false)
   // Cloth canopy over the alley door and the café awning.
@@ -59,25 +67,6 @@ export function warehouses(k, g, models, windows) {
   k.shade(26.7,y,4.5,3.4,10.4)
   pot(k,25.62,y,.2,.8,g)
   masonry(k,brick,7.9,4.62,[],.05,22.2,3.55,half)
-  // The lookout's blank retaining walls get the same brick and blind arches.
-  for (const [x,z,w,yaw,holes] of [[18,7.7,8.1,0,[-2.6,0,2.6]],[17.2,-.7,6.5,Math.PI,[-1.9,1.9]]]) {
-    k.group(0,-.6,0,0,()=>{
-      masonry(k,brick,w,4.62,holes.map(u=>[u,.95,.36,2.35,.95]),.1,x,z,yaw)
-      k.group(x,0,z,yaw,()=>{
-        k.box(0,.16,.05,w+.1,.34,.16,'#b7b2ab')
-        k.box(0,4.6,.05,w+.12,.13,.18,'#8f3f30')
-        for (const u of holes) {
-          k.box(u,.41,.06,2.1,.11,.2,'#b7b2ab')
-          k.box(u,1.95,-.07,1.92,3.1,.03,'#6a5f63')
-          for (let i=0;i<9;i++) {
-            const a=(i+.5)*Math.PI/9
-            k.box(u+1.07*Math.cos(a),2.35+1.07*Math.sin(a),.03,.3,.2,.1,i%2?'#a34a37':'#c98a68',0,0,a+half)
-          }
-          for (let i=0;i<8;i++) k.ball(u-.75+i*.21,.62+.26*Math.abs(Math.sin(i*2.1)),.05,.2,.24,.12,i%2?'#4c7d4c':'#74994f')
-        }
-      })
-    })
-  }
 }
 
 // Stone lined basin. The sea itself shows through the opening in the quay.
@@ -201,6 +190,10 @@ export function upperStreet(k, g, scene, models, windows) {
   floors.push(stair,flight)
 
   k.group(27.2,y,-8.2,0,()=>k.model(models.mall.map(p=>p.color==='!#ffcf89'?{...p,color:windows}:p)))
+  // The lamps in the nooks under the stair, and the lantern in the pier by the beach.
+  for (const [x,h] of [[26.15,1.97],[27.95,1.2],[29.45,.72]]) { k.glow(x,y+h,-2.5,1.5,0xffc37c,.42); k.light(x,y,-2.3,2,2,0xffb866,.6) }
+  k.glow(19.36,y+1.2,-5.22,1.5,0xffc37c,.42)
+  k.light(19.1,-.6,-5.22,2,2,0xffb866,.6)
   // Mass below the upper street. Movement is stopped by the height change;
   // the thin parapets keep a body's width clear of both sides of each edge.
   g.overhead((x0+x1)/2,(z0+lane)/2,x1-x0,lane-z0,deck-y,y)

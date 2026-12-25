@@ -1,7 +1,7 @@
 import { loadModel, originModels, waterfrontModels } from '../tools/model.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Ground, places, destinations, destinationOf, harbor, wharf, roomAt, footHeight, height } from '../src/town.js'
+import { Ground, places, destinations, destinationOf, harbor, wharf, roomAt, footHeight, height, isUnder, roomOf } from '../src/town.js'
 import { venues } from '../src/live-rooms.js'
 import { landing, seats, crossing, duration, sail } from '../src/cruise.js'
 import { npcs, actor, stride, tickNPC } from '../src/actors.js'
@@ -679,8 +679,8 @@ test('residents move safely, take breaks, find seats and remain visitable over f
     for (const [k, n] of folks.entries()) {
       const { x, z } = n
       lives[k].tick(0.04, i * 0.04, g, player, folks, ['昼', '夕方', '夜'][Math.floor(i / 2500)])
-      assert.ok(n.dj || g.can(n.x, n.z), n.name)
-      assert.equal(n.room, roomAt(n.x, n.z))
+      assert.ok(n.dj || g.can(n.x, n.z, .32, isUnder(n)), n.name)
+      assert.equal(n.room, roomOf(n))
       assert.ok(Math.hypot(n.x - x, n.z - z) < 0.09, n.name)
       motions[k].add(n.action)
       goals[k].add(n.life.goal)
@@ -691,7 +691,7 @@ test('residents move safely, take breaks, find seats and remain visitable over f
       }
       if (i % 100 === 0) {
         const spot = visitPoint(n, g, folks)
-        assert.ok(spot && g.can(spot.x, spot.z) && roomAt(spot.x, spot.z) === n.room, n.name)
+        assert.ok(spot && g.can(spot.x, spot.z, .32, spot.under) && roomOf(spot) === n.room, n.name)
       }
     }
   }
@@ -706,7 +706,7 @@ test('residents move safely, take breaks, find seats and remain visitable over f
     else
       for (let t = 0; t < 70; t += 0.04) {
         if (!resumePatrol(n, 0.04, 301 + t, g)) break
-        assert.ok(g.can(n.x, n.z))
+        assert.ok(g.can(n.x, n.z, .32, isUnder(n)))
       }
   }
 })

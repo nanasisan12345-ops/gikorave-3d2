@@ -11,7 +11,7 @@ import { createMotion, projectPose } from './motion.js'
 import { T, TAU, canvas, shadowMat } from './art.js'
 import {indoorLevel} from './station-steps.js'
 import {stepY} from './metro.js'
-import { clubStage, height, footHeight, lighthouseDeck } from './town.js'
+import { clubStage, floorOf, footHeight, isUnder, lighthouseDeck, tunnel } from './town.js'
 import { pose } from './dance.js'
 import { characters } from './characters.js'
 import { aaHead } from './aa.js'
@@ -460,7 +460,7 @@ export function makeVisual(person, scene, visibility) {
       const metroY=indoorLevel(ground,x,z) ?? (ground.stair && stepY(ground.stair,x,z))
       const y =
         (seat?.y || 0) + (person.stand || 0) +
-        (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : metroY ?? footHeight(x, z)) +
+        (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : metroY ?? (!seat && !shot?.visitor && isUnder(person) ? tunnel.level : footHeight(x, z))) +
         (person.clerk && !seat && ground.platformHeight ? ground.platformHeight + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
       const me = person === player
@@ -516,7 +516,7 @@ export function makeVisual(person, scene, visibility) {
           distance <
           Math.hypot(
             player.x - camera.position.x,
-            height(player.x, player.z) - camera.position.y,
+            floorOf(player) - camera.position.y,
             player.z - camera.position.z,
           )
         const dx = x - player.x,
@@ -557,7 +557,7 @@ export function makeVisual(person, scene, visibility) {
         pet.dx = pet.direction * pet.dy * .82
         pet.tilt *= pet.direction
       }
-      const carrying = person.umbrella && !person.applause && !rest && !dance && !distant && !camera.table
+      const carrying = person.umbrella && !isUnder(person) && !person.applause && !rest && !dance && !distant && !camera.table
       if (umbrella) umbrella.visible = !!carrying
       if (carrying) {
         if (!umbrella) mesh.add(umbrella = rainModel())

@@ -51,7 +51,7 @@ import { shrineVisit } from './shrine-visit.js'
 import { festivalVisit } from './matsuri-play.js'
 import { stallStaff } from './matsuri-staff.js'
 import { shopStaff } from './shop-staff.js'
-import { places, destinations, destinationOf, harbor, island, Ground, roomAt, height, atLighthouseDoor } from './town.js'
+import { places, destinations, destinationOf, harbor, island, Ground, roomAt, height, atLighthouseDoor, floorOf, inTunnel, isUnder, tunnel } from './town.js'
 import { panorama } from './gallery.js'
 import { passengers } from './passengers.js'
 import { atmosphere } from './sky.js'
@@ -257,7 +257,7 @@ const {
       keyboard.clear()
       stopScope()
       player.swim=undefined
-      Object.assign(player, { x: dest.x, z: dest.z, action: 'idle' })
+      Object.assign(player, { x: dest.x, z: dest.z, action: 'idle', under: !!dest.under })
     }
     player.seat = null
     player.dir = dest.yaw + Math.PI
@@ -365,7 +365,10 @@ const onlineChat = townChat(player, scene, returnToArrival, {
     if (host) {
       const target = onlineChat.position(host)
       const point = target && visitPoint(target, ground, npcs)
-      if (point) moveDoor(point.x, point.z, point.yaw, player.room)
+      if (point) {
+        moveDoor(point.x, point.z, point.yaw, player.room)
+        player.under = point.under
+      }
     }
   },
 })
@@ -624,7 +627,7 @@ function go(dest) {
   player.seat = null
   if (inside) leaveShop()
 
-  Object.assign(player, { x: dest.x, z: dest.z, dir: dest.yaw, room: dest.id, action: 'idle', swim:undefined })
+  Object.assign(player, { x: dest.x, z: dest.z, dir: dest.yaw, room: dest.id, action: 'idle', swim:undefined, under:!!dest.under })
   path = []
   const portraitHill = dest.id === 'hill' && camera.aspect < 0.8
   yaw = dest.yaw - (portraitHill ? 0.062 : 0)
@@ -1304,7 +1307,7 @@ function scopeView(){
   // Sight along the seaward edge of the gondola, not through its roof.
   const x=wheel?39.36:player.room==='hill'?Math.max(p.x,21.15):p.x
   const z=steps?Math.max(4.54,p.z):p.z
-  const y=height(p.x,p.z)+(p.y||0)+(wheel?1.1:1.67)
+  const y=(player.seat?height(p.x,p.z):floorOf(p))+(p.y||0)+(wheel?1.1:1.67)
   const dx=burst.x-x,dz=burst.z-z
   const a=Math.atan2(dx,dz)+scope.a
   const e=T.MathUtils.clamp(Math.atan2(burst.y-y,Math.hypot(dx,dz))+scope.e,-1.36,1.36)
@@ -1385,7 +1388,7 @@ function moveDoor(x, z, dir, where) {
   nearest = null
   $('door').hidden = true
   player.swim=undefined
-  Object.assign(player, { x, z, dir, room: where, action: 'idle' })
+  Object.assign(player, { x, z, dir, room: where, action: 'idle', under: false })
   yaw = dir
   pitch = inside?.screen ? 0.18 : inside?.dispose ? .266 : inside ? 0.216 : 0.21
   zoom = inside?.screen && camera.aspect < 0.8 ? 6.55 : inside?.dispose ? 7.15 : inside ? 5.7 : 8.23
@@ -1772,6 +1775,7 @@ function clickWalk(x, y) {
       return toast('建物の手前の道を選んでください',true)
     return setPath(route)
   }
+  if(!inside && hit.point.y<2 && inTunnel(hit.point.x,hit.point.z))hit.point.under=true
   setPath(ground.route(player,hit.point))
 }
 function setPath(route) {
@@ -1779,7 +1783,7 @@ function setPath(route) {
   path = route
   if (path.length) {
     const end = path.at(-1)
-    ring.position.set(end.x, (indoorLevel(ground,end.x,end.z) ?? (ground.stair && stepY(ground.stair,end.x,end.z)) ?? height(end.x, end.z)) + (roomAt(end.x, end.z) === 'club' ? 0.14 : 0.07), end.z)
+    ring.position.set(end.x, (indoorLevel(ground,end.x,end.z) ?? (ground.stair && stepY(ground.stair,end.x,end.z)) ?? floorOf(end)) + (roomAt(end.x, end.z) === 'club' ? 0.14 : 0.07), end.z)
   }
 }
 let drag
@@ -1966,7 +1970,7 @@ function follow(dt) {
   const { x, z } = player.seat || player
   const stairs=ground.stair
   const sy=indoorLevel(ground,x,z,true) ?? (stairs && stepY(stairs,x,z,true))
-  const y = (sy ?? height(x, z)) + (player.seat?.y || 0)
+  const y = (sy ?? (player.seat ? height(x, z) : floorOf(player))) + (player.seat?.y || 0)
   const rest = player.seat?.slot.recline ? player.seat.weight : 0
   // Keep the player under the canopy in frame while preserving manual orbit and zoom.
   // Ease toward the beacon on approach. Manual orbit and zoom remain additive.
@@ -2024,6 +2028,19 @@ function follow(dt) {
     const weight = T.MathUtils.smoothstep(x, 3, 5) * (1 - T.MathUtils.smoothstep(x, 12.5, 14))
     const clearance = y + 0.78 * (eye.x - x) + 0.65
     eye.y += Math.max(0, clearance - eye.y) * weight
+  }
+  // Under the lookout: stay below the vault and off the side walls.
+  if(!inside && !player.seat && y<0){
+    if(isUnder(player)){
+      // Facing a side wall, step back along the way instead of pressing into the player.
+      eye.x=T.MathUtils.clamp(eye.x,tunnel.x-1,tunnel.x+1)
+      const back=Math.sqrt(Math.max(0,3.9**2-(eye.x-x)**2))
+      if(Math.abs(eye.z-z)<back)eye.z=z+(cos<0?-back:back)
+    }
+    if(inTunnel(eye.x,eye.z)){
+      eye.x=T.MathUtils.clamp(eye.x,tunnel.x-1,tunnel.x+1)
+      eye.y=Math.min(eye.y,1.75)
+    }
   }
   // Keep the camera on the bather's side of the noren.
   if(inside && entrance?.name==='日和湯' && z< -90.4 && eye.z> -90.34){

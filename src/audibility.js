@@ -1,4 +1,4 @@
-import { height } from './town.js'
+import { floorOf } from './town.js'
 
 // Measure from the edge of each venue. The whole deck and dance floor get
 // the selected volume, with smooth falloff across the stairs and the square.
@@ -7,11 +7,12 @@ function falloff(distance, range) {
   return t * t * (3 - 2 * t)
 }
 
-export function hillLevel({ x, z, room }) {
+export function hillLevel(p) {
+  const { x, z, room } = p
   if (room === 'inside') return 0
   const dx = Math.max(14 - x, 0, x - 22),
     dz = Math.max(-0.6 - z, 0, z - 7.6)
-  const below = 4.5 - height(x, z)
+  const below = 4.5 - floorOf(p)
   return falloff(Math.hypot(dx, dz, below), 11) * falloff(below, 8)
 }
 

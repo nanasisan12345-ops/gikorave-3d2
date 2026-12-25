@@ -1,7 +1,7 @@
-import { height } from './town.js'
+import { floorOf } from './town.js'
 
 function inSight(player, person, ground) {
-  const eye = (p) => ({ x: p.x, y: height(p.x, p.z) + 1, z: p.z })
+  const eye = (p) => ({ x: p.x, y: floorOf(p) + 1, z: p.z })
   return ground.obstruct(eye(player), eye(person), 0.02) >= 0.99
 }
 

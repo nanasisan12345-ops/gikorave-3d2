@@ -1,5 +1,5 @@
 import { seatAt, occupied as seatOccupied, seated } from '../seating.js'
-import { clubStage, height, roomAt } from '../town.js'
+import { clubStage, height, roomAt, floorOf, roomOf, isUnder, inTunnel } from '../town.js'
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const direction = (a, b) => Math.atan2(b.x - a.x, b.z - a.z)
@@ -8,7 +8,7 @@ const direction = (a, b) => Math.atan2(b.x - a.x, b.z - a.z)
 // inside scenery, on a different floor, or across a room boundary.
 export function visitPoint(person, terrain, peers) {
   const start = person.room === 'club' ? Math.PI / 2 : person.room === 'sea' ? -Math.PI / 2 : 0
-  const floor = person.dj ? clubStage.djHeight : height(person.x, person.z)
+  const floor = person.dj ? clubStage.djHeight : floorOf(person)
   const target = { x: person.x, z: person.z, y: floor + 1.6 }
   // The booth blocks the rear half of each ring. If dancers fill the front,
   // try one more row on the floor without moving the DJ or crowding a guest.
@@ -18,14 +18,16 @@ export function visitPoint(person, terrain, peers) {
       const a = start + (Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI) / 8
       const x = person.x + radius * Math.sin(a),
         z = person.z + radius * Math.cos(a)
+      // Someone in the way under the lookout is met down there, not on the deck above.
+      const spot = { x, z, under: isUnder(person) && inTunnel(x, z) }
       if (
-        roomAt(x, z) !== person.room ||
-        !terrain.can(x, z) ||
+        roomOf(spot) !== person.room ||
+        !terrain.can(x, z, .32, spot.under) ||
         peers.some((p) => !p.hidden && Math.hypot(x - p.x, z - p.z) < 1.15)
       )
         continue
-      if (terrain.obstruct({ x, z, y: height(x, z) + 1.4 }, target, 0.05, true) < 0.99) continue
-      return { x, z, yaw: a, id: person.room }
+      if (terrain.obstruct({ x, z, y: floorOf(spot) + 1.4 }, target, 0.05, true) < 0.99) continue
+      return { ...spot, yaw: a, id: person.room }
     }
   }
 }
@@ -85,7 +87,7 @@ export function walk(npc, path, ground, stride) {
   const step = Math.min(length, stride) / length
   npc.dir = direction(npc, goal)
   const moved = ground.advance(npc, (goal.x - npc.x) * step, (goal.z - npc.z) * step)
-  npc.room = roomAt(npc.x, npc.z)
+  npc.room = roomOf(npc)
   npc.action = moved ? 'walk' : 'idle'
   return moved
 }

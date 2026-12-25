@@ -400,14 +400,52 @@ with Placed(-4.8,0,-1.5,-pi/2):
 box('Landing wall west',-4.74,D/2,5.2,.12,D,2.0,yellow)
 # South face under the stair: stepped masonry with blind arches of ivy.
 x0,x1=-2.14,4.8
-extrude('Stair wall',[(-4.8,0),(x1,0),(x1,.12),(x0,D-.05),(-4.8,D-.05)],6.14,.12,yellow)
+# The openings are cut right through; behind them lie nooks in the hollow under the stair.
+nooks=((-1.05,.62,2.05),(.75,.52,1.35),(2.25,.38,.78))
+outline=[(-4.8,0),(-4.0,0),(-4.0,2.2),(-2.9,2.2),(-2.9,0)]
+for x,r,h in nooks: outline+=[(x-r,0)]+arc(x,r,h-.25,r*.7)[::-1]+[(x+r,0)]
+extrude('Stair wall',outline+[(x1,0),(x1,.12),(x0,D-.05),(-4.8,D-.05)],6.14,.12,yellow)
+box('Apron',-3.45,.5,6.14,1.1,1.0,.12,yellow)
 extrude('Stair wall back',[(x0,0),(x1,0),(x1,.12),(x0,D-.05)],3.96,.1,yellow)
 extrude('Stair base',[(-4.86,0),(x1,0),(x1-.8,.4),(-4.86,.4)],6.2,.08,granite)
-window(-3.45,1.6,.55,1.2,6.2,cream);shutters(-3.45,1.6,.55,1.2,6.2,wine);flowers(-3.45,.86,6.36,1.2)
-for x,r,h in ((-1.05,.62,2.05),(.75,.52,1.35),(2.25,.38,.78)):
-    extrude('Blind arch',[(x-r,.42),(x+r,.42)]+arc(x,r,h-.25,r*.7),6.2,.03,'cf9a4c')
+# A lit larder behind the shuttered window, seen between its sashes.
+shelfbay(-3.45,.55,1.0,2.2,6.12,'glass',.55)
+for s in (-1,1):
+    box('Frame',-3.45+s*.55,1.6,6.18,.07,1.27,.16,cream);box('Frame',-3.45,1.6+s*.6,6.18,1.17,.07,.16,cream)
+box('Sash',-3.45,1.6,6.14,.045,1.2,.05,cream);box('Sash',-3.45,1.7,6.14,1.1,.04,.05,cream)
+box('Window sill',-3.45,.94,6.27,1.34,.07,.18,granite)
+shutters(-3.45,1.6,.55,1.2,6.2,wine);flowers(-3.45,.86,6.36,1.2)
+for x,r,h in nooks:
+    top=h-.25+r*.7
+    box('Nook back',x,top/2,5.2,2*r+.1,top,.05,'b98246')
+    box('Nook floor',x,.38,5.64,2*r+.1,.08,.92,plank)
+    for s in (-1,1): box('Nook cheek',x+s*(r+.03),top/2,5.64,.06,top,.92,'c9924e')
+    box('Nook ceiling',x,top+.02,5.64,2*r+.1,.05,.92,'9a6a3c')
+    box('Nook sill',x,.42,6.2,2*r+.16,.08,.2,granite)
+    box('Lamp cord',x,top-.09,5.62,.02,.16,.02,ink)
+    turn('Nook lamp',[(0,.05),(.05,.085),(.12,.06),(.16,.02)],warm,x,top-.3,5.62,8)
     for a,b in zip(arc(x,r,h-.25,r*.7),arc(x,r,h-.25,r*.7)[1:]): beam('Arch trim',(*a,6.23),(*b,6.23),.09,terra)
-    for i in range(7): turn('Ivy',[(0,.08),(.1,.12),(.2,.02)],leaf if i%2 else lime,x+(i-3)*r*.25,.45+.09*((i*3)%4),6.28,5)
+    for i in (0,1,5,6) if r>.4 else (): turn('Ivy',[(0,.08),(.1,.12),(.2,.02)],leaf if i%2 else lime,x+(i-3)*r*.3,.42+.05*((i*3)%4),6.3,5)
+# Barrels and crates, the gardener's pots, and a cat asleep in its basket.
+for x,z,s in ((-1.36,5.52,1),(-.82,5.6,.9)):
+    turn('Barrel',[(0,.17*s),(.12,.215*s),(.3,.23*s),(.48,.215*s),(.6,.17*s),(.6,.01)],'a86f42',x,.42,z,12)
+    for h,q in ((.1,.215),(.5,.215)): turn('Hoop',[(h-.02,q*s),(h,q*s+.012),(h+.03,q*s)],ink,x,.42,z,12)
+box('Crate',-1.1,1.12,5.5,.62,.2,.34,'c8925e')
+for i in range(7): turn('Orange',[(0,.02),(.05,.062),(.1,.02)],['f0963c','ffb94a'][i%2],-1.32+.075*i,1.2,5.5+.06*((i%3)-1),7)
+for i,x in enumerate((.42,.66,.9,1.1)):
+    q=.8+.12*(i%3)
+    turn('Clay pot',[(0,.07*q),(.16*q,.105*q),(.2*q,.11*q),(.2*q,.02)],['c9805a','b86c4a'][i%2],x,.42,5.62+.1*(i%2),9)
+    if i!=2:
+        turn('Pot plant',[(0,.05),(.1,.12),(.2,.09),(.27,.02)],[leaf,lime][i%2],x,.42+.19*q,5.62+.1*(i%2),6)
+        box('Pot bloom',x+.03,.42+.19*q+.25,5.66+.1*(i%2),.06,.06,.06,['ff8a70','ffd36b','fff2dd','e79ac0'][i])
+beam('Rake',(1.14,.42,5.4),(.98,1.3,5.3),.028,'d6b27e');beam('Broom',(.34,.42,5.36),(.44,1.26,5.28),.028,'c8925e')
+turn('Basket',[(0,.2),(.1,.27),(.14,.27),(.1,.2),(.05,.02)],'c98f52',2.25,.42,5.920,14,1.05,.8)
+turn('Cushion',[(.06,.2),(.11,.2),(.13,.05)],'c4505c',2.25,.42,5.920,12,1.05,.8)
+turn('Sleeping cat',[(0,.13),(.06,.17),(.13,.13),(.16,.03)],'f4ead8',2.22,.53,5.920,12,1.1,.75)
+turn('Cat head',[(0,.05),(.05,.088),(.11,.06),(.13,.01)],'f4ead8',2.38,.55,5.990,10)
+for s in (-1,1): extrude('Cat ear',[(2.38+s*.055-.03,.65),(2.38+s*.055+.03,.65),(2.38+s*.062,.715)],5.990,.03,'e9a25c')
+for s in (-1,1): box('Closed eye',2.38+s*.035,.615,6.073,.03,.008,.01,ink)
+for a,b in zip([(2.08,.56,6.000),(2.12,.55,6.080),(2.22,.55,6.100)],[(2.12,.55,6.080),(2.22,.55,6.100),(2.32,.55,6.090)]): beam('Cat tail',a,b,.045,'e9a25c')
 N=20
 for i in range(N):
     h=(i+1)*D/N
@@ -453,19 +491,26 @@ for i in range(26):
     if i%3==0: box('Bloom',-2.45+i*.208,D+2.47,-3.2+.4*sin(i*2.4),.08,.07,.08,['ff8a70','fff2dd','e79ac0'][i//3%3])
 for i in range(4): turn('Hanging lamp',[(0,.06),(.04,.1),(.14,.1),(.18,.04)],warm,-1.65+i*1.2,D+1.98,-3.2,8)
 # The link from the lookout: masonry pier, landing and nine treads.
-box('Link pier',-6.45,D/2-.05,2.975,3.3,D-.1,2.95,'a5503c')
-def coursed(w, h, z):
+box('Link pier',-6.2,D/2-.05,2.975,2.8,D-.1,2.95,'a5503c')
+def coursed(w, h, z, clear=0):
     """Laid brick faces with a stone foot, for the small piers."""
     for r in range(int((h-.45)/.16)):
         for j in range(int(w/.42)):
+            if abs(-w/2+.24+j*.42+(r%2)*.12)<clear+.18 and r*.16+.53<2.2: continue
             box('Brick',-w/2+.24+j*.42+(r%2)*.12,.53+r*.16,z,.36,.12,.02,['b45d45','96452f','bf7256'][(r*2+j)%3])
     box('Stone foot',0,.21,z,w+.06,.42,.08,granite)
 with Placed(-6.45,0,2.975,pi): coursed(3.3,D-.1,1.485)
 with Placed(-6.45,0,2.975,-pi/2):
-    coursed(2.95,D-.1,1.66)
-    extrude('Blind arch',[(-.42,.42),(.42,.42)]+arc(0,.42,1.7,.4),1.685,.03,'6a5f63')
+    coursed(2.95,D-.1,1.66,.42)
+    extrude('Pier face',[(-1.475,0),(-.42,0)]+arc(0,.42,1.7,.4)[::-1]+[(.42,0),(1.475,0),(1.475,D-.1),(-1.475,D-.1)],1.4,.5,'a5503c')
+    box('Niche back',0,1.05,1.17,.86,2.1,.04,'7f3c30');box('Niche floor',0,.4,1.42,.84,.1,.5,granite)
+    # A ship's lantern on a shelf stone.
+    box('Shelf stone',0,1.02,1.32,.5,.08,.26,granite)
+    turn('Lantern foot',[(0,.1),(.05,.1),(.06,.06)],ink,0,1.06,1.34,10)
+    turn('Lantern light',[(.06,.07),(.2,.075),(.24,.05)],warm,0,1.06,1.34,10)
+    turn('Lantern cap',[(.24,.1),(.31,.04),(.35,.015)],'2f7280',0,1.06,1.34,10)
     for a,b in zip(arc(0,.46,1.7,.44),arc(0,.46,1.7,.44)[1:]): beam('Arch ring',(*a,1.7),(*b,1.7),.1,'dcc6a4')
-    for i in range(6): turn('Ivy',[(0,.08),(.1,.13),(.22,.02)],leaf if i%2 else lime,-.36+i*.14,.45+.12*(i*3%4),1.72,5)
+    for i in range(6): turn('Ivy',[(0,.07),(.1,.11),(.2,.02)],leaf if i%2 else lime,-.32+i*.13,.45,1.5+.05*(i%2),5)
 for i in range(12):
     h=D+(i+1)*(4.97-D)/12
     z=4.45+(i+.5)*3.25/12
