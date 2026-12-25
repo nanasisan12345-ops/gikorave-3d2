@@ -250,3 +250,7 @@
 - 玉　[警察庁の通知](https://www.npa.go.jp/laws/notification/seian/hoan/hoan20260723.pdf)。直径11mmの鋼の玉。盤の寸法は、遊技領域を直径約380mmの円とする[特許公報](https://patentimages.storage.googleapis.com/22/58/80/6eb1fc2199e08e/JP4314545B2.pdf)から決めた。
 - 当たりの割合の参考　[甘デジの解説](https://p-town.dmm.com/specials/2371)。実機は約1/77〜1/99。ゲームでは勝ちやすくするため、それより当たりやすい。
 - 実在の機種の図柄、名前、盤面は写していない。編集元は assets/pachinko.blend（小判の見本ケース、盆とそろばんも同じ）。竣工写真に当たる資料は無い。
+
+## パチンコ「ネコ夏祭り」の音
+
+- 開発者インタビュー（ななプレス、ハイハイシオサイ編）　https://nana-press.com/post/15043/2 　そろえた図柄で曲が変わること、当たりが続くと曲が変わることを参考にした。曲そのものはすべて新しく作った。

@@ -13,7 +13,7 @@ import { start as startLine, finish as finishLine, laneAt } from './stadium-plan
 import { hurdleRun } from './hurdle-run.js'
 import { clapButton } from './karaoke-beat.js'
 import { left as worksLeft, pay, words as thanksFor } from './earnings.js'
-import { purse } from './wallet.js'
+import { newcomer, purse, welcomeGift } from './wallet.js'
 import { secrets } from './secrets.js'
 import {avatarIndex} from './characters.js'
 import {beach,beachMenu,counter} from './beach.js'
@@ -565,10 +565,15 @@ const enter = () => {
   programs.start()
   radio.play()
   player.name = Array.from($('nickname').value.trim()).slice(0, 12).join('') || 'ゲスト'
-  ai.interests.identify(player.name)
   let storage
   try { storage = localStorage } catch {}
-  ownPurse = purse(storage, player.name)
+  // Asked first: entering leaves traces of its own.
+  const fresh = newcomer(storage)
+  ai.interests.identify(player.name)
+  const mine = ownPurse = purse(storage, player.name)
+  if (fresh) setTimeout(() => {
+    if (playing && ownPurse === mine) toast('ようこそ！ はじめての方に' + welcomeGift(storage, mine) + 'ポイをプレゼント。左上の「ポイ」でおさいふが見られます')
+  }, 1400)
   hidden.start(player.name, ownPurse)
   street.start()
   playing = true

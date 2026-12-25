@@ -66,7 +66,7 @@ const party = (state, text, low) => (c, time) => {
   if (low) outlined(c, low, w / 2, h * .87, 80, '#ffffff', '#1c2c66')
 }
 // One picture out of the state of the machine; t: seconds since the figures began to turn.
-export function festival({ state, turn, times, t, cheer, idle, opening, won, push }) {
+export function festival({ state, turn, times, t, cheer, idle, opening, won }) {
   const holds = state.holds.map(v => v.tone), over = strip(state), kind = state.hot ? 'heat' : 'rest'
   if (turn) {
     const [a, b, d] = times.stops, [x, y, z] = turn.stops, open = turn.reach && t > times.call && t < d
@@ -76,7 +76,7 @@ export function festival({ state, turn, times, t, cheer, idle, opening, won, pus
       const k = clamp((t - times.scene) / (d - .5 - times.scene)), done = t > d - .5 ? 1 + t - (d - .5) : 0
       if (t < d) numbers[2] = { spin: t * 9, fast: 1 }
       return { kind: turn.reach === 'fish' ? 'pool' : 'heat', numbers: done && turn.hit && t > d ? null : [numbers[0], numbers[1]], small: true, scene: (turn.reach === 'fish' ? fishing : rocket)(x, k, done, turn.hit), holds,
-        over: c => { over(c); if (t < times.scene + 1.9) { outlined(c, turn.reach === 'fish' ? '金魚すくい' : '花火', w / 2, h * .40, 112); outlined(c, 'チャンス！', w / 2, h * .68, 112) } else if (turn.hit && t > d) outlined(c, '大当たり！', w / 2, h * .80, 124); else if (push) outlined(c, '押せ！', w / 2, h * .80, 104, '#ffffff', '#c4141c') } }
+        over: c => { over(c); if (t < times.scene + 1.9) { outlined(c, turn.reach === 'fish' ? '金魚すくい' : '花火', w / 2, h * .40, 112); outlined(c, 'チャンス！', w / 2, h * .68, 112) } else if (turn.hit && t > d) outlined(c, '大当たり！', w / 2, h * .80, 124); } }
     }
     return { kind: open ? 'heat' : kind, numbers, holds, over: c => { over(c); if (open) outlined(c, 'リーチ', w / 2, h * .13, 84); if (turn.hit && t > d) outlined(c, '大当たり！', w / 2, h * .82, 124) } }
   }

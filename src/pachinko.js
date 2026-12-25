@@ -1,7 +1,7 @@
 // The rules of ネコ夏祭り as plain data: what a ball in the start pocket is worth, how a win
 // runs, and what is left to do when somebody gets up in the middle of it. The way of the
 // balls is in pachinko-board.js, everything visible in pachinko-machine.js and -game.js.
-export const odds = { normal: 1 / 38, hot: 1 / 9, first: 1 / 12 }
+export const odds = { normal: 1 / 31, hot: 1 / 9, first: 1 / 12 }
 export const pay = { start: 3, wing: 1, sideL: 3, sideR: 3, great: 6 }
 export const inRound = 8, most = 4, calmSpins = 14
 // Odd figures lead into the rush until the next win, even ones into a short time of help.
@@ -76,7 +76,7 @@ export function valid(s) {
 }
 // How long the figures turn, and when each of them stops.
 export function timing(turn) {
-  if (turn.reach === 'fish' || turn.reach === 'fire') return { stops: [1.1, 1.9, 13.4], call: 2.0, scene: 5.2, push: 11.6, end: 14.4 }
+  if (turn.reach === 'fish' || turn.reach === 'fire') return { stops: [1.1, 1.9, 13.4], call: 2.0, scene: 5.2, last: 11.6, end: 14.4 }
   if (turn.reach) return { stops: [1.1, 1.9, 7.2], call: 2.0, end: 8.0 }
   const k = turn.quick ? .34 : turn.waiting >= 3 ? .45 : turn.waiting ? .72 : 1
   return { stops: [2.4 * k, 3.2 * k, 4.4 * k], end: 4.4 * k + .55 }

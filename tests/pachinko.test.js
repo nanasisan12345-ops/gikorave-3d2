@@ -61,12 +61,13 @@ test('pachinko: a win runs through its rounds and leads into the rush or a time 
 test('pachinko: over many hours it gives a little more than it takes, and forcing it does not pay', () => {
   const play = (seed, power, shots) => {
     const random = seeded(seed), f = new Field(random)
-    let state = seasoned(), out = 0, back = 0, t = 0, last = 0, wait = 0, end = 0, turn = null
+    let state = seasoned(), out = 0, back = 0, t = 0, last = 0, wait = 0, end = 0, turn = null, linked = false
     while (out < shots) {
       t += 1 / 60
       if (t - last >= .6 && (state.round ? wait < t + 1 : state.holds.length < most)) { f.shoot(power + (random() - .5) * .04); out++; last = t }
-      f.wing = (state.hot || state.help > 0) && !state.round
-      f.great = !!state.round && t > wait
+      // As in the game: nothing changes on the board before the figures have stopped.
+      f.wing = (state.hot || state.help > 0) && !state.round || !!turn?.hit && linked
+      f.great = !!state.round && !turn && t > wait
       for (const e of f.tick()) {
         if (e.type === 'foul') out--
         if (e.type !== 'in') continue
@@ -75,7 +76,7 @@ test('pachinko: over many hours it gives a little more than it takes, and forcin
         if (e.pocket === 'great' && state.round && !turn) { const r = catchBall(state); state = r.state; if (r.closed) wait = t + 1.6 }
       }
       if (turn && t > end) { if (turn.hit) wait = t + 3.4; turn = null }
-      if (!turn && !state.round && t > wait) { const b = begin(state); if (b) { state = b.state; turn = b.turn; end = t + timing(turn).end } }
+      if (!turn && !state.round && t > wait) { const b = begin(state); if (b) { linked = state.hot || state.help > 0; state = b.state; turn = b.turn; end = t + timing(turn).end } }
     }
     return back / out
   }

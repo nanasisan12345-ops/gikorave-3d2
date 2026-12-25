@@ -13,6 +13,17 @@ const limit = 99999999
 // Whoever plays a casino game for the first time wins easily, with something on top each time.
 export const luck = [50, 100, 200, 400, 777]
 export const welcome = 50
+// ポイ for somebody who comes to the town for the first time: once on this device, whatever the
+// name, and not for those who have already left a trace here.
+export const firstPoi = 50
+const been = 'gikorave.been.v1', trace = /^gikorave(-3d2:visits|\.(been|wallet|stamps|reversi|shogi|myNotes|music)\b)/
+export function newcomer(storage) {
+  try { return !Array.from({ length: storage.length }, (_, i) => storage.key(i)).some(k => trace.test(k)) } catch { return true }
+}
+export function welcomeGift(storage, wallet) {
+  try { storage.setItem(been, '1') } catch {}
+  return wallet.earn(firstPoi)
+}
 const whole = v => Number.isSafeInteger(v) && v > 0 ? Math.min(v, limit) : 0
 
 export function purse(storage, name) {
