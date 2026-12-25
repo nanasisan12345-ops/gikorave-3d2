@@ -29,7 +29,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     <div id="slotBet"><button id="betLess" aria-label="賭ける枚数を減らす">−</button><span>BET<b id="betNow"></b></span><button id="betMore" aria-label="賭ける枚数を増やす">＋</button></div>
     <button id="slotSpin">まわす</button><button id="slotAuto" aria-pressed="false">オート</button></div></div>`
   document.body.append(root)
-  const camera = new T.PerspectiveCamera(30, 1, .05, 60), eye = new T.Vector3(), look = new T.Vector3(), spotAt = new T.Vector3()
+  const camera = Object.assign(new T.PerspectiveCamera(30, 1, .05, 60), { playing: true }), eye = new T.Vector3(), look = new T.Vector3(), spotAt = new T.Vector3()
   let host, unit, sound, phase, result, state, seen, since, shown, target, bet = 1, auto = false, view, blend, clock = 0, told, wait = 0, hold = 0, turn, stops = [null, null, null], touched = 0
   const keys = [...$('slotStops').children]
   keys.forEach((b, i) => { b.onpointerdown = e => { e.preventDefault(); stopReel(i) }; b.onclick = () => stopReel(i) })

@@ -501,7 +501,7 @@ export function makeVisual(person, scene, visibility) {
         fadeRange(bodyRange, distance, viewDistance(range, person, player, visibility.scale), dt)
       if (excluded) bodyRange.alpha = 0
       mesh.visible = camera.table ? !!person.tablePiece && !camera.compact :
-        alpha > 0 && (me ? !person.gallery && !camera.scope : distance > (camera.close ?? (shot ? 0.9 : 2.2)))
+        alpha > 0 && !person.unseen && (me ? !person.gallery && !camera.scope : distance > (camera.close ?? (shot ? 0.9 : 2.2)))
       distant = !me && distance > (distant ? 19 : 21) && !seat?.slot.recline
       shade.visible = mesh.visible && alpha > 0.6 && !distant && !seat && !person.swim
       tag.hidden = true

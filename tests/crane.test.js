@@ -177,3 +177,16 @@ test('every prize has its model, and all of them are known to the page', async (
   // Neither ポイ nor medals can be made of them.
   assert(!/prizes/.test(await readFile(new URL('../src/earnings.js', import.meta.url), 'utf8')))
 })
+
+test('another visitor at the same machine does not cover it, a neighbour stays', async () => {
+  const { T } = await import('../src/art.js'), { inTheWay } = await import('../src/in-the-way.js')
+  const eye = (x, y, z, to) => { const c = Object.assign(new T.PerspectiveCamera(32, 1), { playing: true }); c.position.set(x, y, z); c.lookAt(...to); c.updateMatrixWorld(true); return c }
+  const me = { x: 0, z: 1.2 }, front = eye(0, 2.2, 4, [0, 1.2, 0])
+  for (const x of [0, .62, -.62]) assert(inTheWay(front, { x, z: 1.2 }, me), 'covers ' + x)
+  assert(inTheWay(front, { x: .3, z: 2.6 }, me))
+  assert(!inTheWay(front, { x: .98, z: 1.2 }, me), 'the next stool')
+  assert(!inTheWay(front, { x: 0, z: -1 }, me), 'behind the machine')
+  // From the side the one in front of the machine covers nothing.
+  assert(!inTheWay(eye(3, 1.5, 0, [0, 1.2, 0]), { x: 0, z: 1.2 }, me))
+  assert(!inTheWay(Object.assign(front, { playing: false }), me, me), 'only while playing')
+})

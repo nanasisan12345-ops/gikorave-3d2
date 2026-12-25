@@ -1,6 +1,7 @@
 import { actor } from './actors.js'
 import { validGesture } from './gestures.js'
 import { makeVisual } from './avatar.js'
+import { inTheWay } from './in-the-way.js'
 import { seated } from './seating.js'
 import { areaOf } from './chat-area.js'
 import { fromWire, galleryPoint, inTunnel, roomOf, toWire } from './town.js'
@@ -153,6 +154,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
           p.seat = slot ? seated(slot, 1) : null
           p.activity=null
         }
+        p.unseen = inTheWay(camera, p, player)
         visual.update(camera, time, beat, occupied, ground, true, player)
       }
     },

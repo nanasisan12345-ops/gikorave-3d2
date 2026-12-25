@@ -16,7 +16,7 @@ export function tableFrame({ id, stake = '賭け', unit = 'メダル', Sound = S
   document.body.append(root)
   const $ = q => root.querySelector(q), bar = $('.gtBar'), note = $('.gtBanner')
   $('[data-exit]').onclick = () => leave()
-  const camera = new T.PerspectiveCamera(32, 1, .05, 60), look = new T.Vector3(), eye = new T.Vector3(), origin = new T.Vector3()
+  const camera = Object.assign(new T.PerspectiveCamera(32, 1, .05, 60), { playing: true }), look = new T.Vector3(), eye = new T.Vector3(), origin = new T.Vector3()
   let blend = null, until = 0, clock = 0, shown = 0, goal = 0, sound = null
   const frame = {
     root, bar, camera, side: $('[data-side]'),
