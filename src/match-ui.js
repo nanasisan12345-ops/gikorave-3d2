@@ -62,7 +62,7 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
   const distance = () => Math.hypot(player.x-table.x,player.z-table.z)
   const send = (act,extra) => {
     if (online.match({act,id:server?.id,...extra})) return true
-    toast('街チャットの接続が必要です')
+    toast('街への接続が必要です')
     return false
   }
   function directory() {
@@ -109,7 +109,7 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
         for (const [id,name] of peers) list.add(new Option(name,id))
         action(row,'招待する','inviteGame',()=>send('offer',{invite:list.value}))
       }
-    } else add(box,'small','一人用です。街チャットに接続すると対人戦ができます。')
+    } else add(box,'small','一人用です。街に接続すると対人戦ができます。')
     if (side(m)) return
     add(box,'h3','NPCと対戦')
     roster.forEach(([name,strength],i)=>{

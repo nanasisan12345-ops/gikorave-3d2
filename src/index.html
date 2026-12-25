@@ -48,7 +48,7 @@
  <button class="primary" id="enter">街に入る <span>→</span></button>
  </div>
  <small>16歳未満の方は入室できません</small>
- <small>名前・姿・位置・街チャットの発言を共有します。NPCとの会話は自分だけに表示されます。</small>
+ <small>名前・姿・位置・チャットの発言を共有します。NPCとの会話は自分だけに表示されます。</small>
 </main>
 <div id="arrivalTip" class="pill">ドラッグで見回す　・　ホイールでズーム</div>
 <div id="game" hidden>
@@ -142,12 +142,13 @@
    <div id="nearActions"><button class="glass" id="shopPlay" hidden></button><button id="wheelView" class="glass" hidden>座席から見る</button><button id="door" class="glass" hidden></button><button class="glass" id="gearReturn" hidden>ボードを返す</button><button id="dry" class="glass" hidden>浜へ戻る</button><button id="returnNow" class="glass" hidden>すぐ港へ戻る</button></div>
  </div>
  <section id="chat" class="glass">
-  <div id="logtop"><button id="localTab" aria-pressed="true">NPC</button><button id="townTab" aria-pressed="false">街チャット</button><button id="aiButton" aria-label="NPC AIの設定">NPC AI　無効</button><button id="fold" data-icon="down" aria-label="チャットを折りたたむ" aria-expanded="true" title="チャットを折りたたむ"></button></div>
+  <div id="logtop"><button id="localTab" aria-pressed="true">NPC</button><button id="townTab" aria-pressed="false">街全体</button><button id="hereTab" aria-pressed="false">この場所</button><button id="aiButton" aria-label="NPC AIの設定">NPC AI　無効</button><button id="fold" data-icon="down" aria-label="チャットを折りたたむ" aria-expanded="true" title="チャットを折りたたむ"></button></div>
   <div id="townPanel" hidden>
    <div class="townRow"><button id="townCount" aria-expanded="false" disabled>未参加</button><button id="townJoin">参加する</button></div>
    <div id="townInfo" role="status"></div>
    <div id="townList" hidden></div>
-   <div id="townLog" role="log" hidden></div>
+   <div id="townLog" class="townLog" role="log" hidden></div>
+   <div id="hereLog" class="townLog" role="log" hidden></div>
    <form id="townForm" hidden><input id="townText" maxlength="80" placeholder="街のみんなに話す" aria-label="街チャットへの発言" autocomplete="off"><button type="submit" data-icon="send" aria-label="街に送信"></button></form>
   </div>
   <div id="log" aria-live="polite"></div>

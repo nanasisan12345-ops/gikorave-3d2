@@ -57,7 +57,7 @@
   .atTable #dock { right:10px; }
   .atTable #game:not(.folded) #chat { width:100%; max-height:var(--chatHeight); padding:6px 10px; }
   .atTable #game.folded #chat { width:max-content; }
-  .atTable :is(#log,#townLog,#townList) { max-height:6dvh; }
+  .atTable :is(#log,.townLog,#townList) { max-height:6dvh; }
   #match { bottom:calc(56px + env(safe-area-inset-bottom)); }
   .atTable:has(#game:not(.folded)) #match { left:10px; bottom:calc(var(--chatHeight) + 18px + env(safe-area-inset-bottom)); }
   #matchInfo { gap:0 6px; padding:5px 7px; }

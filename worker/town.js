@@ -7,6 +7,7 @@ import { characters } from '../src/characters.js'
 import { validGesture, cooldown } from '../src/gestures.js'
 import { validOutfit } from '../src/outfit.js'
 import { share } from './share.js'
+import { say } from './say.js'
 import { visibleOrder } from '../src/orders.js'
 import { isDrink } from '../src/drinks.js'
 import { moves } from '../src/steps.js'
@@ -90,10 +91,10 @@ export class Town extends DurableObject {
   members() {
     return this.clients().filter((ws) => ws.deserializeAttachment().id)
   }
-  broadcast(event, except) {
+  broadcast(event, except, only) {
     const data = JSON.stringify(event)
     for (const peer of this.members()) {
-      if (peer === except) continue
+      if (peer === except || only && !only(peer.deserializeAttachment())) continue
       try {
         peer.send(data)
       } catch {
@@ -298,7 +299,7 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
         match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose
@@ -330,10 +331,6 @@ export class Town extends DurableObject {
     if (msg?.type !== 'say') return this.remove(ws, 1008)
     const text = clean(msg.text, 80)
     if (!text) return notice('内容を確認して80文字以内で送ってください')
-    if (++state.posts > 5) return notice('少し間を空けてください')
-    const key = crypto.randomUUID()
-    state.recent = [...(state.recent ?? []), { key, text }].slice(-2)
-    ws.serializeAttachment(state)
-    this.broadcast({ type: 'post', id: state.id, key, text })
+    say(this, ws, state, msg, text, notice)
   }
 }

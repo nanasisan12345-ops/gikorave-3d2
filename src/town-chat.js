@@ -1,5 +1,6 @@
 import { visitors } from './visitors.js'
 import { roomBroadcast } from './room-broadcast.js'
+import { areaOf, areaName } from './chat-area.js'
 const $ = (id) => document.getElementById(id)
 const endpoint = 'wss://gikorave-multiplayer.dropvault.workers.dev/town'
 
@@ -9,7 +10,9 @@ export function townChat(player, scene, onExit, options) {
     join = $('townJoin'),
     info = $('townInfo')
   const list = $('townList'),
-    log = $('townLog'),
+    // Two separate conversations: the whole town, and the place where one stands.
+    tabs = { all: $('townTab'), here: $('hereTab') },
+    logs = { all: $('townLog'), here: $('hereLog') },
     form = $('townForm'),
     input = $('townText')
   const peers = new Map(),
@@ -19,23 +22,46 @@ export function townChat(player, scene, onExit, options) {
     timer,
     pulse,
     retries = 0,
-    active = false
+    active = false,
+    scope = 'all',
+    room = 'street',
+    door,
+    here = [],
+    seen = '',
+    marked,
+    nextLook = 0
   const guests = visitors(scene, player, peers, muted, send, options.view, options.cruise, options.seaside)
   const live = roomBroadcast(send, peers, { player, find: guests.find, ...options })
-  function select(town) {
+  const area = () => areaOf(room, player.x, player.z)
+  const place = () => door || areaName(area()) || 'この場所'
+  function select(next) {
     if ($('log').hidden) $('fold').click()
-    panel.hidden = !town
-    $('townTab').setAttribute('aria-pressed', town)
-    $('localTab').setAttribute('aria-pressed', !town)
-    if (town) {
-      $('townTab').classList.remove('unread')
-      log.scrollTop = log.scrollHeight
-    }
+    panel.hidden = !next
+    if (next) scope = next
+    for (const key in tabs) tabs[key].setAttribute('aria-pressed', next === key)
+    $('localTab').setAttribute('aria-pressed', !next)
+    if (next) roster(false)
+    opened()
+  }
+  function opened() {
+    if (panel.hidden || $('log').hidden) return
+    tabs[scope].classList.remove('unread')
+    logs[scope].scrollTop = logs[scope].scrollHeight
+  }
+  // People come and go without a word, so look again a few times a second.
+  function look(now) {
+    if (!self || now < nextLook) return
+    nextLook = now + 400
+    here = guests.at(area())
+    const key = place() + here.join()
+    if (key === seen) return
+    seen = key
+    roster()
   }
   function invitation(error = '') {
     info.textContent = error || '接続を再開できます。'
   }
-  $('townTab').onclick = () => select(true)
+  for (const key in tabs) tabs[key].onclick = () => select(key)
   $('localTab').onclick = () => select(false)
   function button(label, action) {
     const el = document.createElement('button')
@@ -44,21 +70,28 @@ export function townChat(player, scene, onExit, options) {
     return el
   }
   function roster(open = !list.hidden) {
+    const local = scope === 'here', people = local ? [self?.id, ...here] : [...peers.keys()]
     count.textContent = self
-      ? '参加者 ' + peers.size + '人 ' + (open ? '▴' : '▾')
+      ? (local ? 'ここにいる人 ' : '参加者 ') + people.length + '人 ' + (open ? '▴' : '▾')
       : active
         ? '接続中…'
         : '未参加'
     count.disabled = !self
     count.setAttribute('aria-expanded', open)
     list.hidden = !open
-    log.hidden = !self || open
+    for (const key in logs) logs[key].hidden = !self || open || key !== scope
     form.hidden = !self
     join.textContent = active ? '街を出る' : '再接続'
-    $('townTab').textContent = '街チャット' + (self ? ' ' + peers.size : '')
+    tabs.all.textContent = '街全体' + (self ? ' ' + peers.size : '')
+    tabs.here.textContent = 'この場所' + (self ? ' ' + (here.length + 1) : '')
+    if (self) info.textContent = local ? place() + 'にいる人だけに届きます' : self.name + ' で参加中'
+    input.placeholder = local ? 'ここにいる人に話す' : '街のみんなに話す'
+    input.ariaLabel = local ? 'この場所の人への発言' : '街全体への発言'
     list.replaceChildren()
     if (!open) return
-    for (const [id, name] of peers) {
+    for (const id of people) {
+      const name = peers.get(id)
+      if (!name) continue
       const row = document.createElement('div')
       row.className = 'townRow'
       row.textContent = name
@@ -68,7 +101,8 @@ export function townChat(player, scene, onExit, options) {
           button(muted.has(id) ? '表示する' : '非表示', () => {
             if (muted.has(id)) muted.delete(id)
             else muted.add(id)
-            for (const item of log.children) if (item.dataset.id === id) item.hidden = muted.has(id)
+            for (const log of Object.values(logs))
+              for (const item of log.children) if (item.dataset.id === id) item.hidden = muted.has(id)
             roster()
           }),
         )
@@ -76,8 +110,16 @@ export function townChat(player, scene, onExit, options) {
     }
   }
   count.onclick = () => roster(list.hidden)
-  function line(text, post) {
+  function line(text, post, to = 'all') {
     if (post && (!peers.has(post.id) || muted.has(post.id))) return
+    const log = logs[to]
+    // Lines from an earlier place stay readable, so say where the next ones are from.
+    if (post && to === 'here' && marked !== place()) {
+      const mark = document.createElement('div')
+      mark.className = 'areaMark'
+      mark.append((marked = place()))
+      log.append(mark)
+    }
     const row = document.createElement(post ? 'p' : 'div')
     if (post) {
       row.dataset.id = post.id
@@ -93,12 +135,12 @@ export function townChat(player, scene, onExit, options) {
         })
         author.title = 'この発言を通報'
         row.append(author)
-        if (panel.hidden || $('log').hidden) $('townTab').classList.add('unread')
+        if (panel.hidden || $('log').hidden || scope !== to) tabs[to].classList.add('unread')
       }
     }
     row.append(text)
     log.append(row)
-    if (log.childElementCount > 80) log.firstChild.remove()
+    while (log.childElementCount > 80) log.firstChild.remove()
     log.scrollTop = log.scrollHeight
   }
   function send(data) {
@@ -120,15 +162,21 @@ export function townChat(player, scene, onExit, options) {
     old?.close()
     peers.clear()
     muted.clear()
+    here = []
+    seen = ''
     roster(false)
+  }
+  function wipe() {
+    for (const key in logs) logs[key].replaceChildren()
+    marked = null
   }
   function leave(error = '') {
     active = false
     send({ type: 'leave' })
     reset()
-    log.replaceChildren()
+    wipe()
     input.value = ''
-    $('townTab').classList.remove('unread')
+    for (const key in tabs) tabs[key].classList.remove('unread')
     invitation(error)
   }
   function requestExit(rename = false) {
@@ -179,10 +227,13 @@ export function townChat(player, scene, onExit, options) {
         live.connect(self.id)
         options.music?.receive(m)
         options.cruise?.connect(m.departure)
-        info.textContent = self.name + ' で参加中'
-        log.replaceChildren()
+        wipe()
+        // A town server from before the split would send these lines to everybody.
+        tabs.here.hidden = !m.areas
+        if (!m.areas && scope === 'here') select('all')
         roster(false)
         line('街全体に届きます。発言者名から通報できます。')
+        line('場所を移ると、移った先の人に届きます。', null, 'here')
         pulse = setInterval(() => send({ type: 'ping', sent: Date.now() }), 25000)
         timeout(65000)
       } else if (m.type === 'attraction') {
@@ -232,9 +283,9 @@ export function townChat(player, scene, onExit, options) {
         roster()
       } else if (m.type === 'post') {
         guests.say(m.id, m.text)
-        line(m.text, m)
+        line(m.text, m, m.scope === 'here' ? 'here' : 'all')
       } else if (m.type === 'notice') {
-        line(m.text)
+        line(m.text, null, scope)
         if (m.music || m.drink) options.toast?.(m.text)
       }
     }
@@ -250,7 +301,7 @@ export function townChat(player, scene, onExit, options) {
   form.onsubmit = (e) => {
     e.preventDefault()
     if (!self || panel.hidden || !input.value.trim()) return
-    send({ type: 'say', text: input.value.trim() })
+    send({ type: 'say', text: input.value.trim(), scope: scope === 'here' ? 'here' : undefined })
     input.value = ''
     roster(false)
   }
@@ -303,15 +354,20 @@ export function townChat(player, scene, onExit, options) {
     bindLive: live.bind,
     enter() {
       join.click()
-      select(true)
+      select('all')
     },
-    local: () => select(false),
-    move(id) {
+    local: () => select(null),
+    opened,
+    move(id, name) {
+      room = id
+      door = name
+      nextLook = 0
       guests.move(id)
       live.move(id)
     },
     frame(now, dt, camera, time, beat, labels, ground) {
       guests.frame(now, dt, camera, time, beat, labels, ground)
+      look(now)
       live.frame(now, camera, ground)
     },
     nearby: guests.nearby,

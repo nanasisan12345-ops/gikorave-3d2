@@ -877,10 +877,8 @@ $('fold').onclick = () => {
   matches.layout()
   shogi.layout()
   if (!f) {
-    const town = !$('townPanel').hidden
-    const log = $(town ? 'townLog' : 'log')
-    log.scrollTop = log.scrollHeight
-    if (town) $('townTab').classList.remove('unread')
+    $('log').scrollTop = $('log').scrollHeight
+    onlineChat.opened()
   }
 }
 let restAngle = 0
@@ -1061,7 +1059,7 @@ function updateZone() {
   const r = player.room
   if (playing && zone && zone !== r) chat.clear()
   zone = r
-  onlineChat.move(inside?.plan?.id ?? (entrance ? 'door' + world.doors.indexOf(entrance) : r))
+  onlineChat.move(inside?.plan?.id ?? (entrance ? 'door' + world.doors.indexOf(entrance) : r), entrance?.name)
   $('where').textContent = player.activity?.kind==='wheel' ? '観覧車' : player.ticket ? '遊覧船' : entrance?.name ?? destinationOf(player).name
   broadcast.visit(playing && !!inside?.screen)
   $('radio').hidden = !playing || (r !== 'hill' && !inside?.screen)

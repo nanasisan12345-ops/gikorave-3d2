@@ -58,7 +58,7 @@ export function noticeBoard(player, panel, send) {
   }
   function submit(payload) {
     if (!self || !send(payload)) {
-      $('noteFeedback').textContent = '街チャットの接続後にご利用ください'
+      $('noteFeedback').textContent = '街に接続してからご利用ください'
       return
     }
     $('noteFeedback').textContent = '送信中…'
@@ -73,7 +73,7 @@ export function noticeBoard(player, panel, send) {
     if (!list || !$('modal').open) return
     const notes = active().filter(n=>selected ? n.place===selected : event(n)).reverse()
     list.replaceChildren()
-    $('noteFeedback').textContent = !self ? '一人用では投稿できません。街チャットに接続してください。' : alert
+    $('noteFeedback').textContent = !self ? '一人用では投稿できません。街に接続してください。' : alert
     $('noteForm').hidden = !selected || !self
     $('noteCount').textContent = selected ? notes.length+' / '+capacity+' 枚' : 'すべての場所の予定と募集'
     if (!notes.length) add(list,'p',selected ? 'まだ伝言はありません。' : '予定はまだありません。場所を選ぶと伝言を貼れます。')

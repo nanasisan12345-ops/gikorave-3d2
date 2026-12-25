@@ -2,6 +2,7 @@ import { actor } from './actors.js'
 import { validGesture } from './gestures.js'
 import { makeVisual } from './avatar.js'
 import { seated } from './seating.js'
+import { areaOf } from './chat-area.js'
 import { fromWire, galleryPoint, inTunnel, roomOf, toWire } from './town.js'
 
 const round = (n) => Math.round(n * 100) / 100
@@ -104,6 +105,8 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
       if (pose?.ticket && others.get(id).person.seat?.slot.deck) return
       if (pose?.room === room) return { ...pose, room: room.startsWith('door') ? 'inside' : room }
     },
+    // Everybody at one place, as the server sees it for the chat of that place.
+    at: (area) => [...others].filter(([, { target: t }]) => areaOf(t.room, t.x, t.z) === area).map(([id]) => id),
     nearby: () => [...others.values()].filter((o) => o.target.room === room).map((o) => o.person),
     frame(now, dt, camera, time, beat, occupied, ground) {
       clock = time

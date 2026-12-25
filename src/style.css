@@ -1699,20 +1699,22 @@ h2 {
 
 #logtop [aria-pressed] { font-size: 12px; color: #c6d3e6; }
 #logtop [aria-pressed=true], #townJoin { background: #88e6ce21; color: #92efd2; }
-#townTab.unread::after { content: ' ●'; color: var(--gold); }
+#logtop [aria-pressed] { position: relative; white-space: nowrap; flex: none; }
+#logtop .unread::after { content: ''; position: absolute; top: -2px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+@media (max-width: 380px) { #logtop > :not(#fold) { padding-inline: 4px; } }
 #chat:has(#townPanel:not([hidden])) :is(#log,#address,#aiCancel,#say,#aiButton) { display: none; }
 #townPanel { margin-top: 5px; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 #townPanel button { font-size: 12px; padding: 4px 7px; }
 .townRow { display: flex; justify-content: space-between; align-items: center; }
 #townCount { color: #a6c8eb; }
-#townInfo, #townLog { color: #c3d1e6; margin: 4px 0; }
-#townLog, #townList { max-height: min(17vh,110px); overflow: auto; scrollbar-width: thin; }
-#townLog b { color: var(--gold); margin-right: 6px; }
-#townLog p { color: white; margin: 2px 0; font-size: 13px; }
-#townPanel #townLog button { padding: 0 5px 0 0; color: #92efd2; font-weight: bold; }
+#townInfo, .townLog { color: #c3d1e6; margin: 4px 0; }
+.townLog, #townList { max-height: min(17vh,110px); overflow: auto; scrollbar-width: thin; }
+.townLog b { color: var(--gold); margin-right: 6px; }
+.townLog p { color: white; margin: 2px 0; font-size: 13px; }
+#townPanel .townLog button { padding: 0 5px 0 0; color: #92efd2; font-weight: bold; }
 #townList button { color: var(--gold); }
 @media (max-width: 700px) and (min-height: 561px) {
-  #townLog, #townList { max-height: min(10dvh, 75px); }
+  .townLog, #townList { max-height: min(10dvh, 75px); }
 }
 
 #livePanel {
@@ -1728,8 +1730,9 @@ h2 {
 .liveActions { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 6px; }
 .liveActions button { background: #ffffff14; }
 #liveGain { width: 94px; margin: 0; }
-#townLog p { display: block; }
-#townPanel #townLog button { display: inline; }
+.townLog p { display: block; }
+#townPanel .townLog button { display: inline; }
+.townLog .areaMark { color: #92efd2; font-size: 11px; margin: 5px 0 1px; }
 @media (max-width: 700px) {
   #audioDock {
     position: fixed;

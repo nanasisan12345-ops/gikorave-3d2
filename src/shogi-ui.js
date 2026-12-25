@@ -115,7 +115,7 @@ export function shogiUI({ world, board, player, online, panel, toast, prepare, s
   const side = m => m?.players.findIndex(p => p.id === self) + 1 || 0
   const send = (act, extra) => {
     if (online.shogi({ act, id: server?.id, ...extra })) return true
-    toast('街チャットの接続が必要です')
+    toast('街への接続が必要です')
     return false
   }
 
@@ -162,7 +162,7 @@ export function shogiUI({ world, board, player, online, panel, toast, prepare, s
         for (const [id, name] of peers) list.add(new Option(name, id))
         action(row, '招待する', 'shogiInvite', () => send('offer', { invite: list.value }))
       }
-    } else add(box, 'small', '一人用です。街チャットに接続すると対人戦ができます。')
+    } else add(box, 'small', '一人用です。街に接続すると対人戦ができます。')
     if (side(m)) return
     const saved = restore(read(shelf(player.name)))
     if (saved) {
