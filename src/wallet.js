@@ -1,54 +1,74 @@
-// ポイ is the money of the town, medals are for the game hall only. Both stay on this
-// device under the visitor's name. Every rate and reward that may be tuned is here.
+// ポイ is the money of the town, medals are for the game hall only. What is worth ポイ lives in
+// account.js and is decided by the town server; medals and everything about the games stay on this
+// device under the visitor's name. Every rate and reward that may be tuned is here or there.
+import { account, limit, whole } from './account.js'
+import { act, ball } from './ledger.js'
+export { ballsPerPoi, firstBalls, firstPoi, plates, platesFor } from './account.js'
 export const medalsPerPoi = 10
 export const exchanges = [1, 5, 10, 50]
 // Pachinko balls are lent for ポイ and only go back as prizes: small gold plates, which a
 // shop in the street buys. Bought and sold at the same rate; what is left over stays as balls.
-export const ballsPerPoi = 25
 export const lending = [1, 5, 10, 20]
-export const plates = [{ id: 'large', name: '大', balls: 2500, poi: 100 }, { id: 'medium', name: '中', balls: 500, poi: 20 }, { id: 'small', name: '小', balls: 125, poi: 5 }]
-export const platesFor = balls => plates.map(p => { const n = Math.floor(balls / p.balls); balls -= n * p.balls; return n })
-export const firstBalls = 125
-const limit = 99999999
 // Whoever plays a casino game for the first time wins easily, with something on top each time.
 export const luck = [50, 100, 200, 400, 777]
 export const welcome = 50
-// ポイ for somebody who comes to the town for the first time: once on this device, whatever the
-// name, and not for those who have already left a trace here.
-export const firstPoi = 50
-const been = 'gikorave.been.v1', trace = /^gikorave(-3d2:visits|\.(been|wallet|stamps|reversi|shogi|myNotes|music)\b)/
+// Somebody who comes to the town for the first time: once on this device, whatever the name, and
+// not those who have already left a trace here.
+const been = 'gikorave.been.v1', trace = /^gikorave(-3d2:visits|\.(been|bank|wallet|stamps|reversi|shogi|myNotes|music)\b)/
 export function newcomer(storage) {
   try { return !Array.from({ length: storage.length }, (_, i) => storage.key(i)).some(k => trace.test(k)) } catch { return true }
 }
-export function welcomeGift(storage, wallet) {
+export function arrived(storage) {
   try { storage.setItem(been, '1') } catch {}
-  return wallet.earn(firstPoi)
 }
-const whole = v => Number.isSafeInteger(v) && v > 0 ? Math.min(v, limit) : 0
 
 export function purse(storage, name) {
   const key = 'gikorave.wallet.v1.' + name
-  let saved
+  let saved, stamps
   try { saved = JSON.parse(storage.getItem(key)) } catch {}
+  // Deliveries used to be written down in a book of their own.
+  if (!saved?.errand) try { stamps = JSON.parse(storage.getItem('gikorave.stamps.v1.' + name)) } catch {}
+  const money = account({ ...saved, errand: saved?.errand ?? stamps })
   const state = {
-    poi: whole(saved?.poi), medals: whole(saved?.medals), best: whole(saved?.best),
+    medals: whole(saved?.medals), best: whole(saved?.best),
     slot: saved?.slot && typeof saved.slot === 'object' ? saved.slot : null,
-    finds: saved?.finds && typeof saved.finds === 'object' ? saved.finds : {},
     luck: saved?.luck && typeof saved.luck.game === 'string' ? { game: saved.luck.game, left: Math.min(luck.length, whole(saved.luck.left)) } : null,
-    balls: whole(saved?.balls), koban: Object.fromEntries(plates.map(p => [p.id, whole(saved?.koban?.[p.id])])), pachi: saved?.pachi && typeof saved.pachi === 'object' ? saved.pachi : null, handful: !!saved?.handful,
-    gift: !!saved?.gift, table: saved?.table ?? null, field: Array.isArray(saved?.field) ? saved.field : null, voyage: saved?.voyage && typeof saved.voyage === 'object' ? saved.voyage : null, days: saved?.days && typeof saved.days === 'object' ? saved.days : {},
+    gift: !!saved?.gift, table: saved?.table ?? null, field: Array.isArray(saved?.field) ? saved.field : null, voyage: saved?.voyage && typeof saved.voyage === 'object' ? saved.voyage : null,
     darts: { best: whole(saved?.darts?.best) }, beat: saved?.beat && typeof saved.beat === 'object' ? saved.beat : null, bonus: saved?.bonus && typeof saved.bonus === 'object' ? saved.bonus : null,
+    // How the handle of the pachinko machine was left.
+    grip: [saved?.grip, saved?.pachi?.power, .4].find(v => typeof v === 'number' && v >= 0 && v <= 1),
   }
   function save() {
-    try { storage.setItem(key, JSON.stringify(state)) } catch {}
+    try { storage.setItem(key, JSON.stringify({ ...money.data, ...state })) } catch {}
+  }
+  // With a line to the town every action goes through it. Without one (in the tests) it is
+  // settled right here.
+  let line = null
+  function run(op) {
+    const got = line ? line.run(op) : act(money, op)
+    save()
+    return got
   }
   return {
-    get poi() { return state.poi },
+    money, save, run,
+    connect(l) { line = l },
+    get online() { return !line || line.live },
+    now: () => line ? line.now() : Date.now(),
+    // The answer of the town itself, for what nobody can know before.
+    ask: op => line ? line.ask(op) : Promise.resolve(run(op)),
+    board: mark => line ? line.board(mark) : ball(money, mark),
+    rest() { line?.flush(true); save() },
+    // Medals for ポイ. A negative number takes them back when the town has refused.
+    pour(poi) { state.medals = Math.max(0, Math.min(limit, state.medals + poi * medalsPerPoi)) },
+    get poi() { return money.poi },
+    get free() { return money.free },
     get medals() { return state.medals },
     get best() { return state.best },
     // Free spins that were left behind continue on the next visit.
     get slot() { return state.slot },
-    get finds() { return state.finds },
+    get finds() { return money.finds },
+    get errand() { return money.errand },
+    get seed() { return money.seed },
     get table() { return state.table },
     get field() { return state.field },
     // How far the cat has come on its journey to the treasure islands.
@@ -56,64 +76,27 @@ export function purse(storage, name) {
     // The bells of the medal pusher, and a bonus that was left half-way.
     get bonus() { return state.bonus },
     get luck() { return state.luck },
-    get days() { return state.days },
+    get days() { return money.days },
     // The best result at the dartboard of Bar 774.
     get darts() { return state.darts },
     // The best result of every song and level of GIKO BEAT.
     get beat() { return state.beat },
-    get balls() { return state.balls },
-    get koban() { return state.koban },
-    get kobans() { return plates.reduce((n, p) => n + state.koban[p.id], 0) },
-    get pachi() { return state.pachi },
-    save,
-    lend(poi) {
-      if (!whole(poi) || poi > state.poi) return 0
-      state.poi -= poi
-      state.balls = Math.min(limit, state.balls + poi * ballsPerPoi)
-      save()
-      return poi * ballsPerPoi
-    },
-    // Balls that leave the tray and balls that come back. Written down with the next change.
-    roll(out, back) {
-      if (out > state.balls) return false
-      state.balls = Math.min(limit, state.balls - out + back)
-      if (back > 1) save()
-      return true
-    },
-    // Balls into plates, the largest first.
-    trade() {
-      const got = platesFor(state.balls)
-      plates.forEach((p, i) => { state.balls -= got[i] * p.balls; state.koban[p.id] = Math.min(limit, state.koban[p.id] + got[i]) })
-      save()
-      return got
-    },
-    sell() {
-      const poi = plates.reduce((n, p) => n + state.koban[p.id] * p.poi, 0)
-      if (!poi) return 0
-      for (const p of plates) state.koban[p.id] = 0
-      state.poi = Math.min(limit, state.poi + poi)
-      save()
-      return poi
-    },
-    // A handful to begin with, once, for somebody who could not even borrow any.
-    treat() {
-      if (state.handful || state.balls || state.poi >= 5) return 0
-      state.handful = true
-      state.balls = firstBalls
-      save()
-      return firstBalls
-    },
-    earn(n) {
-      state.poi = Math.min(limit, state.poi + whole(n))
-      save()
-      return whole(n)
-    },
+    get grip() { return state.grip },
+    get balls() { return money.balls },
+    get koban() { return money.koban },
+    get kobans() { return money.kobans },
+    get pachi() { return money.pachi },
+    lend: poi => run({ k: 'balls', poi }) ?? 0,
+    trade: () => run({ k: 'trade' }),
+    sell: () => run({ k: 'sell' }) ?? 0,
+    treat: () => run({ k: 'treat' }) ?? 0,
+    work: (w, r) => run({ k: 'work', w, r }),
+    // Only for a purse without a line; the town server does not know this action.
+    earn(n) { const got = money.earn(n); save(); return got },
     exchange(poi) {
-      if (!whole(poi) || poi > state.poi) return 0
-      state.poi -= poi
-      state.medals = Math.min(limit, state.medals + poi * medalsPerPoi)
-      save()
-      return poi * medalsPerPoi
+      const got = run({ k: 'medals', poi }) ?? 0
+      if (!line) { this.pour(got); save() }
+      return got * medalsPerPoi
     },
     // Any other game: stake and win, and what has to be kept to go on after a break.
     play(stake, win, table) {
@@ -125,7 +108,8 @@ export function purse(storage, name) {
       return true
     },
     keep(what, value) {
-      state[what] = value
+      if (what in money.data) money.keep(what, value)
+      else state[what] = value
       save()
     },
     // How many lucky wins are left in this game. The first casino game played has them.
@@ -142,7 +126,7 @@ export function purse(storage, name) {
     },
     // A few medals to begin with, once, for somebody who has nothing to play with.
     greet() {
-      if (state.gift || state.medals >= welcome || state.poi * medalsPerPoi >= welcome) return 0
+      if (state.gift || state.medals >= welcome || money.poi * medalsPerPoi >= welcome) return 0
       state.gift = true
       state.medals += welcome
       save()

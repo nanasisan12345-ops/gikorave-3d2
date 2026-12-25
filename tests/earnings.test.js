@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { amount, left, pay, today, words, works } from '../src/earnings.js'
-import { firstPoi, newcomer, purse, welcomeGift } from '../src/wallet.js'
+import { arrived, newcomer, purse } from '../src/wallet.js'
 import { Claps } from '../src/karaoke-beat.js'
 import { intro, score, songs } from '../src/karaoke-songs.js'
 import { orderFor, same } from '../src/shop-help.js'
@@ -60,11 +60,10 @@ test('customers order as many dishes as they should', () => {
 test('wallet: a newcomer gets something to begin with, once, and nobody who was here before', () => {
   const shelf = (...keys) => { const db = new Map(keys.map(k => [k, '1'])); return { get length() { return db.size }, key: i => [...db.keys()][i], getItem: k => db.get(k) ?? null, setItem: (k, v) => db.set(k, v) } }
   // The weather and the chosen figure are kept before anybody enters.
-  const db = shelf('gikorave.tokyo.v1', 'gikorave.avatar.v1', 'gikorave.writer'), w = purse(db, 'a')
+  const db = shelf('gikorave.tokyo.v1', 'gikorave.avatar.v1', 'gikorave.writer')
   assert(newcomer(db))
-  assert.equal(welcomeGift(db, w), firstPoi)
-  assert.equal(w.poi, 50)
+  arrived(db)
   assert(!newcomer(db), 'another name does not help')
-  for (const k of ['gikorave.wallet.v1.b', 'gikorave.stamps.v1.b', 'gikorave.music.hill', 'gikorave-3d2:visits:salt']) assert(!newcomer(shelf(k)), k)
+  for (const k of ['gikorave.bank.v1.b', 'gikorave.wallet.v1.b', 'gikorave.stamps.v1.b', 'gikorave.music.hill', 'gikorave-3d2:visits:salt']) assert(!newcomer(shelf(k)), k)
   assert(newcomer(undefined), 'a browser that keeps nothing')
 })

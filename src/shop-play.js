@@ -141,9 +141,9 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,
       case '写真館':return $('photo').click()
       case '交番':{
         if(!lost?.carrying)return $('rooms').click()
-        const thanks=lost.handIn()
-        return panel('落とし物',thanks.rich?'<p>巡「ああ、これは……！ 持ち主の方が、ちょうどいらしてます」</p><p>身なりのいい人が深々と頭を下げて、ぶ厚い封筒を手渡してくれた。</p><p><b>'+thanks.poi+'ポイ</b> もらった！</p>'+tray(thanks.poi)
-          :'<p>巡「届けてくれてありがとう。持ち主の方からお礼です」</p><p><b>'+thanks.poi+'ポイ</b> もらった。</p>'+tray(thanks.poi))
+        panel('落とし物','<p>巡「落とし物ですね。いま調べます」</p>')
+        return lost.handIn().then(thanks=>!thanks?panel('落とし物','<p>巡「いま街と連絡がつかなくて。すみませんが、あとでもう一度来てください」</p>'):panel('落とし物',thanks.rich?'<p>巡「ああ、これは……！ 持ち主の方が、ちょうどいらしてます」</p><p>身なりのいい人が深々と頭を下げて、ぶ厚い封筒を手渡してくれた。</p><p><b>'+thanks.poi+'ポイ</b> もらった！</p>'+tray(thanks.poi)
+          :'<p>巡「届けてくれてありがとう。持ち主の方からお礼です」</p><p><b>'+thanks.poi+'ポイ</b> もらった。</p>'+tray(thanks.poi)))
       }
       case 'ラヂヲ局':return visitRoom(wings[shop])
       case '時計堂':

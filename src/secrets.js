@@ -10,7 +10,7 @@ import { footHeight } from './town.js'
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 
 export function secrets(root, player, cats, toast, hand = () => {}) {
-  let found = null, last = -1, purseAt, glint, coins = [], gifts = []
+  let found = null, money = null, last = -1, purseAt, glint, coins = [], gifts = []
   function build(draw) {
     const group = new T.Group(), k = new Kit(group)
     draw(k)
@@ -52,43 +52,51 @@ export function secrets(root, player, cats, toast, hand = () => {}) {
   const say = n => '　＋' + n + 'ポイ'
 
   function look(now) {
+    purseAt = glint = null
+    coins = gifts = []
+    if (!money.online) return
     purseAt = found.purse(now)
     glint = found.glint(now)
     coins = found.sea(now)
     gifts = cats.filter(c => found.gift(c.kind, now))
   }
   const pick = { label: '拾う', use: () => {
-    if (!found.pick()) return
+    if (!money.run({ k: 'pick' })) return
     purseAt = null
     toast('誰かの財布だ')
   } }
   const water = { label: '水の底をのぞく', use: () => {
-    const at = glint, got = found.takeGlint()
+    const at = glint, got = money.run({ k: 'glint' })
     glint = null
     if (got) hand({ x: at.x, y: .66, z: -14 + at.z }, got.poi)
     if (got) toast((got.ring ? '古い指輪が沈んでいた' : 'コインが沈んでいた') + say(got.poi))
   } }
-  const present = { label: '猫が何かくわえている', use: () => {
-    const cat = gifts.find(c => distance(c, player) < 2.4), got = cat && found.takeGift(cat.kind)
-    if (!got) return
+  const present = { label: '猫が何かくわえている', use: async () => {
+    const cat = gifts.find(c => distance(c, player) < 2.4), had = cat && money.ask({ k: 'gift', c: cat.kind })
+    if (!had) return
     gifts = gifts.filter(c => c !== cat)
+    const got = await had
+    if (!got) return
     cat.happy = last + 2.2
     hand({ x: cat.x + Math.sin(cat.dir) * .42, y: footHeight(cat.x, cat.z) + .36, z: cat.z + Math.cos(cat.dir) * .42 }, got.poi)
     toast(got.what + 'をくれた' + say(got.poi))
   } }
   return {
     start(name, purse) {
+      money = purse
       found = finds(name, purse)
       last = -1
     },
     get carrying() { return !!found?.carrying },
     // Only the machine that is being used is searched.
     search(machine, where) {
-      const n = found?.lookVending(machine, where) || 0
+      const n = money?.run({ k: 'look', i: machine, where })
+      if (n == null) return
       toast(n ? (where === 'cup' ? 'おつりが残っていた' : '奥で何か光っている……取れた') + say(n) : where === 'cup' ? '空っぽだ' : 'ほこりしかない')
     },
-    handIn: () => found?.handIn(),
-    stroked: cat => found?.stroke(cat.kind),
+    // Only the town knows what the owner gives.
+    handIn: () => money.ask({ k: 'handIn' }),
+    stroked(cat) { if (money?.online && !money.finds.cats?.[cat.kind]) money.run({ k: 'stroke', c: cat.kind }) },
     context() {
       if (!found || player.seat || player.swim) return null
       if (gifts.some(c => distance(c, player) < 2.4)) return present
@@ -103,7 +111,7 @@ export function secrets(root, player, cats, toast, hand = () => {}) {
       if (!found || inside) return
       if (time - last > 2 || last < 0) {
         last = time
-        look(Date.now())
+        look(money.now())
       }
       if (purseAt && distance(purseAt, player) < 26) {
         wallet.visible = true
@@ -137,7 +145,7 @@ export function secrets(root, player, cats, toast, hand = () => {}) {
         }
         shine(c.x, y + .06, c.z, player.swim === 2 ? .8 : .5, wink(1.7, c.i * 2))
         if (player.swim === 2 && distance(c, player) < 1.15) {
-          const got = found.takeSea(c.i)
+          const got = money.run({ k: 'sea', i: c.i })
           coins = coins.filter(o => o !== c)
           hand({ x: c.x, y, z: c.z }, got)
           if (got) toast('海の底でコインを見つけた' + say(got))

@@ -151,6 +151,7 @@ export function townChat(player, scene, onExit, options) {
     clearInterval(pulse)
     guests.disconnect()
     options.notices?.receive(null,null)
+    options.bank?.disconnect()
     options.match?.(null,null)
     options.shogi?.(null,null)
     live.disconnect()
@@ -172,6 +173,7 @@ export function townChat(player, scene, onExit, options) {
   }
   function leave(error = '') {
     active = false
+    options.bank?.flush(true)
     send({ type: 'leave' })
     reset()
     wipe()
@@ -225,6 +227,8 @@ export function townChat(player, scene, onExit, options) {
         options.match?.(m.match,self.id)
         options.shogi?.(m.shogi ?? null,self.id)
         live.connect(self.id)
+        // A town server from before the purses would not understand.
+        if (m.bank) options.bank?.connect(send)
         options.music?.receive(m)
         options.cruise?.connect(m.departure)
         wipe()
@@ -256,6 +260,8 @@ export function townChat(player, scene, onExit, options) {
         options.notices?.receive(m)
       } else if (m.type === 'drink') {
         if (m.act !== 'offer' || !muted.has(m.id)) options.drink(m, peers.get(m.id) || 'ゲスト')
+      } else if (m.type === 'bank') {
+        if (m.act !== 'offer' || !muted.has(m.id)) options.bank?.receive({ ...m, name: peers.get(m.id) })
       } else if (m.type === 'gesture') {
         guests.gesture(m.id, m.kind)
       } else if (m.type === 'pose' || m.type === 'gone') {

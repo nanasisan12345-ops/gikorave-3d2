@@ -3,7 +3,8 @@
 import { FestivalSound } from './pachinko-sound.js'
 import { number, tableFrame } from './table-frame.js'
 import { Field } from './pachinko-board.js'
-import { begin, calmSpins, catchBall, enter, helping, inRound, pay, kindness, roundsOf, settings, timing, valid } from './pachinko.js'
+import { calmSpins, helping, inRound, pay, kindness, roundsOf, settings, timing, valid } from './pachinko.js'
+import { letters } from './ledger.js'
 import { festival } from './pachinko-scenes.js'
 
 const pause = .6, step = 1 / 60
@@ -15,7 +16,7 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
   const fire = ui.button('打つ', () => toggle(), 'gtMain', keys)
   ui.button('玉を借りる', () => { stop(); lend() }, '', keys)
   ui.button('遊び方', () => rules(), '', keys)
-  let host, unit, field, state, power = .5, firing = false, last = 0, clock = 0, spare = 0, turn = null, since = 0, times = null, hold = 0, kept = 0, seen = '', wing = 0, great = 0, painted = 0, idle = 0, said = 0, cheer = 0, warned = -9, near = 0, dirty = true, veil = null, helped = false, heard = 0, step3 = 0, stirred = 0, rolled = false, drawn = [], nature = null
+  let host, unit, field, state, power = .5, firing = false, last = 0, clock = 0, spare = 0, turn = null, since = 0, times = null, hold = 0, kept = 0, seen = '', wing = 0, great = 0, painted = 0, idle = 0, said = 0, cheer = 0, warned = -9, near = 0, dirty = true, veil = null, helped = false, heard = 0, step3 = 0, stirred = 0, rolled = false, drawn = [], nature = null, waited = 0
   const natures = new Map()
   slider.oninput = () => { power = slider.value / 100; show() }
   const show = () => { slider.value = Math.round(power * 100); strength.textContent = Math.round(power * 100) }
@@ -27,9 +28,9 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     unit = machine.unit
     if (!natures.has(machine)) { if (!drawn.length) drawn = settings(); natures.set(machine, drawn.pop()) }
     nature = natures.get(machine)
-    const saved = wallet().pachi
-    state = valid(saved)
-    power = typeof saved?.power === 'number' ? Math.max(0, Math.min(1, saved.power)) : .4
+    look()
+    waited = state.holds.length
+    power = wallet().grip
     field = new Field()
     host.stool.visible = true
     turn = veil = null
@@ -45,7 +46,10 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     if (state.round) ui.banner('大当たりの途中です', 'のこり' + state.round.left + 'ラウンド', 1.6, 'big')
     else if (!wallet().balls) ui.banner('玉を借りてください', wallet().poi ? '' : 'ポイがあれば玉を借りられます', 2.4)
   }
-  const keep = () => { kept = clock; wallet().keep('pachi', { ...state, power }) }
+  // The town decides what a ball brings. Here is only read what the purse knows.
+  const look = () => { state = valid(wallet().pachi) }
+  const board = mark => { const r = wallet().board(mark); look(); return r }
+  const keep = () => { kept = clock; wallet().keep('grip', power) }
   const label = () => {
     fire.textContent = firing ? '止める' : '打つ'
     fire.classList.toggle('on', firing)
@@ -58,6 +62,7 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
   }
   function stop() { firing = false; label() }
   function toggle() {
+    if (!firing && !wallet().online) return toast('いま街とつながっていないので、打てません')
     if (!firing && !wallet().balls) return empty()
     firing = !firing
     ui.sound?.click()
@@ -71,31 +76,23 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     else toast('玉がなくなりました。ポイがあれば両替所か台で借りられます')
   }
   const give = (n, quiet) => {
-    wallet().roll(0, n)
     dirty = true
-    if (state.round || state.won) { state = { ...state, won: state.won + n }; ui.win(face().won) }
+    if (state.round || helping(state)) ui.win(face().won)
     ui.medals(wallet().balls)
     if (n > 1 && !quiet) ui.sound?.pour(n)
   }
   function took(e, quiet) {
     if (e.type === 'nail') return quiet || ui.sound?.nail(e.v, e.x)
-    if (e.type === 'foul') { wallet().roll(0, 1); dirty = true; return }
-    if (e.type === 'out') return quiet || ui.sound?.lost()
-    if (e.type !== 'in') return
+    if (e.type === 'foul') { board('f'); dirty = true; return }
+    if (e.type === 'out') { board('o'); return quiet || ui.sound?.lost() }
+    if (e.type !== 'in' || !letters[e.pocket]) return
+    const was = state.round, r = board(e.pocket === 'great' && (!was || turn) ? 'G' : letters[e.pocket])
+    if (!r) return
     give(pay[e.pocket], quiet)
     if (!quiet) { if (e.pocket === 'start' || e.pocket === 'wing') ui.sound?.start(); else if (e.pocket !== 'great') ui.sound?.pocket(e.x) }
-    if (e.pocket === 'start' || e.pocket === 'wing') {
-      const r = enter(state)
-      state = r.state
-      if (!r.full && !quiet) ui.sound?.hold(state.holds.at(-1).tone)
-      keep()
-    }
-    if (e.pocket === 'great' && state.round && !turn) {
-      const was = state.round, r = catchBall(state)
-      state = r.state
+    if (e.pocket === 'great' && was && !turn) {
       if (!quiet) ui.sound?.caught(was.count + 1)
       if (r.closed) closed(was, r.over, quiet)
-      keep()
     }
   }
   function closed(round, over, quiet) {
@@ -109,18 +106,18 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
   function spin(dt) {
     if (!turn) {
       if (state.round || clock < hold) return
-      const b = begin(state)
+      if (!state.holds.length) return
+      const old = state, b = board('b')
       if (!b) return
-      veil = b.turn.hit ? { hot: state.hot, help: Math.max(0, state.help - 1), chain: state.chain, won: state.won, wins: state.wins } : null
-      helped = state.help === 1 && !state.hot && !b.turn.hit
-      state = b.state
+      veil = b.turn.hit ? { hot: old.hot, help: Math.max(0, old.help - 1), chain: old.chain, won: old.won, wins: old.wins } : null
+      helped = old.help === 1 && !old.hot && !b.turn.hit
+      waited = state.holds.length
       turn = b.turn
       times = timing(turn)
       since = clock
       said = heard = 0
       rolled = false
       ui.sound?.turn(turn.quick)
-      keep()
       label()
       return
     }
@@ -158,7 +155,7 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
       cheer = clock + 2.8
     } else {
       hold = clock + .12
-      if (!helping(state) && !state.round) { if (helped) ui.sound?.ended(); if (state.won) { state = { ...state, won: 0 }; ui.win(0) } }
+      if (!helping(state) && !state.round) { if (helped) ui.sound?.ended(); ui.win(0) }
     }
     turn = veil = null
     keep()
@@ -188,11 +185,15 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     if (!unit) return
     clock = time
     spare = Math.min(.08, spare + dt)
+    look()
+    // A ball in the start pocket begins to wait as soon as the town has answered.
+    if (state.holds.length > waited) ui.sound?.hold(state.holds.at(-1).tone)
+    waited = state.holds.length
+    if (firing && !wallet().online) { stop(); toast('街とのつながりが切れたので、いったん止めました') }
     const busy = document.getElementById('modal')?.open
     if (firing && !busy && clock - last >= pause) {
       if (!wallet().balls) empty()
-      else {
-        wallet().roll(1, 0)
+      else if (board('x')) {
         field.shoot(power, kindness(nature, power))
         last = Math.max(last + pause, clock - .1)
         idle = clock
@@ -239,6 +240,7 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
       for (const e of field.tick()) took(e, true)
     }
     keep()
+    wallet().rest()
     firing = false
     unit.rest(state)
     unit = null
@@ -269,7 +271,7 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     set(v) {
       if (v.power != null) { power = v.power; show() }
       if (v.fire != null) { firing = v.fire; label() }
-      if (v.state) { state = valid({ ...state, ...v.state }); if (!v.keepTurn) turn = veil = null; hold = clock + .2 }
+      if (v.state) { wallet().keep('pachi', valid({ ...state, ...v.state })); look(); if (!v.keepTurn) turn = veil = null; hold = clock + .2 }
       if (v.t != null && turn) since = clock - v.t
     },
   }

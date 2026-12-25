@@ -116,7 +116,7 @@ test('wallet: balls are lent, become plates, and the plates are worth what they 
   w.earn(100)
   assert.equal(w.lend(101), 0)
   assert.equal(w.lend(100), 100 * ballsPerPoi)
-  assert(w.roll(1, 0) && w.roll(0, 6) && !w.roll(1e6, 0))
+  assert(w.money.roll(1, 0) && w.money.roll(0, 6) && !w.money.roll(1e6, 0))
   assert.equal(w.balls, firstBalls + 2505)
   for (const p of plates) assert.equal(p.balls, p.poi * ballsPerPoi, 'bought and sold at one rate')
   assert.deepEqual(platesFor(3140), [1, 1, 1])

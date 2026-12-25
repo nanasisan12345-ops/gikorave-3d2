@@ -19,61 +19,61 @@ function hash(...parts) {
 const between = (v, a, b) => a + Math.floor(v * (b - a + 1))
 
 export function finds(name, wallet, random = Math.random) {
-  const memo = wallet.finds
-  memo.taken ??= {}
-  memo.cats ??= {}
+  // Looked up each time: the town may have sent a newer purse in the meantime.
+  const book = () => { const b = wallet.finds; b.taken ??= {}; b.cats ??= {}; return b }
+  const clock = () => wallet.now?.() ?? Date.now()
   const slice = (kind, now) => Math.floor(now / slices[kind])
-  const free = (kind, i, now) => memo.taken[kind + i] !== slice(kind, now)
-  const roll = (kind, i, now, what = '') => hash(name, kind, i, slice(kind, now), what)
+  const free = (kind, i, now) => book().taken[kind + i] !== slice(kind, now)
+  const roll = (kind, i, now, what = '') => hash(wallet.seed || name, kind, i, slice(kind, now), what)
   function take(kind, i, now) {
-    memo.taken[kind + i] = slice(kind, now)
+    book().taken[kind + i] = slice(kind, now)
     wallet.save()
   }
   const there = (kind, i, now) => roll(kind, i, now) < odds[kind] && free(kind, i, now)
   const coins = v => v > .96 ? 10 : between(v / .96, 1, 3)
   return {
     // A coin in the change cup or in the gap below the machine.
-    vending(i, now = Date.now()) {
+    vending(i, now = clock()) {
       return there('vending', i, now) ? { where: roll('vending', i, now, 'where') < .5 ? 'cup' : 'gap', poi: coins(roll('vending', i, now, 'sum')) } : null
     },
-    lookVending(i, where, now = Date.now()) {
+    lookVending(i, where, now = clock()) {
       const coin = this.vending(i, now)
       if (coin?.where !== where) return 0
       take('vending', i, now)
       return wallet.earn(coin.poi)
     },
     // Somebody's purse. It has to be carried to the police box.
-    purse(now = Date.now()) {
-      if (memo.carrying || !there('purse', 0, now)) return null
+    purse(now = clock()) {
+      if (book().carrying || !there('purse', 0, now)) return null
       const [x, z] = pursePlaces[Math.floor(roll('purse', 0, now, 'place') * pursePlaces.length)]
       return { x, z }
     },
-    pick(now = Date.now()) {
+    pick(now = clock()) {
       if (!this.purse(now)) return false
-      memo.carrying = roll('purse', 0, now, 'owner') < odds.rich ? 2 : 1
+      book().carrying = roll('purse', 0, now, 'owner') < odds.rich ? 2 : 1
       take('purse', 0, now)
       return true
     },
-    get carrying() { return !!memo.carrying },
+    get carrying() { return !!book().carrying },
     handIn() {
-      if (!memo.carrying) return null
-      const rich = memo.carrying === 2
-      memo.carrying = 0
+      if (!book().carrying) return null
+      const rich = book().carrying === 2
+      book().carrying = 0
       return { rich, poi: wallet.earn(rich ? between(random(), 20, 50) * 10 : between(random(), 5, 15)) }
     },
-    glint(now = Date.now()) {
+    glint(now = clock()) {
       if (!there('fountain', 0, now)) return null
       const [x, z] = glintPlaces[Math.floor(roll('fountain', 0, now, 'place') * glintPlaces.length)]
       const ring = roll('fountain', 0, now, 'ring') < .06
       return { x, z, ring, poi: ring ? 40 : coins(roll('fountain', 0, now, 'sum')) }
     },
-    takeGlint(now = Date.now()) {
+    takeGlint(now = clock()) {
       const glint = this.glint(now)
       if (!glint) return null
       take('fountain', 0, now)
       return { ...glint, poi: wallet.earn(glint.poi) }
     },
-    sea(now = Date.now()) {
+    sea(now = clock()) {
       const list = []
       for (let i = 0; i < 3; i++) {
         if (!there('sea', i, now)) continue
@@ -83,22 +83,22 @@ export function finds(name, wallet, random = Math.random) {
       }
       return list
     },
-    takeSea(i, now = Date.now()) {
+    takeSea(i, now = clock()) {
       if (!there('sea', i, now)) return 0
       const poi = between(roll('sea', i, now, 'sum'), 2, 6)
       take('sea', i, now)
       return wallet.earn(poi)
     },
     // A cat remembers being stroked and brings something half a day to three days later.
-    stroke(kind, now = Date.now()) {
-      if (memo.cats[kind]) return
-      memo.cats[kind] = now + between(random(), 12 * 60, 72 * 60) * minute
+    stroke(kind, now = clock()) {
+      if (book().cats[kind]) return
+      book().cats[kind] = now + between(random(), 12 * 60, 72 * 60) * minute
       wallet.save()
     },
-    gift: (kind, now = Date.now()) => !!memo.cats[kind] && now >= memo.cats[kind],
-    takeGift(kind, now = Date.now()) {
+    gift: (kind, now = clock()) => !!book().cats[kind] && now >= book().cats[kind],
+    takeGift(kind, now = clock()) {
       if (!this.gift(kind, now)) return null
-      delete memo.cats[kind]
+      delete book().cats[kind]
       const v = random(), what = ['きれいな石', 'ぴかぴかのボタン', '海のガラス', '小さな鈴', 'まるい木の実'][between(random(), 0, 4)]
       return { what, poi: wallet.earn(v > .9 ? 30 : between(v / .9, 5, 15)) }
     },

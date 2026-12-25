@@ -14,8 +14,10 @@ import { hurdleRun } from './hurdle-run.js'
 import { clapButton } from './karaoke-beat.js'
 import { dress } from './money.js'
 import { handover } from './money-view.js'
-import { left as worksLeft, pay, words as thanksFor } from './earnings.js'
-import { newcomer, purse, welcomeGift } from './wallet.js'
+import { left as worksLeft, words as thanksFor } from './earnings.js'
+import { bankLine } from './bank.js'
+import { handPoi } from './hand-poi.js'
+import { newcomer, purse, arrived } from './wallet.js'
 import { secrets } from './secrets.js'
 import {avatarIndex} from './characters.js'
 import {beach,beachMenu,counter} from './beach.js'
@@ -337,7 +339,12 @@ const seaside = seasideVisit(player,{
   }
 })
 const notices = noticeBoard(player, panel, data=>onlineChat.note(data))
+const bank = bankLine({ toast, hand: m => giving.message(m), opened(made) {
+  const mine = ownPurse, say = made?.gift ? 'ようこそ！ はじめての方に' + made.gift + 'ポイをプレゼント。左上の「ポイ」でおさいふが見られます' : made?.moved ? 'これまでの' + made.moved + 'ポイを、街のおさいふに移しました' : ''
+  if (say) setTimeout(() => { if (playing && ownPurse === mine) toast(say) }, 1400)
+} })
 const onlineChat = townChat(player, scene, returnToArrival, {
+  bank,
   cruise,
   seaside,
   notices,
@@ -386,7 +393,13 @@ const street = streetMenu(player, npcs, onlineChat, panel, toast, () => time, ()
 }, (person, poi) => {
   const giver = visuals[actors.indexOf(person)]
   if (giver) passing.give(giver.mesh.position, visuals[0].mesh.position, poi, time)
-})
+}, () => giving)
+const giving = handPoi({ player, online: onlineChat, panel, modal: $('modal'), toast, wallet: () => ownPurse, line: bank, fly(from, to, poi) {
+  if (!from || !to) return
+  // Whoever receives it is followed while the money is on its way.
+  const at = p => ({ get x() { return p.x }, get y() { return visuals[0].mesh.position.y }, get z() { return p.z } })
+  passing.give(at(from), at(to), poi, time)
+} })
 const canTalkTo = (p) => p.room === player.room && Math.hypot(p.x - player.x, p.z - player.z) <= 12
 function chooseNPC(p) {
   if (!playing || p.hidden) return
@@ -462,14 +475,14 @@ function panel(name, html) {
 document
   .querySelectorAll('[data-icon]')
   .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
-const paidFor=(work,result)=>thanksFor(pay(ownPurse,work,result))
+const paidFor=(work,result)=>thanksFor(ownPurse.work(work,result))
 let singer=null
 const openCloset = closet(player, panel, avatarPicker(player), toast)
 const barAudio=()=>{if(music.volume)music.unlock();return music.ctx},barLevel=()=>music.mutedByUser?0:music.volume
 const barman=()=>keepers.people.find(p=>p.indoor&&!p.hidden)
 const glasses=barDrinks({player,sound:barAudio,volume:barLevel,keeper:barman})
 const tipsy=tipsyView({player,panel,modal,toast,sound:()=>glasses.sound})
-const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom,hidden,{left:()=>worksLeft(ownPurse,'helping'),paid:right=>paidFor('helping',right),plates:()=>ownPurse.kobans,sell:()=>ownPurse.sell()},{
+const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom,hidden,{left:()=>worksLeft(ownPurse,'helping',ownPurse.now()),paid:right=>paidFor('helping',right),plates:()=>ownPurse.kobans,sell:()=>ownPurse.sell()},{
   busy:glasses.busy,clear:glasses.clear,enough:()=>tipsy.state.enough,sober:()=>!tipsy.state.stage,keeper:()=>barman()?.name??'店員',
   sip:meal=>meal.strength?tipsy.state.sip(meal.strength):meal.poured==='water'&&tipsy.state.water(),
   make(item,ready){path=[];keyboard.clear();glasses.start(item[1],inside.plan.i,inside.group,time,ready)},
@@ -598,10 +611,9 @@ const enter = () => {
   // Asked first: entering leaves traces of its own.
   const fresh = newcomer(storage)
   ai.interests.identify(player.name)
-  const mine = ownPurse = purse(storage, player.name)
-  if (fresh) setTimeout(() => {
-    if (playing && ownPurse === mine) toast('ようこそ！ はじめての方に' + welcomeGift(storage, mine) + 'ポイをプレゼント。左上の「ポイ」でおさいふが見られます')
-  }, 1400)
+  ownPurse = purse(storage, player.name)
+  bank.start(ownPurse, storage, player.name, fresh)
+  arrived(storage)
   hidden.start(player.name, ownPurse)
   street.start()
   playing = true
@@ -2200,7 +2212,8 @@ function loop(now) {
   last = now
   const sharedTime=programs.now()
   if (!inside) shore.tick(time, camera.position, sky.lamps, sharedTime, cruise.departure)
-  if (playing) { cruise.tick(); seaside.tick() }
+  // Also at a gaming machine and behind an open sheet: that is where money moves.
+  if (playing) { cruise.tick(); seaside.tick(); bank.tick(); giving.tick() }
   if (playing && !modal.open && !busyTable()) {
     if (!photo.active()) walk(Math.min(riding?.13:.04, elapsed))
     if (!player.ticket && !seaside.busy) stepSeat(player, Math.min(0.08, elapsed))

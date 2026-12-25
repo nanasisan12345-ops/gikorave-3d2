@@ -19,6 +19,7 @@ import { ferry } from './ferry.js'
 import { aboard } from '../src/cruise.js'
 import { TokyoCache } from './weather.js'
 import { NoticeWall } from './notices.js'
+import { Bank, shelf } from './bank.js'
 import { Matches, shogiRules } from './matches.js'
 import { roomAt, galleryPoint } from '../src/town.js'
 import { canChoose, programAt, snapshot, venues } from '../src/venue-program.js'
@@ -57,6 +58,7 @@ export class Town extends DurableObject {
       }
     })
   }
+  get bank() { return this.purses ??= new Bank(this, shelf(this.ctx.storage)) }
   startVoyage(departure) {
     this.ctx.storage.kv.put('departure', departure)
     this.departure = departure
@@ -80,7 +82,9 @@ export class Town extends DurableObject {
       ws.close(4001, 'full')
     } else {
       this.ctx.acceptWebSocket(ws)
-      ws.serializeAttachment({ expires: Date.now() + 12000 })
+      // Only to notice many new purses from one place; it is never written down as it is.
+      const from = (request.headers.get('CF-Connecting-IP') ?? '').split(':').slice(0, 4).join(':')
+      ws.serializeAttachment({ expires: Date.now() + 12000, from })
       const alarm = await this.ctx.storage.getAlarm()
       if (!alarm || alarm > Date.now() + 15000) await this.ctx.storage.setAlarm(Date.now() + 15000)
     }
@@ -109,6 +113,7 @@ export class Town extends DurableObject {
     if (member.id) {
       this.matches.leave(ws,member)
       this.shogi.leave(ws,member)
+      if (member.purse) this.bank.leave(ws,member,Date.now())
     }
     this.live.close(ws, member, true)
     ws.serializeAttachment(null)
@@ -131,6 +136,7 @@ export class Town extends DurableObject {
     await this.live.alarm(now)
     this.matches.expire(now)
     this.shogi.expire(now)
+    this.purses?.flush(now)
     const reports = await this.ctx.storage.get('reports')
     const retained = reports?.filter((r) => r.at + 86400000 > now) ?? []
     if (reports && reports.length !== retained.length) {
@@ -149,7 +155,7 @@ export class Town extends DurableObject {
     if (typeof raw !== 'string' || raw.length > 16384 || new TextEncoder().encode(raw).length > 16384)
       return this.remove(ws, 1008)
     if (!state.window || now - state.window >= 10000) {
-      Object.assign(state, { window: now, packets: 0, posts: 0, signals: 0, poses: 0, music: 0, tableActions: 0 })
+      Object.assign(state, { window: now, packets: 0, posts: 0, signals: 0, poses: 0, music: 0, tableActions: 0, bank: 0 })
     }
     // A host can negotiate with twenty peers at once. Limit trickle batches
     // independently of chat so a failed media connection cannot evict a user.
@@ -183,6 +189,12 @@ export class Town extends DurableObject {
       if (ws.readyState === 1) ws.send(JSON.stringify({type:'notes', ...this.wall.snapshot(now),
         reply:msg.act, id:msg.id, error}))
       return
+    }
+    if (state.id && msg?.type === 'bank') {
+      state.bank = (state.bank || 0) + 1
+      ws.serializeAttachment(state)
+      if (state.bank > 90) return this.remove(ws, 1008)
+      return this.bank.handle(ws, state, msg, now, raw.length)
     }
     if (state.id && msg?.type === 'gesture') {
       if (!state.pose || !validGesture(msg.kind) || now < state.nextGesture || raw.length > 96) return
@@ -289,7 +301,7 @@ export class Town extends DurableObject {
       this.broadcast({ type: 'music', programs: { [venue]: snapshot(venue, now, program) } })
       return
     }
-    if (raw.length > 512 || state.packets - state.signals - state.poses - (state.music || 0) - (state.tableActions || 0) > 12)
+    if (raw.length > 512 || state.packets - state.signals - state.poses - (state.music || 0) - (state.tableActions || 0) - (state.bank || 0) > 12)
       return this.remove(ws, 1008)
     if (!state.id) {
       const name = clean(msg?.name, 12)
@@ -302,7 +314,7 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
         match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose

@@ -1,0 +1,148 @@
+// Everything that changes a purse, one action at a time. The town server decides with these
+// rules; a page runs them too, as a forecast (`guess`), and takes the server's word afterwards.
+import { pay, works } from './earnings.js'
+import { errands, stampBook } from './errands.js'
+import { finds } from './finds.js'
+import { begin, catchBall, enter, helping, pay as pockets, valid } from './pachinko.js'
+import { whole } from './account.js'
+
+export const machines = 24, cats = ['friendly', 'shy', 'follow', 'sleep'], deliveries = 40
+// What an action answers that did not happen.
+export const nothing = kind => kind === 'work' ? { poi: 0, left: 0, off: true } : kind === 'trade' ? [0, 0, 0] : null
+
+// One thing that happened on the pachinko board, as one letter:
+// x a ball leaves, f it falls back, o it is lost, s start pocket, w small wing, l r side pockets,
+// g great pocket, G the same just after it has closed, b the figures begin to turn.
+const into = { s: 'start', w: 'wing', l: 'sideL', r: 'sideR', g: 'great', G: 'great' }
+export const letters = { start: 's', wing: 'w', sideL: 'l', sideR: 'r', great: 'g' }
+export function ball(money, mark, { draw = Math.random, guard, now } = {}) {
+  let state = valid(money.pachi)
+  const done = r => { money.keep('pachi', state); return r }
+  if (mark === 'b') {
+    if (!helping(state) && !state.round && state.won) state = { ...state, won: 0 }
+    const b = begin(state)
+    if (!b) return null
+    state = b.state
+    return done({ turn: b.turn })
+  }
+  if (guard && !allowed(guard, state, mark, now)) return null
+  if (mark === 'x') return money.roll(1, 0) ? {} : null
+  if (mark === 'f') return money.roll(0, 1) ? {} : null
+  if (mark === 'o') return {}
+  const n = pockets[into[mark]]
+  if (!n) return null
+  money.roll(0, n)
+  if (state.round || state.won) state = { ...state, won: state.won + n }
+  if (mark === 's' || mark === 'w') {
+    // A page does not draw: it shows the ball that waits when the server has answered.
+    if (!draw) return done({ pays: n })
+    const r = enter(state, draw)
+    state = r.state
+    return done({ pays: n, full: r.full })
+  }
+  if (mark === 'g' && state.round) {
+    const r = catchBall(state)
+    state = r.state
+    return done({ pays: n, closed: r.closed, over: r.over })
+  }
+  return done({ pays: n })
+}
+// What a board can do at best: not more than one ball every .6 seconds, no ball that falls
+// twice, and pockets that are only so easy to hit. Measured with the most generous machine.
+const pace = 580, fuel = 60, burst = 12
+function allowed(g, state, mark, now) {
+  if (mark === 'x') {
+    g.fuel = Math.min(fuel, (g.fuel ?? fuel) + Math.max(0, now - (g.at ?? now)) / pace)
+    g.at = now
+    if (g.fuel < 1) return false
+    g.fuel--
+    g.fly = Math.min(80, (g.fly ?? 0) + 1)
+    g.start = Math.min(burst, (g.start ?? burst / 2) + (helping(state) ? .31 : .2))
+    g.side = Math.min(burst, (g.side ?? burst / 2) + .14)
+    return true
+  }
+  if (!g.fly) return false
+  const kind = mark === 's' || mark === 'w' ? 'start' : mark === 'l' || mark === 'r' ? 'side' : null
+  if (kind) {
+    if (!(g[kind] >= 1)) return false
+    g[kind]--
+  }
+  if (mark === 'g') {
+    if (!state.round) return false
+    g.late = 8
+  }
+  if (mark === 'G') {
+    if (!g.late) return false
+    g.late--
+  }
+  g.fly--
+  return true
+}
+
+const near = (pose, x, z) => !!pose && Math.hypot(pose.x - x, pose.z - z) < 9
+// op.k names the action. `null` or 0 as the answer: it did not happen. `strict` is the server,
+// which believes neither the clock nor the place of the visitor.
+export function act(money, op, { now = Date.now(), random = Math.random, guess = false, strict = false, pose } = {}) {
+  const book = finds('', money, random), g = money.data.guard, at = (x, z) => !strict || near(pose, x, z)
+  const answer = () => {
+    switch (op.k) {
+      case 'work': {
+        if (typeof op.w !== 'string' || !Object.hasOwn(works, op.w) || op.r == null || strict && now - (g.work ?? 0) < 4000) return nothing('work')
+        const r = pay(money, op.w, op.r, now)
+        if (r.poi) g.work = now
+        return r
+      }
+      case 'look': return Number.isInteger(op.i) && op.i >= 0 && op.i < machines ? book.lookVending(op.i, op.where, now) : 0
+      case 'pick': {
+        const p = book.purse(now)
+        return !!p && at(p.x, p.z) && book.pick(now)
+      }
+      case 'glint': return at(0, -14) ? book.takeGlint(now) : null
+      case 'sea': {
+        const c = book.sea(now).find(c => c.i === op.i)
+        return c && at(c.x, c.z) ? book.takeSea(c.i, now) : 0
+      }
+      // These three are only known when the server has decided.
+      case 'handIn': return guess ? null : book.handIn()
+      case 'stroke': if (!guess && cats.includes(op.c)) book.stroke(op.c, now); return null
+      case 'gift': return guess || !cats.includes(op.c) ? null : book.takeGift(op.c, now)
+      case 'errand': return errand(money, op, now, strict)
+      case 'medals': return money.spend(op.poi)
+      case 'balls': return money.lend(op.poi)
+      case 'trade': return money.trade()
+      case 'sell': return money.sell()
+      case 'treat': return money.treat()
+      case 'board': {
+        let odd = 0
+        for (const mark of String(op.log ?? '').slice(0, 400)) if (!ball(money, mark, { draw: guess ? null : random, guard: strict ? g : null, now })) odd++
+        return { odd }
+      }
+    }
+    return null
+  }
+  const got = answer()
+  money.settle()
+  return got
+}
+
+// The deliveries between the residents. The book itself is the one of errands.js.
+export const bookOf = money => stampBook({
+  getItem: () => JSON.stringify(money.errand),
+  setItem: (_, v) => money.keep('errand', { ...money.errand, ...JSON.parse(v) }),
+}, '')
+function errand(money, op, now, strict) {
+  const book = bookOf(money), giving = !!book.active, q = book.active ?? errands[op.i]
+  if (op.act === 'drop') { book.cancel(); return {} }
+  if (!q || giving !== (op.act === 'give')) return null
+  if (!giving) {
+    if (!book.visit(q.from, now)) return null
+    money.errand.since = now
+    return { poi: 0 }
+  }
+  // Nobody walks through the town in a moment, and nobody carries letters all day long.
+  if (strict && now - (money.errand.since ?? 0) < 3000) return null
+  const day = Math.floor((now + 9 * 3600000) / 86400000), many = money.errand.day === day ? whole(money.errand.many) : 0
+  book.visit(q.to, now)
+  Object.assign(money.errand, { day, many: many + 1 })
+  return { poi: many < deliveries ? money.earn(q.poi) : 0 }
+}

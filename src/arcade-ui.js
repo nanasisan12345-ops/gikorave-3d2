@@ -57,6 +57,7 @@ export function arcade({ player, panel, toast, sound, volume, wallet, sit, still
     const left = w.balls - want.reduce((n, k, i) => n + k * plates[i].balls, 0)
     button(box, '玉を小判に替える', () => {
       const got = w.trade()
+      if (!got.some(Boolean)) return
       game?.refresh?.()
       change()
       toast('小判　' + list(got) + 'を受け取った', true)
