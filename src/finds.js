@@ -1,9 +1,13 @@
 // Small things that can turn up in the town. Nothing here is announced: whoever looks,
 // finds. Time is cut into slices, and each slice decides by itself what lies where, so
 // the same visitor sees the same things until they are taken. No drawing in this file.
+import { which } from './trinkets.js'
+
 const minute = 60000
-export const slices = { vending: 40 * minute, purse: 25 * minute, fountain: 20 * minute, sea: 12 * minute }
-export const odds = { vending: .24, purse: .42, fountain: .36, sea: .5, rich: .07 }
+export const slices = { vending: 40 * minute, purse: 25 * minute, fountain: 20 * minute, sea: 12 * minute, nook: 45 * minute }
+// `nook`: something is there at all. Of that, the last two shares are an odd little thing and
+// a sum that somebody must have hidden.
+export const odds = { vending: .24, purse: .42, fountain: .36, sea: .5, rich: .07, nook: .24, medals: .3, thing: .055, hoard: .02 }
 // Beside benches, shops and lamps, never in the middle of a path.
 export const pursePlaces = [[-3.9, 20.4], [3.8, 24.6], [-9.8, 25.8], [-24.6, 25.4], [-31.4, 11.7], [-23.5, -8.6], [-31.5, -15.8], [-9.6, -29.4], [5.6, -26.9], [1.9, -20.6], [-5.4, -7.4], [-3.7, 14.4], [-13.8, 44.2], [-3.6, 39.6]]
 export const seaPlaces = [[37.6, 31.4], [40.8, 35.6], [44.6, 31.8], [47.4, 38.2], [51.2, 33.4], [45.8, 44.6], [55.6, 41.2], [39.4, 46.8], [50.4, 48.6], [60.2, 35.8]]
@@ -41,6 +45,26 @@ export function finds(name, wallet, random = Math.random) {
       if (coin?.where !== where) return 0
       take('vending', i, now)
       return wallet.earn(coin.poi)
+    },
+    // On a shelf, in a jar, under a bench: most of the time nothing at all.
+    nook(i, now = clock()) {
+      if (!there('nook', i, now)) return null
+      const v = roll('nook', i, now, 'what'), sum = roll('nook', i, now, 'sum')
+      if (v < odds.hoard) return { poi: between(sum, 3, 8) * 10 }
+      if (v < odds.hoard + odds.thing) return { thing: which(sum) }
+      if (v < odds.hoard + odds.thing + odds.medals) return { medals: between(sum, 3, 12) }
+      return { poi: between(sum, 1, 3) }
+    },
+    seen: (i, now = clock()) => !free('nook', i, now),
+    // Whatever was there is gone, and so is what was written down about earlier times.
+    takeNook(i, now = clock()) {
+      const got = this.nook(i, now), { taken } = book()
+      for (const k of Object.keys(taken)) if (k.startsWith('nook') && taken[k] !== slice('nook', now)) delete taken[k]
+      take('nook', i, now)
+      if (got?.poi) wallet.earn(got.poi)
+      if (got?.medals) wallet.play(0, got.medals)
+      if (got?.thing) wallet.pocket(got.thing)
+      return got
     },
     // Somebody's purse. It has to be carried to the police box.
     purse(now = clock()) {

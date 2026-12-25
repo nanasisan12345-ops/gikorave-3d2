@@ -93,6 +93,8 @@ export function purse(storage, name) {
     // Won from the crane: how many of each. Kept by the town, like the money.
     get prizes() { return money.prizes },
     get plays() { return money.plays },
+    // Odd little things found in the corners of the town.
+    get trinkets() { return money.trinkets },
     coin: () => run({ k: 'coin' }),
     caught: ids => run({ k: 'prize', ids }),
     get days() { return money.days },

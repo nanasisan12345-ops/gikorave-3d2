@@ -21,6 +21,7 @@ import { banking } from './banking.js'
 import { handPoi } from './hand-poi.js'
 import { newcomer, purse, arrived } from './wallet.js'
 import { secrets } from './secrets.js'
+import { rummage } from './rummage.js'
 import {avatarIndex} from './characters.js'
 import {beach,beachMenu,counter} from './beach.js'
 import { atIslandShore, landings, lagoon, swimPoint, swimY, embark, waveGap, ride, strandAt, waterAt, depthAt } from './swimming.js'
@@ -215,6 +216,16 @@ const cats = streetCats(world)
 const drawStreet = streetView(outside, cats.cats)
 const passing = handover(scene)
 const hidden = secrets(outside, player, cats.cats, toast, (from, poi) => passing.give(from, visuals[0].mesh.position, poi, time))
+const corners = rummage({ scene, player, camera, toast, wallet: () => ownPurse,
+  hand: (from, poi) => passing.give(from, visuals[0].mesh.position, poi, time),
+  gesture(id) {
+    if (!perform(player, id, time)) return false
+    onlineChat.gesture(id)
+    return true
+  },
+  people: () => [...npcs, ...keepers.people].filter(p => p.room === 'inside'),
+  floor: () => ground,
+  audio: () => { if (music.volume) music.unlock(); return music.ctx }, volume: () => music.mutedByUser ? 0 : music.volume })
 let ownPurse
 function seatNeighbors(){
   return npcs.concat(watchers.guests.filter(p=>!p.hidden),onlineChat.nearby())
@@ -1106,7 +1117,9 @@ function updateZone() {
   const r = player.room
   if (playing && zone && zone !== r) chat.clear()
   zone = r
-  onlineChat.move(inside?.plan?.id ?? (entrance ? 'door' + world.doors.indexOf(entrance) : r), entrance?.name)
+  const place = inside?.plan?.id ?? (entrance ? 'door' + world.doors.indexOf(entrance) : r)
+  corners.enter(place)
+  onlineChat.move(place, entrance?.name)
   $('where').textContent = player.activity?.kind==='wheel' ? '観覧車' : player.ticket ? '遊覧船' : entrance?.name ?? destinationOf(player).name
   broadcast.visit(playing && !!inside?.screen)
   $('radio').hidden = !playing || (r !== 'hill' && !inside?.screen)
@@ -1640,7 +1653,9 @@ window.addEventListener('keydown', (e) => {
   if (e.code in actions) {
     if (e.target.tagName === 'BUTTON' && e.code === 'Space' && e.target.matches(':focus-visible')) return
     e.preventDefault()
-    if (!e.repeat) $(actions[e.code]).click()
+    if (e.repeat) return
+    if (e.code === 'KeyE' && $('door').hidden) return corners.look()
+    $(actions[e.code]).click()
     return
   }
   if (e.code === 'Escape') {
@@ -1682,6 +1697,11 @@ function clickWalk(x, y) {
     setPath([pt]);ring.position.y=swimY(player.swim,pt.x,pt.z)+.72;return
   }
   let seat = pickSeat(ground, ray.ray)
+  if (corners.tap(ray.ray, Infinity, true)) {
+    path = []
+    keyboard.clear()
+    return
+  }
   // A machine or a counter is walked up to and used with a single tap.
   const spot=new T.Vector3()
   let goal,reach=inside?.machines?.some(m=>m.seat===seat?.slot)?Infinity:seat?.distance??Infinity
@@ -1736,6 +1756,11 @@ function clickWalk(x, y) {
       chooseNPC(p)
       return
     }
+  }
+  if (corners.tap(ray.ray, Math.min(radioDistance, seat?.distance ?? Infinity))) {
+    path = []
+    keyboard.clear()
+    return
   }
   if (!inside) {
     const hit = new T.Vector3()
@@ -2304,6 +2329,7 @@ function loop(now) {
   }
   hidden.tick(time, !!inside || !playing)
   passing.tick(time)
+  corners.tick(time)
   if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, player, { ...towerTime, night: sky.night })
   if (!inside) hallFront.tick(time, lens.position, sky.lamps)
   if (!inside) southern.tick(lens.position)

@@ -6,11 +6,16 @@ import { finds } from './finds.js'
 import { begin, catchBall, enter, helping, pay as pockets, valid } from './pachinko.js'
 import { amount, medalsPerPoi, whole } from './account.js'
 import { atOnce } from './prizes.js'
+import { gap, nooks, reach } from './nooks.js'
 
 // More medals than this nobody wins in a day, counted against what was lost: the greatest wins of
 // the hall several times over. The games run on the page, so this is where made-up wins end.
 export const luckADay = 100000
 export const machines = 24, cats = ['friendly', 'shy', 'follow', 'sleep'], deliveries = 40
+// Rummaging. Somebody notices after this many searches in one place (`warn`, perhaps a little
+// later), and loses patience after `out`: then nothing is found there for a while. One search is
+// forgotten every `calm` milliseconds. No more ポイ than `day` comes out of corners in a day.
+export const rummaging = { warn: 3, out: 6, calm: 75000, rest: 8 * 60000, day: 200, quick: 700 }
 // What an action answers that did not happen.
 export const nothing = kind => kind === 'work' ? { poi: 0, left: 0, off: true } : kind === 'trade' ? [0, 0, 0] : null
 
@@ -91,6 +96,40 @@ function believe(g, stake, win, now) {
   return paid
 }
 const near = (pose, x, z) => !!pose && Math.hypot(pose.x - x, pose.z - z) < 9
+// Whether somebody who lives or works there has had enough. Only on the server and in the tests.
+function noticed(g, room, now, random) {
+  const all = g.heat ??= {}
+  for (const [k, h] of Object.entries(all)) if (now > (h.rest ?? 0) && now - h.at > h.n * rummaging.calm) delete all[k]
+  const h = all[room] ??= { n: 0, at: now }
+  if (now < (h.rest ?? 0)) return { shut: true }
+  h.n = Math.max(0, h.n - Math.floor((now - h.at) / rummaging.calm)) + 1
+  h.at = now
+  if (h.n < rummaging.warn) h.told = false
+  if (h.n >= rummaging.out && h.told) { h.rest = now + rummaging.rest; h.n = 0; h.told = false; return { scold: 2 } }
+  if (h.n >= rummaging.warn && !h.told && (h.n > rummaging.warn || random() < .6)) { h.told = true; return { scold: 1 } }
+  return {}
+}
+// Corners of the town where nobody lives or works are not watched.
+const watched = n => n.room !== 'town'
+function rummage(money, book, op, now, { random, strict, pose }) {
+  const g = money.data.guard, n = Number.isInteger(op.i) ? nooks[op.i] : null
+  if (!n) return null
+  if (strict) {
+    if (now - (g.nook ?? 0) < rummaging.quick || !pose || pose.seat >= 0 || pose.swim) return null
+    if ((String(pose.room).startsWith('door') ? pose.room : 'town') !== n.room || gap(n, pose) > reach + .9) return null
+  }
+  g.nook = now
+  const mood = watched(n) ? noticed(g, n.room, now, random) : {}
+  if (mood.shut) return mood
+  if (book.seen(n.i, now)) return { again: true, ...mood }
+  const day = Math.floor((now + 9 * 3600000) / 86400000)
+  if (g.nooks?.day !== day) g.nooks = { day, poi: 0 }
+  // Enough for one day: what is still there stays there.
+  if (g.nooks.poi >= rummaging.day && book.nook(n.i, now)?.poi) return { ...mood }
+  const got = book.takeNook(n.i, now)
+  g.nooks.poi += got?.poi ?? 0
+  return { ...got, ...mood }
+}
 // op.k names the action. `null` or 0 as the answer: it did not happen. `strict` is the server,
 // which believes neither the clock nor the place of the visitor.
 export function act(money, op, { now = Date.now(), random = Math.random, guess = false, strict = false, pose } = {}) {
@@ -113,10 +152,11 @@ export function act(money, op, { now = Date.now(), random = Math.random, guess =
         const c = book.sea(now).find(c => c.i === op.i)
         return c && at(c.x, c.z) ? book.takeSea(c.i, now) : 0
       }
-      // These three are only known when the server has decided.
+      // These four are only known when the server has decided.
       case 'handIn': return guess ? null : book.handIn()
       case 'stroke': if (!guess && cats.includes(op.c)) book.stroke(op.c, now); return null
       case 'gift': return guess || !cats.includes(op.c) ? null : book.takeGift(op.c, now)
+      case 'rummage': return guess ? null : rummage(money, book, op, now, { random, strict, pose })
       case 'errand': return errand(money, op, now, strict)
       case 'medals': {
         const poi = money.spend(op.poi)
