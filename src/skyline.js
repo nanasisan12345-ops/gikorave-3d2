@@ -66,10 +66,18 @@ export function skyline(k,models) {
   const land='#6f8763', road='#656370'
   // The land runs on behind the school, 22 m beyond the shopping street.
   k.box(-7.15,-1.31,-59,55.7,2.2,56,land)
-  k.box(-72.5,-1.31,-31,75,2.2,240,land)
-  k.box(-37.28,-.21,18.75,4.14,.071,91.5,road)
-  for(let i=-3;i<13;i++){
+  k.box(-72.5,-1.31,-14.5,75,2.2,273,land)
+  k.box(-37.28,-.21,12,4.14,.071,78,road)
+  // Under the south street, up to the outer blocks behind it.
+  k.box(-12,-1.31,60.5,46,2.2,31,land)
+  for(let i=-3;i<17;i++){
     const z=-39+i*7.15
+    // The south street ends here. Only the towers behind it go on.
+    if(i>12){
+      building(i%3===1?1:0,-51,z,half,1.05)
+      building(2,-60,z-2,half,.7+.4*Math.abs(Math.cos(i*3)))
+      continue
+    }
     // The shrine wood takes the north-west. Beyond it the towers stand back.
     if(z<5){
       building(2,-91,z,half,.63+.5*Math.abs(Math.cos(i*4)))
@@ -84,7 +92,7 @@ export function skyline(k,models) {
     if(i%2)building(2,-65,z-2,half,1.14)
   }
   for(const s of [-1,1]) {
-    const end=s<0?-87:45, yaw=s<0?0:Math.PI
+    const end=s<0?-87:76, yaw=s<0?0:Math.PI
     k.box(-7.15,-1.31,end+s*23,55.7,2.2,46,land)
     k.box(-9.2,-.21,end+s*2.24,56.1,.071,3.81,road)
     for(let i=0;i<8;i++){
@@ -96,8 +104,11 @@ export function skyline(k,models) {
       k.ball(x,-2.24,end+s*16,5.2,3.46,3.41,'#536f56')
     }
     // Sloping dune, then a broken stone edge at the waterline.
-    for(let j=0;j<(s<0?18:12);j++){
+    for(let j=0;j<(s<0?18:20);j++){
       const z=(s<0?-31:42)+s*(1.85+j*3.74)
+      // Low where the south street looks out to sea.
+      const open=s>0&&z>52&&z<76
+      if(open){k.ball(21.6,-1.5,z,3.2,.95,2.4,"#a9b07a");continue}
       k.ball(21,-1.23,z,5.11,1.6+Math.min(2,j*.37),3.81,'#6d8e5d')
       if(j>2) k.ball(25.86,-.86,z,1.41+.54*Math.cos(j),1.29+.34*Math.sin(j),2.8,'#918678')
       if(j%2===1) stand(k,pick(['matsu-a','matsu-b'],j,s),20.8,.15+Math.min(2,j*.37),z,2.9+.9*chance(j,s),1.25+.4*chance(j,s,2))

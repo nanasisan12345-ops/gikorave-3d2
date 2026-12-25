@@ -5,6 +5,7 @@ import { strandAt } from './swimming.js'
 import { raised, inInlet, onLink, link } from './quarter.js'
 import { inShrine, isShrine, shrineLevel, inFestival, isBrook, isStadium } from './shrine-plan.js'
 import { atSilo } from './silo-plan.js'
+import { inLane, inSouth, isSouth } from './south-plan.js'
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
   ['street', '開発局通り', 0, 13, 0, '局舎・西の商店街・海へ続く並木道'],
@@ -61,7 +62,12 @@ export const arena = {
   id: 'jinja', name: '競技場', x: -52.8, z: -14.3, yaw: 1.42, pitch: .22, zoom: 7,
   hint: '神社の南西の森。ハードルのならぶトラックと芝のコート',
 }
-export const destinations = [...places, harbor, fair, brook, mill, arena]
+// Behind the south alley. Arrive before the bank, with the lane at one's back.
+export const southWay = {
+  id: 'street', name: '南通り', x: -21.5, z: 62.4, yaw: 2.8, pitch: .2, zoom: 7.5,
+  hint: '西の商店街の南。アーチを抜けると銀行と緑の店、東の端に海',
+}
+export const destinations = [...places, harbor, fair, brook, mill, arena, southWay]
 export const wharf = {
   shore: 23.6, north: -25.9, seaEdge: 42,
   start: 24, joint: 30, end: 42, z: 11, throat: 2.2, span: 5, level: -0.47, turn: 36, tip: 28,
@@ -81,6 +87,7 @@ export function destinationOf(p) {
   if (p.room === 'jinja' && atSilo(p.x, p.z)) return mill
   if (p.room === 'jinja' && isStadium(p.x, p.z)) return arena
   if (p.room === 'jinja' && isBrook(p.x, p.z)) return brook
+  if (isSouth(p.x, p.z) && p.room !== 'inside') return southWay
   return places.find(place => place.id === p.room)
 }
 const seatOffset = 0.77
@@ -230,7 +237,7 @@ export class Ground {
     if (z < -80)
       return (inPassage(this.flight,x,z,r) || onBalcony(this.balcony,x,z,r) || Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r) && !this.solids.some(blocked)
     const town = (x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 45 - r) ||
-      (x >= -31.48 + r && x <= 4.02 - r && z >= schoolLine + r && z <= -30) || (x < -30 && inShrine(x, z, r))
+      (x >= -31.48 + r && x <= 4.02 - r && z >= schoolLine + r && z <= -30) || (x < -30 && inShrine(x, z, r)) || inLane(x, z, r) || inSouth(x, z, r)
     const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
     const mouth = Math.abs(x - tunnel.x) < tunnel.half - r && (under || z < tunnel.z0 || z > tunnel.z1)
     const lookout = !under && x >= 14 && x < 21.85 - r && z > -0.38 + r && z < 7.35 - r
@@ -313,13 +320,14 @@ export class Ground {
       if (i===steps && next.under===below) return [to]
       at=next
     }
-    const key = (x, z) => x * 256 + z,
+    // More than the rows from the school yard to the south street, or two places share a key.
+    const key = (x, z) => x * 512 + z,
       // The roof of the bar has a grid of its own, so nobody below is sent up to it.
       g = islet ? (this.islandGrid ??= new Map()) : roof ? (this.roofGrid ??= new Map()) : (this.grid ??= new Map())
     const indoor = from.z < -80
     if (!g.size)
       for (let i = islet ? 95 : indoor ? -24 : -160; i <= (islet ? 125 : indoor ? 25 : 89); i++)
-        for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 90); j++) {
+        for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 137); j++) {
           const x = i * 0.5,
             z = j * 0.5
           if (onDeck(x, z) === roof && this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })

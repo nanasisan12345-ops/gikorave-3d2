@@ -23,7 +23,8 @@ test('every room and stall with a menu has somebody to serve, each with a name a
   assert.equal(new Set(all.map(s => s.name)).size, all.length)
   for (const s of all) {
     assert(characters.some(c => c.key === s.type), s.type)
-    assert(!npcs.some(p => p.name === s.name), s.name)
+    // Only the bank asks two people of the town to its counters.
+    assert.equal(npcs.some(p => p.name === s.name), crews[33].includes(s), s.name)
     assert(s.stall || s.line, s.name)
     assert.equal(s.outfit.length, 8)
   }

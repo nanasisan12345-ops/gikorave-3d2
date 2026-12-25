@@ -5,11 +5,12 @@ import { townShop } from './townshops.js'
 const beam = '#633e38'
 // The town is laid out from one shared sequence of random numbers. Each shop still
 // takes the draws of its former windows and planters, so nothing after it moves.
-export function house(k, g, x, z, w, yaw, name, style = 0, floors = 2) {
+// `counted` is the direction whose draws are taken, for a shop that has been moved.
+export function house(k, g, x, z, w, yaw, name, style = 0, floors = 2, counted = yaw) {
   const door = { x: x + Math.sin(yaw) * 4.05, z: z + Math.cos(yaw) * 4.05, name: name.replaceAll(' ', ''), yaw }
   g.doors.push(door)
   const balconies = style === 1 ? floors - 1 : floors > 2 ? 1 : 0
-  let draws = (w > 7 ? 3 : 2) * (floors - 1) + 24 * balconies + (yaw === Math.PI ? 8 : 16)
+  let draws = (w > 7 ? 3 : 2) * (floors - 1) + 24 * balconies + (counted === Math.PI ? 8 : 16)
   while (draws--) rand()
   townShop(k, g, x, z, w, yaw, door.name)
 }

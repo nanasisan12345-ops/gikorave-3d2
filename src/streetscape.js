@@ -40,7 +40,11 @@ export function streetscape(k, g) {
   row(9.16, 29.56, 2, -half, '日用品店 和菓子', 6.17)
   row(-17.65, 29.62, 2, -half, '珈琲豆 星見座', 6.16)
   // Six metres from the service wall opposite, so a whole front fits in view.
-  row(6.46, 48.12, 6, Math.PI, '青果店 風見亭 時計堂 たこ焼き 緑の店 夕映え', 7.5)
+  row(6.46, 48.12, 4, Math.PI, '青果店 風見亭 時計堂 たこ焼き', 7.5)
+  // The fifth place is the lane to the south street. Its shop moved to the corner
+  // there and keeps its door number, and the draws it always took.
+  house(k, g, -16.2, 57.1, 7.3, 0, '緑の店', 1, 2, Math.PI)
+  house(k, g, -31.04, 48.12, 7.3, Math.PI, '夕映え', 0, 1)
   row(-16.67, -3.54, 1, half, 'レコード', 7.03)
   // The two rows meet along a service wall. No inaccessible alleys or gaps.
   for (const [z, d] of [
@@ -85,7 +89,8 @@ export function streetscape(k, g) {
       if (j % 2 === 0 && x === west) strand(k, x, 3.12, gap + 1.84, -22.85, 3.12, eastLamp, 0.47, 11)
       if (j === 6) continue
       if (j === 8 && x !== west)
-        tree(k, g, -24.52, 0, 37.74, 0.83, true, 0.6, 'sakura-b')
+        // Beside the lane, clear of the view down the street to the bank.
+        tree(k, g, -20.75, 0, 52.4, 0.83, true, 0.5, 'sakura-b')
       else if (j % 2 === 0)
         tree(k, g, x === west ? -32.1 : -22.37, 0, x === west ? gap : z + 3.22, 0.83, j === 4 || j === 8, 0.6,
           (x === west ? { 0: 'shirakaba', 2: 'momiji', 4: 'sakura-a', 8: 'sakura-b' } : { 0: 'ichou', 2: 'kunugi', 4: 'sakura-b' })[j])
@@ -159,7 +164,7 @@ export function streetscape(k, g) {
   for (const [x, z, w, d] of [
     [-41, 5, 19, 103],
     [-16, -40, 54, 19],
-    [-16, 52, 54, 22],
+    [-16, 59, 54, 36],
   ])
     k.box(x, -0.55, z, w, 1, d, '#585868')
 }

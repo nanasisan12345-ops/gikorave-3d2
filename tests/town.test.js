@@ -387,7 +387,8 @@ test('club lights handle track and time changes without blocking the dance floor
 function walk(g, from, to) {
   const p = actor('test', 0, from.x, from.z)
   const path = g.route(from, to)
-  for (let i = 0; i < 4000 && path.length; i++) {
+  // From the athletics ground to the south street is the longest way, about 80 s on foot.
+  for (let i = 0; i < 6000 && path.length; i++) {
     const dx = path[0].x - p.x,
       dz = path[0].z - p.z
     if (Math.hypot(dx, dz) <= 0.126) {
@@ -996,7 +997,7 @@ test('all rooms and subway: routed seating, exits, stable indoor IDs and surface
   const gate=new Ground()
   metroGate(new Kit(new T.Group()),gate)
   assert.ok(gate.can(subway.x,subway.z)&&g.can(subway.x,subway.z))
-  assert.equal(rooms.length,33)
+  assert.equal(rooms.length,34)
   for(const plan of rooms){
     const r=memoryRoom(scene,plan),floor=r.ground
     assert.equal(boundsFor(plan.id),plan)
@@ -1276,7 +1277,7 @@ test('rebuilt school: desks, doors, school shop, stage and side rooms',async()=>
 
 test('Blender fittings and goods for the rebuilt rooms export valid geometry and are all placed',async()=>{
   const {readFile}=await import('node:fs/promises')
-  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns','radio','school','inn','offices'].map(n=>'origin-'+n).concat('karaoke','yane','jukebox-machine').map(n=>readFile(new URL('../src/'+n+'.js',import.meta.url),'utf8')))).join('\n')
+  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns','radio','school','inn','offices'].map(n=>'origin-'+n).concat('karaoke','yane','jukebox-machine','bank-hall').map(n=>readFile(new URL('../src/'+n+'.js',import.meta.url),'utf8')))).join('\n')
   assert(Object.keys(models).length>=40)
   for(const [name,model] of Object.entries(models)){
     assert(source.includes("'"+name+"'"),name+' is unused')
@@ -1323,11 +1324,14 @@ test('the north street and physical wings connect the spawn to all room exits',a
   assert.equal(layout.doors.at(-1).index,29)
   const {karaokeHouse}=await import('../src/karaoke-front.js')
   karaokeHouse(models,layout)
-  assert.equal(layout.doors.at(-1).index,30,'the newest door is the last one')
+  assert.equal(layout.doors.at(-1).index,30)
+  const {southStreet}=await import('../src/south-street.js')
+  southStreet(models,layout,root)
+  assert.equal(layout.doors.at(-1).index,33,'the newest door is the last one')
   assert(!layout.can(hallSite.x-1,hallSite.z))
   const spawn={x:0,z:13}, reachable=new Set([28])
   const entrances=layout.doors.filter(d=>d.index!=null || wings[d.name]!=null)
-  assert.equal(entrances.length,15)
+  assert.equal(entrances.length,16)
   for(const d of entrances){
     assert.equal(layout.doorAt(d),d,d.name)
     // Still offered when the visitor walks right up to a shop door.
@@ -1500,7 +1504,7 @@ test('the festival ground opens off the precinct, with a staff aisle, benches an
   const root=new T.Group(),layout=new Ground(),models=new Kit(root),core=town(models,layout,root)
   northStreet(models,layout,root,core.clockFace)
   const quarter=shrineQuarter(models,layout,root),precinct=places.find(p=>p.id==='jinja'),{bays,counter,gate}=festival
-  assert.equal(destinations.at(-4),fair);for(const p of [fair,precinct])assert.equal(destinationOf({x:p.x,z:p.z,room:p.id}),p)
+  assert.equal(destinations.at(-5),fair);for(const p of [fair,precinct])assert.equal(destinationOf({x:p.x,z:p.z,room:p.id}),p)
   assert.equal(roomAt(fair.x,fair.z),'jinja');assert.equal(placeName(fair.x,fair.z),'祭屋台')
   assert(walk(layout,{x:0,z:13},fair)&&walk(layout,fair,precinct))
   // Wide enough for two at the gate, in front of the stalls and behind them.
@@ -1604,7 +1608,7 @@ test('the athletics ground: way in, hurdles that fall and rise, and a race again
   const root=new T.Group(),layout=new Ground(),models=new Kit(root),core=town(models,layout,root)
   northStreet(models,layout,root,core.clockFace);shrineQuarter(models,layout,root)
   const n=layout.seats.length,sport=stadium(models,layout,root),seats=layout.seats.slice(n)
-  assert.equal(destinations.at(-1),arena);assert.equal(destinationOf({...arena,room:'jinja'}),arena);assert.equal(placeName(arena.x,arena.z),'競技場')
+  assert.equal(destinations.at(-2),arena);assert.equal(destinationOf({...arena,room:'jinja'}),arena);assert.equal(placeName(arena.x,arena.z),'競技場')
   assert.equal(seats.length,32);assert(seats.every(s=>s.kind==='ハードル'))
   assert(walk(layout,fair,arena)&&walk(layout,arena,fair))
   for(const s of seats)assert(layout.can(s.x,s.z)&&walk(layout,arena,s),s.x+','+s.z)
@@ -1683,7 +1687,7 @@ test('the meadow opens off the shrine lane, with a brook to cross and two wells 
   const root=new T.Group(),layout=new Ground(),models=new Kit(root),core=town(models,layout,root)
   northStreet(models,layout,root,core.clockFace)
   const quarter=shrineQuarter(models,layout,root),lane=places.find(p=>p.id==='jinja')
-  assert.deepEqual(destinations.slice(-3,-1),[brook,mill]);assert.equal(destinationOf({x:brook.x,z:brook.z,room:'jinja'}),brook)
+  assert.deepEqual(destinations.slice(-4,-2),[brook,mill]);assert.equal(destinationOf({x:brook.x,z:brook.z,room:'jinja'}),brook)
   assert.equal(roomAt(brook.x,brook.z),'jinja');assert(walk(layout,{x:0,z:13},brook)&&walk(layout,brook,lane))
   assert.deepEqual([[-51.4,-47.8],[-51.4,-56],[-43.9,-60],[-43.9,-66],[-66,-68]].map(p=>placeName(...p)),['鰻道','小川','井戸A','井戸B','小川'])
   // Two people pass each other at the entrance, on the road and on the bridge.

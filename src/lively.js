@@ -6,6 +6,7 @@
 // animations: many Windows computers have that set, and there the whole street stood still.
 import { T } from './art.js'
 import { hallSite } from './arcade-front.js'
+import { bankSite } from './south-plan.js'
 
 const models = typeof embeddedCampus === 'undefined' ? null : embeddedCampus
 const { sin, cos, PI, max, min, abs, exp, hypot } = Math
@@ -328,6 +329,45 @@ export function livelyFronts(kit, root, doors) {
       noodles.rotation.z = .018 * sin(time * 2.6)
       sticks.position.y = 2.47 * (s - 1)
       warm(time, dt, see, now)
+    }
+  })
+
+  // White and yellow butterflies about the plants of the green shop.
+  shop('緑の店', g => {
+    const wing = new T.BufferGeometry(), n = 5, tint = new T.Color(), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), p = new T.Vector3(), s = new T.Vector3()
+    wing.setAttribute('position', new T.Float32BufferAttribute([0, 0, .03, .15, 0, .13, .13, 0, -.01, 0, 0, .03, .13, 0, -.01, .1, 0, -.12, 0, 0, .03, .1, 0, -.12, 0, 0, -.04], 3))
+    wing.computeVertexNormals()
+    const wings = new T.InstancedMesh(wing, new T.MeshLambertMaterial({ side: T.DoubleSide }), n * 2)
+    wings.boundingSphere = new T.Sphere(new T.Vector3(0, 3.6, .8), 5)
+    for (let i = 0; i < n * 2; i++) wings.setColorAt(i, tint.set(['#fff8e0', '#ffe07a', '#cfe4ff'][(i >> 1) % 3]))
+    g.add(wings)
+    return (time, dt, see, now) => {
+      // They sleep at night.
+      wings.visible = !(now?.night > .6)
+      if (!wings.visible) return
+      for (let i = 0; i < n; i++) {
+        const a = time * (.33 + .05 * i) + i * 2.3, x = 2.7 * sin(a) + .5 * sin(a * 3.1), y = 3.7 + .9 * sin(a * 1.7 + i) + .12 * sin(time * 5 + i), z = .75 + .55 * cos(a * 1.3 + i), beat = .25 + .95 * abs(sin(time * 9 + i * 1.7))
+        const way = Math.atan2(cos(a), -.4 * sin(a * 1.3 + i))
+        for (const [j, side] of [1, -1].entries()) wings.setMatrixAt(i * 2 + j, m.compose(p.set(x, y, z), q.setFromEuler(e.set(0, way, side * beat)), s.set(side, 1, 1)))
+      }
+      wings.instanceMatrix.needsUpdate = true
+    }
+  })
+
+  // The bank: sliding doors, the clock in its bay and the coin turning on the board.
+  if (doors.some(d => d.index === 33)) front(bankSite.x, bankSite.z, PI, (g, put) => {
+    const leaves = [-1, 1].map(s => put('bankleaf', s * .31, 0, -.1)), hour = put('bankhour', -2.95, 6.3, 0), minute = put('bankminute', -2.95, 6.3, 0), coin = put('bankcoin', 3.71, 7.75, .63, g, true)
+    let open = 0
+    return (time, dt, see, now) => {
+      const near = see.z > -.2 && see.z < 2.7 && abs(see.x) < 1.7
+      open += ((near ? 1 : 0) - open) * (1 - exp(-dt * 5.5))
+      leaves.forEach((l, i) => { l.position.x = (i ? 1 : -1) * (.31 + .53 * open) })
+      if (now) {
+        const m = now.minute + (now.second ?? 0) / 60
+        minute.rotation.z = -m / 60 * PI * 2
+        hour.rotation.z = -(now.hour % 12 + m / 60) / 12 * PI * 2
+      }
+      coin.rotation.y = time * .7
     }
   })
 

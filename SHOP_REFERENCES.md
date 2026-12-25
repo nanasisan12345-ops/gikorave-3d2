@@ -288,8 +288,19 @@
 - 階段の一段は高さ21.2cm・奥行30.8cm。建築基準法施行令第23条の「その他」（22cm以下・21cm以上）を目安にした。値は検索結果の抜粋で見たもので、条文そのものは確かめていない。
 - 元ネタとの違い　元ネタの2階席は背景の絵で、歩いて行けない。階段・踊り場・通路・丸窓・行灯は創作。編集元は assets/enkai.blend。
 
-## 銀行（2026-12-25、調査だけ。まだ作っていない）
+## 銀行（2026-12-25、南通りの「しおかぜ銀行」）
+参考にした所　木の格子を背にした窓口、高い台と椅子のある低い台、入口わきの小さなATMコーナー、彫りの深い縦の窓。名前・看板・配置はこの街のもの。
 - [大垣共立銀行 ぎふ県庁支店](https://www.pref.gifu.lg.jp/uploaded/attachment/392005.pdf)　写真で確かめた。ガラスの自動扉、木の格子を背にした窓口、立って使うハイカウンターと、仕切りと椅子2脚のあるローカウンター、相談用の机、待合の椅子。
 - [十六銀行 天白支店](https://www.takenaka.co.jp/design/takenaka_design_works/032/book/pageindices/index30.html)　2階建て・延べ590平方メートル。1階にロビー、ATMコーナー、営業室、応接室。
 - [静岡銀行 大船支店](https://www.mitsubishielectric.co.jp/ldm/lighting/case/2023_0901_02.html)　ATMコーナーは入口にある窓のない小さな場所。
 - [福岡銀行 南小倉支店](https://jia-award.jia.or.jp/kenchikusen/2024/best-architecture/2964/)　通り沿いの簡素な外観、彫りの深い壁面。
+
+## 南通りにこれから建てる店と海のホテル（2026-12-25、計画の調査だけ。ページの文章で確かめた）
+- [Okume VISON（三重県多気町、2021年、スキーマ建築計画）](https://schemata.jp/okume/)　鮮魚の店。内と外の境をなくし、台と椅子を外まで出す。台の高さを変えて歩かせる。
+- [旧今津郵便局（滋賀県高島市、1936年、ヴォーリズ）](https://tabi-mag.jp/sg0404/)　正面の切妻、半円アーチの入口、私書箱と区分棚。
+- [郵便名柄館（奈良県御所市）](https://aumo.jp/articles/63496)　桃色の外壁、裏の庭。元は大正期の郵便局。
+- [永楽屋（東京都中央区）](https://www.city.chuo.lg.jp/a0052/bunkakankou/bunka/kyodoshiryokan/kindai_kentikubutu_tyousa/kindai32.html)　洋品店。モルタルの看板建築、2階の窓の柱飾り、ショーウィンドウ。
+- [珉亭（東京都世田谷区、1964年創業）](https://san-tatsu.jp/articles/263307/)　外も中も赤でそろえた中華の店。のれん、カウンター、2階の座敷。
+- [木漏れ日の診療所（奈良県桜井市、2020年、小舎ノ工房）](https://mag.tecture.jp/project/20220725-komorebi-no-shinryosho/)　深い軒、屋根を開けた中庭、丸い開口からの木漏れ日。
+- [熱海のホテル（竹中工務店の作品集）](https://www.takenaka.co.jp/design/takenaka_design_works/047/book/pageindices/index26.html)　海へ向けて扇形にずらした露天風呂、海側のテラスに続く居間。
+- 釣具店とおもちゃ屋は、使える建物の資料がまだ見つかっていない。作る前に調べ直す。

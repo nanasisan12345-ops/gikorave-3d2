@@ -3,6 +3,7 @@ import { burst } from './almanac.js'
 import { reef } from './reef.js'
 import {shopPlay} from './shop-play.js'
 import { gameHall } from './arcade-front.js'
+import { southStreet } from './south-street.js'
 import { livelyFronts } from './lively.js'
 import { arcade } from './arcade-ui.js'
 import { songBook } from './karaoke.js'
@@ -162,10 +163,11 @@ let lively
 karaokeHouse(kit,world)
 busStop(kit,world)
 const arena=stadium(kit,world,outside)
+let southern
 floors.push(...arena.floors,...barRoof(kit,world,outside,()=>{
   visitRoom(12)
   if(inside?.plan?.i===12)climb({x:-5.75,z:-84.65,dir:half})
-}).floors)
+}).floors,...(southern=southStreet(kit,world,outside)).floors)
 kit.finish()
 const climate = localClimate(outside, kit, sky)
 const forecast = weatherFeed(climate)
@@ -732,7 +734,7 @@ $('rooms').onclick = () => {
       '地点。歩いて移動することもできます。</small></p>',
   )
   if ($('indoorList')) $('indoorList').onclick=()=>{
-    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。ゲームセンターは、たこ焼き屋の並ぶ南の路地の西の突き当たりです。</p><div class="roomGrid">'+rooms.map(r=>
+    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。ゲームセンターは、たこ焼き屋の並ぶ南の路地の西の突き当たりです。その手前のアーチを抜けると南通り、正面が銀行です。</p><div class="roomGrid">'+rooms.map(r=>
       '<button data-room="'+r.i+'">'+r.name.replace('地下街 居酒屋 名無し','地下街<br><span>居酒屋 名無し</span>')+(r.count?' <small>'+r.count+'席</small>':'')+'</button>').join('')+'</div>')
     document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>visitRoom(+b.dataset.room))
   }
@@ -1190,7 +1192,8 @@ function visitRoom(index,arrive){
     if(ground.flight && link.index===ground.flight.to){
       link.label=link.index===11?'階段を降りてホームへ':'階段を上がって地下街へ'
       link.use=takeFlight
-    }else if(link.change)link.use=games.change
+    }else if(link.act)link.use=()=>link.act(toast,()=>$('poiTag').click())
+    else if(link.change)link.use=games.change
     else if(link.songs)link.use=()=>sing(inside.machines[0].unit)
     else if(link.juke){inside.machines[0].unit.connect(jukebox);link.use=jukeMenu.open}
     else if(link.roof)link.use=climbOut
@@ -1206,7 +1209,7 @@ function visitRoom(index,arrive){
   }
   const {x,z}=inside.start
   const guide=index===10?ground.seats.find(s=>s.kind!=='スツール'):ground.seats.find(s=>s.z<z-2 && Math.abs(s.x)>1.5)
-  if(guide && !muted.has('文')){
+  if(guide && index!==33 && !muted.has('文')){
     Object.assign(clerk,actor('文',[12,13,15,16,19,2][index%6],guide.x,guide.z,{npc:true,clerk:true,hidden:false,met:false,memory:null}))
     sitDown(clerk,guide)
     stepSeat(clerk,1)
@@ -2297,6 +2300,7 @@ function loop(now) {
   passing.tick(time)
   if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, player, { ...towerTime, night: sky.night })
   if (!inside) hallFront.tick(time, lens.position, sky.lamps)
+  if (!inside) southern.tick(lens.position)
   if (playing && !player.gallery) trail(time,player,climate)
   clap.tick(time)
   if (climate.tick(time, studyOrigin || player, renderer.getPixelRatio(), programs.now())) renderer.shadowMap.needsUpdate = true

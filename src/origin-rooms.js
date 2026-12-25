@@ -13,6 +13,7 @@ import {den} from './den.js'
 import {corner} from './corner.js'
 import {karaoke} from './karaoke.js'
 import {yane} from './yane.js'
+import {bankHall} from './bank-hall.js'
 import {enclosure,furnish} from './furnish.js'
 import {outlook} from './shop-fitout.js'
 
@@ -382,6 +383,7 @@ const sets={
   30:karaoke,
   31:yane,
   32:corner,
+  33:bankHall,
   8:{shell:konbini,floor:['#e6d3bf','#d9ab78',1.5,'#ffffff4a'],start:{x:1.22,z:4.6},links:[{index:-1,x:-5.55,z:-3.32,dir:half,label:'外に出る'}]},
   19:{shell:gyudon,floor:['#bdbdbe','#9c9ca0',1.4,'#ffffff30'],start:{x:.6,z:6.3}},
   20:{shell:yojouhan,floor:['#8f8850','#8f8850',4],start:{x:-1.35,z:2.75},zoom:[6.1,6.3],links:[{index:-1,x:3.12,z:-2.95,dir:0,label:'外に出る'}]},

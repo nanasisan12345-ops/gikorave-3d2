@@ -30,6 +30,11 @@ export const crews = {
     { name: 'たける', type: 'pup', x: -3.04, z: .1, dir: 0, outfit: dress(1, 3, 1), line: 'いらっしゃいませ！ 並でよろしいですか？' },
     { name: 'よし', type: 'round', x: .6, z: -4.05, dir: 0, step: .46, outfit: dress(1, 0, 1), line: '牛丼、すぐ出せます！' },
   ],
+  // The bank is served by two familiar faces from the shops and offices of the town.
+  33: [
+    { name: '文', type: 'holly', x: -3.75, z: -3.75, dir: 0, step: .36, outfit: dress(2, 1, 0, 0, 1), line: 'いらっしゃいませ。番号札をとって、おかけになってお待ちくださいね。' },
+    { name: 'ほたる', type: 'bunny', x: 1.95, z: -3.7, dir: 0, step: .1, outfit: dress(2, 1), line: 'こんにちは。ゆっくりご相談くださいね。' },
+  ],
   32: [{ name: 'ぴこ', type: 'penguin', x: 2.45, z: -4.55, dir: 0, outfit: dress(2, 3, 1), line: 'メダル落としは、上の皿が前へ出たときがねらい目ですよ！', hush: 'その小判ですか？ さあ、当店ではちょっと……。ただ、店を出て向かって右のお店に行かれる方が多いですね' }],
 }
 // Outside. The stalls have a deep bay behind the counter; the window shops have
