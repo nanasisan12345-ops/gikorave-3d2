@@ -18,8 +18,11 @@ function clearance(ground, origin, eye) {
   return fraction
 }
 
-// Shorten the boom first. Against a wall, look along the same facade or
-// below a canopy. Check each complete ray, including any vertical correction.
+// Shorten the boom first, then lift it, so that the view keeps its direction and
+// the walking keys keep their meaning. Only when that is too tight look along the
+// same facade or below a canopy. Check each complete ray, including any vertical
+// correction.
+const close = 2.6
 export function createOrbit() {
   const arm = new Vector3(), trial = new Vector3(), previous = new Vector3()
   let side = 1, lastGround
@@ -34,10 +37,11 @@ export function createOrbit() {
       const angle = Math.atan2(arm.x, arm.z)
       const slope = Math.asin(arm.y / distance)
       // Near an awning the space below it may be the only opening.
-      search: for (const turn of [0, 0.36, 0.76, 1.16, 1.57, 2.0, 2.5, Math.PI]) {
+      search: for (const turn of [0, 0.18, 0.36, 0.56, 0.76, 0.96, 1.16, 1.36, 1.57, 2.0, 2.5, Math.PI]) {
+        if (best >= Math.min(close, min)) break
         for (const sign of turn === 0 ? [side] : [side, -side]) {
           const a = angle + turn * sign
-          for (const pitch of [Math.max(0.32, slope), 0.08, 0.78]) {
+          for (const pitch of [Math.max(0.32, slope), 0.78, 1.04, 0.08]) {
             const run = Math.cos(pitch) * min
             trial.set(Math.sin(a) * run, Math.sin(pitch) * min, Math.cos(a) * run).add(look)
             const f = clearance(ground, look, trial)

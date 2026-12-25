@@ -14,7 +14,7 @@ const dress = (clothes, color, hat = 0, face = 0, neck = 0) => [hat, face, neck,
 // or beside the wall where the shop has none, clear of every seat and way through.
 // `step` is the height of the box they stand on to look over a high counter.
 export const crews = {
-  1: [{ name: 'ふじ', type: 'moon', x: 9.75, z: -.7, dir: -half, outfit: dress(1, 5), line: 'お膳はまだまだありますよ。ゆっくりしていってくださいね。' }],
+  1: [{ name: 'ふじ', type: 'moon', x: 9.85, z: 8.2, dir: -half, outfit: dress(1, 5), line: 'お膳はまだまだありますよ。ゆっくりしていってくださいね。' }],
   8: [{ name: 'のぞみ', type: 'sprout', x: 2.6, z: -4.5, dir: 0, step: .32, outfit: dress(1, 1, 1), line: 'いらっしゃいませ！ 揚げたて、いま並べたところです。' }],
   9: [{ name: 'てつ', type: 'tanuki', x: 1.75, z: -3.75, dir: 0, outfit: dress(1, 6), line: 'へい、らっしゃい！ 好きな座布団にどうぞ。' }],
   10: [{ name: 'ジン', type: 'lens', x: -2.15, z: -.4, dir: half, step: .28, outfit: dress(2, 6, 0, 0, 1), line: '今夜はライムソーダがおすすめだよ。ダーツの相手もするよ。' }],

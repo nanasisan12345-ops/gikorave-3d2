@@ -33,6 +33,7 @@ import { piano, pianos, isPiano, pianoNear, gate, wheel } from './attractions.js
 import { streetPiano } from './street-piano.js'
 import { seasideVisit } from './seaside-visit.js'
 import { createOrbit } from './camera.js'
+import { createSteering } from './steering.js'
 import { pickSleeve } from './sleeves.js'
 import { station } from './station.js'
 import { localClimate } from './weather.js'
@@ -1891,6 +1892,13 @@ canvas.onwheel = (e) => {
   zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.006, 3.6, 17)
 }
 const held = (a, b) => Number(keyboard.has(a) || keyboard.has(b))
+const steer = createSteering()
+// Where the camera really stands, seen from the player.
+function shownYaw(){
+  const {x,z}=camera.getWorldDirection(facing)
+  return Math.hypot(x,z)<.1?yaw:Math.atan2(-x,-z)
+}
+const facing = new T.Vector3()
 function walk(dt) {
   if(scope){
     scope.a+=(held("KeyA","ArrowLeft")-held("KeyD","ArrowRight"))*dt*.71
@@ -1907,8 +1915,7 @@ function walk(dt) {
   if (cruise.busy || seaside.busy) return
   let right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
     back = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp')
-  let x = right * Math.cos(yaw) + back * Math.sin(yaw),
-    z = back * Math.cos(yaw) - right * Math.sin(yaw)
+  let { x, z } = steer(right, back, yaw, shownYaw())
   if (x || z) path = []
   if(player.swim===1 && player.gear===2 && riding){
     if(right)riding.steer=T.MathUtils.clamp(riding.steer-right*dt*1.7,-.72,.72)

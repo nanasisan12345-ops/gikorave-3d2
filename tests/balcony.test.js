@@ -52,6 +52,17 @@ test('people walk from the entrance to every seat upstairs and back down', async
   }
 })
 
+test('the aisle to the stair is open for its whole width, past the waitress too', async () => {
+  const { shopStaff } = await import('../src/shop-staff.js'), { Ground } = await import('../src/town.js')
+  const { ground: g } = await hall()
+  shopStaff(new Ground()).enter(b.room, g, new T.Group())
+  for (let x = 8.6; x < 10.05; x += .1) {
+    const p = { x, z: -83.4 }
+    for (let i = 0; i < 175; i++) g.advance(p, 0, -.06)
+    assert.ok(p.z < -93 && Math.abs(p.x - x) < .3, 'stuck at ' + p.x + ',' + p.z)
+  }
+})
+
 test('nobody falls over the rail or walks out through a wall', async () => {
   const g = (await hall()).ground
   for (const from of [{ x: 12, z: -88 }, { x: 11.2, z: -92 }, { x: 12, z: -96 }, { x: 10, z: -98.4 }])
