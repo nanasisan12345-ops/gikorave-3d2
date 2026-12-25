@@ -287,3 +287,9 @@
 - [枡席](https://ja.wikipedia.org/wiki/枡席)　江戸期の芝居小屋で、土間の両脇に畳敷きの桟敷、その上に場内を囲む畳敷きの上桟敷があった。席を畳に、うしろの通路を板張りにした。
 - 階段の一段は高さ21.2cm・奥行30.8cm。建築基準法施行令第23条の「その他」（22cm以下・21cm以上）を目安にした。値は検索結果の抜粋で見たもので、条文そのものは確かめていない。
 - 元ネタとの違い　元ネタの2階席は背景の絵で、歩いて行けない。階段・踊り場・通路・丸窓・行灯は創作。編集元は assets/enkai.blend。
+
+## 銀行（2026-12-25、調査だけ。まだ作っていない）
+- [大垣共立銀行 ぎふ県庁支店](https://www.pref.gifu.lg.jp/uploaded/attachment/392005.pdf)　写真で確かめた。ガラスの自動扉、木の格子を背にした窓口、立って使うハイカウンターと、仕切りと椅子2脚のあるローカウンター、相談用の机、待合の椅子。
+- [十六銀行 天白支店](https://www.takenaka.co.jp/design/takenaka_design_works/032/book/pageindices/index30.html)　2階建て・延べ590平方メートル。1階にロビー、ATMコーナー、営業室、応接室。
+- [静岡銀行 大船支店](https://www.mitsubishielectric.co.jp/ldm/lighting/case/2023_0901_02.html)　ATMコーナーは入口にある窓のない小さな場所。
+- [福岡銀行 南小倉支店](https://jia-award.jia.or.jp/kenchikusen/2024/best-architecture/2964/)　通り沿いの簡素な外観、彫りの深い壁面。
