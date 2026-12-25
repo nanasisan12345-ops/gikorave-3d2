@@ -177,7 +177,7 @@ const playPiano=streetPiano(music,pianist),playRoof=streetPiano(music,null,undef
 const showFireworks=display(outside,sky), watchers=beachAudience(world)
 const surfer=actor('しお',indoorAvatar('ほたる'),45,37,{npc:true,swim:1,gear:2,hidden:true})
 // Counter staff stay with their stalls, outside the roaming NPC simulation.
-const sodaSeller=actor('ゆず',avatarIndex('bear'),cart.x-1.74,cart.z,{npc:true,dir:half,stand:.62})
+const sodaSeller=actor('ゆず',avatarIndex('bear'),cart.x-2.66,cart.z,{npc:true,dir:half,stand:.5})
 const beachSeller=actor('なぎ',avatarIndex('fox'),counter.x-1.86,counter.z-.89,{npc:true,dir:half,stand:.39})
 const booths=[],staff=stallStaff(shrine.fair,booths),keepers=shopStaff(world)
 const actors = [player, ...npcs, pianist,surfer,...watchers.guests,sodaSeller,beachSeller,...staff.people,...keepers.people],

@@ -275,6 +275,8 @@ export function sodaCart(k, g) {
     dark = '#222140',
     brass = '#e5a34f'
   g.block(x, z, 1.38, 2.84, 2.95)
+  // Whoever serves stands behind the cart on a step, not inside it.
+  g.block(x - 1.1, z, .84, 1.3, 1.6)
   k.group(x, 0, z, half, () => {
     k.shade(0, 0, 0, 4.4, 3)
     k.box(0, 0.68, 0, 2.65, 0.88, 1.13, teal)
@@ -287,11 +289,17 @@ export function sodaCart(k, g) {
       k.cyl(s * 1.12, 0.335, 0.651, 0.217, 0.028, brass, 16, 0.217, half)
       k.cyl(s * 1.12, 0.335, 0.68, 0.082, 0.04, dark, 12, 0.082, half)
       for (const a of [-0.42, 0.42]) k.cyl(s * 1.225, 1.94, a, 0.043, 1.61, brass, 8)
-      k.cyl(s * 1.007, 2.17, 0.39, 0.141, 0.31, '!#ffda81', 10)
-      for (const h of [2.01, 2.33]) k.cyl(s * 1.007, h, 0.39, 0.12, 0.064, dark)
-      k.glow(s * 1.007, 2.17, 0.39, 2.05, 0xffb257, 0.59)
+      // The lanterns hang outside the posts, clear of the face behind the counter.
+      k.cyl(s * 1.42, 2.17, -.1, 0.141, 0.31, '!#ffda81', 10)
+      for (const h of [2.01, 2.33]) k.cyl(s * 1.42, h, -.1, 0.12, 0.064, dark)
+      k.cyl(s * 1.42, 2.49, -.1, .012, .28, dark, 6)
+      k.glow(s * 1.42, 2.17, -.1, 2.05, 0xffb257, 0.59)
     }
-    k.box(0, 1.89, -0.484, 2.53, 1.33, 0.105, dark)
+    // Open at the back: a rail for the cloths, and the step.
+    k.box(0, 2.56, -.42, 2.5, .07, .06, brass)
+    k.box(0, .23, -1.12, 1.16, .46, .74, '#a9743f')
+    k.box(0, .475, -1.12, 1.22, .05, .8, '#c98f52')
+    for (const s of [-.36, 0, .36]) k.box(s, .23, -1.497, .025, .4, .012, '#7d5229')
     k.plane(0, 2.58, .925, 1.85, 0.39, plaque('レモンソーダ'))
     for (let i = -4; i <= 4; i++) {
       const tint = i % 2 ? cream : teal
