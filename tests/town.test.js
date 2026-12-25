@@ -1712,3 +1712,26 @@ test('the meadow opens off the shrine lane, with a brook to cross and two wells 
   // The drawing follows the season of the town, and only while it is in view.
   for(const s of ['夏','秋','冬','春']){quarter.tick(1,{x:-52,y:3,z:-56},0,s);assert.equal(quarter.brook.season,s)}
 })
+test('the fireworks can be watched from every place where they are announced',async()=>{
+  const {riseFor,clearShare,standIn,rises}=await import('../src/show-view.js')
+  const eyeAt=(x,z)=>({x:roomAt(x,z)==='hill'?Math.max(x,21.15):x,y:height(x,z)+1.67,z})
+  // Arriving on the beach by the list of places, the shops of the harbour stand in the way.
+  const beach=places.find(p=>p.id==='sea'),eye=eyeAt(beach.x,beach.z)
+  assert.ok(clearShare(g,eye)<.3)
+  assert.equal(clearShare(g,{...eye,y:eye.y+riseFor(g,eye)}),1)
+  // The lookout keeps its own view.
+  const hill=places.find(p=>p.id==='hill')
+  assert.equal(riseFor(g,eyeAt(hill.x,hill.z)),0)
+  let seen=0
+  for(let x=11.5;x<62;x+=1.5)for(let z=-40;z<46;z+=1.5){
+    if(!['sea','hill','island'].includes(roomAt(x,z))||!g.can(x,z,.29))continue
+    const stand=standIn({x,z,room:roomAt(x,z)})??{x,z},from=eyeAt(stand.x,stand.z),up=riseFor(g,from)
+    assert.ok(rises.includes(up)&&clearShare(g,{...from,y:from.y+up})>.85,x+' '+z+' up '+up)
+    seen++
+  }
+  assert.ok(seen>500)
+  // Neither the vault under the lookout nor the tower can be looked out of.
+  assert.equal(roomAt(standIn({x:16.5,z:3,under:true,room:'sea'}).x,3.32),'hill')
+  assert.ok(standIn({x:55,z:-26.4,room:'island'}).z> -21)
+  assert.equal(standIn({x:55,z:-22,room:'island'}),null)
+})

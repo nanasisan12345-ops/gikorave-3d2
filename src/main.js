@@ -46,6 +46,7 @@ import { profiles, visits } from './ai/neighbors.js'
 import { room, category } from './inside.js'
 import { T, Kit, half } from './art.js'
 import { placeName } from './shrine-plan.js'
+import { riseFor, standIn } from './show-view.js'
 import { shrineQuarter } from './shrine.js'
 import { shrineVisit } from './shrine-visit.js'
 import { festivalVisit } from './matsuri-play.js'
@@ -1298,19 +1299,28 @@ function aimShow(){
   if(player.gallery)return gallery.aim('fire')
   const hill=player.room==='hill'
   const scale=hill?(camera.aspect<.8?42:31):camera.aspect<.8?66:54 // Degrees of vertical field of view.
-  scope={fov:camera.fov,scale,a:0,e:0}
+  scope={fov:camera.fov,scale,a:0,e:0,up:0}
+  // The ferry and the wheel move on, and nothing stands in front of them.
+  if(!player.ticket&&!player.activity){
+    scope.from=standIn(player)
+    scope.up=riseFor(world,scopeEye())
+  }
   path=[]
   ring.visible=false
   $('scopeControls').hidden=false
 }
-function scopeView(){
-  const p=player.seat||player
+function scopeEye(){
+  const p=scope.from||player.seat||player
   const wheel=player.activity?.kind==='wheel' && p.slot?.ride
   const steps=p.x>=30 && p.x<34.1 && p.z>=1.24 && p.z<=5.38
   // Sight along the seaward edge of the gondola, not through its roof.
   const x=wheel?39.36:player.room==='hill'?Math.max(p.x,21.15):p.x
   const z=steps?Math.max(4.54,p.z):p.z
-  const y=(player.seat?height(p.x,p.z):floorOf(p))+(p.y||0)+(wheel?1.1:1.67)
+  const y=(player.seat||scope.from?height(p.x,p.z):floorOf(p))+(p.y||0)+(wheel?1.1:1.67)+scope.up
+  return {x,y,z}
+}
+function scopeView(){
+  const {x,y,z}=scopeEye()
   const dx=burst.x-x,dz=burst.z-z
   const a=Math.atan2(dx,dz)+scope.a
   const e=T.MathUtils.clamp(Math.atan2(burst.y-y,Math.hypot(dx,dz))+scope.e,-1.36,1.36)
