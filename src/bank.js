@@ -192,7 +192,7 @@ export function bankLine({ toast = () => {}, opened = () => {}, hand = () => {} 
         entered?.()
         entered = null
       } else if (m.act === 'ok') take(m)
-      else if (m.act === 'word') { take(m); answer?.(m) }
+      else if (m.act === 'word' || m.act === 'keeper') { take(m); answer?.(m) }
       else if (m.act === 'linked' || m.act === 'unlinked') answer?.(m)
       else if (m.act === 'cut') {
         const { before } = ticket

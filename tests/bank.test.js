@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Bank, devices, newFromOne, rowsAPurse, triesFromOne, wordsADay } from '../worker/bank.js'
+import { Bank, devices, newFromOne, rowsAPurse, sealOf, triesFromOne, wordsADay } from '../worker/bank.js'
 import { phrase, plain, spoken, words } from '../worker/words.js'
 import { bankLine } from '../src/bank.js'
 import { purse } from '../src/wallet.js'
-import { account, bookLines, dayMost, firstPoi, handMost, movedMedals, movedMost, opened, welcome } from '../src/account.js'
+import { account, bookLines, dayMost, endless, firstPoi, giftLines, giftMost, poiText, handMost, movedMedals, movedMost, opened, welcome } from '../src/account.js'
 import { act, ball, luckADay, machines } from '../src/ledger.js'
 import { finds, slices } from '../src/finds.js'
 import { pause } from '../src/errands.js'
@@ -14,18 +14,18 @@ import { letters } from '../src/ledger.js'
 
 const box = () => { const db = new Map(); return { get length() { return db.size }, key: i => [...db.keys()][i], getItem: k => db.get(k) ?? null, setItem: (k, v) => db.set(k, v), db } }
 // The town server without its network: sockets hand their messages over at once.
-function town(random) {
+function town(random, seal) {
   const sockets = [], rows = new Map(), notes = {}
   const store = { fail: false, writes: 0, load: id => rows.get(id), save(list) { if (this.fail) throw Error('full'); for (const [id, d] of list) { d === null ? rows.delete(id) : rows.set(id, d); this.writes++ } }, note: () => notes.v, keepNote: v => { notes.v = structuredClone(v) } }
   const members = () => sockets.filter(s => s.open)
-  let bank = new Bank({ members }, store, random), serial = 0
+  let bank = new Bank({ members }, store, random, seal), serial = 0
   return {
     store, rows, members,
     get bank() { return bank },
     // Forgets everything that was not written down, as after a break of the server.
-    restart() { bank = new Bank({ members }, store, random) },
+    restart(s = seal) { bank = new Bank({ members }, store, random, seal = s) },
     join(at = {}) {
-      const ws = { open: true, inbox: [], to: null, state: { id: 'v' + ++serial, room: 'street', from: at.from ?? '1.2.3.' + serial, pose: { room: 'street', x: at.x ?? 0, z: at.z ?? 13 } },
+      const ws = { open: true, inbox: [], to: null, state: { id: 'v' + ++serial, name: 'なまえ' + serial, room: 'street', from: at.from ?? '1.2.3.' + serial, pose: { room: 'street', x: at.x ?? 0, z: at.z ?? 13 } },
         deserializeAttachment() { return structuredClone(this.state) }, serializeAttachment(v) { this.state = structuredClone(v) },
         send(data) { const m = JSON.parse(data); this.inbox.push(m); this.to?.(m) } }
       ws.say = (m, now = Date.now()) => bank.handle(ws, ws.deserializeAttachment(), m, now, JSON.stringify(m).length)
@@ -485,8 +485,10 @@ test('the password cannot be tried out, and an old one is worth nothing', async 
   assert.equal((await thief.line.link(first)).act, 'unlinked')
   for (const w of ['', 'ねこ', 'word:', 'x'.repeat(100)]) assert.equal((await thief.line.link(w)).act, 'unlinked')
   // All at once does not help either.
+  const answers = () => thief.ws.inbox.filter(m => m.act === 'unlinked').length, before = answers()
   for (let i = 0; i < triesFromOne * 2; i++) thief.ws.say({ type: 'bank', act: 'link', key: 'a'.repeat(64), word: 'ねこ' + i })
-  await wait()
+  for (let i = 0; i < 400 && answers() < before + triesFromOne * 2; i++) await wait()
+  assert.equal(answers(), before + triesFromOne * 2)
   t.restart()
   const late = await thief.line.link(second)
   assert.match(late.text, /きょうは/)
@@ -517,4 +519,62 @@ test('a purse has room for a few devices only', async () => {
   const answers = []
   for (let i = 0; i < devices; i++) answers.push((await (await visitor(t, 'd' + i)).line.link(text)).act)
   assert.deepEqual([answers.filter(x => x === 'linked').length, answers.at(-1)], [devices - 1, 'unlinked'])
+})
+
+const master = 'ねこ・だるま・びーだま・とうだい・かもめ・りんご・よぞら・こけし'
+test('the keeper: only the right key makes a purse endless, and a page cannot say so itself', async () => {
+  const t = town(undefined, await sealOf(master)), a = await visitor(t)
+  assert.equal(a.w.endless, false)
+  // Neither an old page nor a changed copy.
+  for (const old of [{ keeper: true, poi: 5 }, { keeper: await sealOf(master) }]) assert.equal(opened({ old }, 's').money.endless, false)
+  a.w.money.data.keeper = true
+  assert.equal(a.w.exchange(5000), 50000, 'the page may dream')
+  await wait()
+  assert.deepEqual([a.kept().data.poi, a.kept().medals, a.w.endless, a.w.medals], [50, 0, false, 0])
+  assert.equal((await a.line.link('ねこ・だるま・びーだま・とうだい・かもめ・りんご・よぞら・こま')).act, 'unlinked')
+  assert.equal((await a.line.link(master.replaceAll('・', ' '))).act, 'keeper')
+  assert.deepEqual([a.w.endless, a.w.poi, poiText(a.w.poi), a.kept().data.poi], [true, endless, '∞', 50])
+  assert(![...t.rows.values(), JSON.stringify(a.ws.inbox)].join().includes('びーだま'), 'the key is kept nowhere')
+  assert(!JSON.stringify(a.ws.inbox).includes(await sealOf(master)), 'nor is its fingerprint sent')
+  // A town without a key has no keeper.
+  const none = town(), b = await visitor(none)
+  assert.equal((await b.line.link(master)).act, 'unlinked')
+})
+test('the keeper: spending takes nothing, and a new key ends it', async () => {
+  const seal = await sealOf(master), t = town(undefined, seal), a = await visitor(t)
+  await a.line.link(master)
+  assert.equal(a.w.exchange(5000), 50000)
+  assert(a.w.lend(400) > 0)
+  assert(await a.w.ask({ k: 'put', poi: 3000 }))
+  assert(await a.w.ask({ k: 'draw', poi: 1000 }))
+  assert.deepEqual([a.w.poi, a.w.medals, a.w.balls, a.w.safe.poi, a.kept().data.poi], [endless, 50000, 10000, 2000, 1050])
+  a.cut(); t.restart()
+  const same = await visitor(t, 'a', { storage: a.storage })
+  assert.equal(same.w.endless, true)
+  same.cut(); t.restart(await sealOf('べつの・かぎ'))
+  const later = await visitor(t, 'a', { storage: a.storage })
+  assert.deepEqual([later.w.endless, later.w.poi, later.w.gave], [false, 1050, []])
+})
+test('the keeper: gifts of any size up to one limit, only when taken, written down for the keeper', async () => {
+  const t = town(undefined, await sealOf(master)), a = await visitor(t, 'a'), b = await visitor(t, 'b', { x: 1.5 }), c = await visitor(t, 'c', { x: 1 })
+  await a.line.link(master)
+  const offer = (from, to, poi) => { from.ws.state.nextHand = 0; from.line.say({ act: 'offer', id: to.ws.state.id, poi }); return last(to) }
+  for (const poi of [0, -5, 2.5, '10', giftMost + 1]) { offer(a, b, poi); assert.equal(last(a).act, 'no', String(poi)) }
+  for (let i = 0; i < 2; i++) {
+    const o = offer(a, b, giftMost)
+    assert.deepEqual([o.gift, b.w.poi], [true, firstPoi + i * giftMost])
+    b.line.say({ act: 'take', id: o.id, key: o.key, poi: giftMost })
+  }
+  assert.deepEqual([b.w.poi, b.kept().poi, b.kept().data.gifted, a.w.poi, a.kept().data.poi], [200050, 200050, 200000, endless, 50])
+  assert.deepEqual(a.w.gave.map(g => [g.to, g.poi]), Array(2).fill([b.ws.state.name, giftMost]))
+  assert.deepEqual([b.w.gave, b.w.endless], [[], false])
+  // Whoever was given it stays within the limits of everybody.
+  offer(b, c, handMost + 1)
+  assert.equal(last(b).act, 'no')
+  const o = offer(b, c, handMost)
+  assert.equal(o.gift, undefined)
+  c.line.say({ act: 'take', id: o.id, key: o.key, poi: handMost })
+  assert.deepEqual([c.w.poi, c.kept().data.gifted], [firstPoi + handMost, 0])
+  for (let i = 0; i < giftLines + 3; i++) { const o = offer(a, c, 1 + i); c.line.say({ act: 'take', id: o.id, key: o.key, poi: 1 + i }) }
+  assert.deepEqual([a.w.gave.length, a.w.gave.at(-1).poi], [giftLines, giftLines + 3])
 })

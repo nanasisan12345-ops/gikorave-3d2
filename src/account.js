@@ -12,6 +12,10 @@ export const firstBalls = 125, firstPoi = 50, movedMost = 500
 // From one visitor to another: at once, and on one day (given and received each).
 export const handMost = 500, dayMost = 1000
 export const limit = 99999999
+// The keeper of the town has a purse that never empties, and may give away this much at once: not
+// a limit of generosity, only of slips of the finger. `endless` stands for what cannot be counted.
+export const endless = limit + 1, giftMost = 100000, giftLines = 30
+export const poiText = n => n > limit ? '∞' : n.toLocaleString('ja-JP')
 // Medals are for the game hall only and never become ポイ again. Those a page had kept by itself
 // come along once; nobody can check them, so there is a limit here too.
 export const medalsPerPoi = 10, welcome = 50, movedMedals = 100000
@@ -37,6 +41,10 @@ export function read(saved) {
     prizes: shelf(saved?.prizes), plays: whole(saved?.plays, openGames),
     // Odd little things found in corners.
     trinkets: pouch(saved?.trinkets),
+    // The purse of the keeper, what was given out of it, and what somebody else was given by the
+    // keeper so far (a ranking can leave that out). On the server `keeper` names the key it was
+    // opened with; the page is only told that it is so.
+    keeper: saved?.keeper || false, gave: (Array.isArray(saved?.gave) ? saved.gave : []).slice(-giftLines), gifted: whole(saved?.gifted),
     // Who may open this purse, and the password that lets another device in. Only on the server.
     word: object(saved?.word), keys: (Array.isArray(saved?.keys) ? saved.keys : []).filter(k => typeof k === 'string'),
   }
@@ -47,7 +55,8 @@ export function account(saved) {
   return {
     data: s,
     adopt: other => Object.assign(s, read(other)),
-    get poi() { return s.poi },
+    get endless() { return !!s.keeper },
+    get poi() { return s.keeper ? endless : s.poi },
     get balls() { return s.balls },
     get koban() { return s.koban },
     get kobans() { return plates.reduce((n, p) => n + s.koban[p.id], 0) },
@@ -63,7 +72,7 @@ export function account(saved) {
     get plays() { return s.plays },
     get trinkets() { return s.trinkets },
     // What may go into other hands.
-    get free() { return Math.max(0, s.poi - s.tied) },
+    get free() { return s.keeper ? giftMost : Math.max(0, s.poi - s.tied) },
     // Money that is gone was the tied money first.
     settle() { s.tied = Math.min(s.tied, worth()) },
     save() {},
@@ -73,19 +82,20 @@ export function account(saved) {
       return whole(n)
     },
     spend(n) {
-      if (!whole(n) || n > s.poi) return 0
+      if (!whole(n) || n > this.poi) return 0
+      if (s.keeper) return n
       s.poi -= n
       s.tied = Math.max(0, s.tied - n)
       return n
     },
     give(n) {
       if (!whole(n) || n > this.free) return 0
-      s.poi -= n
+      if (!s.keeper) s.poi -= n
       return n
     },
     lend(poi) {
-      if (!whole(poi) || poi > s.poi) return 0
-      s.poi -= poi
+      if (!whole(poi) || poi > this.poi) return 0
+      if (!s.keeper) s.poi -= poi
       s.balls = Math.min(limit, s.balls + poi * ballsPerPoi)
       return poi * ballsPerPoi
     },
@@ -97,7 +107,7 @@ export function account(saved) {
     },
     // A few medals to begin with, once, for somebody who has nothing to play with.
     greet() {
-      if (s.gift || s.medals >= welcome || s.poi * medalsPerPoi >= welcome) return 0
+      if (s.gift || s.medals >= welcome || this.poi * medalsPerPoi >= welcome) return 0
       s.gift = true
       s.medals += welcome
       return welcome
@@ -120,8 +130,8 @@ export function account(saved) {
     // Between the purse and the bank: into it with 1, out of it with -1. All of it or nothing.
     bank(way, poi, medals, at) {
       const p = amount(poi), m = amount(medals), [from, to] = way > 0 ? [s, s.safe] : [s.safe, s]
-      if (!(p + m > 0) || p > from.poi || m > from.medals || to.poi + p > limit || to.medals + m > limit) return null
-      from.poi -= p
+      if (!(p + m > 0) || p > (way > 0 ? this.poi : from.poi) || m > from.medals || to.poi + p > limit || to.medals + m > limit) return null
+      if (way < 0 || !s.keeper) from.poi -= p
       to.poi += p
       from.medals -= m
       to.medals += m
@@ -148,7 +158,7 @@ export function account(saved) {
     },
     // A handful to begin with, once, for somebody who could not even borrow any.
     treat() {
-      if (s.handful || s.balls || s.poi >= 5) return 0
+      if (s.handful || s.balls || this.poi >= 5) return 0
       s.handful = true
       s.balls = firstBalls
       return firstBalls

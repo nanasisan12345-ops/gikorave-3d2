@@ -1912,7 +1912,7 @@ header #status[hidden], #status [hidden] { display:none; }
 .tray .poi.note { width:86px; height:46px; }
 .tray .cash .note + .note { margin-left:-54px; }
 .tray em { font-style:normal; color:#e8cfae; }
-.tray b { font-size:15px; color:#fff2cf; }
+.tray b { font-size:15px; color:#fff2cf; white-space:nowrap; }
 .wealth { display:grid; grid-template-columns:repeat(6,1fr); gap:10px 8px; margin:2px 0 14px; }
 #modal .pile { grid-column:span 2; display:grid; justify-items:center; align-content:end; gap:7px; min-width:0; min-height:0; margin:0; padding:9px 4px 7px; border:0; border-radius:12px; color:inherit; background:#ffffff0d; perspective:700px; }
 #modal .pile.paper { grid-column:span 3; }
@@ -1930,6 +1930,7 @@ header #status[hidden], #status [hidden] { display:none; }
 #errandTag { padding-left:13px!important; color:#cfeee4!important; }
 /* The purse while the town cannot be reached: still readable, clearly asleep. */
 #poiTag.off { opacity:.62; }
+#poiTag.endless b { font-size:1.5em; line-height:.7; }
 #poiTag.off i { filter:grayscale(1); }
 /* From hand to hand. */
 #handTag { max-width:min(270px,62vw); padding-left:7px!important; background:#6b4427e8; animation:handTag 1.1s ease-in-out infinite alternate; }
@@ -1944,6 +1945,7 @@ header #status[hidden], #status [hidden] { display:none; }
 #modal .handCoins .streetChoice { grid-column:span 2; display:flex; align-items:center; justify-content:center; gap:7px; min-height:54px; margin:0; }
 #modal .handCoins .streetChoice:nth-child(n+4) { grid-column:span 3; }
 .handCoins .cash { margin:0; }
+.keeperNote { margin:4px 0 14px; padding:11px 14px; border-radius:12px; text-align:center; line-height:1.6; color:#fff2cf; background:linear-gradient(#5b3a29,#46291c); box-shadow:inset 0 0 0 2px #c79a4e; }
 .handNote { margin:9px 2px; font-size:13px; line-height:1.6; color:#d8deea; }
 #handKeys { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
 #modal #handKeys .streetChoice { flex:1 1 130px; margin:0; }

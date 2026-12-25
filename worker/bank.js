@@ -4,7 +4,7 @@
 //
 // A purse is found by the fingerprint of the key of the device it was made on. A password lets
 // further devices in: each has a row of its own that only says which purse it opens.
-import { account, bringMedals, dayMost, handMost, opened, whole } from '../src/account.js'
+import { account, bringMedals, dayMost, giftLines, giftMost, handMost, limit, opened, whole } from '../src/account.js'
 import { act } from '../src/ledger.js'
 import { closeEnough } from '../src/drinks.js'
 import { phrase, plain } from './words.js'
@@ -18,6 +18,9 @@ const patience = 15000, offerFor = 30000
 const secure = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('')
 const digest = async text => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).slice(0, 40)
+// The fingerprint of the key of the town's keeper. The Worker only knows this, as its secret KEEPER;
+// the key itself is with the keeper alone (tools/keeper-key.mjs).
+export const sealOf = key => digest('keeper:' + plain(key))
 const utcDay = now => Math.floor(now / 86400000)
 
 export function shelf(storage) {
@@ -34,8 +37,8 @@ export function shelf(storage) {
 }
 
 export class Bank {
-  constructor(town, store, random = secure) {
-    Object.assign(this, { town, store, random, open: new Map() })
+  constructor(town, store, random = secure, seal) {
+    Object.assign(this, { town, store, random, seal: /^[0-9a-f]{40}$/.test(seal) ? seal : null, open: new Map() })
     this.today = store.note() ?? {}
   }
   day(now) {
@@ -52,6 +55,8 @@ export class Bank {
       if (!data) return null
       if (JSON.parse(data).same) return null
       this.open.set(id, p = { money: account(JSON.parse(data)), saved: 0, dirty: false })
+      // With a new key the old one is worth nothing, and neither is what it had opened.
+      if (p.money.data.keeper !== this.seal) p.money.data.keeper = false
     }
     return p
   }
@@ -90,7 +95,7 @@ export class Bank {
   }
   state(p, now, more) {
     const { data } = p.money
-    return { n: data.n, now, many: data.keys.length || 1, data: { ...data, guard: undefined, keys: undefined, word: data.word && { at: data.word.at } }, ...more }
+    return { n: data.n, now, many: data.keys.length || 1, data: { ...data, guard: undefined, keys: undefined, word: data.word && { at: data.word.at }, keeper: !!data.keeper || undefined, gave: data.keeper ? data.gave : undefined }, ...more }
   }
 
   handle(ws, state, msg, now, size) {
@@ -185,11 +190,12 @@ export class Bank {
   async link(ws, msg) {
     if (typeof msg.key !== 'string' || !/^[0-9a-f]{64}$/.test(msg.key) || typeof msg.word !== 'string' || msg.word.length > 120) return
     const now = Date.now(), today = this.day(now), place = ws.deserializeAttachment()?.from
-    const key = await digest(msg.key), hash = 'word:' + await digest(plain(msg.word)), from = await digest(today.salt + (place ?? ''))
+    const key = await digest(msg.key), hash = 'word:' + await digest(plain(msg.word)), from = await digest(today.salt + (place ?? '')), seal = this.seal && await sealOf(msg.word)
     const state = ws.deserializeAttachment(), no = text => this.send(ws, { act: 'unlinked', text })
     if (!state?.purse) return
     today.tries ??= {}
     if ((today.tries[from] ?? 0) >= triesFromOne || (today.tried ?? 0) >= triesADay) return no('きょうは、もうためせません。あしたの朝9時すぎに、もう一度どうぞ')
+    if (this.seal && seal === this.seal) return this.appoint(ws, state, now, no)
     const row = this.store.load(hash), id = row && JSON.parse(row).same, p = id ? this.purse(id) : null
     if (p?.money.data.word?.id !== hash) {
       today.tries[from] = (today.tries[from] ?? 0) + 1
@@ -210,6 +216,16 @@ export class Bank {
     this.send(ws, { act: 'linked', at: p.money.data.word.at })
   }
 
+  // It was the key of the keeper: the purse that is open here never empties from now on.
+  appoint(ws, state, now, no) {
+    const p = this.purse(state.purse)
+    if (!p || this.shut(p, now)) return no('いまは確かめられません')
+    p.money.data.keeper = this.seal
+    this.count(p, now)
+    try { this.write([state.purse], now) } catch { return no('いまは確かめられません') }
+    this.send(ws, { act: 'keeper', ...this.state(p, now) })
+  }
+
   // From hand to hand: offered by one, looked at and taken by the other. Nothing moves before that,
   // and place, amount and balance are checked again at the moment it does.
   hand(ws, state, p, msg, now) {
@@ -227,9 +243,10 @@ export class Bank {
       const wrong = this.wrong(p, this.purse(other.purse), poi, now)
       if (wrong) return no(wrong)
       this.dropHand(ws, state)
-      state.hand = { to: other.id, poi, key: Math.floor(this.random() * 1e9), until: now + offerFor }
+      const gift = p.money.endless || undefined
+      state.hand = { to: other.id, poi, gift, key: Math.floor(this.random() * 1e9), until: now + offerFor }
       ws.serializeAttachment(state)
-      this.send(peer, { act: 'offer', id: state.id, poi, key: state.hand.key, wait: offerFor })
+      this.send(peer, { act: 'offer', id: state.id, poi, gift, key: state.hand.key, wait: offerFor })
       return this.send(ws, { act: 'asked', id: other.id, poi, wait: offerFor })
     }
     const offer = other?.hand
@@ -242,7 +259,7 @@ export class Bank {
     if (msg.act !== 'take') return
     if (!offer || offer.to !== state.id || offer.key !== msg.key || offer.poi !== msg.poi || offer.until <= now) return no('受け渡しの時間が過ぎました')
     if (!this.together(state, other)) return no('もう少し近づいてください')
-    const giver = other.purse && other.purse !== state.purse ? this.purse(other.purse) : null, poi = offer.poi
+    const giver = other.purse && other.purse !== state.purse ? this.purse(other.purse) : null, { poi, gift } = offer
     const wrong = this.wrong(giver, p, poi, now)
     delete other.hand
     peer.serializeAttachment(other)
@@ -250,18 +267,24 @@ export class Bank {
       this.send(peer, { act: 'no', id: state.id, text })
       no(text)
     }
-    if (wrong) return failed(wrong)
+    if (wrong || !!gift !== giver.money.endless) return failed(wrong || 'いまは受け渡しができません')
     giver.money.give(poi)
     p.money.earn(poi)
-    this.passed(giver, now).out += poi
-    this.passed(p, now).in += poi
+    if (gift) {
+      const { data } = giver.money
+      data.gave = [...data.gave, { at: now, to: state.name ?? '', poi }].slice(-giftLines)
+      p.money.data.gifted = Math.min(limit, p.money.data.gifted + poi)
+    } else {
+      this.passed(giver, now).out += poi
+      this.passed(p, now).in += poi
+    }
     this.count(giver, now)
     this.count(p, now)
     try {
       this.write([other.purse, state.purse], now)
     } catch { return failed('いまは受け渡しができません') }
-    this.send(peer, { act: 'gave', id: state.id, poi, ...this.state(giver, now) })
-    this.send(ws, { act: 'got', id: other.id, poi, ...this.state(p, now) })
+    this.send(peer, { act: 'gave', id: state.id, poi, gift, ...this.state(giver, now) })
+    this.send(ws, { act: 'got', id: other.id, poi, gift, ...this.state(p, now) })
   }
   together(a, b) {
     return !!a.pose && !!b.pose && a.room === a.pose.room && b.room === b.pose.room && closeEnough(a.pose, b.pose)
@@ -274,6 +297,7 @@ export class Bank {
   wrong(from, to, poi, now) {
     if (!from || !to) return 'いまは受け渡しができません'
     if (this.shut(from, now) || this.shut(to, now)) return 'きょうの受け渡しは終わりました'
+    if (from.money.endless) return !poi || poi > giftMost ? '一度に贈れるのは' + giftMost.toLocaleString('ja-JP') + 'ポイまでです' : to.money.data.poi + poi > limit ? 'この人のおさいふは、もういっぱいです' : ''
     if (!poi || poi > handMost) return '一度に渡せるのは' + handMost + 'ポイまでです'
     if (poi > from.money.free) return '手渡しできるポイが足りません'
     if (this.passed(from, now).out + poi > dayMost || this.passed(to, now).in + poi > dayMost) return '1日に受け渡しできるのは' + dayMost + 'ポイまでです'

@@ -71,6 +71,9 @@ export function purse(storage, name) {
     rest() { line?.flush(true); save() },
     get poi() { return money.poi },
     get free() { return money.free },
+    // The keeper's: never empty, and with a list of what was given away.
+    get endless() { return money.endless },
+    get gave() { return money.data.gave },
     get medals() { return money.medals },
     // What the bank keeps, and the last lines of its passbook.
     get safe() { return money.safe },

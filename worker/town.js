@@ -58,7 +58,7 @@ export class Town extends DurableObject {
       }
     })
   }
-  get bank() { return this.purses ??= new Bank(this, shelf(this.ctx.storage)) }
+  get bank() { return this.purses ??= new Bank(this, shelf(this.ctx.storage), undefined, this.env.KEEPER) }
   startVoyage(departure) {
     this.ctx.storage.kv.put('departure', departure)
     this.departure = departure

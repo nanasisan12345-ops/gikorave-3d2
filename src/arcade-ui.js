@@ -3,6 +3,7 @@
 // The darts of Bar 774 and GIKO BEAT use the same frame, without medals.
 import { ballsPerPoi, exchanges, lending, medalsPerPoi, plates, platesFor } from './wallet.js'
 import { cash, tray } from './money.js'
+import { poiText } from './account.js'
 import { slotGame } from './slot-game.js'
 import { rouletteGame } from './roulette-game.js'
 import { blackjackGame } from './blackjack-game.js'
@@ -49,7 +50,7 @@ export function arcade({ player, panel, toast, sound, volume, wallet, sit, still
   // At the machine balls can only be borrowed; prizes are handed out at the counter.
   function lend(last) {
     const w = wallet()
-    panel('玉を借りる', `<div class="purse"><span>ポイ<b>${number(w.poi)}</b></span><i>→</i><span>玉<b>${number(w.balls)}</b></span></div>${last?.paid ? tray(last.paid, last.got) : ''}<p>1ポイ＝玉${ballsPerPoi}個</p><div id="changeRow"></div>`)
+    panel('玉を借りる', `<div class="purse"><span>ポイ<b>${poiText(w.poi)}</b></span><i>→</i><span>玉<b>${number(w.balls)}</b></span></div>${last?.paid ? tray(last.paid, last.got) : ''}<p>1ポイ＝玉${ballsPerPoi}個</p><div id="changeRow"></div>`)
     lendRow($('changeRow'), lend)
     if (!w.poi) $('contents').insertAdjacentHTML('beforeend', noPoi)
   }
@@ -77,7 +78,7 @@ export function arcade({ player, panel, toast, sound, volume, wallet, sit, still
   function change(last) {
     // Whoever brings balls or plates finds the prizes first.
     const w = wallet(), won = w.kobans || w.balls >= plates.at(-1).balls, prize = '<h3>景品</h3><div id="prizeRow"></div>'
-    panel('両替所', `<div class="purse"><span>ポイ<b>${number(w.poi)}</b></span><span>メダル<b>${number(w.medals)}</b></span><span>玉<b>${number(w.balls)}</b></span></div>${last?.paid ? tray(last.paid, last.got) : ''}
+    panel('両替所', `<div class="purse"><span>ポイ<b>${poiText(w.poi)}</b></span><span>メダル<b>${number(w.medals)}</b></span><span>玉<b>${number(w.balls)}</b></span></div>${last?.paid ? tray(last.paid, last.got) : ''}
       ${won ? prize : ''}<h3>メダル<small>1ポイ＝${medalsPerPoi}枚</small></h3><div id="changeRow"></div><h3>パチンコ玉<small>1ポイ＝${ballsPerPoi}個</small></h3><div id="lendRow"></div>${won ? '' : prize}`)
     lendRow($('lendRow'), change)
     prizes()
@@ -94,7 +95,7 @@ export function arcade({ player, panel, toast, sound, volume, wallet, sit, still
       b.insertAdjacentHTML('afterbegin', cash(n, { still: true }))
       b.disabled = w.poi < n
     }
-    if (w.poi > 1 && !exchanges.includes(w.poi)) button(box, 'ぜんぶ', () => swap(w.poi), 'メダル ' + number(w.poi * medalsPerPoi) + '枚').insertAdjacentHTML('afterbegin', cash(w.poi, { still: true, most: 4 }))
+    if (w.poi > 1 && !w.endless && !exchanges.includes(w.poi)) button(box, 'ぜんぶ', () => swap(w.poi), 'メダル ' + number(w.poi * medalsPerPoi) + '枚').insertAdjacentHTML('afterbegin', cash(w.poi, { still: true, most: 4 }))
     if (!w.poi) $('contents').insertAdjacentHTML('beforeend', noPoi)
   }
   function open(name, machine) {

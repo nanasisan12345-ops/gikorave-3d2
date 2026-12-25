@@ -3,8 +3,9 @@
 // more. The third window also has the password that opens the same purse on another device.
 import { bankName } from './bank-front.js'
 import { cash } from './money.js'
+import { limit, poiText } from './account.js'
 
-const $ = id => document.getElementById(id), many = n => n.toLocaleString('ja-JP')
+const $ = id => document.getElementById(id), many = poiText
 const kinds = { poi: ['ポイ', 'ポイ'], medals: ['メダル', '枚'] }
 const sum = (kind, n) => (kind === 'poi' ? '' : 'メダル ') + many(n) + kinds[kind][1]
 const day = at => new Date(at + 9 * 3600000).toISOString().slice(5, 16).replace('-', '/').replace('T', ' ')
@@ -43,7 +44,7 @@ export function banking({ panel, toast, wallet, line, modal }) {
   /* ------- in and out */
   function amount(way, kind = 'poi', n = 0) {
     if (!ready()) return
-    const w = wallet(), from = way > 0 ? w : w.safe, most = from[kind]
+    const w = wallet(), from = way > 0 ? w : w.safe, most = Math.min(from[kind], limit - (way > 0 ? w.safe[kind] : 0))
     show(says(way > 0 ? 'お預け入れですね。いくらになさいますか？' : 'お引き出しですね。いくらになさいますか？')
       + `<div class="purseKinds">${Object.entries(kinds).map(([k, [name]]) => `<button type="button" class="streetChoice${k === kind ? ' on' : ''}" data-kind="${k}" aria-pressed="${k === kind}">${name}<small>${way > 0 ? '手持ち' : 'お預かり'} ${many(from[k])}</small></button>`).join('')}</div>
       <output class="figure" id="figure" aria-live="polite"></output><div class="pad" id="pad" tabindex="-1"></div>`)
@@ -159,6 +160,10 @@ export function banking({ panel, toast, wallet, line, modal }) {
       go.disabled = true
       const sheet = $('tellerKeys'), m = await line.link(text)
       if (!modal.open || sheet !== $('tellerKeys')) return
+      if (m?.act === 'keeper') {
+        show(says('管理人さんでしたか。いつもありがとうございます') + table() + '<p class="handNote">ポイは、使っても渡しても減りません。近くの人に贈るときは、左上の「ポイ」からどうぞ。</p>')
+        return button('おわる', () => modal.close(), 'main')
+      }
       if (m?.act !== 'linked') return enter(text, m?.text ?? 'いまはつなげられませんでした')
       show(says('つながりました。こちらのおさいふをお使いください') + table())
       button('おわる', () => modal.close(), 'main')

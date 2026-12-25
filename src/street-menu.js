@@ -5,6 +5,7 @@ import { destinationOf } from './town.js'
 import { left, works } from './earnings.js'
 import { prizeList } from './prizes.js'
 import { trinketList } from './trinkets.js'
+import { poiText } from './account.js'
 import { cash, dye, pocketful, turnable } from './money.js'
 
 const $ = id => document.getElementById(id)
@@ -142,13 +143,16 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
   }
   function pocket() {
     const w = wallet()
-    panel('おさいふ','<div class="purse"><span>ポイ<b>'+w.poi.toLocaleString('ja-JP')+'</b></span><span>メダル<b>'+w.medals.toLocaleString('ja-JP')+'</b></span></div>'+pocketful(w.poi)+(w.online ? '' : '<p class="handNote">いま街とつながっていないので、ポイをもらったり使ったりできません。</p>')+(w.safe.poi || w.safe.medals ? '<p class="handNote">しおかぜ銀行のお預かり　<b>'+w.safe.poi.toLocaleString('ja-JP')+'ポイ</b>・<b>メダル '+w.safe.medals.toLocaleString('ja-JP')+'枚</b></p>' : '')+'<div id="pocketHand"></div><p>別の端末でも同じおさいふを使うには、南通りの「しおかぜ銀行」3番の窓口へどうぞ。</p><p>ポイは街のお金。ゲームセンターでメダルに替えて遊べます。お金を押すと裏返ります。</p>'+prizeList(w.prizes)+trinketList(w.trinkets)+'<h3>ポイがもらえること</h3>'+
+    panel('おさいふ','<div class="purse"><span>ポイ<b>'+poiText(w.poi)+'</b></span><span>メダル<b>'+w.medals.toLocaleString('ja-JP')+'</b></span></div>'+(w.endless ? '<p class="keeperNote">管理人のおさいふです。ポイは、使っても渡しても減りません。</p>' : pocketful(w.poi))+(w.online ? '' : '<p class="handNote">いま街とつながっていないので、ポイをもらったり使ったりできません。</p>')+(w.safe.poi || w.safe.medals ? '<p class="handNote">しおかぜ銀行のお預かり　<b>'+w.safe.poi.toLocaleString('ja-JP')+'ポイ</b>・<b>メダル '+w.safe.medals.toLocaleString('ja-JP')+'枚</b></p>' : '')+'<div id="pocketHand"></div><p>別の端末でも同じおさいふを使うには、南通りの「しおかぜ銀行」3番の窓口へどうぞ。</p><p>ポイは街のお金。ゲームセンターでメダルに替えて遊べます。'+(w.endless ? '' : 'お金を押すと裏返ります。')+'</p>'+prizeList(w.prizes)+trinketList(w.trinkets)+'<h3>ポイがもらえること</h3>'+
       '<table class="works">'+Object.entries(works).map(([id,v])=>{
         const n = left(w,id,w.now())
         return '<tr'+(n ? '' : ' class="done"')+'><td>'+v.name+'</td><td>'+v.pay+'ポイ</td><td>'+(n ? 'あと'+n+'回' : 'また明日')+'</td></tr>'
       }).join('')+'</table><small>回数は毎日0時に戻ります。ほかに、町の人の小さなお願いでももらえます。</small>')
     turnable($('contents'))
-    if (giving()) button(giving().offered() ? 'ポイを受け取る' : '近くの人にポイを手渡す', () => giving().choose(), $('pocketHand'))
+    if (giving()) {
+      button(giving().offered() ? 'ポイを受け取る' : w.endless ? '近くの人にポイを贈る' : '近くの人にポイを手渡す', () => giving().choose(), $('pocketHand'))
+      if (w.endless) button('贈り物の記録', () => giving().record(), $('pocketHand'))
+    }
   }
   // The tags are written only when something about them has changed.
   let shownPoi = null, shownErrand, shownLive
@@ -159,8 +163,9 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
       tag.classList.toggle('off', !online)
     }
     if (poi !== shownPoi) {
-      tag.querySelector('b').textContent = poi.toLocaleString('ja-JP')
-      if (shownPoi != null && poi > shownPoi) {
+      tag.querySelector('b').textContent = poiText(poi)
+      tag.classList.toggle('endless', !!wallet().endless)
+      if (shownPoi != null && poi > shownPoi && !wallet().endless) {
         const up = tag.querySelector('em')
         up.innerHTML = '+'+(poi-shownPoi)+cash(poi-shownPoi)
         up.getAnimations?.().forEach(a => a.cancel())
