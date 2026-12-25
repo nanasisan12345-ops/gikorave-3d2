@@ -65,6 +65,7 @@ import { upperStreet, stalls } from './harborland.js'
 import { club, moves, toggleDance } from './dance.js'
 import { hillLevel, clubLevel, approach } from './audibility.js'
 import { clubMural } from './club-mural.js'
+import { keen } from './night-light.js'
 import { HillRadio } from './radio.js'
 import { Jukebox, jukeboxMenu } from './jukebox.js'
 import { closeUp } from './jukebox-machine.js'
@@ -125,6 +126,8 @@ let ground = world,
   entrance = null,
   nearest = null
 const interiors = new Map()
+// Lit windows, signs and lamps far away shine through the haze of the night.
+keen(kit.unlit, .62)
 const core = town(kit, ground, outside),
   board = boardView(kit, embeddedBoard, embeddedDisc),
   shore = coast(kit, ground, outside, embeddedViewer, embeddedWaterfront),

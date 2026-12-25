@@ -2,6 +2,7 @@ import { T, TAU, half, canvas, flat, lampTex } from './art.js'
 import { brass, iron } from './props.js'
 import { plazaLampX } from './town.js'
 import { trial } from './studies.js'
+import { keen } from './night-light.js'
 
 const enamel = '#135466',
   copper = '#3f948b',
@@ -46,9 +47,20 @@ function clockFace(c, seconds) {
 export const clockTower = { x: 0.81, z: -34.22 }
 function tower(k, face) {
   // Stands on the roof of 宵待. Keep in step with its row in streetscape.js.
+  // After dark floodlights on the ledge wash the walls, brightest at the foot, and a row of
+  // bulbs runs round the eaves and up the ridges of the roof.
+  const lit = (color, foot, r, g, b) => keen(new T.MeshLambertMaterial({ color, flatShading: true }), .85, `
+    float up=max(0.,vTown.y-${foot});totalEmissiveRadiance+=diffuseColor.rgb*vec3(${r},${g},${b})*(.34+.9*exp(-up*.62))*keenNight.x;`)
+  const wall = lit(ivory, '9.8', '1.25', '.80', '.40'), roof = lit(copper, '13.9', '.62', '.62', '.50'), bulb = '!#ffe0a0'
   k.group(clockTower.x, 0, clockTower.z, 0, () => {
+    for (let i = 0; i < 4; i++) k.group(0, 0, 0, i * half, () => {
+      for (let j = -4; j <= 4; j++) k.ball(j * .66, 13.8, 2.80, .062, .062, .062, bulb)
+      for (const s of [-1, 1]) { k.box(s * 1.2, 9.90, 2.62, .46, .13, .16, iron); k.box(s * 1.2, 9.975, 2.62, .38, .03, .11, gold) }
+      k.glow(0, 10.3, 2.62, 3.6, 0xffb45a, .34)
+      for (const t of [.2, .45, .7]) k.ball(-2.79 + 2.11 * t, 14.19 + 1.85 * t, 2.79 - 2.11 * t, .055, .055, .055, bulb)
+    })
     k.box(0, 9.58, 0, 5.52, 0.49, 5.52, enamel)
-    k.box(0, 11.66, 0, 4.58, 4.14, 4.58, ivory)
+    k.box(0, 11.66, 0, 4.58, 4.14, 4.58, wall)
     for (let i = 0; i < 4; i++)
       k.group(0, 0, 0, i * half, () => {
         for (const side of [-1, 1]) {
@@ -64,7 +76,7 @@ function tower(k, face) {
         ])
           k.cyl(0, 11.72, z, r, 0.15, color, 48, r, half)
         k.plane(0, 11.72, 2.58, 3.1, 3.1, face)
-        k.glow(0, 11.72, 2.64, 6.7, 0xffce6e, 0.33)
+        k.glow(0, 11.72, 2.64, 6.7, 0xffce6e, 0.46)
       })
     for (const [y, size, h, color] of [
       [9.84, 5, 0.1, gold],
@@ -74,14 +86,14 @@ function tower(k, face) {
     ]) {
       k.box(0, y, 0, size, h, size, color)
     }
-    k.group(0, 0, 0, Math.PI / 4, () => k.cyl(0, 14.99, 0, 3.98, 1.88, copper, 4, 0.96))
+    k.group(0, 0, 0, Math.PI / 4, () => k.cyl(0, 14.99, 0, 3.98, 1.88, roof, 4, 0.96))
     for (const a of [-1, 1])
       for (const b of [-1, 1]) k.beam([a * 2.79, 14.1, b * 2.79], [a * 0.68, 15.95, b * 0.68], 0.105, brass)
     k.box(0, 15.97, 0, 1.52, 0.15, 1.52, enamel)
     k.cyl(0, 16.34, 0, 0.49, 0.73, gold, 8)
     k.cyl(0, 16.96, 0, 0.85, 0.62, enamel, 8, 0.08)
     k.ball(0, 17.36, 0, 0.16, 0.16, 0.16, gold)
-    k.glow(0, 16.4, 0, 4.5, 0xff9848, 0.51)
+    k.glow(0, 16.4, 0, 5.4, 0xffa458, 0.66)
   })
 }
 
@@ -136,7 +148,7 @@ function printBanner(c, season) {
 
 export function square(k, g) {
   const dial = canvas(384, 384, (c) => clockFace(c, 0))
-  const face=flat(0xffffff,{map:dial,alphaTest:.45})
+  const face=keen(flat(0xffffff,{map:dial,alphaTest:.45}),.95)
   tower(k,face)
   const fabric = canvas(200, 400, (c) => printBanner(c, '春'))
   const banner = flat(0xffffff, { map: fabric })

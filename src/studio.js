@@ -1,18 +1,37 @@
 import { T, TAU, half, flat, canvas, label } from './art.js'
 import { iron, brass } from './props.js'
-import { keen } from './night-light.js'
+import { keen, lampString } from './night-light.js'
 
 // Four tapered trusses above the rooftop. After dark they are lit from below like Tokyo
-// Tower: amber steel, brightest right above each row of floodlights, two bright decks and
-// lamps at the joints. The obstruction lights keep blinking.
+// Tower on a festive night: red steel turning magenta towards the top, a golden spire, and
+// hundreds of pink and violet lamps on the lattice. The obstruction lights keep blinking.
+const foot = { x: -38.27, y: 6.72, z: -12.91 }, ledge = y => 1.73 - .18 * y / 1.9
+export const illumination = []
+for (let side = 0; side < 4; side++) {
+  const put = (x, y, z, kind) => {
+    const c = [1, 0, -1, 0][side], s = [0, 1, 0, -1][side]
+    illumination.push({ at: [foot.x + x * c + z * s, foot.y + y, foot.z - x * s + z * c], y, side, kind })
+  }
+  // One lamp on every leg, and between them two and one by turns.
+  for (let i = 1; i < 16; i++) {
+    const y = i * .95, r = ledge(y)
+    if (Math.abs(y - 7.95) < .5) continue
+    put(-r - .05, y, r + .05, 'lattice')
+    for (const t of i % 2 ? [0] : [-.42, .42]) put(t * r, y, r + .07, 'lattice')
+  }
+  for (let i = 0; i < 8; i++) put(-1.25 + i * .357, 8.34, 1.27, 'deck')
+  for (let i = 0; i < 4; i++) put(-.66 + i * .44, 15.92, .70, 'top')
+}
+for (let i = 0; i < 5; i++) illumination.push({ at: [foot.x, foot.y + 16.3 + i * .93, foot.z], y: 16.3 + i, side: 0, kind: 'spire' })
 export function mast(k) {
   const lamp = keen(flat(0xff5454), .9)
-  const steel = (color, r, g, b) => keen(new T.MeshLambertMaterial({ color, flatShading: true }), .85, `
+  const steel = (color, low, high) => keen(new T.MeshLambertMaterial({ color, flatShading: true }), .85, `
     float up=vTown.y-6.72,flood=.5+.34*exp(-max(0.,up)*.34)+.42*exp(-max(0.,up-7.7)*.34)*step(7.6,up)+.34*exp(-max(0.,up-15.3)*.5)*step(15.2,up);
-    totalEmissiveRadiance+=vec3(${r},${g},${b})*flood*keenNight.x;`)
+    vec3 tone=mix(mix(vec3(${low}),vec3(${high}),smoothstep(4.5,13.,up)),vec3(1.7,.86,.24),smoothstep(15.5,15.9,up));
+    totalEmissiveRadiance+=tone*flood*keenNight.x;`)
   k.group(-38.27, 6.72, -12.91, half, () => {
     k.box(0, 0, 0, 4.1, 0.32, 4.1, iron)
-    const paint = [steel('#ec5949', '1.18', '.27', '.035'), steel('#f8e8ce', '1.2', '.55', '.17')], bulb = '!#ffe2a4'
+    const paint = [steel('#ec5949', '1.3,.07,.035', '1.05,.10,.52'), steel('#f8e8ce', '1.3,.15,.08', '1.,.36,.92')]
     for (let f = 0; f < 4; f++)
       k.group(0, 0, 0, f * half, () => {
         for (let i = 0; i < 8; i++) {
@@ -22,7 +41,6 @@ export function mast(k) {
             shade = paint[Math.floor(i / 2) % 2]
           k.beam([r, y, r], [d, y + 1.9, d], 0.128, shade)
           k.box(0, y, r, r * 2, 0.1, 0.1, shade)
-          k.box(r, y + .02, r, .11, .11, .11, bulb)
           for (const s of [-1, 1]) k.beam([r * s, y, r], [-d * s, y + 1.9, d], 0.068, shade)
         }
       })
@@ -36,12 +54,12 @@ export function mast(k) {
       k.box(0, y + .36, 0, r * 1.66, .42, r * 1.66, '!#fff1cc')
       k.box(0, y + .61, 0, r * 1.78, .08, r * 1.78, iron)
       for (let a = 0; a < 4; a++) k.group(0, 0, 0, a * half, () => { for (let j = -2; j <= 2; j++) k.box(j * r * .4, y + .36, r * .835, .05, .42, .03, iron) })
-      k.glow(0, y + .4, 0, r * 2.6, 0xffc070, .5)
+      k.glow(0, y + .4, 0, r * 2.6, 0xc9a0ff, .42)
     }
     for (let i = 0; i < 5; i++) k.cyl(0, 15.79 + i * 0.98, 0, 0.135, 0.98, paint[i % 2])
     k.ball(0, 20.36, 0, 0.23, 0.27, 0.23, lamp, 1)
     // The air inside the trusses glows.
-    for (const [y, size, o] of [[1.6, 5, .34], [4.6, 4.4, .3], [10.6, 3.2, .3], [13.2, 2.6, .26], [17.4, 2, .22]]) k.glow(0, y, 0, size, 0xff8a36, o)
+    for (const [y, size, o, c] of [[1.6, 5, .30, 0xff3b2a], [4.8, 5.4, .34, 0xd02cff], [10.8, 4.6, .36, 0xb030ff], [13.6, 3.6, .34, 0xd850ff], [17.6, 2.8, .46, 0xff9a30]]) k.glow(0, y, 0, size, c, o)
     for (const s of [-1, 1])
       k.group(0, 0, 0, s * 0.91, () => {
         k.cyl(0, 9, 1.02, 0.81, 0.38, '#eff1e8', 16, 0.17, -half)
@@ -51,7 +69,34 @@ export function mast(k) {
     k.plane(0, 0.76, 2.29, 5.48, 1, label('FM　高台ラヂヲ', '#ffe6b6', '#1b575d'))
     k.glow(0, -.1, 2.44, 4.3, 0xffc687, 0.16)
   })
-  return (time) => lamp.color.setRGB(0.21 + 2.6 * Math.max(0, Math.cos((TAU * time) / 2.6)) ** 6, 0.028, 0.02)
+  const wide = { lattice: 2.3, deck: 1.7, top: 1.5, spire: 2.6 }, n = illumination.length
+  const string = lampString(k.root, illumination.flatMap(l => l.at), illumination.map(l => wide[l.kind]))
+  const cores = new T.InstancedMesh(new T.IcosahedronGeometry(.078, 1), new T.MeshBasicMaterial({ fog: false }), n - 5), m = new T.Matrix4()
+  for (let i = 0; i < n - 5; i++) cores.setMatrixAt(i, m.makeTranslation(...illumination[i].at))
+  cores.frustumCulled = false
+  k.root.add(cores)
+  const pink = new T.Color('#ff2fc4'), violet = new T.Color('#9a48ff'), ice = new T.Color('#7f9dff'), gold = new T.Color('#ff9a2e'), white = new T.Color('#ffffff'), off = new T.Color('#c9b8bd'), c = new T.Color(), core = new T.Color()
+  let lit = null
+  return (time) => {
+    lamp.color.setRGB(0.21 + 2.6 * Math.max(0, Math.cos((TAU * time) / 2.6)) ** 6, 0.028, 0.02)
+    if (!string.visible) {
+      if (lit !== false) { for (let i = 0; i < n - 5; i++) cores.setColorAt(i, off); cores.instanceColor.needsUpdate = true }
+      lit = false
+      return
+    }
+    lit = true
+    const colors = string.geometry.attributes.color
+    illumination.forEach((l, i) => {
+      // Violet waves climb the tower; every lamp also sparkles a little by itself.
+      const wave = .5 + .5 * Math.sin(l.y * .62 - time * .9 + l.side * .5), spark = .82 + .30 * Math.max(0, Math.sin(time * 2.3 + i * 2.4)) ** 6
+      if (l.kind === 'lattice') c.copy(pink).lerp(violet, wave * .85)
+      else c.copy(l.kind === 'spire' ? gold : l.kind === 'deck' ? ice : violet)
+      c.multiplyScalar(spark)
+      colors.setXYZ(i, c.r, c.g, c.b)
+      if (i < n - 5) cores.setColorAt(i, core.copy(c).lerp(white, .55))
+    })
+    colors.needsUpdate = cores.instanceColor.needsUpdate = true
+  }
 }
 
 export function broadcast(k) {

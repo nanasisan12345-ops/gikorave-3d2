@@ -4,7 +4,9 @@ import { brass, iron, bench, lamp } from './props.js'
 import { promenade, garland, railing } from './seaside.js'
 import { wharf, footHeight } from './town.js'
 import { inlet } from './quarter.js'
+import { keen } from './night-light.js'
 import { sail, seats, timetable } from './cruise.js'
+import { boatLights, sailCloth } from './boat-lights.js'
 
 const white = '#fff3d9', hullBlue = '#164564', rope = '#d4ae7c', red = '#e3472d'
 const water = -0.56
@@ -60,7 +62,7 @@ function yacht(scene, glass, sails) {
   group.scale.setScalar(.86)
   group.rotation.order = 'YXZ'
   scene.add(group)
-  k.model(glazing(sails,glass))
+  k.model(sailCloth(glazing(sails,glass)))
   for(const s of [-1,1])for(let i=0;i<8;i++)
     k.ball(s*(1.21-.053*Math.abs(i-3)),.008,(i-3)*.71,.084,.025,.39,'#a1dcdb')
   for(let s of [-1,1])k.ball(s*.85,1.19,1.34,.084,.084,.084,'!#ffdc89')
@@ -197,7 +199,7 @@ export function harborFront(k,g,scene,models) {
   }
   const clearWindow=new T.Color(0x87a6ac), litWindow=new T.Color(0xffce8b)
   const dayGlass = new T.Color('#1e4359'), litGlass = new T.Color('#ffc26a')
-  const glass = flat(dayGlass)
+  const glass = keen(flat(dayGlass), .9)
   const { ship, light } = launch(scene,glass,models.hull,k.signs)
   const bridge=gangway(scene,ship)
   const moored=yacht(scene,glass,models.sails)
@@ -216,6 +218,7 @@ export function harborFront(k,g,scene,models) {
   const passage=moored.clone()
   passage.scale.setScalar(.63)
   scene.add(passage)
+  const festoon=boatLights(scene,[...boats.slice(1),passage])
   g.overhead(34.52,21.7,1.8,2.06,5.92,water)
   const foam = new T.Group(), spray = new Kit(foam)
   for (const s of [-1,1]) {
@@ -253,6 +256,7 @@ export function harborFront(k,g,scene,models) {
     glass.color.lerpColors(dayGlass, litGlass, strength)
     windows.color.lerpColors(clearWindow,litWindow,strength)
     light(strength)
+    festoon(t,strength,camera)
     const near = Math.hypot(camera.x - 39, camera.z - 10) < 55
     ropes.visible = near
 
