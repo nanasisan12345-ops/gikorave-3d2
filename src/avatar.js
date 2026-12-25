@@ -119,6 +119,12 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
       p.splice(i,6,side?91:95+s*28,125,side?108:95+s*34,143,side?138:95+s*22,y)
     }
   }
+  if (motion?.rod) {
+    // Both hands on the grip, one before the other; a little life while something pulls.
+    const pull = motion.rod > 1 ? 3 * Math.sin(motion.tug * 13) : 0
+    if (side) p.splice(0, 12, 88, 126, 104, 146, 134, 139 + pull, 92, 126, 112, 142, 140, 134 + pull)
+    else p.splice(0, 12, 66, 126, 62, 147, 88, 143 + pull, 122, 126, 127, 146, 102, 137 + pull)
+  }
   const gesture = motion?.gesture
   gestureArms(p, gesture, side, back)
   if (motion?.drink) {
@@ -199,7 +205,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     if (
       profile ||
       (!back &&
-        (!motion || gesture || motion.dancing > 0 || motion.sitting > 0) &&
+        (!motion || gesture || motion.rod || motion.dancing > 0 || motion.sitting > 0) &&
         ((i === 0 && p[4] > 58) || (i === 6 && p[10] < 130)))
     ) {
       pen(arm(i))
@@ -392,16 +398,16 @@ function animatedPortrait(person, distant = false) {
     last = -Infinity,
     view
   const draw = (time, frame, side, talk, back, motion) => {
-    const resting = motion.dancing || motion.gesture || motion.drink
+    const resting = motion.dancing || motion.gesture || motion.drink || motion.rod
       ? null
       : motion.recline === 1
         ? 'lounge'
         : motion.sitting === 1
           ? 'sit'
           : null
-    const id = [person.avatar, frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.grip?.arm, motion.flush, Math.round((motion.hic || 0) * 6), motion.hic && motion.turned, person.outfit, person.photo?.face].join('-')
+    const id = [person.avatar, frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.rod, motion.grip?.arm, motion.flush, Math.round((motion.hic || 0) * 6), motion.hic && motion.turned, person.outfit, person.photo?.face].join('-')
     // Breathing is handled by the mesh. Reuse the still pose between expressions.
-    if (!motion.keys && !motion.balance && (resting || motion.still) && view === id) return tex
+    if (!motion.keys && !motion.balance && motion.rod !== 2 && (resting || motion.still) && view === id) return tex
     if (!tex) {
       tex = canvas(192 * size, 224 * size, () => {})
       tex.generateMipmaps = false
@@ -616,9 +622,11 @@ export function makeVisual(person, scene, visibility) {
         !motion.gesture && (person.name==='こなつ'||person.name==='まめ')
       motion.swim=gear===3 || afloat ? undefined : person.swim
       motion.keys=seat?.slot.keys
+      motion.rod=person.rod && !seat && !person.swim ? person.rod>3&&person.rod<7 ? 2 : 1 : 0
+      motion.tug=time
       motion.balance=afloat;motion.paddle=stroke
       if(person.swim){motion.still=false;motion.walking=motion.lift=motion.stride=0}
-      mat.map = motion.watching || motion.bag || person.swim || active || motion.grip || person.outfit || shot?.face
+      mat.map = motion.watching || motion.bag || motion.rod || person.swim || active || motion.grip || person.outfit || shot?.face
         || person.tipsy ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
         : portrait(person.avatar, side, back, person.npc || distant ? 1 : 2)
       const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride + (motion.gesture?.lean || 0) +

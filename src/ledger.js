@@ -7,6 +7,10 @@ import { begin, catchBall, enter, helping, pay as pockets, valid } from './pachi
 import { amount, medalsPerPoi, whole } from './account.js'
 import { atOnce } from './prizes.js'
 import { gap, nooks, reach } from './nooks.js'
+import { baits, bite, canFish, creelMost, patience, work } from './fish.js'
+import { buyers, dayOf, price, sold } from './market.js'
+import { tackleAt } from './tackle-plan.js'
+import { basket } from './shells.js'
 
 // More medals than this nobody wins in a day, counted against what was lost: the greatest wins of
 // the hall several times over. The games run on the page, so this is where made-up wins end.
@@ -130,6 +134,51 @@ function rummage(money, book, op, now, { random, strict, pose }) {
   g.nooks.poi += got?.poi ?? 0
   return { ...got, ...mood }
 }
+// A line in the water: the town draws the fish when it is cast, and gives it out when it was
+// brought in, neither before it bit nor faster than a hand can turn the reel.
+function cast(money, op, now, { random, strict, pose }) {
+  const g = money.data.guard, b = Number.isInteger(op.b) ? baits[op.b] : null, at = pose && canFish(pose)
+  if (!b || strict && (!at || now - (g.cast?.at ?? 0) < 1500) || money.creel.length >= creelMost) return null
+  if (b.poi) {
+    if (!(money.bait[b.id] > 0)) return null
+    money.keep('bait', { ...money.bait, [b.id]: money.bait[b.id] - 1 })
+  }
+  const got = bite(at?.place ?? 'pier', money.rod, op.b, now, random)
+  g.cast = { at: now, ...got }
+  return { wait: got.wait, pull: got.pull }
+}
+function land(money, op, now, { strict, pose }) {
+  const g = money.data.guard, c = g.cast
+  if (!c?.id) return null
+  g.cast = { at: c.at }
+  if (!op.ok || strict && (now - c.at < c.wait + work(c.pull, money.rod) * 700 || now - c.at > c.wait + patience || !pose || !canFish(pose))) return null
+  return money.land(c.id, c.cm)
+}
+// Fish by their numbers, things from the beach by kind and count. A shop takes only so many a day.
+function vend(money, op, now, { strict, pose }) {
+  const b = Number.isInteger(op.s) ? buyers[op.s] : null, day = dayOf(now)
+  if (!b || strict && pose?.room !== b.room) return null
+  const before = sold(money.stalls, op.s, day)
+  let left = b.most - before, poi = 0, n = 0
+  if (b.kind === 'fish') {
+    for (const no of Array.isArray(op.no) ? op.no.slice(0, b.most) : []) {
+      const f = money.creel.find(f => f.no === no), pays = f ? price(op.s, f.id, f.cm, day) : 0
+      if (!pays || left < 1) continue
+      money.letGo(no)
+      poi += pays
+      n++
+      left--
+    }
+  } else if (typeof op.id === 'string' && Object.hasOwn(money.basket, op.id)) {
+    const pays = price(op.s, op.id, 0, day), have = money.basket[op.id]
+    n = pays ? Math.min(left, have, whole(op.n)) : 0
+    poi = n * pays
+    if (n) money.keep('basket', basket({ ...money.basket, [op.id]: have - n }))
+  }
+  if (!n) return null
+  money.keep('stalls', { day, n: { ...(money.stalls.day === day ? money.stalls.n : {}), [op.s]: before + n } })
+  return { poi: money.earn(poi), n }
+}
 // op.k names the action. `null` or 0 as the answer: it did not happen. `strict` is the server,
 // which believes neither the clock nor the place of the visitor.
 export function act(money, op, { now = Date.now(), random = Math.random, guess = false, strict = false, pose } = {}) {
@@ -157,6 +206,17 @@ export function act(money, op, { now = Date.now(), random = Math.random, guess =
       case 'stroke': if (!guess && cats.includes(op.c)) book.stroke(op.c, now); return null
       case 'gift': return guess || !cats.includes(op.c) ? null : book.takeGift(op.c, now)
       case 'rummage': return guess ? null : rummage(money, book, op, now, { random, strict, pose })
+      case 'sand': {
+        const s = book.sand(now).find(s => s.i === op.i)
+        if (!s || strict && (now - (g.sand ?? 0) < 500 || pose?.room !== 'sea' || pose.swim || Math.hypot(pose.x - s.x, pose.z - s.z) > 3)) return null
+        g.sand = now
+        return book.takeSand(op.i, now)
+      }
+      case 'cast': return guess ? null : cast(money, op, now, { random, strict, pose })
+      case 'land': return guess ? null : land(money, op, now, { strict, pose })
+      case 'letgo': return money.letGo(op.no)
+      case 'tackle': return !strict || pose?.room === 'sea' && Math.hypot(pose.x - tackleAt.x, pose.z - tackleAt.z) < 5 ? money.tackle(op.w) : null
+      case 'vend': return vend(money, op, now, { strict, pose })
       case 'errand': return errand(money, op, now, strict)
       case 'medals': {
         const poi = money.spend(op.poi)

@@ -3,7 +3,7 @@
 import { T, Kit, half, TAU, tiled, worldPlane, label, canvas } from './art.js'
 import { lamp, bench, board, strand, lantern, rail, iron, cream, wood, brass } from './props.js'
 import { stand, chance } from './woods.js'
-import { eastHalf, seesEast, lane, south, plots, plotSize } from './south-plan.js'
+import { eastHalf, seesEast, lane, south, plots, plotSize, strand as sands } from './south-plan.js'
 import { bankHouse } from './bank-front.js'
 
 const { sin, cos } = Math
@@ -332,9 +332,23 @@ export function southStreet(town, g, scene) {
   bench(k, g, 8.2, 0, 64.2, half)
   lamp(k, g, 9.55, 0, 60.6)
   board(k, g, -28.3, 0, 61.2, .5, ['海の見える手すり →', '← 大きな楠'])
-  // The ground falls away to the shore in three steps of grass and sand.
-  for (const [x, w, y, c] of [[12.6, 3.6, -.3, '#8fae5e'], [16, 4.4, -.52, '#b9b272'], [19.6, 4.4, -.74, '#dcc79c']]) k.box(x, y - .4, 62, w, .8, 33, c)
+  // The ground falls away to the beach in two steps of grass.
+  for (const [x, w, y, c] of [[12.6, 3.6, -.3, '#8fae5e'], [16, 4.4, -.52, '#b9b272']]) k.box(x, y - .4, 62, w, .8, 33, c)
   for (let i = 0; i < 36; i++) { const x = 11.6 + 7.6 * chance(i, 81), z = 47 + 30 * chance(i, 82); k.ball(x, -.3 - .055 * (x - 11), z, .42, .2 + .14 * chance(i, 83), .42, ['#7f9e5a', '#a9b06a', '#93b463'][i % 3]); if (i % 3 === 0) k.ball(x + .3, -.05 - .055 * (x - 11), z + .2, .09, .08, .09, ['#f6d36a', '#f3b4cf'][i % 2]) }
+  // A rope keeps walkers on the sand off the grass. Marram grass has crept past it.
+  for (let i = 0; i <= 12; i++) {
+    const x = sands.x - .22 + .12 * sin(i * 1.7), z = 41.7 + i * 2.6, next = sands.x - .22 + .12 * sin(i * 1.7 + 1.7)
+    k.cyl(x, -.28, z, .055, .68, i % 2 ? '#a98a66' : '#947452', 6)
+    if (i < 12) for (let j = 0; j < 4; j++) { const at = t => [x + (next - x) * t, .0 - .6 * t * (1 - t), z + 2.6 * t]; k.beam(at(j / 4), at(j / 4 + .25), .035, '#e6d3a8') }
+  }
+  for (let i = 0; i < 30; i++) {
+    const x = sands.x - .75 + 1.9 * chance(i, 91) ** 2, z = 42 + 34 * chance(i, 92), h = .34 + .3 * chance(i, 93), c = ['#8aa35c', '#a3ad68', '#c2b878'][i % 3]
+    for (let j = 0; j < 4; j++) { const a = i + j * 1.6; k.beam([x, -.62, z], [x + .24 * cos(a), -.62 + h * (1 - .12 * j), z + .24 * sin(a)], .035, c) }
+  }
+  for (const [x, z, h] of [[15.4, 47.2, 3.7], [14.2, 50.4, 3.1]]) stand(k, 'matsu-b', x, -.45, z, h, 1.35)
+  // A dinghy lies keel up on two logs, as fishermen leave them for the winter.
+  k.group(20.9, -.6, 56.6, .42, () => { if (typeof embeddedCampus !== 'undefined') k.model(embeddedCampus['shore-boat']) }); k.shade(20.9, -.585, 56.6, 3.9, 2.6)
+  for (const u of [-.75, 0, .75]) g.round(20.9 + u * cos(.42), 56.6 - u * sin(.42), .62, .75, -.6)
   k.finish(); rear.finish()
   return { floors, tick: eye => { behind.visible = seesEast(eye) } }
 }

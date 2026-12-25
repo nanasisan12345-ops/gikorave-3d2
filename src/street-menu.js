@@ -19,7 +19,7 @@ function button(label, click, parent = $('contents')) {
   return b
 }
 
-export function streetMenu(player, residents, online, panel, toast, clock, wallet, search, thank, giving = () => null) {
+export function streetMenu(player, residents, online, panel, toast, clock, wallet, search, thank, giving = () => null, sea = () => null) {
   // The book of deliveries is read again when the town has sent another one.
   let read, pages
   const book = {
@@ -147,8 +147,9 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
       '<table class="works">'+Object.entries(works).map(([id,v])=>{
         const n = left(w,id,w.now())
         return '<tr'+(n ? '' : ' class="done"')+'><td>'+v.name+'</td><td>'+v.pay+'ポイ</td><td>'+(n ? 'あと'+n+'回' : 'また明日')+'</td></tr>'
-      }).join('')+'</table><small>回数は毎日0時に戻ります。ほかに、町の人の小さなお願いでももらえます。</small>')
+      }).join('')+'</table><small>回数は毎日0時に戻ります。ほかに、町の人の小さなお願いや、釣った魚・砂浜で拾ったものを売ってももらえます。</small>')
     turnable($('contents'))
+    if (sea()) button('魚かごと、海の図鑑', () => sea().creel(), $('pocketHand')).id = 'seaCollection'
     if (giving()) {
       button(giving().offered() ? 'ポイを受け取る' : w.endless ? '近くの人にポイを贈る' : '近くの人にポイを手渡す', () => giving().choose(), $('pocketHand'))
       if (w.endless) button('贈り物の記録', () => giving().record(), $('pocketHand'))

@@ -7,6 +7,7 @@ import { avatarIndex } from './characters.js'
 import { perform } from './gestures.js'
 import { footHeight } from './town.js'
 import { mall } from './quarter.js'
+import { keeperAt } from './tackle-plan.js'
 
 const half = Math.PI / 2
 const dress = (clothes, color, hat = 0, face = 0, neck = 0) => [hat, face, neck, clothes, 0, 0, 0, color]
@@ -47,6 +48,7 @@ export const pitches = [
   { name: 'みなと', type: 'bear', stall: '波止場スタンド', x: mall.x1 - .1 - bay, z: -8.09 - aside, quay: true, outfit: dress(1, 0) },
   { name: 'はんな', type: 'fox', x: mall.x1 + .52, z: -11.88, outfit: dress(1, 2), line: '帆布のかばんと港の硝子、どちらも手づくりです。ゆっくり見ていってね。' },
   { name: 'うみか', type: 'snow', x: mall.sea[0] - .5, z: -11.35, dir: -half, outfit: dress(2, 1), line: 'この海図、灯台の島まで描いてあるんですよ。' },
+  { name: 'しげ', type: 'rice', counter: '海づり屋', x: keeperAt.x, z: keeperAt.z, dir: half, outfit: dress(2, 1, 2) },
 ]
 
 // ground: the town, where the two keepers in the open take up a little room.
@@ -55,7 +57,7 @@ export function shopStaff(ground) {
   const outdoors = pitches.map((s, i) => {
     const y = s.stall ? level(s.x, s.z, footHeight(s.quay ? mall.x1 + 1 : mall.street + 1, s.z)) + .1 + (s.up ?? 0) : 0
     if (!s.stall) ground.round(s.x, s.z, .26, 1.2)
-    return Object.assign(actor(s.name, avatarIndex(s.type), s.x, s.z, { npc: true, dir: s.dir ?? half, phase: i * 1.9, outfit: s.outfit, stand: y, line: s.line }), { keeper: true, shop: s.stall })
+    return Object.assign(actor(s.name, avatarIndex(s.type), s.x, s.z, { npc: true, dir: s.dir ?? half, phase: i * 1.9, outfit: s.outfit, stand: y, line: s.line }), { keeper: true, shop: s.stall ?? s.counter })
   })
   // Two figures serve every room; only one room is ever open.
   const indoors = [0, 1].map(i => Object.assign(actor('店員', 0, 0, -90, { npc: true, hidden: true, phase: i * 2.3 }), { keeper: true, indoor: true }))

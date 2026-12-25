@@ -23,7 +23,6 @@ export function floatModel(tube){
 }
 const hut={x:18.1,z:32.3}
 export const counter={x:hut.x+2.29,z:hut.z+.34},court={x:26.1,z:30.03}
-export const shells=[[29.72,32.51],[31.12,38.77],[26.37,24.1],[24.7,18.52]]
 export function beach(root,k,g){
   const {x,z}=hut
   g.block(x,z,3.34,8.1,3.31)
@@ -97,12 +96,6 @@ export function beach(root,k,g){
   b.ball(0,0,0,.23,.23,.23,sand,2)
   b.ball(0,0,0,.239,.113,.238,'#ff9933',2)
   b.finish();root.add(ball)
-  const items=shells.map(([x,z],i)=>{
-    const group=new T.Group(),k=new Kit(group)
-    for(let j=-4;j<=4;j++)k.group(0,0,0,j*.26,()=>k.ball(0,0,.13,.054,.071,.179,i%2?'#fc907c':'#fff2c2',1))
-    k.finish();root.add(group);group.position.set(x,-.551,z)
-    return group
-  })
   // Two piles beside the loungers leave the middle of the beach open.
   for(const [x,z,n] of [[20.88,36.12,2],[22.12,35.97,3]]){
     for(let i=0;i<n;i++)ring(k,x,-.45+.284*i,z,i%2?aqua:'#ff9478')
@@ -112,7 +105,7 @@ export function beach(root,k,g){
   for(let z=offshore.north;z<=offshore.south;z+=3)buoy(offshore.east,z)
   for(let x=33;x<76;x+=3)for(const z of [offshore.north,offshore.south])buoy(x,z)
   let service=-10
-  return {items,serve(t){service=t},update(t){
+  return {serve(t){service=t},update(t){
     const a=Math.min(1,(t-service)/1.34)
     ball.position.set(court.x+.38*Math.sin(a*3.14),-.347+2.5*Math.sin(Math.PI*a),court.z+1.61*Math.cos(Math.PI*a))
     ball.rotation.x=a*9
@@ -120,7 +113,6 @@ export function beach(root,k,g){
 }
 
 export function beachMenu(p,beach,panel,modal,toast,time,closet,paddle,order){
-  let found=0
   const house={house:true,label:'海の家 ・ 貸出と返却',use(){
     const name=gear=>gear===3?'浮き輪':'サーフボード'
     const btn=(i,text)=>'<button data-beach="'+i+'">'+text+'</button>'
@@ -145,14 +137,9 @@ export function beachMenu(p,beach,panel,modal,toast,time,closet,paddle,order){
     })
   }}
   const serve={label:'バレー ・ サーブ',use:()=>beach.serve(time())}
-  const collect=shells.map((_,i)=>({label:'貝殻を拾う',use(){
-    if(!beach.items[i].visible)return
-    beach.items[i].visible=false;toast('貝殻を拾った！　'+(++found)+' / '+shells.length)
-  }}))
   return ()=>{
     if(p.room!=='sea'||p.seat||p.ticket||p.activity)return
     if(Math.abs(p.x-counter.x)<1.93&&Math.abs(p.z-counter.z)<4.77)return house
     if(Math.hypot(p.x-court.x,p.z-court.z)<2.95)return serve
-    return collect.find((_,i)=>beach.items[i].visible&&Math.hypot(p.x-shells[i][0],p.z-shells[i][1])<1.33)
   }
 }

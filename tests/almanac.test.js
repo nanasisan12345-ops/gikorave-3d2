@@ -61,7 +61,7 @@ test('Water movement slides along the lagoon perimeter and rejects out of bounds
     assert.equal(lagoon.advance(p,x,z),0)
   }
   assert.equal(wetPose({...p,swim:1}),true)
-  for(const bad of [{room:'street'},{gallery:true},{seat:1},{x:25},{z:60},{swim:3},{swim:'1'},{x:NaN}])
+  for(const bad of [{room:'street'},{gallery:true},{seat:1},{x:25},{z:74},{swim:3},{swim:'1'},{x:NaN}])
     assert.equal(wetPose({...p,...bad}),false)
 })
 

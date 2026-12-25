@@ -16,6 +16,9 @@ export const plots = [
   { side: 'south', x: -1.2, use: 'stones' }, { side: 'south', x: 6.1, use: 'dune' },
 ]
 export const plotSize = { wide: 7.3, deep: 7.6 }
+// The sand runs on past the harbour beach, below the end of the street, to the southern headland.
+// People walk seaward of the rope at x.
+export const strand = { x: 18.45, z0: 40, z1: 72.6 }
 export const inLane = (x, z, r = 0) => x > lane.x0 + r && x < lane.x1 - r && z > lane.z0 - 1 && z < lane.z1 + 1
 export const inSouth = (x, z, r = 0) => x > south.x0 + r && x <= south.x1 && z > south.z0 + r && z < south.z1 - r
 // The east half stands behind the closed row of shops. It cannot be seen from the ground

@@ -4,6 +4,8 @@
 import { valid } from './pachinko.js'
 import { craneFee, openGames, prizeIds, shelf } from './prizes.js'
 import { pouch } from './trinkets.js'
+import { baitMost, baits, creelMost, fish, fishOf, rods } from './fish.js'
+import { basket } from './shells.js'
 
 export const ballsPerPoi = 25
 export const plates = [{ id: 'large', name: '大', balls: 2500, poi: 100 }, { id: 'medium', name: '中', balls: 500, poi: 20 }, { id: 'small', name: '小', balls: 125, poi: 5 }]
@@ -26,6 +28,10 @@ export const whole = (v, top = limit) => Number.isSafeInteger(v) && v > 0 ? Math
 export const amount = v => v === undefined || v === 0 ? 0 : whole(v) || NaN
 const object = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null
 
+// The fish in the creel, each with a number of its own, and the book: how many of each kind so far,
+// and the longest one.
+const creel = v => (Array.isArray(v) ? v : []).filter(f => whole(f?.no) && fishOf(f.id) && f.cm > 0 && f.cm < 1000).slice(-creelMost).map(({ no, id, cm }) => ({ no, id, cm }))
+const log = v => Object.fromEntries(fish.map(f => [f.id, { n: whole(v?.[f.id]?.n), cm: Number.isFinite(v?.[f.id]?.cm) ? v[f.id].cm : 0 }]).filter(([, l]) => l.n))
 export function read(saved) {
   return {
     n: whole(saved?.n), seed: typeof saved?.seed === 'string' ? saved.seed : '',
@@ -41,6 +47,10 @@ export function read(saved) {
     prizes: shelf(saved?.prizes), plays: whole(saved?.plays, openGames),
     // Odd little things found in corners.
     trinkets: pouch(saved?.trinkets),
+    // Fishing and what lay on the beach. `gathered`: everything ever picked up, for the book.
+    creel: creel(saved?.creel), log: log(saved?.log), fishNo: whole(saved?.fishNo), rod: whole(saved?.rod, rods.length - 1),
+    bait: Object.fromEntries(baits.filter(b => b.poi).map(b => [b.id, whole(saved?.bait?.[b.id], baitMost)])),
+    basket: basket(saved?.basket), gathered: basket(saved?.gathered), stalls: object(saved?.stalls) ?? {},
     // The purse of the keeper, what was given out of it, and what somebody else was given by the
     // keeper so far (a ranking can leave that out). On the server `keeper` names the key it was
     // opened with; the page is only told that it is so.
@@ -125,6 +135,37 @@ export function account(saved) {
       const fresh = ids.filter((id, i) => !s.prizes[id] && ids.indexOf(id) === i)
       for (const id of ids) s.prizes = shelf({ ...s.prizes, [id]: (s.prizes[id] ?? 0) + 1 })
       return { fresh }
+    },
+    get creel() { return s.creel },
+    get log() { return s.log },
+    get rod() { return s.rod },
+    get bait() { return s.bait },
+    get basket() { return s.basket },
+    get gathered() { return s.gathered },
+    get stalls() { return s.stalls },
+    gather(id) {
+      s.basket = basket({ ...s.basket, [id]: (s.basket[id] ?? 0) + 1 })
+      s.gathered = basket({ ...s.gathered, [id]: (s.gathered[id] ?? 0) + 1 })
+    },
+    // A fish that was landed: into the creel, and into the book.
+    land(id, cm) {
+      const was = s.log[id], no = ++s.fishNo
+      s.creel = [...s.creel, { no, id, cm }].slice(-creelMost)
+      s.log = { ...s.log, [id]: { n: (was?.n ?? 0) + 1, cm: Math.max(was?.cm ?? 0, cm) } }
+      return { no, id, cm, first: !was, best: !!was && cm > was.cm }
+    },
+    letGo(no) {
+      const f = s.creel.find(f => f.no === no)
+      if (f) s.creel = s.creel.filter(o => o !== f)
+      return f ?? null
+    },
+    // Rods are bought one after the other, bait by the handful.
+    tackle(what) {
+      const next = s.rod + 1, b = baits.find(b => b.id === what && b.poi)
+      if (what === 'rod') return next < rods.length && this.spend(rods[next].poi) ? { rod: s.rod = next } : null
+      if (!b || s.bait[b.id] + b.many > baitMost || !this.spend(b.poi)) return null
+      s.bait = { ...s.bait, [b.id]: s.bait[b.id] + b.many }
+      return { bait: b.id }
     },
     pocket(id) { s.trinkets = pouch({ ...s.trinkets, [id]: (s.trinkets[id] ?? 0) + 1 }) },
     // Between the purse and the bank: into it with 1, out of it with -1. All of it or nothing.

@@ -1960,3 +1960,76 @@ header #status[hidden], #status [hidden] { display:none; }
 #helpKeys .main { color:#3b2205; background:linear-gradient(#ffe39a,#f0ab3a); font-weight:bold; }
 #helpShop { display:block; margin-top:12px; }
 #helpShop small { display:block; }
+/* Fishing: the button by the water, the gauge and the card of the catch. */
+#fishHere, #sellHere { min-height:44px; padding:10px 16px; color:#fff3cf; border-color:#81d8d3; background:#123449; }
+#fishing { position:fixed; left:50%; transform:translateX(-50%); z-index:6; width:min(380px,94vw); display:grid; justify-items:center; gap:9px; pointer-events:none; }
+#fishing > * { pointer-events:auto; }
+#fishing [hidden], #fishing[hidden] { display:none; }
+#reel { display:grid; gap:2px; justify-items:center; min-width:210px; min-height:78px; padding:10px 26px; border-radius:26px; color:#eafcff; background:linear-gradient(#3f7f94,#24566b 60%,#193f51); border:0; box-shadow:inset 0 1px 0 #bfeef7,0 5px 0 #0d2a37; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+#reel b { font-size:25px; letter-spacing:.05em; }
+#reel small { font-size:13px; font-weight:bold; white-space:nowrap; color:inherit; }
+#reel:active { transform:translateY(4px); box-shadow:inset 0 1px 0 #bfeef7,0 1px 0 #0d2a37; }
+#reel.bite { color:#fff; background:linear-gradient(#ff8a5c,#e0412c 60%,#b22c22); box-shadow:inset 0 1px 0 #ffd9c4,0 5px 0 #741711,0 0 34px #ff6b48; animation:reelBite .22s infinite alternate; }
+#reel.reel { color:#0f3323; background:linear-gradient(#c8f5bd,#6fd08a 60%,#3da868); box-shadow:inset 0 1px 0 #f2ffee,0 5px 0 #1c6a42; }
+#reel.run { color:#4a2a00; background:linear-gradient(#fff1b0,#ffc845 60%,#e79a1d); box-shadow:inset 0 1px 0 #fffbe4,0 5px 0 #8a5307,0 0 30px #ffd15c; }
+@keyframes reelBite { to { transform:scale(1.05); } }
+#reelGauge { width:min(300px,86vw); padding:9px 12px; border-radius:14px; background:#0e1b2ce8; display:grid; gap:6px; pointer-events:none; }
+#reelGauge i { position:relative; display:block; width:100%; margin:0; height:15px; border-radius:8px; background:#ffffff1f; overflow:hidden; font-style:normal; }
+#reelGauge i::after { position:absolute; inset:0; padding-left:8px; font-size:11px; line-height:15px; font-weight:bold; color:#fff; text-shadow:0 1px 2px #000c; content:'糸の張り'; }
+#reelGauge i.reeled::after { content:'魚までの近さ'; }
+#reelGauge b { display:block; height:100%; border-radius:8px; background:#58c983; }
+#reelGauge b.red { background:#f0503c; }
+#reelGauge b.loose { background:#8fa3c4; }
+#reelGauge .reeled b { background:#4fb3d9; }
+#catchCard { width:100%; padding:12px 13px; display:grid; gap:9px; }
+#catchCard p { margin:0; }
+.catchSay { font-size:14px; line-height:1.55; }
+.catchSay b { color:var(--gold); }
+.catchHead { display:flex; align-items:center; gap:12px; }
+.catchHead img { width:132px; border-radius:12px; background:linear-gradient(#d9f1f4,#a8d7e2); }
+.catchHead div { display:grid; gap:2px; justify-items:start; min-width:0; }
+.catchHead b { font-size:19px; line-height:1.25; }
+.catchHead span { font-size:22px; font-weight:800; color:var(--gold); font-variant-numeric:tabular-nums; }
+.catchHead small { font-size:13px; line-height:1.4; color:#d6e8ee; }
+.catchHead em { padding:2px 9px; border-radius:99px; font-style:normal; font-size:12px; font-weight:800; color:#4a2a00; background:#ffd15c; }
+.catchHead em.new { color:#fff; background:#e0533c; }
+.baitRow { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+.baitRow button { display:grid; justify-items:center; align-content:center; min-height:46px; padding:4px 2px; border-radius:10px; font-size:13px; font-weight:bold; line-height:1.3; color:#eaf2f6; background:#ffffff12; border:1px solid #ffffff22; }
+.baitRow button small { display:block; font-size:11px; font-weight:normal; color:#c9d8e2; }
+.baitRow button.on { background:#1f6f7c; border-color:#8fe4dc; }
+.baitRow button[data-none] { opacity:.5; }
+.catchKeys { display:flex; gap:6px; }
+.catchKeys button { flex:1 1 0; min-height:46px; padding:6px 4px; border-radius:12px; font-size:14px; font-weight:bold; color:#fff2d0; background:#263c55; border:1px solid #ffffff23; }
+.catchKeys button.main { flex-grow:1.5; color:#fff8e6; background:#c9803a; }
+/* The creel, the books and the counters that buy from the sea. */
+.seaTabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin:0 0 10px; }
+.seaTabs button { display:grid; justify-items:center; align-content:center; min-width:0; min-height:50px; padding:5px 0; border-radius:11px; font-size:13px; font-weight:bold; line-height:1.35; color:#dbe8ee; background:#ffffff10; border:1px solid #ffffff1f; }
+.seaTabs button.on { color:#fff; background:#1f6f7c; border-color:#8fe4dc; }
+#contents .seaTabs small { display:block; margin:0; font-size:11px; font-weight:normal; color:#cfe0e6; }
+.seaRow { display:grid; grid-template-columns:78px 1fr auto auto; align-items:center; gap:4px 10px; padding:7px 0; border-bottom:1px solid #ffffff1c; }
+.seaRow:not(:has(> img)) { grid-template-columns:1fr auto auto; }
+.seaRow.wide { grid-template-columns:92px 1fr auto; }
+.seaRow img { width:78px; border-radius:10px; background:linear-gradient(#e6f4f4,#b5dbe2); }
+.seaRow.wide img { width:92px; }
+.seaRow span { min-width:0; }
+.seaRow b { display:block; font-size:15px; line-height:1.35; }
+#contents .seaRow small { display:block; margin:1px 0 0; font-size:12px; line-height:1.45; color:#c9d6e2; }
+.seaRow em { font-style:normal; font-weight:800; color:var(--gold); white-space:nowrap; font-size:14px; }
+#modal .seaRow i, #modal .wantLine i { display:inline-block; width:auto; height:auto; margin:0 0 0 4px; padding:1px 7px; border-radius:99px; box-shadow:none; font-style:normal; font-size:11px; font-weight:800; color:#4a2a00; background:#ffd15c; }
+#modal .seaRow i.have { color:#dcecf2; background:#ffffff1f; }
+.seaRow div { display:flex; gap:5px; }
+.seaRow div button { min-width:52px; min-height:44px; padding:6px 10px; border-radius:11px; font-weight:bold; color:#fff8e6; background:#c9803a; border:1px solid #ffffff23; }
+.seaRow div button:disabled { opacity:.42; }
+.seaRow.wide div { grid-column:2 / 4; justify-content:end; }
+.wantLine { padding:9px 11px; border-radius:11px; background:#ffd15c1c; font-size:13px; line-height:1.6; }
+.wantLine b { color:var(--gold); font-size:15px; }
+.soldLine { margin:8px 0 4px; text-align:center; font-weight:bold; color:#a9f0cd; }
+.wantBoard { display:grid; gap:3px; margin:10px 0; padding:12px 14px; border-radius:8px; border:5px solid #8a5a36; background:#23433a; color:#f1f6ea; }
+.wantBoard > b { font-size:15px; }
+.wantBoard span { display:flex; justify-content:space-between; gap:10px; font-size:13px; line-height:1.6; }
+.wantBoard em { font-style:normal; font-weight:bold; color:#ffe89b; text-align:right; }
+#contents .wantBoard small { margin:3px 0 0; font-size:12px; color:#cfe0d2; }
+#contents .seaShelf small { display:block; margin:0; font-size:11px; color:#6b5444; }
+@media(max-width:480px) { .seaRow { grid-template-columns:58px minmax(0,1fr) auto auto; gap:4px 8px; } .seaRow img { width:58px; } .seaRow.two { grid-template-columns:58px minmax(0,1fr) auto; } .seaRow.two div { grid-column:2 / 4; justify-content:end; } .seaTabs button { font-size:12px; } .catchHead img { width:112px; } }
+/* A phone held sideways: all of it to the right, clear of the angler and the float. */
+@media(max-height:520px) and (min-width:600px) { #fishing { left:auto; right:max(12px,env(safe-area-inset-right)); transform:none; width:292px; justify-items:end; } #reel { min-width:190px; min-height:70px; } #catchCard .catchHead img { width:96px; } #catchCard:has(.catchHead) .baitRow { display:none; } }

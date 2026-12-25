@@ -1,4 +1,5 @@
 import { wetPose } from '../src/swimming.js'
+import { canFish, readRod } from '../src/fish.js'
 import { inPassage,stationGate } from '../src/station-steps.js'
 import { boundsFor } from '../src/room-list.js'
 import { balcony, onBalcony } from '../src/balcony.js'
@@ -259,6 +260,7 @@ export class Town extends DurableObject {
         pose.left=msg.left
       }
       if ([1,2,3].includes(msg.tipsy)) pose.tipsy=msg.tipsy
+      if (readRod(msg.rod) && !pose.swim && !pose.gallery && canFish(pose)) pose.rod = msg.rod
       if (isDrink(msg.drink)) {
         pose.drink = msg.drink
         pose.sips = [1,2,3].includes(msg.sips) ? msg.sips : 0

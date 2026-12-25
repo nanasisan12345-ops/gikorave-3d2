@@ -5,7 +5,7 @@ import { strandAt } from './swimming.js'
 import { raised, inInlet, onLink, link } from './quarter.js'
 import { inShrine, isShrine, shrineLevel, inFestival, isBrook, isStadium } from './shrine-plan.js'
 import { atSilo } from './silo-plan.js'
-import { inLane, inSouth, isSouth } from './south-plan.js'
+import { inLane, inSouth, isSouth, strand } from './south-plan.js'
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
   ['street', '開発局通り', 0, 13, 0, '局舎・西の商店街・海へ続く並木道'],
@@ -248,7 +248,7 @@ export class Ground {
       (x > 14 + r &&
         x < strandAt(z) - .19 - r &&
         z > -31 + r &&
-        z < 41 - r &&
+        (z < 41 - r || x > strand.x + r && z < strand.z1 - r) &&
         (z < -0.67 - r || z > 7.63 + r || x > 22.15 + r || mouth)) ||
       onWharf(x, z, r) || onLink(x, z, r)
     if (x > 4.98 && x < 14 && z > -0.68 && z < 6.25 && !path) return false
@@ -329,7 +329,7 @@ export class Ground {
     const indoor = from.z < -80
     if (!g.size)
       for (let i = islet ? 95 : indoor ? -24 : -160; i <= (islet ? 125 : indoor ? 25 : 89); i++)
-        for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 137); j++) {
+        for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 146); j++) {
           const x = i * 0.5,
             z = j * 0.5
           if (onDeck(x, z) === roof && this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })

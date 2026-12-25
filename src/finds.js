@@ -2,12 +2,13 @@
 // finds. Time is cut into slices, and each slice decides by itself what lies where, so
 // the same visitor sees the same things until they are taken. No drawing in this file.
 import { which } from './trinkets.js'
+import { pieces, sands, washed } from './shells.js'
 
 const minute = 60000
-export const slices = { vending: 40 * minute, purse: 25 * minute, fountain: 20 * minute, sea: 12 * minute, nook: 45 * minute }
+export const slices = { vending: 40 * minute, purse: 25 * minute, fountain: 20 * minute, sea: 12 * minute, nook: 45 * minute, sand: 30 * minute }
 // `nook`: something is there at all. Of that, the last two shares are an odd little thing and
 // a sum that somebody must have hidden.
-export const odds = { vending: .24, purse: .42, fountain: .36, sea: .5, rich: .07, nook: .24, medals: .3, thing: .055, hoard: .02 }
+export const odds = { vending: .24, purse: .42, fountain: .36, sea: .5, rich: .07, nook: .24, medals: .3, thing: .055, hoard: .02, sand: .85 }
 // Beside benches, shops and lamps, never in the middle of a path.
 export const pursePlaces = [[-3.9, 20.4], [3.8, 24.6], [-9.8, 25.8], [-24.6, 25.4], [-31.4, 11.7], [-23.5, -8.6], [-31.5, -15.8], [-9.6, -29.4], [5.6, -26.9], [1.9, -20.6], [-5.4, -7.4], [-3.7, 14.4], [-13.8, 44.2], [-3.6, 39.6]]
 export const seaPlaces = [[37.6, 31.4], [40.8, 35.6], [44.6, 31.8], [47.4, 38.2], [51.2, 33.4], [45.8, 44.6], [55.6, 41.2], [39.4, 46.8], [50.4, 48.6], [60.2, 35.8]]
@@ -112,6 +113,23 @@ export function finds(name, wallet, random = Math.random) {
       const poi = between(roll('sea', i, now, 'sum'), 2, 6)
       take('sea', i, now)
       return wallet.earn(poi)
+    },
+    // Left on the beach by the tide.
+    sand(now = clock()) {
+      const list = []
+      for (let i = 0; i < pieces; i++) {
+        if (!there('sand', i, now)) continue
+        const pool = sands.filter((_, j) => j % pieces === i), [x, z] = pool[Math.floor(roll('sand', i, now, 'place') * pool.length)]
+        list.push({ i, x, z, id: washed(roll('sand', i, now, 'what')), turn: roll('sand', i, now, 'turn') * 6.28 })
+      }
+      return list
+    },
+    takeSand(i, now = clock()) {
+      const got = this.sand(now).find(s => s.i === i)
+      if (!got) return null
+      take('sand', i, now)
+      wallet.gather(got.id)
+      return { id: got.id }
     },
     // A cat remembers being stroked and brings something half a day to three days later.
     stroke(kind, now = clock()) {

@@ -106,9 +106,8 @@ export function skyline(k,models) {
     // Sloping dune, then a broken stone edge at the waterline.
     for(let j=0;j<(s<0?18:20);j++){
       const z=(s<0?-31:42)+s*(1.85+j*3.74)
-      // Low where the south street looks out to sea.
-      const open=s>0&&z>52&&z<76
-      if(open){k.ball(21.6,-1.5,z,3.2,.95,2.4,"#a9b07a");continue}
+      // The southern beach takes the first thirty metres.
+      if(s>0&&z<76)continue
       k.ball(21,-1.23,z,5.11,1.6+Math.min(2,j*.37),3.81,'#6d8e5d')
       if(j>2) k.ball(25.86,-.86,z,1.41+.54*Math.cos(j),1.29+.34*Math.sin(j),2.8,'#918678')
       if(j%2===1) stand(k,pick(['matsu-a','matsu-b'],j,s),20.8,.15+Math.min(2,j*.37),z,2.9+.9*chance(j,s),1.25+.4*chance(j,s,2))

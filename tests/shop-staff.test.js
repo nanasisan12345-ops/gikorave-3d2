@@ -25,7 +25,7 @@ test('every room and stall with a menu has somebody to serve, each with a name a
     assert(characters.some(c => c.key === s.type), s.type)
     // Only the bank asks two people of the town to its counters.
     assert.equal(npcs.some(p => p.name === s.name), crews[33].includes(s), s.name)
-    assert(s.stall || s.line, s.name)
+    assert(s.stall || s.line || s.counter, s.name)
     assert.equal(s.outfit.length, 8)
   }
 })
@@ -38,7 +38,8 @@ test('outside, sellers stand in their bay at the height of the street in front',
     assert(floor > .05 && floor < .3, s.name + ' ' + floor)
     assert(Math.hypot(p.x - front.x, p.z - front.z) < 2.3, s.name)
   }
-  assert.equal(ground.solids.length, 2)
+  // Those in the open: two at the pier of the mall, one beside the tackle stand.
+  assert.equal(ground.solids.length, 3)
 })
 
 test('inside, only the keepers of the open room are shown and their space is taken once', () => {

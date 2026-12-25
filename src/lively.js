@@ -12,8 +12,8 @@ const models = typeof embeddedCampus === 'undefined' ? null : embeddedCampus
 const { sin, cos, PI, max, min, abs, exp, hypot } = Math
 
 // One geometry for a part, with its lit surfaces first and its glowing ones after them.
-function shape(name) {
-  const parts = models?.['move-' + name] ?? [], geo = new T.BufferGeometry(), at = [], paint = [], c = new T.Color()
+export function shape(name, parts = models?.['move-' + name] ?? []) {
+  const geo = new T.BufferGeometry(), at = [], paint = [], c = new T.Color()
   let start = 0
   for (const glow of [false, true]) {
     for (const { color, mm, indices } of parts) {

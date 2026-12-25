@@ -1,9 +1,10 @@
 import {onIsland,onWharf} from './town.js'
+import {strand} from './south-plan.js'
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
 function smooth(a,b,x){const f=clamp((x-a)/(b-a),0,1);return f*f*(3-2*f)}
 // Shore profile is also used by the sand mesh and the sea fragment shader.
 export const strandAt=z=>26.28+6.33*smooth(16.5,28,z)*(1-smooth(40.8,52,z))-.62*smooth(36,49,Math.abs(z-5))+.41*Math.sin(.38*z)+.16*Math.sin(.92*z)
-export const offshore={east:76,north:-44,south:59}
+export const offshore={east:76,north:-44,south:73}
 export const landings=[
   {x:31.47,z:33.21,waterX:34.13,waterZ:33.21,label:'砂浜'},
   {x:38.47,z:26.63,waterX:34.54,waterZ:26.37,label:'桟橋'},
@@ -20,7 +21,7 @@ export function embark(p){
   const fixed=landings.find(s=>Math.hypot(s.x-p.x,s.z-p.z)<1.85)
   if(fixed)return fixed
   const {x,z}=p
-  if(z>16.46 && z<40.8 && x>strandAt(z)-2.33 && x<strandAt(z)+.2 ||
+  if(z>16.46 && z<strand.z1 && x>strandAt(z)-2.33 && x<strandAt(z)+.2 ||
       z< -26.5 && x>strandAt(z)-2.31 && x<27)return landings[0]
   if(x>40.07 && z> -25.82 && z<27.88)return {x,z,waterX:43.18,waterZ:z,label:'遊歩道'}
 }

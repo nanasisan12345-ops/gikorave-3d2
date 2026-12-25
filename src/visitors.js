@@ -61,6 +61,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     if (player.gallery) pose.gallery = true
     if (player.swim) pose.swim = player.swim
     if (player.gear && room==='sea' && !seat) pose.gear=player.gear
+    if (player.rod) pose.rod = player.rod
     if(player.tipsy)pose.tipsy=player.tipsy
     if(player.meal)Object.assign(pose,{dish:player.meal.kind,left:player.meal.left})
     if (player.drink) Object.assign(pose, { drink: player.drink, sips: player.sips })
@@ -123,6 +124,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
         p.swim=t.swim
         p.gear=t.gear
         p.tipsy=t.tipsy
+        p.rod=t.rod
         p.under = !!t.under
         p.gallery = !!t.gallery
         if (p.gallery) {

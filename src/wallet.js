@@ -98,6 +98,14 @@ export function purse(storage, name) {
     get plays() { return money.plays },
     // Odd little things found in the corners of the town.
     get trinkets() { return money.trinkets },
+    // Fishing, and what was picked up on the beach.
+    get creel() { return money.creel },
+    get log() { return money.log },
+    get rod() { return money.rod },
+    get bait() { return money.bait },
+    get basket() { return money.basket },
+    get gathered() { return money.gathered },
+    get stalls() { return money.stalls },
     coin: () => run({ k: 'coin' }),
     caught: ids => run({ k: 'prize', ids }),
     get days() { return money.days },
