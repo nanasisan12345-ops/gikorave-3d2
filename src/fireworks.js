@@ -52,6 +52,8 @@ export function display(root,sky){
   const material=sparkMaterial(), size=new T.Vector2(), light=new T.Color()
   const cloud=new T.Points(new T.BufferGeometry(),material)
   cloud.frustumCulled=false;cloud.visible=false
+  // After the sea, which would otherwise cut the lower sparks off along the horizon.
+  cloud.renderOrder=3
   cloud.onBeforeRender=renderer=>{material.uniforms.px.value=renderer.getDrawingBufferSize(size).y/2;material.uniformsNeedUpdate=true}
   root.add(cloud)
   let stamp,births=[],heard
