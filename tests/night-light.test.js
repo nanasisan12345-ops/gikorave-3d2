@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 
 globalThis.document ??= { createElement: () => ({ setAttribute() {}, getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }) }) }) }
-const { T, pools, bulbs } = await import('../src/art.js')
-const { clubBounds, spot, plot, lampsOf, halos, nightfall, moonlight } = await import('../src/night-light.js')
+const { T, pools, bulbs, glows } = await import('../src/art.js')
+const { clubBounds, spot, plot, lampsOf, halos, lampString, keen, nightfall, moonlight } = await import('../src/night-light.js')
 const lambert = T.ShaderLib.lambert
 
 test('a lamp lights a round pool that ends at its rim', () => {
@@ -32,11 +32,13 @@ test('the Neon Club is left out of the lamp map and gets no halos', () => {
   for (const [px, pz] of [[x, z], [5, 5]]) {
     pools.push({ root, at: new T.Vector3(px, 0, pz), w: 4, d: 4, color: 0xffcc88, opacity: .5 })
     bulbs.push({ root, at: new T.Vector3(px, 3, pz), size: .1, color: '#ffcc88' })
+    glows.push({ root, at: new T.Vector3(px, 4, pz), size: 2, color: 0xffcc88, opacity: .4 })
   }
   assert.deepEqual(lampsOf(root).map(l => [l.x, l.z]), [[5, 5]])
   const places = halos(root).at(-1).geometry.attributes.position
-  assert.equal(places.count, 1)
-  assert.equal(places.getX(0), 5)
+  assert.equal(places.count, 2)
+  assert.deepEqual([places.getX(0), places.getX(1)], [5, 5])
+  glows.length = 0
   // Nothing that belongs to a room finds its way into the map of the town.
   assert.equal(lampsOf(new T.Group()).length, 0)
   pools.length = bulbs.length = 0
@@ -51,4 +53,21 @@ test('the night light can be switched off altogether, for the day and for rooms'
   assert.ok(lambert.vertexShader.includes('vTown=(modelMatrix*townAt).xyz'))
   // The moon is cool and dim, but never black: paths have to stay visible.
   for (const { x, y, z } of Object.values(moonlight)) assert.ok(x > .08 && x < y && y < z && z < .7)
+})
+
+test('moving strings of lamps burn only after dark, and lights far away stay readable in the haze', () => {
+  const string = lampString(new T.Group(), [0, 0, 0, 1, 1, 1], [2, 3])
+  nightfall(1)
+  assert.ok(string.visible)
+  nightfall(0)
+  assert.ok(!string.visible)
+  const plain = new T.MeshLambertMaterial(), m = keen(new T.MeshLambertMaterial(), .8), shader = { uniforms: {}, fragmentShader: lambert.fragmentShader, vertexShader: lambert.vertexShader }
+  m.onBeforeCompile(shader)
+  assert.match(shader.fragmentShader, /fogFactor\*\(1\.-0\.80\*keenNight\.x\)/)
+  assert.notEqual(m.customProgramCacheKey(), plain.customProgramCacheKey())
+})
+
+test('no rainbow without the sun', async () => {
+  const { readFile } = await import('node:fs/promises')
+  assert.match(await readFile(new URL('../src/sky.js', import.meta.url), 'utf8'), /uniforms\.rainbow\.value = rainbow \* Math\.max\(0, 1 - 1\.8 \* state\.night\)/)
 })

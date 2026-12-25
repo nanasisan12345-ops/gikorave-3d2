@@ -170,36 +170,38 @@ export function square(k, g) {
   }}
 }
 
-// The cone fades at both edges and at the far end. No shadow pass or
+// Two cones, one each way: a bright heart in a wide soft one. They fade at both edges and at the far end. No shadow pass or
 // additional scene light is needed for a beam over the open water.
 export function lighthouse(root) {
   const group = new T.Group()
   group.position.set(55, .18 + 9.96 * 1.12, -26.4)
   root.add(group)
-  const beam = new T.Mesh(
-    new T.CylinderGeometry(0.32, 3.8, 32, 32, 1, true),
-    new T.ShaderMaterial({
+  const light = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      side: T.DoubleSide,
       blending: T.AdditiveBlending,
       uniforms: { power: { value: 0 } },
       vertexShader: `varying float fade;
  void main(){
  vec4 p=modelViewMatrix*vec4(position,1.);
- fade=uv.y*uv.y*abs(dot(normalMatrix*normal,normalize(-p.xyz)));
+ float edge=abs(dot(normalize(normalMatrix*normal),normalize(-p.xyz)));
+ fade=(.16*uv.y+.84*pow(uv.y,3.))*edge*edge;
  gl_Position=projectionMatrix*p;
  }`,
       fragmentShader: `varying float fade;uniform float power;
  void main(){gl_FragColor=vec4(1.,.87,.58,fade*power);}`,
-    }),
-  )
-  beam.rotation.z = half
-  beam.position.x = 16
-  group.add(beam)
+    })
+  for (const [s, end, long] of [[1, 5.4, 58], [1, 2.1, 44], [-1, 5.4, 58], [-1, 2.1, 44]]) {
+    const beam = new T.Mesh(new T.CylinderGeometry(.42, end, long, 32, 1, true), light)
+    beam.rotation.z = s * half
+    beam.position.x = s * long / 2
+    beam.frustumCulled = false
+    group.add(beam)
+  }
   const flash = new T.Sprite(
     new T.SpriteMaterial({ map: lampTex, color: 0xffdf97, depthWrite: false, blending: T.AdditiveBlending }),
   )
-  flash.position.x = 1.04
   group.add(flash)
   return (time, camera, lamps, haze) => {
     const power = T.MathUtils.smoothstep(lamps, 0.4, 0.94)
@@ -209,11 +211,11 @@ export function lighthouse(root) {
     group.rotation.y = a
     const dx = camera.position.x - group.position.x,
       dz = camera.position.z - group.position.z
-    const toward = Math.max(0, (dx * Math.cos(a) - dz * Math.sin(a)) / Math.max(1, Math.hypot(dx, dz)))
+    const toward = Math.abs((dx * Math.cos(a) - dz * Math.sin(a)) / Math.max(1, Math.hypot(dx, dz)))
     const strength = power * Math.exp(-haze * Math.hypot(dx, dz))
-    beam.material.uniforms.power.value = 0.49 * strength
-    flash.material.opacity = strength * (0.2 + 0.8 * toward ** 25)
-    const size = 6 + 13 * toward ** 25
+    light.uniforms.power.value = .52 * strength
+    flash.material.opacity = strength * (.62 + .38 * toward ** 25)
+    const size = 11 + 17 * toward ** 25
     flash.scale.set(size, size, 1)
   }
 }

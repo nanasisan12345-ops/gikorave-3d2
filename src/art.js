@@ -157,7 +157,8 @@ export function nearCutaway(material) {
 
 // Where light falls on the ground, for the map of the town after dark (night-light.js).
 // The small glowing bulbs on strings, rims and rails get a soft halo there as well.
-export const pools = [], bulbs = []
+// Street lamps and lit panes glow further than by day.
+export const pools = [], bulbs = [], glows = []
 export class Kit {
   constructor(root) {
     this.root = root
@@ -282,6 +283,7 @@ export class Kit {
   }
   ball(x, y, z, w, h, d, c, detail = 0) {
     if (c?.[0] === '!' && w > .035 && w < .17) bulbs.push({ root: this.root, at: new T.Vector3(x, y, z).applyMatrix4(this.frame), size: w, color: c.slice(1) })
+    else if (c?.[0] === '!' && Math.min(Math.max(w, d), h) >= .17 && Math.max(w, h, d) < 2.4) glows.push({ root: this.root, at: new T.Vector3(x, y, z).applyMatrix4(this.frame), size: Math.min(3.4, 1.5 + Math.max(w, h, d)), color: c.slice(1), opacity: .10 })
     this.add(
       primitive('i' + detail, () => new T.IcosahedronGeometry(1, detail)),
       c,
@@ -355,6 +357,7 @@ export class Kit {
     const s = new T.Sprite(this.hot.get(key))
     s.scale.set(size, size, 1)
     s.position.set(x, y, z).applyMatrix4(this.frame)
+    glows.push({ root: this.root, at: s.position.clone(), size, color, opacity })
     this.root.add(s)
   }
   outdoorLights(strength) {

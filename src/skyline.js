@@ -1,5 +1,6 @@
 import { T, Kit, half } from './art.js'
 import {stand,pick,chance} from './woods.js'
+import {keen} from './night-light.js'
 
 function facade(k,type,v,far){
   const h=[4.96,9.48,15.36][type], trim=v===1?'#41636a':'#9c4937'
@@ -50,7 +51,7 @@ export function skyline(k,models) {
     const matrix=new T.Matrix4().makeRotationY(yaw).scale(new T.Vector3(
       .96+.14*Math.sin(x+z),scale*(.99+.097*Math.sin(z-x)),.96+.06*variant)).setPosition(x,-.23,z)
     const shade=new T.Color([0xffefe6,0xdfecff,0xfdfbf6,0xe0d6c9][Math.abs(Math.round(x+z))%4])
-    const glow=shade.clone().multiplyScalar(.55+.47*Math.abs(Math.sin(x*2-z)))
+    const glow=new T.Color([0xffe2a6,0xffd084,0xfff0cf,0xffc46e][Math.abs(Math.round(x*3-z))%4]).multiplyScalar(.86+.4*Math.abs(Math.sin(x*2-z)))
     plots[type*3+variant].push({x,z,matrix,shade,glow})
   }
   function verge(x,z,yaw) {
@@ -114,6 +115,7 @@ export function skyline(k,models) {
       kit.model(models[type][Number(far)])
       if(variant) facade(kit,type,variant,far)
       kit.finish()
+      keen(kit.unlit,.88)
       const meshes=prototype.children.map(({geometry,material})=>{
         const mesh=new T.InstancedMesh(geometry,material,list.length)
         mesh.frustumCulled=false
@@ -129,7 +131,7 @@ export function skyline(k,models) {
     if(refresh) eye.copy(camera)
     for(const {list,far,meshes} of batches) {
       for(const mesh of meshes){
-        if(mesh.material.isMeshBasicMaterial) mesh.material.color.setRGB(.24+.76*lamps,.4+.6*lamps,.65+.35*lamps)
+        if(mesh.material.isMeshBasicMaterial) mesh.material.color.setRGB(.2+1.02*lamps,.33+.79*lamps,.53+.47*lamps)
         if(!refresh) continue
         let count=0
         for(const {x,z,matrix,shade,glow} of list) {

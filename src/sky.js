@@ -2,7 +2,7 @@ import { moonAt } from './almanac.js'
 import { skyline } from './skyline.js'
 import { lighthouse } from './landmarks.js'
 import { lighthouseDeck } from './town.js'
-import { T, Kit, TAU, flat, worldPlane } from './art.js'
+import { T, Kit, TAU, flat, worldPlane, pools } from './art.js'
 import { lightTown, nightfall } from './night-light.js'
 const noise = `
  float hash(vec2 p){return fract(sin(dot(p,vec2(51.23,64.29)))*4392.113);}
@@ -379,6 +379,8 @@ export function atmosphere(scene, k, models) {
     k.cyl(0, 9.96, 0, 0.82, 1.35, '!#fff69c')
     k.cyl(0, 11, 0, 1.45, 0.9, '#982e30', 12, 0.1)
     k.glow(0, 10, 0, 10)
+    // Lamps on the rim of the base light the tower from below.
+    pools.push({ root: k.root, at: new T.Vector3(0, 4.4, 0).applyMatrix4(k.frame), w: 7, d: 7, color: 0xffd9a0, opacity: .75 })
   })
   const sweep = lighthouse(k.root)
   const flight = gulls(scene)
@@ -401,7 +403,8 @@ export function atmosphere(scene, k, models) {
     weather(value, currentSeason, rainbow = 0, meteor = -1) {
       uniforms.summer.value = currentSeason === '夏' ? (1 - state.night) * (1 - value.cloud) : 0
       uniforms.meteor.value = meteor
-      uniforms.rainbow.value = rainbow
+      // The sun makes it: none after dark, whatever the clouds do.
+      uniforms.rainbow.value = rainbow * Math.max(0, 1 - 1.8 * state.night)
       profile = value
       season = currentSeason
       uniforms.cloudiness.value = value.cloud

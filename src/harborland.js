@@ -112,7 +112,11 @@ export function inletFront(k, g, models) {
     const x=bridge.x+s*2.05
     for (const t of [-1,1]) {
       g.block(x,bridge.z+t*1.45,.46,.36,3.6,y)
-      k.glow(x,2.4,bridge.z+t*1.45,2.1,0xffd89a,.38)
+      // Wall lamps on the outer side of the posts.
+      k.box(x+s*.27,2.53,bridge.z+t*1.45,.13,.05,.17,iron)
+      k.ball(x+s*.31,2.4,bridge.z+t*1.45,.075,.115,.075,'!#ffe2a4')
+      k.cyl(x+s*.31,2.27,bridge.z+t*1.45,.05,.03,iron,8)
+      k.glow(x+s*.31,2.4,bridge.z+t*1.45,2.1,0xffd89a,.38)
     }
     g.overhead(x,bridge.z,.36,3.3,.8,y+2.72)
     // Counterweight, high over the quay. The camera has to clear it.

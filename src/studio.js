@@ -1,13 +1,18 @@
 import { T, TAU, half, flat, canvas, label } from './art.js'
 import { iron, brass } from './props.js'
+import { keen } from './night-light.js'
 
-// Four tapered trusses are batched with the existing rooftop. Only the
-// obstruction lights change, using a single shared material.
+// Four tapered trusses above the rooftop. After dark they are lit from below like Tokyo
+// Tower: amber steel, brightest right above each row of floodlights, two bright decks and
+// lamps at the joints. The obstruction lights keep blinking.
 export function mast(k) {
-  const lamp = flat(0xff5454)
+  const lamp = keen(flat(0xff5454), .9)
+  const steel = (color, r, g, b) => keen(new T.MeshLambertMaterial({ color, flatShading: true }), .85, `
+    float up=vTown.y-6.72,flood=.5+.34*exp(-max(0.,up)*.34)+.42*exp(-max(0.,up-7.7)*.34)*step(7.6,up)+.34*exp(-max(0.,up-15.3)*.5)*step(15.2,up);
+    totalEmissiveRadiance+=vec3(${r},${g},${b})*flood*keenNight.x;`)
   k.group(-38.27, 6.72, -12.91, half, () => {
     k.box(0, 0, 0, 4.1, 0.32, 4.1, iron)
-    const paint = ['#ec5949', '#f8e8ce']
+    const paint = [steel('#ec5949', '1.18', '.27', '.035'), steel('#f8e8ce', '1.2', '.55', '.17')], bulb = '!#ffe2a4'
     for (let f = 0; f < 4; f++)
       k.group(0, 0, 0, f * half, () => {
         for (let i = 0; i < 8; i++) {
@@ -17,6 +22,7 @@ export function mast(k) {
             shade = paint[Math.floor(i / 2) % 2]
           k.beam([r, y, r], [d, y + 1.9, d], 0.128, shade)
           k.box(0, y, r, r * 2, 0.1, 0.1, shade)
+          k.box(r, y + .02, r, .11, .11, .11, bulb)
           for (const s of [-1, 1]) k.beam([r * s, y, r], [-d * s, y + 1.9, d], 0.068, shade)
         }
       })
@@ -26,9 +32,16 @@ export function mast(k) {
     ]) {
       k.box(0, y, 0, r * 2, 0.22, r * 2, iron)
       for (const s of [-1, 1]) k.ball(s * r, y + 0.21, r, 0.136, 0.15, 0.136, lamp, 1)
+      // The lit deck: a band of windows under a dark roof.
+      k.box(0, y + .36, 0, r * 1.66, .42, r * 1.66, '!#fff1cc')
+      k.box(0, y + .61, 0, r * 1.78, .08, r * 1.78, iron)
+      for (let a = 0; a < 4; a++) k.group(0, 0, 0, a * half, () => { for (let j = -2; j <= 2; j++) k.box(j * r * .4, y + .36, r * .835, .05, .42, .03, iron) })
+      k.glow(0, y + .4, 0, r * 2.6, 0xffc070, .5)
     }
     for (let i = 0; i < 5; i++) k.cyl(0, 15.79 + i * 0.98, 0, 0.135, 0.98, paint[i % 2])
     k.ball(0, 20.36, 0, 0.23, 0.27, 0.23, lamp, 1)
+    // The air inside the trusses glows.
+    for (const [y, size, o] of [[1.6, 5, .34], [4.6, 4.4, .3], [10.6, 3.2, .3], [13.2, 2.6, .26], [17.4, 2, .22]]) k.glow(0, y, 0, size, 0xff8a36, o)
     for (const s of [-1, 1])
       k.group(0, 0, 0, s * 0.91, () => {
         k.cyl(0, 9, 1.02, 0.81, 0.38, '#eff1e8', 16, 0.17, -half)
@@ -36,7 +49,7 @@ export function mast(k) {
       })
     k.box(0, 0.76, 2.14, 5.76, 1.24, 0.26, iron)
     k.plane(0, 0.76, 2.29, 5.48, 1, label('FM　高台ラヂヲ', '#ffe6b6', '#1b575d'))
-    k.glow(0, 0.6, 2.44, 4.3, 0xffc687, 0.49)
+    k.glow(0, -.1, 2.44, 4.3, 0xffc687, 0.16)
   })
   return (time) => lamp.color.setRGB(0.21 + 2.6 * Math.max(0, Math.cos((TAU * time) / 2.6)) ** 6, 0.028, 0.02)
 }

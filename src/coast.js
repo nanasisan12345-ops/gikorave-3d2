@@ -98,10 +98,6 @@ export function coast(k, g, scene, viewer, models) {
     [21.12, 38.45],
     [27.2, 36.94],
   ]) {
-    k.cyl(x-.25,-.31,z-.57,.066,.59,wood)
-    k.ball(x-.25,.036,z-.57,.116,.156,.116,'!#ffdf97')
-    k.glow(x-.25,.036,z-.57,1.56)
-    k.light(x,-.59,z-.57,3.16,3.18)
     const angle = 0.31
     const point = (u, v) => ({
       x: x + u * Math.cos(angle) + v * Math.sin(angle),
@@ -109,6 +105,14 @@ export function coast(k, g, scene, viewer, models) {
     })
     k.group(x, -0.6, z, angle, () => {
       k.cyl(0, 1.206, 0, 0.046, 2.56, wood)
+      // A lantern on a little table, in the gap between the two loungers.
+      k.cyl(-.62, .19, 0, .05, .38, wood)
+      k.cyl(-.62, .395, 0, .2, .04, cream, 16)
+      k.cyl(-.62, .43, 0, .085, .04, brass, 10)
+      k.ball(-.62, .56, 0, .09, .125, .09, '!#ffdf97')
+      k.cyl(-.62, .70, 0, .095, .05, brass, 10, .03)
+      k.glow(-.62, .56, 0, 1.56)
+      k.light(-.62, .01, 0, 3.16, 3.18)
       k.shade(0, 0, 0, 4.67, 4.67)
       for (let j = 0; j < 12; j++) {
         const geo = new T.CylinderGeometry(0.08, 1.686, 0.669, 1, 1, true, (j * TAU) / 12, TAU / 12)
