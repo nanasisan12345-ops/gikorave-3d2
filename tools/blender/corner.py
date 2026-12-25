@@ -94,7 +94,7 @@ def dado(a,b,z,ry):
         pipe('Ledge glow',[(a,1.195,-z+.05),(b,1.195,-z+.05)],.012,('neonblue'),n=6)
 dado(-X,X,Z,0); dado(-Z-8,Z,X,half); dado(-Z,2.78,X,-half); dado(5.02,Z+8,X,-half)
 # --- machines still to come
-for i,(x,m,h,w) in enumerate(((-5.6,'clothblue',1.92,1.05),(-3.85,'clothred',1.70,1.20),(3.85,'clothgreen',1.80,1.15),(5.6,'clothplum',1.96,1.00))): cover(x,-5.15,w,.95,h,m,i*2.1)
+for i,(x,m,h,w) in enumerate(((3.85,'clothgreen',1.80,1.15),(5.6,'clothplum',1.96,1.00))): cover(x,-5.15,w,.95,h,m,4.2+i*2.1)
 # --- low stage for the middle of the back wall, with a big ball of yarn to look at
 lathe('Stage',[(1.12,0),(1.12,.10),(1.06,.14),(0,.14)],'indigo',48,0,0,-5.0); loop3([(1.10*cos(a),.115,-5.0+1.10*sin(a)) for a in (tau*i/48 for i in range(48))],.016,'neonpink',6)
 # --- benches at the left wall and the way in on the right
@@ -185,6 +185,16 @@ for s in (-1,1): pipe('Gate arm',spline([(s*.050,0,-.036),(s*.045,.01,-.075),(0,
 with at(0,.030,-.060,-.25):
     for l in paw_loops(0,.03,.062,0,2,10): cushion('Gate paw',l,0,.014,'milk',3)
 pack('pusher-gate')
+# the spout the medals fall from; its mouth is at y=0
+begin('pusher-spout')
+rbox('Spout box',0,.054,-.006,.126,.076,.062,'coral',.016,4)
+for s in (-1,1):
+    plate('Spout ear',[[(s*.022,.084),(s*.060,.080),(s*.056,.118)][::s]],.022,'coral',.004,2,-.018); plate('Spout ear in',[[(s*.033,.087),(s*.054,.086),(s*.052,.105)][::s]],.004,'butter',.001,1,.003)
+    ball('Spout lamp',s*.046,.066,.024,.0085,'neon',rz=.006,seg=12,rings=8)
+plate('Spout arrow',[[(-.027,.084),(0,.040),(.027,.084)]],.007,'bulb',.002,2,.023)
+rbox('Spout lip',0,.017,.026,.112,.030,.022,'gold',.008,3); rbox('Spout mouth',0,.015,.0368,.086,.013,.003,'dark',.001,1)
+pipe('Spout arm',[(0,.058,-.034),(0,.058,-.056)],.012,'gold',n=10)
+pack('pusher-spout')
 # --- the medals of src/pusher.js: medal and giant
 begin('pusher-medal'); token(.036,.0095,56,.0016); pack('pusher-medal')
 begin('pusher-giant'); token(.074,.015,112,.0024,True); pack('pusher-giant')

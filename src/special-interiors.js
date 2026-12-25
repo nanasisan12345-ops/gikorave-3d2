@@ -1,6 +1,7 @@
 import {T, half} from './art.js'
 import {sofa} from './shop-fitout.js'
 import {hues} from './furnish.js'
+import {rich} from './rich.js'
 
 const oak='#92552f',paper='#fff2ce',gold='#d79e4c',black='#252436',red='#b53736',jade='#3a745c'
 
@@ -76,7 +77,14 @@ export function specialInterior(name,p,tools){
         for(let j=0;j<4;j++)cyl(s*(3.06+j*.75),1.36,-5.57,.12,.1,gold)
       }
       counter(4.45,-2.97,2.2)
-      for(let i=0;i<4;i++)bottle(3.74+i*.47,1.15,-2.86,hues[i])
+      for(let i=0;i<4;i++)bottle(3.74+i*.47,1.15,-3.24,hues[i])
+      {
+        const tray=rich('koban-tray')
+        tray.position.set(4.0,1.146,-92.72)
+        tray.scale.setScalar(1.5)
+        tray.name='koban-tray'
+        k.root.add(tray)
+      }
       for(const [x,z] of [[-3.16,-2.84],[3.23,1.31],[-3.89,2.12]]){
         roundTable(x,z,.93)
         for(const s of [-1,1]){

@@ -65,6 +65,17 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,
     help.append(note)
     help.onclick=()=>helpShop({name,items:menus[name],panel,modal,paid:helping.paid})
     $('contents').append(help)
+    if(name==='夕映え'&&helping.plates?.()){
+      const quiet=document.createElement('button')
+      quiet.className='streetChoice quiet'
+      quiet.textContent='……これ、見てもらえますか'
+      quiet.onclick=()=>{
+        const poi=helping.sell()
+        if(!poi)return
+        panel('夕映え','<p>店員は何も言わず、小判を木の盆に並べた。</p><p>パチ、パチ、とそろばんの音がする。</p><p>すこし厚みのある封筒が、すっと差し出された。</p><p class="envelope">'+poi.toLocaleString('ja-JP')+'<small>ポイ</small></p>')
+      }
+      $('contents').append(quiet)
+    }
   }
   function play(){
     const title=activities[shop]

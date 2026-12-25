@@ -229,7 +229,14 @@ def shelfbay(x, r, sill, head, z, kind, depth=.5, base=0):
     lit='glow_f2c98d'
     y0,y1=base+sill,base+head
     box('Back',x,(y0+y1)/2,z-depth,2*r,y1-y0,.05,lit)
-    box('Bay floor',x,y0+.02,z-depth/2,2*r,.05,depth,plank)
+    if depth<1: box('Bay floor',x,y0+.02,z-depth/2,2*r,.05,depth,plank)
+    else:
+        # The goods stand on a chest at the back; before it the keeper has the ground to stand on.
+        back=.40
+        box('Bay floor',x,y0+.02,z-depth+back/2,2*r,.05,back,plank)
+        box('Bay chest',x,(base+y0)/2,z-depth+back-.02,2*r,y0-base,.04,timber)
+        box('Bay ground',x,base+.03,z-(depth-back)/2,2*r,.05,depth-back,plank)
+        for s in (-1,1): box('Bay side',x+s*(r-.02),(base+y0)/2,z-(depth-back)/2,.05,y0-base,depth-back,timber)
     box('Bay ceiling',x,y1-.02,z-depth/2,2*r,.05,depth,timber)
     for s in (-1,1): box('Bay cheek',x+s*(r-.02),(y0+y1)/2,z-depth/2,.05,y1-y0,depth,timber)
     n=max(3,round(r*2/.3))

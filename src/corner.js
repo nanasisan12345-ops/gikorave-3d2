@@ -6,9 +6,12 @@ import { enclosure } from './furnish.js'
 import { wallRun, ceiling, solid, beyond } from './origin-parts.js'
 import { rich } from './rich.js'
 import { PusherMachine } from './pusher-machine.js'
+import { PachinkoMachine } from './pachinko-machine.js'
 
 const height = 4.4
 export const island = { x: -.6, z: -.35, stool: 2.32 }
+// Three pachinko machines in a row at the back wall, left of the ball of yarn.
+export const bank = { x: -4.97, z: -5.42, pitch: .98, stool: -4.42 }
 export const doorway = { z: 3.9, wide: 2.1, high: 2.65 }
 
 function carpet(w, d, cell = 3) {
@@ -128,7 +131,7 @@ function shell(p, updates) {
   for (const [z, n] of [[.6, 3], [3.9, 2]]) for (let i = 0; i < n; i++) g.seat({ x: -6.48, z: z - 90 + (i - (n - 1) / 2) * .92, dir: half, ...bench })
   solid(p, -6.62, .6, .66, 2.8, 1)
   solid(p, -6.62, 3.9, .66, 1.9, 1)
-  for (const [x, w] of [[-5.6, 1.15], [-3.85, 1.3], [3.85, 1.25], [5.6, 1.1]]) { g.block(x, -95.2, w, 1.1, 2); k.shade(x, .01, -5.1, w * 1.35, 1.5) }
+  for (const [x, w] of [[3.85, 1.25], [5.6, 1.1]]) { g.block(x, -95.2, w, 1.1, 2); k.shade(x, .01, -5.1, w * 1.35, 1.5) }
   g.round(0, -95.0, 1.12, .2, 0)
   for (const [x, z, r] of [[4.9, -2.2, .38], [5.9, -.6, .38], [6.4, 1.9, .30], [-6.35, 5.35, .34]]) g.round(x, z - 90, r, 1.1, 0)
 
@@ -150,6 +153,24 @@ function shell(p, updates) {
     g.seat({ x, z: z - 90, dir: unit.yaw + Math.PI, kind: 'スツール', height: .624, forward: -.77 })
     return { unit, stool, seat: g.seats[seat], x }
   })
+  // The pachinko row. Its seats come after all others.
+  root.add(Object.assign(rich('pachi-bank'), { name: 'pachi-bank' }))
+  root.children.at(-1).position.set(bank.x, 0, bank.z)
+  g.block(bank.x, bank.z - 90.09, 3.12, .82, 2.62)
+  k.shade(bank.x, .01, bank.z + .1, 3.9, 1.7)
+  k.light(bank.x, 0, bank.z + .9, 3.8, 2.4, 0xffb060, .42)
+  k.glow(bank.x, 2.37, bank.z + .5, 4.4, 0xff8a3a, .30)
+  for (let i = 0; i < 3; i++) {
+    const unit = new PachinkoMachine(i), x = bank.x + (i - 1) * bank.pitch - .04, chair = rich('pachi-chair')
+    unit.group.position.set(x, 0, bank.z)
+    chair.position.set(x, 0, bank.stool)
+    root.add(unit.group, chair)
+    k.shade(x, .01, bank.stool, .9, .9)
+    solid(p, x, bank.stool, .46, .46, .6)
+    const seat = g.seats.length
+    g.seat({ x, z: bank.stool - 90, dir: Math.PI, kind: 'スツール', height: .624, forward: -.77 })
+    machines.push({ unit, stool: chair, seat: g.seats[seat], x })
+  }
   updates.push(time => machine.tick(time))
   return machines
 }
@@ -162,6 +183,7 @@ export const corner = {
       const s = Math.round(Math.sin(q * half)), c = Math.round(Math.cos(q * half)), r = island.stool + .77
       return { x: island.x + s * r, z: island.z + c * r, dir: q * half, label: 'ネコメダルで遊ぶ', game: 'pusher', at: q, box: box(island.x + s * 1.35, 1.1, island.z + c * 1.35, s ? 1.1 : 1.8, 2.2, s ? 1.8 : 1.1) }
     }),
+    ...[0, 1, 2].map(i => ({ x: bank.x + (i - 1) * bank.pitch - .04, z: bank.stool + .77, dir: 0, label: 'パチンコで遊ぶ', game: 'pachinko', at: 4 + i, box: box(bank.x + (i - 1) * bank.pitch - .04, 1.2, bank.z + .2, .86, 2.2, .7) })),
     { index: 29, x: 5.95, z: doorway.z, dir: -half, label: 'カジノへ戻る', arrive: { x: 5.5, z: -94.05, dir: -half, yaw: -.4 }, box: box(7.4, 1.3, doorway.z, 1.4, 2.6, doorway.wide) },
   ],
 }

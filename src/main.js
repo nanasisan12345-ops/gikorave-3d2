@@ -403,7 +403,7 @@ function chooseNPC(p) {
     }
     keyboard.clear()
     perform(p, 'wave', time)
-    return toast(p.name + '「' + p.line + '」', true)
+    return toast(p.name + '「' + (p.hush && ownPurse?.kobans ? p.hush : p.line) + '」', true)
   }
   if (p.stall !== undefined) {
     if (inside || player.ticket || player.activity || player.seat) return
@@ -436,7 +436,7 @@ function toast(text, above = false) {
   $('toast').classList.toggle('above', above === true)
   $('toast').textContent = text
   $('toast').hidden = false
-  toastHandle = setTimeout(() => ($('toast').hidden = true), 2450)
+  toastHandle = setTimeout(() => ($('toast').hidden = true), Math.max(2450, text.length * 90))
 }
 const modal = $('modal')
 function panel(name, html) {
@@ -453,7 +453,7 @@ document
 const paidFor=(work,result)=>thanksFor(pay(ownPurse,work,result))
 let singer=null
 const openCloset = closet(player, panel, avatarPicker(player), toast)
-const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom,hidden,{left:()=>worksLeft(ownPurse,'helping'),paid:right=>paidFor('helping',right)})
+const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom,hidden,{left:()=>worksLeft(ownPurse,'helping'),paid:right=>paidFor('helping',right),plates:()=>ownPurse.kobans,sell:()=>ownPurse.sell()})
 const games=arcade({player,panel,toast,wallet:()=>ownPurse,
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
   sit(machine){

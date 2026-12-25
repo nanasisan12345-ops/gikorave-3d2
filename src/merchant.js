@@ -452,6 +452,6 @@ export function merchant(scene,name) {
   result.shop=true
   const aisle=[[.69,-93.29],[-1.35,-93.46],[1.63,-93.43],[-.68,-91.17],[1,-90.65],[2.71,-89],[-4.22,-86.58],[.18,-90.46]].find(q=>result.ground.can(...q,.58))
   if(aisle)result.host={x:aisle[0],z:aisle[1]}
-  if(aisle?.[0]===-1.35)footboard(result)
+  if(aisle?.[0]===-1.35)footboard(result,.42)
   return result
 }

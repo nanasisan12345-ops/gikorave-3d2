@@ -197,7 +197,7 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     w.play(1, 0)
     last = clock
     used++
-    side.play.drop(aim)
+    side.shot(side.play.drop(side.spout.position.x))
     if (voyage.feed()) tell()
     ui.sound?.click()
     ui.medals(w.medals, true)
@@ -218,7 +218,7 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     }
     if (quiet) return
     if (e.landed) ui.sound?.coin(.5)
-    if (e.gate) { queue = Math.min(5, queue + e.gate); ui.sound?.chance() }
+    if (e.gate) { queue = Math.min(5, queue + e.gate); ui.sound?.chance(); side.passed() }
   }
   function drums(dt) {
     if (!lottery) {
@@ -261,6 +261,8 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     if (turn && near < .5) aim = Math.max(-nozzle.reach, Math.min(nozzle.reach, aim + turn * dt * .62))
     if (held) shoot()
     side.spout.position.x += (aim - side.spout.position.x) * Math.min(1, dt * 16)
+    side.ring(dt)
+    side.mouth(time, dt, side.board.wanted || near > .3)
     drums(dt)
     travel(dt)
     side.board.tick(time, dt)
@@ -277,18 +279,14 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
     ui.frame(time, dt, close ? { x: 0, y: 1.50, z: .74, w: 1.24, d: .1, h: .64, rise: .16, air: 1.0, yaw: side.yaw, clear: 2.2, pace: 4.5 }
       : { x: 0, y: 1.32, z: 1.0, w: 1.27, d: .82, h: .97, rise: tall ? .36 : .45, air: 1.0, yaw: side.yaw, clear: 2.2 })
   }
-  // A tap on the field aims there and drops one medal.
+  // A click or tap drops one medal right under the spout, wherever it lands on the screen.
   function click(x, y) {
     if (side.board.wanted) return voyage.asks === 'chest' && answer(side.board.nearest(x, ui.camera))
-    const p = ui.onTable(x, y, field.slide, side.yaw)
-    if (!p) return
-    aim = Math.max(-nozzle.reach, Math.min(nozzle.reach, p.x))
-    side.spout.position.x = aim
     shoot()
   }
   function rules() {
     panel('ネコメダル', `<p>上からメダルを落として、動く台でほかのメダルを押し出します。手前に落ちたメダルが、もらえる枚数です。左右のすき間に落ちた分は戻りません。</p>
-      <p>◀ ▶ で落とす場所を決めて、「メダルを入れる」を押します。押したままにすると続けて入ります。台をタップすると、その場所に1枚落とします。</p>
+      <p>◀ ▶ で落とす場所を決めて、「メダルを入れる」を押します。押したままにすると続けて入ります。台をクリック（タップ）しても、赤い出口の真下に1枚落ちます。</p>
       <h3>緑の輪</h3><p>左右に動く緑の輪にメダルを通すと、画面の抽選が始まります。絵が3つそろうと当たりです。</p>
       <table class="gtTable">${prizes.map(p => `<tr><td>${p.name}</td><td>${p.giant ? '大メダル（落とすと' + giant.worth + '枚分）' : p.medals + '枚'}</td><td>${strides[p.id]}マス</td></tr>`).join('')}</table>
       <h3>ネコの宝島</h3><p>当たると、奥の地図でネコが進みます。島は4つ。進んだところは席を立っても残り、次の日も続きから遊べます。</p>
@@ -306,6 +304,6 @@ export function pusherGame({ panel, toast, wallet, change, sound: audio, volume,
       if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) { held = e.code === 'Space'; shoot() } }
     },
     look: () => ({ used, got, queue, lottery, pours, side, aim, items: side.play.items.length, voyage: voyage.save(), asks: voyage.asks, act: !!act }),
-    set(v) { if (v.queue) queue += v.queue; if (v.aim != null) aim = v.aim; if (v.shoot) shoot(); if (v.prize) prize(prizes.find(p => p.id === v.prize)); if (v.steps) voyage.steps += v.steps; if (v.voyage) { voyage.restore({ ...voyage.save(), ...v.voyage }); side.board.travel(voyage); asked = act = null; pick.hidden = true; tell() } },
+    set(v) { if (v.queue) queue += v.queue; if (v.passed) side.passed(); if (v.aim != null) aim = v.aim; if (v.shoot) shoot(); if (v.prize) prize(prizes.find(p => p.id === v.prize)); if (v.steps) voyage.steps += v.steps; if (v.voyage) { voyage.restore({ ...voyage.save(), ...v.voyage }); side.board.travel(voyage); asked = act = null; pick.hidden = true; tell() } },
   }
 }

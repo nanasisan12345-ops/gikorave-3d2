@@ -244,3 +244,9 @@
 - 参考　北吸隧道（京都府舞鶴市、明治37年、レンガ造り、全長110m、登録有形文化財。いまは自転車と歩行者の道）。https://tabi-mag.jp/ky0408/ 。レンガのアーチに石の迫石と帯石を合わせる坑門の組み立てを参考にした。ピラスターと笠石、イギリス積みの細部は写していない。
 - 寸法は町の縮尺と高台の高さ（床まで約5.1m）から決めたもので、実物の寸法ではない。
 - 階段下のくぼみの中身は創作。編集元は assets/passage.blend、harborland.blend。
+
+## パチンコ「ネコ夏祭り」（2026-12-25）
+- 釘の名前と役割、風車、道釘　[なな徹の解説](https://nana-press.com/post/55226)、[ちょんぼりすた](https://chonborista.com/user/128760/)、[DMMぱちタウン](https://p-town.dmm.com/writers/nanami/4015)。釘の並び、ヘソ、風車、ワープ、ステージ、アタッカーの位置関係に反映。
+- 玉　[警察庁の通知](https://www.npa.go.jp/laws/notification/seian/hoan/hoan20260723.pdf)。直径11mmの鋼の玉。盤の寸法は、遊技領域を直径約380mmの円とする[特許公報](https://patentimages.storage.googleapis.com/22/58/80/6eb1fc2199e08e/JP4314545B2.pdf)から決めた。
+- 当たりの割合の参考　[甘デジの解説](https://p-town.dmm.com/specials/2371)。実機は約1/77〜1/99。ゲームでは勝ちやすくするため、それより当たりやすい。
+- 実在の機種の図柄、名前、盤面は写していない。編集元は assets/pachinko.blend（小判の見本ケース、盆とそろばんも同じ）。竣工写真に当たる資料は無い。

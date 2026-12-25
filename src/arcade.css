@@ -5,10 +5,28 @@
 .purse span { flex:1; padding:10px 8px; text-align:center; border-radius:12px; background:#ffffff12; font-size:13px; }
 .purse b { display:block; font-size:24px; color:var(--gold); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
 #modal .purse i { width:auto; height:auto; margin:0; border-radius:0; box-shadow:none; background:none; font-style:normal; color:#c6d3e6; }
-#changeRow { display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:8px; }
-#changeRow button { margin:0; min-height:58px; }
-#changeRow small { display:block; margin-top:3px; font-weight:normal; opacity:.86; }
-#changeRow button:disabled { opacity:.42; }
+:is(#changeRow,#lendRow,#prizeRow) { display:grid; grid-template-columns:repeat(auto-fit,minmax(128px,1fr)); gap:8px; }
+:is(#changeRow,#lendRow,#prizeRow) button { margin:0; min-height:58px; }
+:is(#changeRow,#lendRow,#prizeRow) small { display:block; margin-top:3px; font-weight:normal; opacity:.86; }
+:is(#changeRow,#lendRow,#prizeRow) button:disabled { opacity:.42; }
+.purse + h3, #changeRow + h3, #lendRow + h3, #prizeRow + h3 { margin:14px 0 7px; font-size:15px; }
+#modal h3 > small { display:inline; margin:0 0 0 10px; font-weight:normal; opacity:.75; }
+#prizeRow > * { grid-column:1/-1; }
+#prizeRow button { display:grid; justify-items:center; align-content:center; }
+.kobans { margin:4px 0; display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; font-size:16px; }
+.koban { display:inline-grid; place-items:center; width:30px; height:44px; border-radius:50%; font-size:14px; font-weight:800; color:#6b3c06; background:repeating-linear-gradient(#ffd976 0 4px,#efb53c 4px 6px); box-shadow:inset 0 0 0 2px #b97a1b,0 2px 5px #0007; }
+.koban.medium { width:26px; height:38px; font-size:12px; }
+.koban.small { width:22px; height:32px; font-size:11px; }
+.hush { margin:4px 0; color:#d9cfe6; }
+#modal .streetChoice.quiet { margin-top:8px; opacity:.72; background:none; border:1px dashed #ffffff30; }
+#modal .envelope { margin:16px auto 4px; width:max-content; min-width:150px; padding:20px 26px 14px; text-align:center; font-size:30px; font-weight:800; color:#4a2a12; background:linear-gradient(#e2c48f 0 26%,#f0d8a8 26%); border-radius:4px; box-shadow:0 6px 18px #0007,inset 0 0 0 1px #b58d52; }
+#modal .envelope small { display:inline; color:inherit; margin-left:4px; font-size:14px; }
+.paGrip { align-items:center; gap:10px!important; padding:7px 16px; border-radius:16px; pointer-events:auto; color:#ffe6b8; font-weight:bold; background:#1b1420ea; }
+.paGrip input { flex:1; min-width:0; height:34px; margin:0; accent-color:#f0ab3a; touch-action:none; }
+.paGrip b { min-width:30px; text-align:right; color:#fff2cf; }
+.gtBar .gtMain.on { color:#fff3d0; background:linear-gradient(#d5444a,#a3121f); box-shadow:inset 0 1px 0 #ffb1a8,0 3px 0 #5a0a12; }
+.paPush { position:absolute; left:50%; bottom:calc(168px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:124px; height:124px; border-radius:50%; font-size:27px; font-weight:900; color:#fff; background:radial-gradient(circle at 38% 30%,#ff8a7a,#e0121f 55%,#8d0612); box-shadow:0 0 0 6px #ffd76a,0 0 34px #ff6a2ecc; animation:paPush .5s ease-in-out infinite alternate; }
+@keyframes paPush { to { box-shadow:0 0 0 9px #fff1b8,0 0 54px #ff9a2e; transform:translateX(-50%) scale(1.06); } }
 .faint { display:flex; gap:8px; margin-top:12px; }
 .faint button { flex:1; min-height:40px; padding:6px; font-size:12px; color:#b9c1d2; background:none; border:1px dashed #ffffff26; }
 

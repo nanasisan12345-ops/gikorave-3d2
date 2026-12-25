@@ -115,14 +115,19 @@ with at(-.82,top,-.25,0,.42):
 pack('blackjack-table')
 
 # --- the dealers: a calico at the wheel, a grey tabby with the cards
+LIFT=.42
 def dealer(name, *fur):
     begin(name)
-    with at(0,.40,0,0,0,0,3.0): kitty(*fur,False,28)
+    with at(0,.40+LIFT,0,0,0,0,3.0): kitty(*fur,False,28)
     # waistcoat, sleeves garters and a green visor instead of a second bow
-    with at(0,.40,0,0,0,0,3.0):
+    with at(0,.40+LIFT,0,0,0,0,3.0):
         for s in (-1,1): cushion('Waistcoat',[(s*.012,.030),(s*.066,.046),(s*.090,-.010),(s*.080,-.074),(s*.016,-.086)],.066,.028,'vest',3)
         for h in (.004,-.030,-.062): ball('Button',0,h,.088,.006,'gold',seg=10,rings=6)
-    lathe('Dealer stool',[(.30,0),(.30,.03),(.06,.06),(.05,.04),(.05,.10),(.27,.12),(.29,.16),(0,.20)],'gold',24)
+    lathe('Dealer drum',[(.45,0),(.45,.05),(.42,.07),(.41,LIFT-.09),(.44,LIFT-.07),(.44,LIFT-.02),(0,LIFT-.02)],'mahogany',36)
+    lathe('Dealer cushion',[(.43,LIFT-.02),(.445,LIFT),(.43,LIFT+.025),(.36,LIFT+.035),(0,LIFT+.038)],'leather',36)
+    for h,r in ((.058,.436),(LIFT-.08,.428)): pipe('Drum ring',[(r*cos(a),h,r*sin(a)) for a in (tau*i/36 for i in range(36))],.010,'gold',True,6)
+    for i in range(6):
+        with at(0,0,0,0,i*tau/6): paw(0,.20,.413,.13,'gold',.010)
     pack(name,.8)
 dealer('dealer-calico','white','brown','orange','amber')
 dealer('dealer-tabby','grey','greydark','cream','gold')

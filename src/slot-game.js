@@ -152,11 +152,10 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     wallet().settle(price, 0, { ...state, turn })
     stops = [null, null, null]
     if (price) {
-      unit.insert(clock)
+      // The heap in the bin is what the visitor owns, up to what fits in: with more than that
+      // in the purse it does not get smaller.
+      unit.insert(clock, unit.tray.items.length - heap(wallet().medals))
       sound?.drop()
-      // The heap in the bin is what the visitor owns, up to what fits in.
-      const over = unit.tray.items.length - heap(wallet().medals)
-      if (over > 0) unit.tray.take(over)
     }
     shown = target = wallet().medals
     unit.start(free ? 'bonus' : 'base', clock)
@@ -168,7 +167,8 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
     touched = clock
     win(0)
     $('slotBanner').hidden = true
-    if (turn.aims.length && !auto) view = 'reels'
+    // Every spin is watched from close by, whatever it was drawn to give.
+    view = 'reels'
     if (turn.fresh) {
       banner('チャンス！', names[turn.fresh] + 'をねらえ', 1.5, 'reach')
       sound?.chance()
@@ -244,13 +244,13 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
         unit.pay(Math.min(lucky, room))
         banner('ビギナーズラック！', number(pay) + '枚 ＋ ' + number(lucky) + '枚', 2.8, 'big')
       }
-      if (tier >= 2 || lucky) view = 'tray'
-      result.rest = Math.max(lucky ? 2.8 : 0, [.55, .95, 2.0, 3.0, 6.4][tier])
+      // Even a small win is followed down to where the medals fall.
+      view = tier || lucky ? 'tray' : 'play'
+      result.rest = Math.max(lucky ? 2.8 : 0, [.75, 1.35, 2.0, 3.0, 6.4][tier])
     } else {
       if (told && symbols.indexOf(told) >= 4) sound?.miss()
       unit.mode = result.free ? 'bonus' : 'idle'
       result.rest = result.free ? .35 : .12
-      view = 'play'
     }
     if (added) result.rest += 1.1
     if (entered) result.rest = Math.max(result.rest, 2.4)
@@ -289,7 +289,7 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
       return
     }
     phase = 'ready'
-    view = 'play'
+    if (view !== 'reels') view = 'play'
     shown = target = wallet().medals
     unit.ready = true
     mood()
@@ -313,6 +313,8 @@ export function slotGame({ panel, toast, wallet, change, sound: audio, volume, l
       }
       if (clock - since > result.rest) next()
     } else if (phase === 'ready' && wait <= 0 && !$('modal').open && (state.free || auto)) press()
+    // Nobody pulls the lever for a while: the whole machine comes back into sight.
+    if (phase === 'ready' && view === 'reels' && clock - since > 4) view = 'play'
     if (clock > hold) $('slotBanner').hidden = true
     unit.ready = phase === 'ready'
     aim(dt)

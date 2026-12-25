@@ -324,8 +324,9 @@ export class SlotMachine {
   pay(count) {
     this.owed += count
   }
-  insert(time) {
-    const from = this.tray.take(5)[0]
+  // The coin that goes into the slot comes off the top; count: how many leave the heap for good.
+  insert(time, count = 5) {
+    const from = count > 0 ? this.tray.take(count)[0] : this.tray.items.filter(m => !m.moving).reduce((a, b) => a && a.p.y > b.p.y ? a : b, null)?.p
     this.token.visible = true
     this.toss = { time, from: from ? from.clone() : new T.Vector3(-.2, .9, .6) }
   }

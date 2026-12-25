@@ -2,6 +2,13 @@
 // device under the visitor's name. Every rate and reward that may be tuned is here.
 export const medalsPerPoi = 10
 export const exchanges = [1, 5, 10, 50]
+// Pachinko balls are lent for ポイ and only go back as prizes: small gold plates, which a
+// shop in the street buys. Bought and sold at the same rate; what is left over stays as balls.
+export const ballsPerPoi = 25
+export const lending = [1, 5, 10, 20]
+export const plates = [{ id: 'large', name: '大', balls: 2500, poi: 100 }, { id: 'medium', name: '中', balls: 500, poi: 20 }, { id: 'small', name: '小', balls: 125, poi: 5 }]
+export const platesFor = balls => plates.map(p => { const n = Math.floor(balls / p.balls); balls -= n * p.balls; return n })
+export const firstBalls = 125
 const limit = 99999999
 // Whoever plays a casino game for the first time wins easily, with something on top each time.
 export const luck = [50, 100, 200, 400, 777]
@@ -17,6 +24,7 @@ export function purse(storage, name) {
     slot: saved?.slot && typeof saved.slot === 'object' ? saved.slot : null,
     finds: saved?.finds && typeof saved.finds === 'object' ? saved.finds : {},
     luck: saved?.luck && typeof saved.luck.game === 'string' ? { game: saved.luck.game, left: Math.min(luck.length, whole(saved.luck.left)) } : null,
+    balls: whole(saved?.balls), koban: Object.fromEntries(plates.map(p => [p.id, whole(saved?.koban?.[p.id])])), pachi: saved?.pachi && typeof saved.pachi === 'object' ? saved.pachi : null, handful: !!saved?.handful,
     gift: !!saved?.gift, table: saved?.table ?? null, field: Array.isArray(saved?.field) ? saved.field : null, voyage: saved?.voyage && typeof saved.voyage === 'object' ? saved.voyage : null, days: saved?.days && typeof saved.days === 'object' ? saved.days : {},
   }
   function save() {
@@ -35,7 +43,48 @@ export function purse(storage, name) {
     get voyage() { return state.voyage },
     get luck() { return state.luck },
     get days() { return state.days },
+    get balls() { return state.balls },
+    get koban() { return state.koban },
+    get kobans() { return plates.reduce((n, p) => n + state.koban[p.id], 0) },
+    get pachi() { return state.pachi },
     save,
+    lend(poi) {
+      if (!whole(poi) || poi > state.poi) return 0
+      state.poi -= poi
+      state.balls = Math.min(limit, state.balls + poi * ballsPerPoi)
+      save()
+      return poi * ballsPerPoi
+    },
+    // Balls that leave the tray and balls that come back. Written down with the next change.
+    roll(out, back) {
+      if (out > state.balls) return false
+      state.balls = Math.min(limit, state.balls - out + back)
+      if (back > 1) save()
+      return true
+    },
+    // Balls into plates, the largest first.
+    trade() {
+      const got = platesFor(state.balls)
+      plates.forEach((p, i) => { state.balls -= got[i] * p.balls; state.koban[p.id] = Math.min(limit, state.koban[p.id] + got[i]) })
+      save()
+      return got
+    },
+    sell() {
+      const poi = plates.reduce((n, p) => n + state.koban[p.id] * p.poi, 0)
+      if (!poi) return 0
+      for (const p of plates) state.koban[p.id] = 0
+      state.poi = Math.min(limit, state.poi + poi)
+      save()
+      return poi
+    },
+    // A handful to begin with, once, for somebody who could not even borrow any.
+    treat() {
+      if (state.handful || state.balls || state.poi >= 5) return 0
+      state.handful = true
+      state.balls = firstBalls
+      save()
+      return firstBalls
+    },
     earn(n) {
       state.poi = Math.min(limit, state.poi + whole(n))
       save()

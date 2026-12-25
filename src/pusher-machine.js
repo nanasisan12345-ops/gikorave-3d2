@@ -1,6 +1,6 @@
 // The medal pusher in the middle of the game corner: one cabinet for four players. Every
 // side has its own sliding table, paw, screen and medals. Motion is in pusher.js.
-import { T, canvas } from './art.js'
+import { T, canvas, lampTex } from './art.js'
 import { rich, richGeometry, richMaterial } from './rich.js'
 import { Board } from './treasure-board.js'
 import { islands } from './islands.js'
@@ -107,6 +107,15 @@ function drawDrums(c, w, h, drums, text, lit) {
 }
 export { icons, inks }
 
+let sign
+const cheerSign = () => sign ??= canvas(384, 128, (c, w, h) => {
+  c.font = '900 84px "Yu Gothic","Hiragino Sans",Meiryo,sans-serif'
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'
+  c.lineWidth = 26; c.strokeStyle = '#063b1c'; c.strokeText('通った！', w / 2, h / 2 + 4)
+  c.lineWidth = 12; c.strokeStyle = '#ffffff'; c.strokeText('通った！', w / 2, h / 2 + 4)
+  c.fillStyle = '#12b83e'; c.fillText('通った！', w / 2, h / 2 + 4)
+}, true)
+
 class Side {
   group = new T.Group()
   constructor(q, seed) {
@@ -116,7 +125,8 @@ class Side {
     let s = seed
     this.play = new Pusher(() => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296)
     this.slide = rich('pusher-slide')
-    this.paw = rich('pusher-gate')
+    this.pawLook = richMaterial()
+    this.paw = rich('pusher-gate', this.pawLook)
     this.paw.position.set(0, gate.y, gate.z)
     shapes ??= [disc(medal.r, medal.t, 18), disc(giant.r, giant.t, 32)]
     struck ??= ['pusher-medal', 'pusher-giant'].map(richGeometry)
@@ -133,16 +143,42 @@ class Side {
     this.shade = new T.InstancedMesh(new T.PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2), blot, most + 84)
     this.shade.frustumCulled = false
     this.dish = this.serve(s)
-    this.spout = new T.Mesh(new T.ConeGeometry(.017, .040, 20).rotateX(Math.PI), new T.MeshStandardMaterial({ color: '#ffd873', emissive: '#8a4d08', roughness: .3, fog: false }))
-    // A small pointer: it must not hide the map behind it.
-    this.spout.position.set(0, nozzle.y + .024, nozzle.z)
+    // The spout with the next medal between its lips, a light where that one will land and
+    // another that goes with the medal on its way down.
+    this.spout = rich('pusher-spout')
+    this.spout.position.set(0, nozzle.y, nozzle.z)
+    this.next = new T.Mesh(struck[0], gold)
+    this.next.rotation.x = .62
+    this.spout.add(this.next)
+    const shine = (size, flat) => {
+      const m = new T.Mesh(new T.PlaneGeometry(size, size), new T.MeshBasicMaterial({ map: lampTex, color: '#ffc040', transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, fog: false }))
+      if (flat) m.rotation.x = -Math.PI / 2
+      m.renderOrder = 5
+      m.visible = false
+      return m
+    }
+    this.aimed = shine(.16, true)
+    this.flare = shine(.42)
+    this.flare.material.color.set('#4dff7a')
+    this.waves = [0, 1].map(() => {
+      const m = new T.Mesh(new T.RingGeometry(.86, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#7dff8f', transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false }))
+      m.visible = false
+      m.renderOrder = 5
+      return m
+    })
+    this.sparks = Array.from({ length: 12 }, (_, i) => { const m = shine(.05); m.material.color.set(i % 3 ? '#ffe27a' : '#8dff9a'); return m })
+    this.cheer = new T.Mesh(new T.PlaneGeometry(.30, .10), new T.MeshBasicMaterial({ map: cheerSign(), transparent: true, depthWrite: false, depthTest: false, fog: false }))
+    this.cheer.renderOrder = 7
+    this.cheer.visible = false
+    this.gleam = [this.flare, ...this.waves, ...this.sparks, this.cheer]
+    this.trail = shine(.19)
     this.spout.visible = false
     const map = this.map = canvas(strip.w, strip.h, () => {})
     this.screen = new T.Mesh(new T.PlaneGeometry(1.15, .147), new T.MeshBasicMaterial({ map, fog: false }))
     this.screen.position.set(0, 1.719, field.back + .016)
     // Every side shows another island until somebody sits down and goes on with the own journey.
     this.board = new Board(q)
-    this.group.add(this.slide, this.paw, ...this.coins, this.shade, this.dish, this.spout, this.screen, this.board.group)
+    this.group.add(this.slide, this.paw, ...this.coins, this.shade, this.dish, this.spout, this.aimed, this.trail, ...this.gleam, this.screen, this.board.group)
     this.rest()
     this.draw()
   }
@@ -185,7 +221,10 @@ class Side {
   end() {
     this.active = false
     this.coins.forEach((c, i) => { c.geometry = shapes[i] })
-    this.spout.visible = false
+    this.spout.visible = this.aimed.visible = this.trail.visible = false
+    this.glad = 0
+    this.ring(0)
+    this.fresh = null
     this.board.end()
     this.rest()
     this.draw()
@@ -212,6 +251,44 @@ class Side {
     this.shade.instanceMatrix.needsUpdate = true
     this.slide.position.z = this.play.face
     this.paw.position.x = this.play.gateX
+  }
+  passed() { this.glad = 1.1; this.gladAt = this.play.gateX }
+  ring(dt) {
+    const left = this.glad = Math.max(0, (this.glad ?? 0) - dt), t = 1 - left / 1.1, x = this.gladAt ?? 0
+    this.pawLook.userData.glow.value = 1 + 3.2 * left * (.65 + .35 * Math.cos(t * 40))
+    this.paw.scale.setScalar(1 + .34 * Math.sin(Math.min(1, t * 2.4) * Math.PI) * (left > 0))
+    for (const m of this.gleam) m.visible = left > 0
+    if (!left) return
+    this.flare.position.set(this.play.gateX, gate.y + .01, gate.z + .05)
+    this.flare.material.opacity = Math.max(0, 1 - t * 1.5)
+    this.waves.forEach((m, i) => {
+      const k = Math.max(0, Math.min(1, t * 1.7 - i * .28))
+      m.position.set(this.play.gateX, gate.y, gate.z)
+      m.scale.set(.07 + .24 * k, 1, .05 + .17 * k)
+      m.material.opacity = k > 0 ? (1 - k) * 1.1 : 0
+    })
+    this.sparks.forEach((m, i) => {
+      const a = i / 12 * Math.PI * 2 + .3, k = Math.min(1, t * 1.3), far = .06 + .20 * (1 - (1 - k) ** 2) * (.75 + .25 * Math.sin(i * 7))
+      m.position.set(x + Math.cos(a) * far, gate.y + .03 + Math.sin(a) * far * .62 - .10 * k * k, gate.z + .07)
+      m.material.opacity = 1 - k
+    })
+    this.cheer.position.set(Math.max(-.40, Math.min(.40, x)), gate.y + .075 + .05 * Math.min(1, t * 3), gate.z + .10)
+    this.cheer.scale.setScalar(Math.min(1, t * 7) * (1 + .12 * Math.max(0, 1 - t * 5)))
+    this.cheer.material.opacity = Math.min(1, left * 4)
+  }
+  // One medal has just left the spout.
+  shot(item) { this.fresh = item; this.kick = 1 }
+  mouth(time, dt, hidden) {
+    const k = this.kick = Math.max(0, (this.kick ?? 0) - dt * 5), f = this.fresh, x = this.spout.position.x
+    this.spout.visible = !hidden
+    this.spout.scale.set(1 + .10 * k, 1 - .14 * k, 1 + .10 * k)
+    this.next.position.set(0, .010, .022 + .024 * (1 - k))
+    this.aimed.visible = !hidden
+    this.aimed.position.set(x, field.slide + .012, nozzle.z)
+    this.aimed.material.opacity = .30 + .14 * Math.sin(time * 6)
+    if (f && (f.on || f.y < field.slide + .02 || !this.play.items.includes(f))) this.fresh = null
+    this.trail.visible = !!this.fresh
+    if (this.fresh) this.trail.position.set(f.x, f.y + .012, f.z + .02)
   }
   tick() {}
   dispose() {

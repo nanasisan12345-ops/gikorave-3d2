@@ -6,7 +6,7 @@ export const medal = { r: .036, t: .0095 }
 export const giant = { r: .074, t: .015, worth: 30 }
 export const stroke = { mid: 1.0, reach: .095, time: 3.1 }
 export const gate = { y: 1.16, z: .745, reach: .40, half: .07, time: 4.3 }
-export const nozzle = { y: 1.36, z: .745, reach: .50 }
+export const nozzle = { y: 1.285, z: .745, reach: .50 }
 export const most = 330
 // After this long the table and the ring are both where they started.
 const cycle = 133.3

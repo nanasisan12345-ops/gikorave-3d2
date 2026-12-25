@@ -6,12 +6,12 @@ import { SlotSound } from './slot-sound.js'
 export const number = n => Math.round(n).toLocaleString('ja-JP')
 const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls ?? '', textContent: text ?? '' })
 
-export function tableFrame({ id, stake = '賭け', leave, audio, volume }) {
+export function tableFrame({ id, stake = '賭け', unit = 'メダル', Sound = SlotSound, leave, audio, volume }) {
   const root = document.createElement('section')
   root.id = id
   root.className = 'gameTable'
   root.hidden = true
-  root.innerHTML = `<div class="gtTop glass"><span>メダル<b data-medals></b></span><span data-stake>${stake}<b></b></span><span data-win>WIN<b>0</b></span><button data-exit>席を立つ</button></div>
+  root.innerHTML = `<div class="gtTop glass"><span>${unit}<b data-medals></b></span><span data-stake>${stake}<b></b></span><span data-win>WIN<b>0</b></span><button data-exit>席を立つ</button></div>
     <div class="gtSide" data-side></div><div class="gtBanner" role="status" aria-live="polite" hidden></div><div class="gtBar"></div>`
   document.body.append(root)
   const $ = q => root.querySelector(q), bar = $('.gtBar'), note = $('.gtBanner')
@@ -33,7 +33,7 @@ export function tableFrame({ id, stake = '賭け', leave, audio, volume }) {
       blend = null
       shown = goal = medals
       const c = audio()
-      sound = c ? new SlotSound(c, volume) : null
+      sound = c ? new Sound(c, volume) : null
       root.hidden = false
       note.hidden = true
       frame.win(0)

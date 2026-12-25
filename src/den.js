@@ -134,6 +134,11 @@ function hall(p, updates) {
     exitPanel(k, -Z + .04, '#7c1723')
   })
   root.add(rich('den-hall'))
+  // Samples of the prizes, between the two windows of the exchange.
+  const samples = rich('koban-case')
+  samples.position.set(-4.79, 1.125, -2.35)
+  samples.rotation.y = Math.PI / 2
+  root.add(samples)
 
   // Light on the carpet under every lamp.
   k.light(0, 0, -3.4, 9.5, 5.2, 0xff9a52, .34)

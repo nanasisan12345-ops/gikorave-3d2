@@ -17,28 +17,28 @@ export const crews = {
   1: [{ name: 'ふじ', type: 'moon', x: 9.75, z: -.7, dir: -half, outfit: dress(1, 5), line: 'お膳はまだまだありますよ。ゆっくりしていってくださいね。' }],
   8: [{ name: 'のぞみ', type: 'sprout', x: 2.6, z: -4.5, dir: 0, step: .32, outfit: dress(1, 1, 1), line: 'いらっしゃいませ！ 揚げたて、いま並べたところです。' }],
   9: [{ name: 'てつ', type: 'tanuki', x: 1.75, z: -3.75, dir: 0, outfit: dress(1, 6), line: 'へい、らっしゃい！ 好きな座布団にどうぞ。' }],
-  10: [{ name: 'ジン', type: 'lens', x: -2.15, z: -.4, dir: half, step: .2, outfit: dress(2, 6, 0, 0, 1), line: '今夜はライムソーダがおすすめだよ。' }],
-  12: [{ name: 'クロエ', type: 'dj', x: .95, z: -2.6, dir: 0, step: .34, outfit: dress(2, 0, 0, 0, 1), line: 'いらっしゃい。音楽はジュークボックスでどうぞ。' }],
+  10: [{ name: 'ジン', type: 'lens', x: -2.15, z: -.4, dir: half, step: .28, outfit: dress(2, 6, 0, 0, 1), line: '今夜はライムソーダがおすすめだよ。' }],
+  12: [{ name: 'クロエ', type: 'dj', x: .95, z: -2.6, dir: 0, step: .47, outfit: dress(2, 0, 0, 0, 1), line: 'いらっしゃい。音楽はジュークボックスでどうぞ。' }],
   13: [
     { name: 'ミドリ', type: 'frog', x: -4.3, z: -1.7, dir: -half, step: .34, outfit: dress(1, 2), line: 'まいど！ 一杯どう？' },
-    { name: 'カイ', type: 'hook', x: 1.15, z: .62, dir: 0, step: .26, outfit: dress(2, 6, 0, 0, 1), line: 'カウンター、空いてるよ。' },
+    { name: 'カイ', type: 'hook', x: 1.15, z: .62, dir: 0, step: .38, outfit: dress(2, 6, 0, 0, 1), line: 'カウンター、空いてるよ。' },
   ],
-  14: [{ name: 'レン', type: 'stripe', x: -4.05, z: 4.95, dir: half, step: .3, outfit: dress(2, 2, 0, 0, 1), line: '下の階は静かでいいでしょ。' }],
-  16: [{ name: 'ヨル', type: 'doze', x: -.7, z: -4.0, dir: 0, step: .42, outfit: dress(2, 4, 0, 1), line: '……よく見つけたね。何にする？' }],
-  17: [{ name: 'ぽぷり', type: 'sparrow', x: .55, z: -1.0, dir: 0, step: .36, outfit: dress(1, 4), line: '「入室しました」！ ゆっくりマターリしていってね。' }],
+  14: [{ name: 'レン', type: 'stripe', x: -4.05, z: 4.95, dir: half, step: .42, outfit: dress(2, 2, 0, 0, 1), line: '下の階は静かでいいでしょ。' }],
+  16: [{ name: 'ヨル', type: 'doze', x: -.7, z: -4.0, dir: 0, step: .53, outfit: dress(2, 4, 0, 1), line: '……よく見つけたね。何にする？' }],
+  17: [{ name: 'ぽぷり', type: 'sparrow', x: .55, z: -1.0, dir: 0, step: .45, outfit: dress(1, 4), line: '「入室しました」！ ゆっくりマターリしていってね。' }],
   19: [
     { name: 'たける', type: 'pup', x: -3.04, z: .1, dir: 0, outfit: dress(1, 3, 1), line: 'いらっしゃいませ！ 並でよろしいですか？' },
-    { name: 'よし', type: 'round', x: .6, z: -4.05, dir: 0, step: .36, outfit: dress(1, 0, 1), line: '牛丼、すぐ出せます！' },
+    { name: 'よし', type: 'round', x: .6, z: -4.05, dir: 0, step: .46, outfit: dress(1, 0, 1), line: '牛丼、すぐ出せます！' },
   ],
-  32: [{ name: 'ぴこ', type: 'penguin', x: 2.45, z: -4.55, dir: 0, outfit: dress(2, 3, 1), line: 'メダル落としは、上の皿が前へ出たときがねらい目ですよ！' }],
+  32: [{ name: 'ぴこ', type: 'penguin', x: 2.45, z: -4.55, dir: 0, outfit: dress(2, 3, 1), line: 'メダル落としは、上の皿が前へ出たときがねらい目ですよ！', hush: 'その小判ですか？ さあ、当店ではちょっと……。ただ、店を出て向かって右のお店に行かれる方が多いですね' }],
 }
 // Outside. The stalls have a deep bay behind the counter; the window shops have
 // somebody at the pier between their windows.
 const bay = .5, aside = .36, level = (x, z, floor) => floor - footHeight(x, z)
 export const pitches = [
   { name: 'こむぎ', type: 'sparrow', stall: '浜手ベーカリー', x: mall.street - bay, z: -13.15 - aside, up: .14, outfit: dress(1, 3) },
-  { name: 'いちか', type: 'apple', stall: 'モザイククレープ', x: mall.street - bay, z: -10.65 - aside, outfit: dress(1, 5) },
-  { name: 'ソラ', type: 'breeze', stall: '港のジェラート', x: mall.street - bay, z: -8.15 - aside, outfit: dress(1, 1) },
+  { name: 'いちか', type: 'apple', stall: 'モザイククレープ', x: mall.street - bay, z: -10.65 - aside, up: .12, outfit: dress(1, 5) },
+  { name: 'ソラ', type: 'breeze', stall: '港のジェラート', x: mall.street - bay, z: -8.15 - aside, up: .12, outfit: dress(1, 1) },
   { name: 'みなと', type: 'bear', stall: '波止場スタンド', x: mall.x1 - .1 - bay, z: -8.09 - aside, quay: true, outfit: dress(1, 0) },
   { name: 'はんな', type: 'fox', x: mall.x1 + .52, z: -11.88, outfit: dress(1, 2), line: '帆布のかばんと港の硝子、どちらも手づくりです。ゆっくり見ていってね。' },
   { name: 'うみか', type: 'snow', x: mall.sea[0] - .5, z: -11.35, dir: -half, outfit: dress(2, 1), line: 'この海図、灯台の島まで描いてあるんですよ。' },
@@ -65,7 +65,7 @@ export function shopStaff(ground) {
         near.delete(p)
         p.gesture = null
         p.hidden = !s
-        if (s) Object.assign(p, { name: s.name, avatar: avatarIndex(s.type), x: s.x, z: s.z - 90, dir: s.dir, outfit: s.outfit, line: s.line, stand: s.step ?? 0, action: 'idle' })
+        if (s) Object.assign(p, { name: s.name, avatar: avatarIndex(s.type), x: s.x, z: s.z - 90, dir: s.dir, outfit: s.outfit, line: s.line, hush: s.hush, stand: s.step ?? 0, action: 'idle' })
       })
       // The room is kept between visits: its keepers take up their space once.
       if (!floor.staffed) for (const s of crew) {
