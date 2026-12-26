@@ -1887,14 +1887,14 @@ h2 {
 .fortune dt { color: #8a3a2c; }
 .fortune dd { margin: 0; }
 /* Hurdles: one large button, pressed in time with the bars. */
-:is(#jump,#clap) { position:fixed; left:50%; transform:translateX(-50%); z-index:6; display:grid; gap:2px; justify-items:center; min-width:190px; min-height:74px; padding:10px 26px; border-radius:24px; color:#fff; background:linear-gradient(#ff8a5c,#d8432f 60%,#b22c22); border:0; box-shadow:inset 0 1px 0 #ffd9c4,0 5px 0 #741711,0 0 26px #ff6b4870; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
-:is(#jump,#clap)[hidden] { display:none; }
-:is(#jump,#clap) b { font-size:24px; letter-spacing:.06em; }
-:is(#jump,#clap) small { font-size:13px; font-weight:bold; color:inherit; white-space:nowrap; }
-:is(#jump,#clap):active { transform:translate(-50%,4px); box-shadow:inset 0 1px 0 #ffd9c4,0 1px 0 #741711; }
-:is(#jump,#clap).nice { color:#4a2a00; background:linear-gradient(#fff1b0,#ffc845 60%,#e79a1d); box-shadow:inset 0 1px 0 #fffbe4,0 5px 0 #8a5307,0 0 34px #ffd15c; }
-:is(#jump,#clap).clear { background:linear-gradient(#7fd8a4,#2f9e68 60%,#1f7c50); box-shadow:inset 0 1px 0 #d8ffe8,0 5px 0 #0f4a2f; }
-:is(#jump,#clap).miss { background:linear-gradient(#8f97ab,#565d73 60%,#43495c); box-shadow:inset 0 1px 0 #dfe4f2,0 5px 0 #23273a; }
+:is(#jump,#clap,#chord) { position:fixed; left:50%; transform:translateX(-50%); z-index:6; display:grid; gap:2px; justify-items:center; min-width:190px; min-height:74px; padding:10px 26px; border-radius:24px; color:#fff; background:linear-gradient(#ff8a5c,#d8432f 60%,#b22c22); border:0; box-shadow:inset 0 1px 0 #ffd9c4,0 5px 0 #741711,0 0 26px #ff6b4870; touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+:is(#jump,#clap,#chord)[hidden] { display:none; }
+:is(#jump,#clap,#chord) b { font-size:24px; letter-spacing:.06em; }
+:is(#jump,#clap,#chord) small { font-size:13px; font-weight:bold; color:inherit; white-space:nowrap; }
+:is(#jump,#clap,#chord):active { transform:translate(-50%,4px); box-shadow:inset 0 1px 0 #ffd9c4,0 1px 0 #741711; }
+:is(#jump,#clap,#chord).nice { color:#4a2a00; background:linear-gradient(#fff1b0,#ffc845 60%,#e79a1d); box-shadow:inset 0 1px 0 #fffbe4,0 5px 0 #8a5307,0 0 34px #ffd15c; }
+:is(#jump,#clap,#chord).clear { background:linear-gradient(#7fd8a4,#2f9e68 60%,#1f7c50); box-shadow:inset 0 1px 0 #d8ffe8,0 5px 0 #0f4a2f; }
+:is(#jump,#clap,#chord).miss { background:linear-gradient(#8f97ab,#565d73 60%,#43495c); box-shadow:inset 0 1px 0 #dfe4f2,0 5px 0 #23273a; }
 /* The titles of the jukebox. */
 .jukeSong { display:grid; grid-template-columns:52px 1fr auto; align-items:center; gap:12px; width:100%; min-height:64px; margin:5px 0; padding:6px 14px 6px 6px; text-align:left; border-radius:14px; background:#ffffff10; }
 .jukeSong img { border-radius:9px; object-fit:cover; background:#00000040; }
@@ -1907,8 +1907,20 @@ h2 {
 #jukeKeys .streetChoice:disabled { opacity:.45; }
 #jukeNote { display:block; margin-top:8px; }
 .atJuke #labels { display:none; }
+#chord { min-width:212px; }
+/* While one plays, only the way to stop stays below the button. */
+.atRecital #pianoStatus { display:none; }
+@media(max-width:620px) { .atRecital #controls { display:none!important; } #chord { min-height:64px; padding:7px 22px; } #chord b { font-size:20px; } }
+#chord.wait { opacity:.82; background:linear-gradient(#3c4a6c,#28324e); box-shadow:inset 0 1px 0 #7f90bb,0 4px 0 #141a2c; }
+#chord.wait b { font-size:15px; }
+#chord.ready { background:linear-gradient(#5aa7e8,#2b6fc0 60%,#1f569c); box-shadow:inset 0 1px 0 #d6ecff,0 5px 0 #123559,0 0 26px #58a9ff80; }
+#chord > i { position:absolute; inset:0; place-self:stretch; border:4px solid #ffe9a0; border-radius:26px; pointer-events:none; }
+#chord > span { display:flex; gap:6px; margin-top:4px; }
+#chord span i { width:10px; height:10px; border-radius:50%; background:#ffffff38; }
+#chord span i.on { background:#ffe27a; box-shadow:0 0 7px #ffd15c; }
+#chord span i.gone { background:#0000004d; }
 #clap { z-index:7; }
-#clap i { position:absolute; inset:0; border:4px solid #ffe9a0; border-radius:26px; pointer-events:none; }
+#clap i { position:absolute; inset:0; place-self:stretch; border:4px solid #ffe9a0; border-radius:26px; pointer-events:none; }
 /* Upper left: the purse and the errand that is under way. */
 header #status { position:absolute; left:0; top:calc(100% + 7px); display:flex; gap:6px; padding:0; }
 header #status[hidden], #status [hidden] { display:none; }
@@ -1947,7 +1959,27 @@ header #status[hidden], #status [hidden] { display:none; }
 .pile small { display:block; font-size:11px; line-height:1.35; font-weight:normal; color:#d8deea; }
 .pile small span { display:block; font-size:10px; opacity:.78; }
 .pile small b { margin-left:6px; font-size:13px; color:var(--gold); font-variant-numeric:tabular-nums; }
-#errandTag { padding-left:13px!important; color:#cfeee4!important; }
+#errandTag { padding-left:13px!important; color:#cfeee4!important; max-width:min(300px,64vw); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* What the residents ask for. */
+#favorHere, #craftHere, #ordersHere { min-height:44px; padding:10px 16px; color:#4a2a00; border-color:#fff3cf; background:#ffd15c; font-weight:bold; }
+.favorTalk { margin:4px 0 12px; padding:12px; border-radius:14px; background:#ffffff12; border:1px solid #ffffff22; }
+.favorSay { display:flex; gap:12px; align-items:center; }
+.favorSay img { width:66px; height:66px; flex:none; border-radius:50%; background:radial-gradient(circle at 50% 35%,#bfe6e4,#5f9fae); }
+#contents .favorSay p { margin:0; padding:10px 13px; border-radius:4px 14px 14px 14px; background:#fff8e9; color:#2c2440; font-size:15px; line-height:1.6; }
+#contents .favorPay { display:flex; align-items:center; gap:8px; margin:9px 2px 2px; font-size:14px; }
+.favorPay b { color:var(--gold); font-size:17px; }
+#modal .streetChoice.main { background:#c9803a; color:#fff8e6; font-weight:bold; }
+.favorKeys { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-top:8px; }
+#modal .favorKeys .streetChoice { margin:0; min-height:48px; text-align:center; font-weight:bold; }
+.favorRow { grid-template-columns:52px minmax(0,1fr) auto auto; }
+#contents .favorRow img { width:52px; height:52px; border-radius:50%; background:radial-gradient(circle at 50% 35%,#bfe6e4,#5f9fae); }
+#modal .favorRow i { margin-left:7px; color:#0d2f38; background:#8fe4dc; }
+#modal .favorRow i.klook { background:#ffd9a0; }
+#modal .favorRow i.kbring { background:#ffc0c8; }
+#contents .favorRow small.now { color:#f3ecdc; font-size:13px; }
+.favorRow.done { opacity:.5; }
+#modal .favorRow div button.plain { width:auto; margin:0; text-align:center; font-size:12px; font-weight:normal; color:#dbe8ee; background:#ffffff14; }
+@media(max-width:480px) { .favorRow { grid-template-columns:46px minmax(0,1fr) auto; } #contents .favorRow img { width:46px; height:46px; } .favorRow div { grid-column:3; } }
 /* The purse while the town cannot be reached: still readable, clearly asleep. */
 #poiTag.off { opacity:.62; }
 #poiTag.endless b { font-size:1.5em; line-height:.7; }
@@ -2034,7 +2066,7 @@ header #status[hidden], #status [hidden] { display:none; }
 .catchHead .grade.g0 { color:#ff9d8a; }
 .catchSay.warm { color:#ffe9cf; }
 /* The creel, the books and the counters that buy from the sea. */
-.seaTabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; margin:0 0 10px; }
+.seaTabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; margin:0 0 10px; }
 .seaTabs button { display:grid; justify-items:center; align-content:center; min-width:0; min-height:50px; padding:5px 0; border-radius:11px; font-size:13px; font-weight:bold; line-height:1.35; color:#dbe8ee; background:#ffffff10; border:1px solid #ffffff1f; }
 .seaTabs button.on { color:#fff; background:#1f6f7c; border-color:#8fe4dc; }
 #contents .seaTabs small { display:block; margin:0; font-size:11px; font-weight:normal; color:#cfe0e6; }
@@ -2062,6 +2094,43 @@ header #status[hidden], #status [hidden] { display:none; }
 .wantBoard em { font-style:normal; font-weight:bold; color:#ffe89b; text-align:right; }
 #contents .wantBoard small { margin:3px 0 0; font-size:12px; color:#cfe0d2; }
 #contents .seaShelf small { display:block; margin:0; font-size:11px; color:#6b5444; }
-@media(max-width:480px) { .seaRow { grid-template-columns:58px minmax(0,1fr) auto auto; gap:4px 8px; } .seaRow img { width:58px; } .seaRow.two { grid-template-columns:58px minmax(0,1fr) auto; } .seaRow.two div { grid-column:2 / 4; justify-content:end; } .seaTabs button { font-size:12px; } .catchHead img { width:112px; } }
+@media(max-width:480px) { .seaRow { grid-template-columns:58px minmax(0,1fr) auto auto; gap:4px 8px; } .seaRow img { width:58px; } .seaRow.two { grid-template-columns:58px minmax(0,1fr) auto; } .seaRow.two div { grid-column:2 / 4; justify-content:end; } .seaTabs button { font-size:11px; } .catchHead img { width:112px; } }
 /* A phone held sideways: all of it to the right, clear of the angler and the float. */
 @media(max-height:520px) and (min-width:600px) { :is(#fishing,#hearth) { left:auto; right:max(12px,env(safe-area-inset-right)); transform:none; width:292px; justify-items:end; } #reel { min-width:190px; min-height:70px; } :is(#catchCard,#hearthCard) .catchHead img { width:96px; } :is(#catchCard,#hearthCard):has(.catchHead) .baitRow, #hearthCard:has(.catchHead) .catchSay, #hearthCard .catchHead small:not(.who) { display:none; } #hearthCard { padding:9px 11px; gap:7px; } }
+
+/* ------- the bench of the harbour shop */
+#modal .seaRow i.stars { margin:0; padding:0; background:none; color:#ffd15c; font-size:14px; letter-spacing:1px; }
+#modal .craftCard { display:grid; grid-template-columns:112px 1fr; gap:4px 12px; align-items:center; padding:11px 0; border-bottom:1px solid #ffffff1c; }
+#modal .craftCard > img { width:112px; border-radius:12px; background:linear-gradient(#e6f4f4,#b5dbe2); }
+#modal .craftCard.lack > img { opacity:.62; }
+#modal .craftCard b { font-size:16px; }
+#modal .craftCard small { display:block; line-height:1.45; }
+#modal .craftCard p { display:flex; flex-wrap:wrap; gap:4px; margin:5px 0; }
+#modal .craftCard p span { display:inline-flex; align-items:center; gap:3px; padding:2px 8px 2px 3px; border-radius:99px; font-size:12px; color:#dff5ea; background:#2c6b5a80; }
+#modal .craftCard p span.no { color:#f3d6d2; background:#7a3a3a80; }
+#modal .craftCard p img { width:20px; height:20px; }
+#modal .craftCard p em { font-style:normal; font-weight:bold; margin-left:2px; }
+#modal .craftCard > button { grid-column:1 / 3; min-height:46px; border-radius:12px; font-weight:bold; color:#fff8e6; background:#c9803a; border:1px solid #ffffff23; }
+#modal .craftCard > button:disabled { opacity:.45; background:#4a5470; }
+#layTip { min-height:3.1em; font-size:14px; line-height:1.55; }
+#layTip b { color:#ffd15c; font-size:16px; }
+#layMat { position:relative; width:100%; aspect-ratio:240 / 175; overflow:hidden; border-radius:12px; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; background:linear-gradient(#ffffff12 1px,transparent 1px) 0 0/100% 12.5%,linear-gradient(90deg,#ffffff12 1px,transparent 1px) 0 0/8.33% 100%,#2f7466; box-shadow:inset 0 0 0 3px #1d5146,inset 0 6px 18px #0004; }
+#layMat img { position:absolute; pointer-events:none; }
+#layTrim { inset:0; width:100%; height:100%; }
+.layGhost { filter:brightness(0) invert(1); opacity:.42; }
+.layGhost.full { opacity:0; }
+.layBit { filter:drop-shadow(0 3px 3px #0007); }
+.layBit.on { filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #ffd15c) drop-shadow(0 4px 4px #0007); }
+.layBit.fits:not(.on) { filter:drop-shadow(0 1px 1px #0006); }
+#layKeys { display:grid; grid-template-columns:1fr 1fr 2fr; gap:8px; margin:11px 0 8px; }
+#layKeys button { min-height:56px; border-radius:13px; font-size:17px; font-weight:bold; color:#fff8e6; background:#2a5a76; border:1px solid #ffffff2b; touch-action:none; user-select:none; -webkit-user-select:none; }
+#layKeys button:not(.main) { font-size:27px; }
+#layKeys .main { background:#c9803a; }
+#layKeys .main:disabled { opacity:.42; }
+.madeCard { display:grid; justify-items:center; gap:4px; padding:14px; border-radius:15px; background:linear-gradient(#e6f4f4,#b5dbe2); color:#2c2440; }
+.madeCard.s3 { background:radial-gradient(circle at 50% 42%,#fffbe2,#ffe19a 45%,#e9b968); }
+.madeCard img { width:min(260px,76%); animation:madeUp .55s cubic-bezier(.2,1.5,.5,1) both; }
+.madeCard b { font-size:18px; }
+.madeCard em { font-style:normal; font-size:25px; letter-spacing:4px; color:#c77a12; }
+@keyframes madeUp { from { transform:scale(.4) rotate(-9deg); opacity:0; } }
+@media(max-width:480px) { #modal .craftCard { grid-template-columns:88px 1fr; } #modal .craftCard > img { width:88px; } }

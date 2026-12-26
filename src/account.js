@@ -6,6 +6,8 @@ import { craneFee, openGames, prizeIds, shelf } from './prizes.js'
 import { pouch } from './trinkets.js'
 import { baitMost, baits, creelMost, fish, fishOf, rods } from './fish.js'
 import { basket } from './shells.js'
+import { craftMost, made } from './crafts.js'
+import { album, film } from './studio-jobs.js'
 
 export const ballsPerPoi = 25
 export const plates = [{ id: 'large', name: '大', balls: 2500, poi: 100 }, { id: 'medium', name: '中', balls: 500, poi: 20 }, { id: 'small', name: '小', balls: 125, poi: 5 }]
@@ -53,6 +55,8 @@ export function read(saved) {
     bait: Object.fromEntries(baits.filter(b => b.poi).map(b => [b.id, whole(saved?.bait?.[b.id], baitMost)])),
     // Grilled at the hearth: how many of each and how well at best. `fed`: until when a warm meal lasts.
     grilled: grilled(saved?.grilled), fed: Number.isFinite(saved?.fed) && saved.fed > 0 ? saved.fed : 0,
+    // Made of finds. Favors for the residents, and the orders of the photo studio.
+    crafts: made(saved?.crafts), craftNo: whole(saved?.craftNo), favors: object(saved?.favors) ?? {}, film: film(saved?.film), album: album(saved?.album),
     basket: basket(saved?.basket), gathered: basket(saved?.gathered), stalls: object(saved?.stalls) ?? {},
     // The purse of the keeper, what was given out of it, and what somebody else was given by the
     // keeper so far (a ranking can leave that out). On the server `keeper` names the key it was
@@ -152,6 +156,21 @@ export function account(saved) {
       return { first: !was, better: best === 2 && was?.best !== 2 }
     },
     feed(ms, now, most) { if (ms) s.fed = Math.min(now + most, Math.max(s.fed, now) + ms) },
+    get crafts() { return s.crafts },
+    get favors() { return s.favors },
+    get film() { return s.film },
+    get album() { return s.album },
+    make(id, stars) {
+      const c = { no: ++s.craftNo, id, stars }
+      s.crafts = [...s.crafts, c].slice(-craftMost)
+      return c
+    },
+    part(no) {
+      const c = s.crafts.find(c => c.no === no)
+      if (c) s.crafts = s.crafts.filter(o => o !== c)
+      return c ?? null
+    },
+    use(id, n) { s.basket = basket({ ...s.basket, [id]: (s.basket[id] ?? 0) - n }) },
     get basket() { return s.basket },
     get gathered() { return s.gathered },
     get stalls() { return s.stalls },

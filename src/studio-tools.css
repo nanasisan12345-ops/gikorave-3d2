@@ -51,6 +51,44 @@
 .photoTab select { padding:6px; font:inherit; color:inherit; background:#202b42; border:1px solid var(--line); border-radius:9px; }
 .photoTab small { display:block; color:#c4d1e6; margin:9px 0; }
 .photoTab button { width:100%; color:var(--gold); }
+/* Orders of the photo studio, in the finder. */
+#photoTools #orderStrip { left:18px; right:auto; top:max(15px,env(safe-area-inset-top)); display:flex; gap:8px; padding:0; }
+#orderStrip[hidden], #finder[hidden], #orderShot[hidden], #orderKeys[hidden] { display:none!important; }
+#orderStrip > div { display:flex; gap:8px; align-items:center; padding:6px 11px 6px 6px; border-radius:13px; color:#eef3fa; background:#141c2fd9; border:1px solid var(--line); }
+#orderStrip img { width:52px; height:40px; object-fit:cover; border-radius:7px; }
+#orderStrip span { display:grid; line-height:1.3; }
+#orderStrip b { font-size:13px; }
+#photoTools #orderStrip i { position:static; width:auto; height:auto; margin:0; padding:0; border:0; background:none; font-style:normal; font-size:11px; color:#ffc9a8; white-space:nowrap; }
+#orderStrip em { font-style:normal; font-size:11px; color:var(--gold); white-space:nowrap; }
+#photoTools #finder { left:0; top:0; right:auto; padding:0; pointer-events:none; border-radius:6px; --c:#dfe6f0; background:linear-gradient(var(--c) 0 0) 0 0/22px 3px,linear-gradient(var(--c) 0 0) 0 0/3px 22px,linear-gradient(var(--c) 0 0) 100% 0/22px 3px,linear-gradient(var(--c) 0 0) 100% 0/3px 22px,linear-gradient(var(--c) 0 0) 0 100%/22px 3px,linear-gradient(var(--c) 0 0) 0 100%/3px 22px,linear-gradient(var(--c) 0 0) 100% 100%/22px 3px,linear-gradient(var(--c) 0 0) 100% 100%/3px 22px; background-repeat:no-repeat; filter:drop-shadow(0 0 2px #0009); }
+#finder.s1 { --c:#ffd9a0!important; }
+#finder.s2 { --c:#ffd15c!important; }
+#finder.s3 { --c:#8ff0bd!important; }
+#finder > * { position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; padding:3px 10px; border-radius:11px; background:#141c2fe0; color:#fff; font-size:13px; }
+#finder > b { top:6px; }
+#finder > span { bottom:6px; font-size:12px; }
+#finder > span:empty { display:none; }
+#photoTools #orderKeys { left:50%; right:auto; bottom:max(28px,env(safe-area-inset-bottom)); transform:translateX(-50%); padding:0; display:flex; gap:10px; align-items:center; white-space:nowrap; }
+#photoTools #orderSelf { min-height:46px; padding:10px 16px; font-size:14px; color:#eef3fa; border:1px solid var(--line); border-radius:23px; background:#141c2fd9; }
+#photoTools #orderShot { min-height:52px; padding:12px 26px; font-size:16px; font-weight:bold; color:#4a2a00; border:2px solid #fff3cf; border-radius:26px; background:#ffd15c; box-shadow:0 4px 16px #0007; }
+#photoTools #flash { inset:0; right:0; padding:0; pointer-events:none; background:#fff; opacity:0; }
+#flash.go { animation:flash .45s ease-out; }
+@keyframes flash { 0% { opacity:.95; } 100% { opacity:0; } }
+#contents .orderRow { grid-template-columns:84px minmax(0,1fr) auto auto; }
+#contents .orderRow img { width:84px; height:64px; object-fit:cover; border-radius:8px; }
+#modal .orderRow i { margin-left:6px; color:#5a2b12; background:#ffc9a8; }
+#contents .printShelf img { width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:7px; }
+#contents .printShelf .lack img { filter:none; opacity:.42; }
+@media (max-width:620px) {
+  #photoTools #orderStrip { left:8px; right:8px; top:calc(max(8px,env(safe-area-inset-top)) + 58px); gap:5px; }
+  #orderStrip > div { flex:1; min-width:0; flex-direction:column; align-items:stretch; gap:3px; padding:5px; }
+  #orderStrip img { width:100%; height:44px; }
+  #orderStrip b, #orderStrip em, #orderStrip i { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; }
+  #photoTools:has(#photoSettings:not([hidden])) #orderKeys { bottom:calc(38dvh + 22px); }
+  #contents .orderRow { grid-template-columns:72px minmax(0,1fr) auto; }
+  #contents .orderRow img { width:72px; height:56px; }
+  #contents .orderRow > div { grid-column:3; }
+}
 @media (max-width:620px) {
   #closet { grid-template-columns:1fr; gap:8px; }
   .mirror { grid-template-columns:44px auto 44px 1fr; justify-items:center; padding:5px; }

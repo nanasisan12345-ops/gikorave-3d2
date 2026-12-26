@@ -108,6 +108,11 @@ export function purse(storage, name) {
     get basket() { return money.basket },
     get gathered() { return money.gathered },
     get stalls() { return money.stalls },
+    // Made of finds, asked for by the residents, ordered by the photo studio.
+    get crafts() { return money.crafts },
+    get favors() { return money.favors },
+    get film() { return money.film },
+    get album() { return money.album },
     coin: () => run({ k: 'coin' }),
     caught: ids => run({ k: 'prize', ids }),
     get days() { return money.days },

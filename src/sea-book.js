@@ -7,12 +7,19 @@ import { portraits } from './portraits.js'
 import { drift, driftOf } from './shells.js'
 import { gradeNames, helpings, isCut, refusal } from './roast.js'
 import { dressed, modelOf } from './hearth-view.js'
+import { craftModel } from './craft-view.js'
+import { craftMost, craftOf } from './crafts.js'
 
 const $ = id => document.getElementById(id)
 export function seaBook({ panel, modal, toast, wallet, renderer, keeper = () => '店員' }) {
-  const views = { fish: { w: 260, h: 172 }, drift: { w: 220, h: 184, turn: [.85, -.35, 0] }, rod: { w: 300, h: 74, turn: [0, Math.PI / 2, 0] } }
+  const views = { fish: { w: 260, h: 172 }, drift: { w: 220, h: 184, turn: [.85, -.35, 0] }, craft: { w: 260, h: 200, turn: [.08, -.22, 0] }, rod: { w: 300, h: 74, turn: [0, Math.PI / 2, 0] } }
   // Several at once are drawn in one go.
-  const pictures = (kind, ids) => portraits(renderer, ids.map(id => kind + '-' + id), views[kind])
+  const pictures = (kind, ids) => {
+    if (kind !== 'craft') return portraits(renderer, ids.map(id => kind + '-' + id), views[kind])
+    const names = ids.map(craftModel), looks = portraits(renderer, names, views.craft)
+    return Object.fromEntries(ids.map((id, i) => ['craft-' + id, looks[names[i]]]))
+  }
+  const stars = n => '<i class="stars">' + '★'.repeat(n) + '☆'.repeat(3 - n) + '</i>'
   const picture = (kind, id) => pictures(kind, [id])[kind + '-' + id]
   const today = () => dayOf(wallet().now())
   const offline = () => wallet().online ? '' : '<p class="handNote">いま街とつながっていないので、売ったり買ったりできません。</p>'
@@ -34,7 +41,7 @@ export function seaBook({ panel, modal, toast, wallet, renderer, keeper = () => 
     return r
   }
   function tabs(on) {
-    const list = [['creel', `魚かご<small>${wallet().creel.length} / ${creelMost}</small>`, creel], ['basket', `拾ったもの<small>${count(wallet().basket)}こ</small>`, basketSheet], ['fish', `魚の図鑑<small>${Object.keys(wallet().log).length} / ${fish.length}</small>`, fishBook], ['drift', `浜の図鑑<small>${Object.keys(wallet().gathered).length} / ${drift.length}</small>`, driftBook]]
+    const list = [['creel', `魚かご<small>${wallet().creel.length} / ${creelMost}</small>`, creel], ['basket', `拾ったもの<small>${count(wallet().basket)}こ</small>`, basketSheet], ['crafts', `小物<small>${wallet().crafts.length} / ${craftMost}</small>`, craftSheet], ['fish', `魚の図鑑<small>${Object.keys(wallet().log).length} / ${fish.length}</small>`, fishBook], ['drift', `浜の図鑑<small>${Object.keys(wallet().gathered).length} / ${drift.length}</small>`, driftBook]]
     const nav = document.createElement('div')
     nav.className = 'seaTabs'
     for (const [id, label, open] of list) {
@@ -60,11 +67,20 @@ export function seaBook({ panel, modal, toast, wallet, renderer, keeper = () => 
   }
   function basketSheet() {
     const own = Object.entries(wallet().basket), looks = pictures('drift', own.map(([id]) => id))
-    panel('海のコレクション', `${offline()}<p>${own.length ? '港の雑貨店・花屋・白波で売れます。' : 'まだからっぽです。ギコシーサイドの砂浜を歩くと、貝がらやシーグラスが見つかります。'}</p><div id="seaList"></div>`)
+    panel('海のコレクション', `${offline()}<p>${own.length ? '港の雑貨店・花屋・白波で売れます。港の雑貨店の工房で、小物を作ることもできます。' : 'まだからっぽです。ギコシーサイドの砂浜を歩くと、貝がらやシーグラスが見つかります。'}</p><div id="seaList"></div>`)
     tabs('basket')
     for (const [id, n] of own) {
       const shop = bestShop('drift', id, 0, today())
       row($('seaList'), { img: looks['drift-' + id], name: driftOf(id).name + ' ×' + n, note: shop ? 'きょうは' + shop.shop + 'で1こ' + shop.poi + 'ポイ' : '' })
+    }
+  }
+  function craftSheet() {
+    const own = [...wallet().crafts].reverse(), looks = pictures('craft', [...new Set(own.map(c => c.id))])
+    panel('海のコレクション', `${offline()}<p>${own.length ? '写真館・ミズイロ・波音カフェで売れます。ほしがっている町の人もいます。' : 'まだ作っていません。浜で拾ったものを持って、港の雑貨店の工房へ行くと作れます。'}</p><div id="seaList"></div>`)
+    tabs('crafts')
+    for (const c of own) {
+      const shop = bestShop('craft', c.id, c.stars, today())
+      row($('seaList'), { img: looks['craft-' + c.id], name: craftOf(c.id).name, note: stars(c.stars) + (shop ? '　きょうは' + shop.shop + 'で' + shop.poi + 'ポイ' : '') })
     }
   }
   const shelf = (kind, list, has, line) => {
@@ -103,18 +119,18 @@ export function seaBook({ panel, modal, toast, wallet, renderer, keeper = () => 
   const star = '<i>きょう2倍</i>'
   function counter(i, told = '') {
     const b = buyers[i], day = today(), left = b.most - sold(wallet().stalls, i, day), want = wanted(i, day)
-    const isFish = b.kind === 'fish', name = id => thing(b, id).name
-    const goods = isFish ? wallet().creel.map(f => ({ ...f, poi: price(i, f.id, f.cm, day) })) : Object.entries(wallet().basket).map(([id, n]) => ({ id, n, poi: price(i, id, 0, day) }))
+    const isFish = b.kind === 'fish', isCraft = b.kind === 'craft', one = isFish || isCraft, unit = isFish ? 'ひき' : 'こ', name = id => thing(b, id).name
+    const goods = isFish ? wallet().creel.map(f => ({ ...f, poi: price(i, f.id, f.cm, day) })) : isCraft ? wallet().crafts.map(c => ({ ...c, cm: c.stars, poi: price(i, c.id, c.stars, day) })) : Object.entries(wallet().basket).map(([id, n]) => ({ id, n, poi: price(i, id, 0, day) }))
     const takes = goods.filter(g => g.poi).sort((a, b) => b.poi - a.poi), rest = goods.filter(g => !g.poi), looks = pictures(b.kind, [...new Set(goods.map(g => g.id))])
-    panel(callIt(b) + (isFish ? '　魚の買い取り' : '　浜の拾いものの買い取り'), `${offline()}<p>${keeper()}「${b.says}」</p>
+    panel(callIt(b) + (isFish ? '　魚の買い取り' : isCraft ? '　小物の買い取り' : '　浜の拾いものの買い取り'), `${offline()}<p>${keeper()}「${b.says}」</p>
       <p class="wantLine">きょう欲しいもの　${want.map(id => `<b>${name(id)}</b>`).join('・')}　<i>2倍</i></p>${told}
-      <p class="handNote">${left ? `きょうは、あと${left}${isFish ? 'ひき' : 'こ'}買ってもらえます。` : 'きょうの分は、もういっぱいです。また明日どうぞ。'}</p><div id="seaAll"></div><div id="seaList"></div>`)
+      <p class="handNote">${left ? `きょうは、あと${left}${unit}買ってもらえます。` : 'きょうの分は、もういっぱいです。また明日どうぞ。'}</p><div id="seaAll"></div><div id="seaList"></div>`)
     const sell = op => {
       const got = wallet().run({ k: 'vend', s: i, ...op })
       if (!got) return toast('いまは売れませんでした')
-      counter(i, `<p class="soldLine">${got.n}${isFish ? 'ひき' : 'こ'}売れました。</p>${tray(got.poi, '＋' + got.poi.toLocaleString('ja-JP') + 'ポイ')}`)
+      counter(i, `<p class="soldLine">${got.n}${unit}売れました。</p>${tray(got.poi, '＋' + got.poi.toLocaleString('ja-JP') + 'ポイ')}`)
     }
-    if (!goods.length) return void $('seaList').insertAdjacentHTML('beforeend', `<p>${isFish ? '魚かごはからっぽです。桟橋の先か、灯台の島の岩場で釣ってこよう。' : 'まだ何も拾っていません。砂浜を歩いてみよう。'}</p>`)
+    if (!goods.length) return void $('seaList').insertAdjacentHTML('beforeend', `<p>${isFish ? '魚かごはからっぽです。桟橋の先か、灯台の島の岩場で釣ってこよう。' : isCraft ? 'いまは小物を持っていません。港の雑貨店の工房で、浜の拾いものから作れます。' : 'まだ何も拾っていません。砂浜を歩いてみよう。'}</p>`)
     const off = !left || !wallet().online
     if (isFish && takes.length > 1) {
       const best = takes.slice(0, left), all = document.createElement('button')
@@ -126,8 +142,8 @@ export function seaBook({ panel, modal, toast, wallet, renderer, keeper = () => 
     }
     for (const g of takes) {
       const other = bestShop(b.kind, g.id, g.cm, day), more = other && other.poi > g.poi ? `　${other.shop}なら${other.poi}ポイ` : ''
-      row($('seaList'), isFish
-        ? { img: looks['fish-' + g.id], name: name(g.id) + (want.includes(g.id) ? ' ' + star : ''), note: g.cm + 'cm' + more, side: g.poi + 'ポイ', keys: [['売る', () => sell({ no: [g.no] }), off]] }
+      row($('seaList'), one
+        ? { img: looks[b.kind + '-' + g.id], name: name(g.id) + (want.includes(g.id) ? ' ' + star : ''), note: (isFish ? g.cm + 'cm' : stars(g.stars)) + more, side: g.poi + 'ポイ', keys: [['売る', () => sell({ no: isFish ? [g.no] : g.no }), off]] }
         : { img: looks['drift-' + g.id], name: name(g.id) + ' ×' + g.n + (want.includes(g.id) ? ' ' + star : ''), note: more.trim(), side: '1こ' + g.poi + 'ポイ', keys: [['1こ', () => sell({ id: g.id, n: 1 }), off], ...(g.n > 1 ? [[Math.min(g.n, left || g.n) + 'こ', () => sell({ id: g.id, n: g.n }), off]] : [])] })
     }
     if (rest.length) {
@@ -154,5 +170,5 @@ export function seaBook({ panel, modal, toast, wallet, renderer, keeper = () => 
     open.onclick = creel
     $('seaAll').append(open)
   }
-  return { creel, grill, grilled, basket: basketSheet, counter, tackle, picture }
+  return { creel, grill, grilled, basket: basketSheet, crafts: craftSheet, counter, tackle, picture }
 }

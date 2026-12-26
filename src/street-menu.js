@@ -1,6 +1,7 @@
 import { drinks, hand, finishCan, sip, closeEnough, isDrink } from './drinks.js'
 import { errands } from './errands.js'
 import { bookOf } from './ledger.js'
+import { facesBy, favorBook } from './favor-book.js'
 import { destinationOf } from './town.js'
 import { left, works } from './earnings.js'
 import { prizeList } from './prizes.js'
@@ -19,7 +20,7 @@ function button(label, click, parent = $('contents')) {
   return b
 }
 
-export function streetMenu(player, residents, online, panel, toast, clock, wallet, search, thank, giving = () => null, sea = () => null, robe = null) {
+export function streetMenu(player, residents, online, panel, toast, clock, wallet, search, thank, giving = () => null, sea = () => null, robe = null, drawFigure = () => {}, studio = () => null) {
   // The book of deliveries is read again when the town has sent another one.
   let read, pages
   const book = {
@@ -34,6 +35,17 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
     do: op => wallet().run({ k: 'errand', ...op }),
   }
   let gift, nextCan = 0
+  // Gone into a shop for the evening, or out of the rain.
+  const indoors = p => p.hidden && p.outing?.arrived && p.outing.target.enter ? p.outing.target.name : null
+  let shop = null
+  const locate = name => {
+    const person = residents.find(n => n.name === name)
+    if (person && indoors(person)) return name+' ・ '+indoors(person)+'の中'
+    if (!person || person.hidden) return name+'（今はお休み）'
+    const place = destinationOf(person)?.name || '町'
+    return name+' ・ '+place+(player.room === 'inside' ? '' : '　約'+Math.round(distance(person,player))+'m')
+  }
+  const favor = favorBook({ player, residents, wallet, panel, modal: $('modal'), toast, locate, thank, clock, faceOf: facesBy(drawFigure) })
   const close = message => { $('modal').close(); toast(message) }
   function vending() {
     if (player.drink) return can()
@@ -98,17 +110,13 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
     }
   }
   function nearby() {
-    return residents.find(p => !p.hidden && p.room === player.room && distance(p,player) < 3.25 && book.next(p.name))
+    if (shop) return residents.find(p => indoors(p) === shop && favor.between(p.name) !== undefined)
+    return residents.filter(p => !p.hidden && p.room === player.room && distance(p,player) < 3.25).sort((a,b) => distance(a,player)-distance(b,player)).find(p => favor.between(p.name) !== undefined || book.next(p.name))
   }
   function journal() {
     const p = nearby(), q = p && book.next(p.name)
-    const locate = name => {
-      const person = residents.find(n => n.name === name)
-      if (!person || person.hidden) return name+'（今はお休み）'
-      const place = destinationOf(person)?.name || '町'
-      return name+' ・ '+place+(player.room === 'inside' ? '' : '　約'+Math.round(distance(person,player))+'m')
-    }
-    panel('小さなお願い','')
+    panel('町の人のお願い', wallet().online ? '' : '<p class="handNote">いま街とつながっていないので、お願いは聞けません。</p>')
+    if (p) favor.talk($('contents'), p)
     const line = text => {
       const paragraph = document.createElement('p')
       paragraph.textContent = text
@@ -116,6 +124,7 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
     }
     if (q) {
       const giving = !!book.active
+      $('contents').insertAdjacentHTML('beforeend', '<h3>届けもの</h3>')
       line(giving ? p.name+'「あっ、'+q.from+'からの届け物？」' :
         p.name+'「'+q.to+'に、'+q.item+'を届けてくれる？ お礼に'+q.poi+'ポイあげるね」')
       button(giving ? '手渡す' : '引き受ける', () => {
@@ -128,9 +137,13 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
         }
         close(giving ? (got.poi ? 'お礼に '+got.poi+'ポイもらった　' : 'きょうはたくさんありがとう！　')+q.stamp : '届け先　'+locate(q.to))
       }).id = 'errandAction'
-    } else if (!book.active) {
-      line('近くに来たら、声をかけてみよう。')
-      for (const {from} of errands) line(book.next(from) ? locate(from) : from+' ・ お届け済み')
+    }
+    favor.list($('contents'), journal)
+    studio()?.list($('contents'))
+    $('contents').insertAdjacentHTML('beforeend', '<h3>人から人への届けもの</h3>')
+    if (!q && !book.active) {
+      line('近くに来たら、声をかけてみよう。いま頼みたい人')
+      line(errands.filter(({from}) => book.next(from)).map(({from}) => locate(from)).join('　／　') || 'きょうは、もうみんな届いたようです。')
     }
     if (book.active) {
       line('届けるもの　'+book.active.item+'（'+book.active.from+'から）')
@@ -147,7 +160,7 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
       '<table class="works">'+Object.entries(works).map(([id,v])=>{
         const n = left(w,id,w.now())
         return '<tr'+(n ? '' : ' class="done"')+'><td>'+v.name+'</td><td>'+v.pay+'ポイ</td><td>'+(n ? 'あと'+n+'回' : 'また明日')+'</td></tr>'
-      }).join('')+'</table><small>回数は毎日0時に戻ります。ほかに、町の人の小さなお願いや、釣った魚・砂浜で拾ったものを売ってももらえます。</small>')
+      }).join('')+'</table><small>回数は毎日0時に戻ります。ほかに、町の人のお願いや写真館の依頼、釣った魚・砂浜で拾ったものを売ってももらえます。</small>')
     turnable($('contents'))
     if (sea()) button('魚かごと、海の図鑑', () => sea().creel(), $('pocketHand')).id = 'seaCollection'
     if (giving()) {
@@ -166,7 +179,7 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
   // The tags are written only when something about them has changed.
   let shownPoi = null, shownErrand, shownLive
   function tags(time) {
-    const { poi, online } = wallet(), tag = $('poiTag'), to = book.active?.to ?? null
+    const { poi, online } = wallet(), tag = $('poiTag'), to = book.active ? '✉ '+book.active.to+'へ届ける' : [favor.line, studio()?.line].filter(Boolean).join('　') || null
     if (online !== shownLive) {
       shownLive = online
       tag.classList.toggle('off', !online)
@@ -185,15 +198,31 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
     if (to !== shownErrand) {
       shownErrand = to
       $('errandTag').hidden = !to
-      $('errandTag').textContent = to ? '✉ '+to+'へ届ける' : ''
+      $('errandTag').textContent = to ?? ''
     }
   }
   $('poiTag').onclick = pocket
   $('errandTag').onclick = journal
   const machine = { label:'自販機を使う', use:vending }
-  const request = { label:'小さなお願い', use:journal }
+  const requests = new Map()
+  // The same words give the same object, so the button stays as it is.
+  const request = label => { if (!requests.has(label)) requests.set(label, { label, use: journal }); return requests.get(label) }
+  const talkOf = p => { const i = favor.between(p.name); return request(i === undefined ? '小さなお願い' : favor.label(i)) }
+  const look = { label:'よく見る', use: () => { const i = favor.here(); if (i !== undefined) favor.stop(i) } }
   const accept = { label:'飲み物を受け取る', use:can }
   return {
+    favor,
+    // Somebody close by wants something, even when the button in the middle belongs to a door.
+    // Whoever has gone into this shop is called from the back.
+    asks(within) {
+      shop = within ?? null
+      const p = nearby()
+      if (!p || favor.between(p.name) === undefined) return null
+      if (within) return request(p.name + (favor.label(favor.between(p.name)) === 'お願いを聞く' ? 'のお願いを聞く' : 'に' + favor.label(favor.between(p.name))))
+      // They stand still for whoever comes up to them.
+      if (!p.dj && !p.seat && !p.life?.seat && ['idle', 'walk'].includes(p.action)) { p.asks = true; p.action = 'idle'; p.wait = Math.max(p.wait || 0, clock() + .6) }
+      return talkOf(p)
+    },
     start() {
       player.drink = gift = null
       nextCan = 0
@@ -206,13 +235,13 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
     stop() { $('status').hidden = true },
     receive, vending,
     vendorAt(world) { return world.vendors.some(v => distance(v,player)<2.1) ? machine : null },
-    context() { return giving()?.context() ?? (offered() ? accept : nearby() ? request : null) },
+    context() { return giving()?.context() ?? (offered() ? accept : favor.here() !== undefined && player.room !== 'inside' ? look : (p => p ? talkOf(p) : null)(nearby())) },
     menu() {
       const row = document.createElement('div')
       row.className = 'streetActions'
       $('reactions').before(row)
       button(offered() ? '受け取る' : player.drink ? drinks[player.drink][0] : '飲み物', can, row).id = 'myDrink'
-      button(book.active ? '届け先を見る' : '小さなお願い', journal, row).id = 'requests'
+      button(book.active || favor.line || studio()?.line ? '行き先' : 'お願い', journal, row).id = 'requests'
       button('おさいふ', pocket, row).id = 'purse'
       if (giving()) button(giving().offered() ? 'ポイを受け取る' : 'ポイを渡す', () => giving().choose(), row).id = 'handing'
     },

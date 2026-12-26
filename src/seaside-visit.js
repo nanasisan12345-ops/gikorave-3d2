@@ -25,7 +25,7 @@ export function placeGuest(person,activity,now) {
   return true
 }
 
-export function seasideVisit(player,{now,send,changed,toast,track}) {
+export function seasideVisit(player,{now,send,changed,toast,track,leaving}) {
   let pending=0, button
   function finish(){
     const a=player.activity
@@ -43,6 +43,7 @@ export function seasideVisit(player,{now,send,changed,toast,track}) {
   }
   function request(op){
     if(pending>now()) return
+    if(op==='leave') leaving?.()
     const piece=isPiano(op)?track():undefined
     if(send(op,piece)) {
       pending=now()+4500

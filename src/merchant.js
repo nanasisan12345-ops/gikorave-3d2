@@ -4,6 +4,8 @@ import { featureShop, retail, sofa, vapour } from './shop-fitout.js'
 import { furnish, footboard, hues, fittings, exitPanel } from './furnish.js'
 import { plaque, shops, shopKey } from './shop-signs.js'
 import { T, Kit, half, flat } from './art.js'
+import { craftModel } from './craft-view.js'
+import { rich, richMaterial, richUnion } from './rich.js'
 
 const milk='#fff1d4',ink='#242036',oak='#9d5432',gold='#edb356',aqua='#42c4ce',red='#d43736'
 const leaf=new T.IcosahedronGeometry(1,0)
@@ -299,7 +301,12 @@ export function merchant(scene,name) {
         box(-5.48,1.71,1,.02,3.22,3.7,glass)
         for(let i=0;i<25;i++)ball(-1.77+i*.147,1.22,-2.21,.081,.081,.081,hues[i%7])
       }
-      for(let i=0;i<3;i++)bench(4.6,1+i,-half)
+      if(port){
+        // The workshop: two seats at the bench by the wall, one more next to it.
+        block(5.62,1.4,1.12,2)
+        for(let s of [-1,1])bench(4.42,1.4+s*.5,half)
+        bench(4.6,3.3,-half)
+      }else for(let i=0;i<3;i++)bench(4.6,1+i,-half)
     } else if(is(/茶房|海風荘/)){
       const inn=is(/荘/)
       side(inn?'books':(x,y,z)=>teapot(x,y,z),3,4)
@@ -421,7 +428,7 @@ export function merchant(scene,name) {
         for(let j=0;j<4;j++)box(-4.23,.79+j*.095,2.43,.69,.081,.57,hues[j],j*.1)
         ball(-3.19,1.21,2.36,.39,.39,.39,trim,1)
       }else{
-        for(let j=0;j<3;j++){box(-4.43+j*.57,1.12,2.42,.52,.72,.068,oak);plane(-4.43+j*.57,1.12,2.46,.46,.66,flat(hues[j]))}
+        for(let j=0;j<3;j++)box(-4.52+j*.73,1.05,2.36,.69,.57,.06,oak)
       }
       side(stars?'books':(x,y,z,col,i,j)=>{box(x,y+.29,z,.46,.52,.09,milk);box(x,y+.29,z+.05,.39,.44,.03,col);ball(x,y+.34,z+.07,.081,.081,.02,gold)},4,6,4.58)
       side(stars?'books':(x,y,z,col)=>box(x,y+.26,z,.47,.55,.33,col),4,5,-4.58)
@@ -449,6 +456,25 @@ export function merchant(scene,name) {
     }
   })
   result.animate=(...args)=>updates.forEach(f=>f(...args))
+  if(is(/写真館/)){
+    // Three frames for the visitor's own pictures; plain mounts until there are some.
+    result.prints=[0,1,2].map(j=>{
+      const print=new T.Mesh(new T.PlaneGeometry(.59,.468),new T.MeshBasicMaterial({color:['#8fb3c4','#d9a58c','#9dbd9b'][j]}))
+      print.position.set(-4.52+j*.73,1.05,-90+2.394)
+      result.group.add(print)
+      return print
+    })
+  }
+  if(is(/港の雑貨店/)){
+    // The bench, and samples of what can be made there: two on the counter, one that turns in the air.
+    const put=(x,y,z,s,r=0)=>new T.Matrix4().compose(new T.Vector3(x,y,z-90),new T.Quaternion().setFromEuler(new T.Euler(0,r,0)),new T.Vector3(s,s,s)),glow=richMaterial({envMapIntensity:.5})
+    richUnion('harbour-bench',[['craft-bench',put(5.62,0,1.4,1.16,-half)],[craftModel('lamp'),put(2.35,1.43,-2.2,.46,-.2)],[craftModel('frame'),put(-2.35,1.45,-2.2,.5,.25)]])
+    result.group.add(rich('harbour-bench',glow))
+    const hung=rich(craftModel('mobile'),glow)
+    hung.position.set(4.55,2.62,-88.6);hung.scale.setScalar(.62)
+    result.group.add(hung)
+    updates.push(t=>{hung.rotation.y=Math.sin(t*.42)*1.1;hung.rotation.z=Math.sin(t*.9)*.03})
+  }
   result.shop=true
   const aisle=[[.69,-93.29],[-1.35,-93.46],[1.63,-93.43],[-.68,-91.17],[1,-90.65],[2.71,-89],[-4.22,-86.58],[.18,-90.46]].find(q=>result.ground.can(...q,.58))
   if(aisle)result.host={x:aisle[0],z:aisle[1]}

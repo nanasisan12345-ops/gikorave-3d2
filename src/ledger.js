@@ -11,6 +11,11 @@ import { baits, bite, canFish, creelMost, patience, work } from './fish.js'
 import { buyers, dayOf, price, sold } from './market.js'
 import { tackleAt } from './tackle-plan.js'
 import { basket } from './shells.js'
+import { atLeast, benchRoom, craftMost, craftOf, lacks } from './crafts.js'
+import { atSpot, favors, has, open } from './favors.js'
+import { isPiano } from './attractions.js'
+import { duration } from './piano-pieces.js'
+import { judge, keptOver, ordersOf, pays, viewOf } from './studio-jobs.js'
 import { atHearth, fedFor, fedMost, forgotten, grade, heat, places, refusal } from './roast.js'
 
 // More medals than this nobody wins in a day, counted against what was lost: the greatest wins of
@@ -178,6 +183,88 @@ function fire(money, op, now, { strict, pose }) {
   money.feed(fedFor(r, done), now, fedMost)
   return { id: r.id, cm: r.cm, grade: done, fed: money.fed, ...told }
 }
+// What the residents ask for today. Going there is what the town can see: where somebody stands, and
+// that it takes a while to walk.
+function favor(money, op, now, { strict, pose }) {
+  const g = money.data.guard, f = Number.isInteger(op.i) ? favors[op.i] : null, { day, on, list } = open(money.favors, now)
+  if (!f || !list.includes(op.i)) return null
+  const step = on[op.i] ?? 0, soon = strict && now - (g.favor ?? 0) < 3000
+  const keep = s => { g.favor = now; money.keep('favors', { day, on: { ...on, [op.i]: s } }) }
+  if (op.act === 'take' && !step) { keep(1); return { step: 1 } }
+  if (op.act === 'drop' && step && step < 3) {
+    const rest = { ...on }
+    delete rest[op.i]
+    money.keep('favors', { day, on: rest })
+    return { step: 0 }
+  }
+  if (op.act === 'stop' && step === 1 && f.kind !== 'bring') {
+    if (soon || strict && !atSpot(f, pose)) return null
+    keep(2)
+    return { step: 2 }
+  }
+  if (op.act !== 'give' || soon) return null
+  if (f.kind !== 'bring') {
+    if (step !== 2) return null
+    const right = f.kind !== 'look' || op.a === 0
+    keep(3)
+    return { step: 3, right, poi: money.earn(right ? f.poi : Math.floor(f.poi / 2)) }
+  }
+  if (step !== 1 || !has(f, money)) return null
+  if (f.what === 'drift') money.use(f.id, f.n)
+  else for (let n = 0; n < f.n; n++) {
+    // The least of what would do is given away.
+    const own = f.what === 'fish' ? money.creel.filter(c => c.id === f.id).sort((a, b) => a.cm - b.cm) : money.crafts.filter(c => f.any || c.id === f.id).sort((a, b) => craftOf(a.id).base * (3 + a.stars) - craftOf(b.id).base * (3 + b.stars))
+    f.what === 'fish' ? money.letGo(own[0].no) : money.part(own[0].no)
+  }
+  keep(3)
+  return { step: 3, right: true, poi: money.earn(f.poi) }
+}
+// Orders of the photo studio: taken there, photographed anywhere, handed in there.
+const studio = 'door4', reachOfCamera = 34
+function shoot(money, op, now, { strict, pose }) {
+  const g = money.data.guard, film = money.film, day = Math.floor((now + 9 * 3600000) / 86400000)
+  if (op.act === 'orders') {
+    if (film.day === day || strict && pose?.room !== studio) return null
+    money.keep('film', { day, jobs: [...keptOver(film.jobs), ...ordersOf(day).map(o => ({ ...o, stars: 0, sold: false }))] })
+    return { jobs: money.film.jobs.length }
+  }
+  const j = Number.isInteger(op.i) ? film.jobs[op.i] : null
+  if (!j || j.sold) return null
+  const put = more => money.keep('film', { ...film, jobs: film.jobs.map(o => o === j ? { ...j, ...more } : o) })
+  if (op.act === 'snap') {
+    const c = op.c
+    if (!c || !['x', 'y', 'z', 'yaw', 'pitch', 'fov', 'aspect'].every(k => Number.isFinite(c[k])) || c.fov < 8 || c.fov > 100 || c.aspect < .2 || c.aspect > 5) return null
+    if (strict && (now - (g.snap ?? 0) < 700 || !pose || String(pose.room).startsWith('door') || Math.hypot(c.x - pose.x, c.z - pose.z) > reachOfCamera || c.y > 40)) return null
+    const { stars } = judge(viewOf(j.v), c, !j.w || op.wish === true)
+    if (!stars) return null
+    g.snap = now
+    const better = stars >= j.stars
+    if (better) put({ stars })
+    return { stars, better }
+  }
+  if (op.act !== 'sell' || !j.stars || strict && pose?.room !== studio) return null
+  const poi = pays(j, j.stars), first = !money.album[j.v]
+  put({ sold: true })
+  money.keep('album', { ...money.album, [j.v]: Math.max(money.album[j.v] ?? 0, j.stars) })
+  return { poi: money.earn(poi), stars: j.stars, first }
+}
+// Something made of finds, at the bench of the harbour shop. How well it was laid is up to the page.
+function craft(money, op, now, { strict, pose }) {
+  const g = money.data.guard, c = typeof op.id === 'string' ? craftOf(op.id) : null
+  if (!c || ![1, 2, 3].includes(op.stars) || money.crafts.length >= craftMost || lacks(c, money.basket).length) return null
+  if (strict && (pose?.room !== benchRoom || now - (g.craft ?? 0) < atLeast(c))) return null
+  g.craft = now
+  for (const [id, n] of Object.entries(c.parts)) money.use(id, n)
+  return money.make(c.id, op.stars)
+}
+// Nobody has played more of a piece than its time has passed, and nobody plays one twice.
+function recital(g, r, now, pose) {
+  const a = pose?.activity, long = isPiano(a?.kind) && a.kind === 'piano' ? duration(a) : 0
+  if (!long || g.recital === a.start || !(now >= a.start) || now > a.start + long + 5000) return null
+  g.recital = a.start
+  const heard = Math.min(8, Math.floor((now - a.start + 1500) / (long / 8)))
+  return { heard: Math.min(heard, whole(r.heard)), nice: Math.min(heard, whole(r.nice)) }
+}
 // Fish by their numbers, things from the beach by kind and count. A shop takes only so many a day.
 function vend(money, op, now, { strict, pose }) {
   const b = Number.isInteger(op.s) ? buyers[op.s] : null, day = dayOf(now)
@@ -193,6 +280,11 @@ function vend(money, op, now, { strict, pose }) {
       n++
       left--
     }
+  } else if (b.kind === 'craft') {
+    const c = money.crafts.find(c => c.no === op.no)
+    poi = c && left > 0 ? price(op.s, c.id, c.stars, day) : 0
+    n = poi ? 1 : 0
+    if (n) money.part(c.no)
   } else if (typeof op.id === 'string' && Object.hasOwn(money.basket, op.id)) {
     const pays = price(op.s, op.id, 0, day), have = money.basket[op.id]
     n = pays ? Math.min(left, have, whole(op.n)) : 0
@@ -211,7 +303,9 @@ export function act(money, op, { now = Date.now(), random = Math.random, guess =
     switch (op.k) {
       case 'work': {
         if (typeof op.w !== 'string' || !Object.hasOwn(works, op.w) || op.r == null || strict && now - (g.work ?? 0) < 4000) return nothing('work')
-        const r = pay(money, op.w, op.r, now)
+        const result = strict && op.w === 'piano' ? recital(g, op.r, now, pose) : op.r
+        if (result === null) return nothing('work')
+        const r = pay(money, op.w, result, now)
         if (r.poi) g.work = now
         return r
       }
@@ -249,6 +343,9 @@ export function act(money, op, { now = Date.now(), random = Math.random, guess =
       case 'tackle': return !strict || pose?.room === 'sea' && Math.hypot(pose.x - tackleAt.x, pose.z - tackleAt.z) < 5 ? money.tackle(op.w) : null
       case 'vend': return vend(money, op, now, { strict, pose })
       case 'errand': return errand(money, op, now, strict)
+      case 'favor': return favor(money, op, now, { strict, pose })
+      case 'photo': return shoot(money, op, now, { strict, pose })
+      case 'craft': return craft(money, op, now, { strict, pose })
       case 'medals': {
         const poi = money.spend(op.poi)
         money.play(0, poi * medalsPerPoi)

@@ -29,6 +29,30 @@ export function richGeometry(name) {
   return geo
 }
 
+// Several models in fixed places as one, under a name of its own.
+export function richUnion(name, parts) {
+  if (shapes.has(name)) return shapes.get(name)
+  const from = parts.map(([n]) => richGeometry(n)), corners = from.reduce((n, g) => n + g.attributes.position.count, 0), length = from.reduce((n, g) => n + g.index.count, 0)
+  const at = new Float32Array(corners * 3), normal = new Float32Array(corners * 3), color = new Float32Array(corners * 3), finish = new Float32Array(corners * 3), index = new Uint32Array(length), v = new T.Vector3()
+  let c = 0, i = 0
+  from.forEach((g, k) => {
+    const m = parts[k][1], turned = new T.Matrix3().getNormalMatrix(m), a = g.attributes
+    for (let j = 0; j < a.position.count; j++) {
+      v.fromBufferAttribute(a.position, j).applyMatrix4(m).toArray(at, (c + j) * 3)
+      v.fromBufferAttribute(a.normal, j).applyMatrix3(turned).normalize().toArray(normal, (c + j) * 3)
+      v.fromBufferAttribute(a.color, j).toArray(color, (c + j) * 3)
+      v.fromBufferAttribute(a.finish, j).toArray(finish, (c + j) * 3)
+    }
+    for (let j = 0; j < g.index.count; j++) index[i++] = g.index.getX(j) + c
+    c += a.position.count
+  })
+  const geo = new T.BufferGeometry()
+  for (const [n, list] of [['position', at], ['normal', normal], ['color', color], ['finish', finish]]) geo.setAttribute(n, new T.BufferAttribute(list, 3))
+  geo.setIndex(new T.BufferAttribute(index, 1))
+  shapes.set(name, geo)
+  return geo
+}
+
 // What the gold sees: a dim red hall with rows of warm lamps and one cool window.
 let hall
 const surroundings = () => {

@@ -2,6 +2,7 @@
 // for today. The same for everybody, worked out from the day; the town server uses the same rules.
 import { fish, fishOf } from './fish.js'
 import { drift, driftOf } from './shells.js'
+import { craftOf, crafts, worth } from './crafts.js'
 
 // `room` is the name of the shop on the server. `most`: pieces one visitor can sell there in a day.
 export const buyers = [
@@ -12,13 +13,16 @@ export const buyers = [
   { shop: '港の雑貨店', room: 'door36', kind: 'drift', most: 10, says: '貝の飾りやおみやげにします', takes: { white: 1, spiral: 1.2, scallop: 1.2, sakura: 1.2, cowrie: 1.2, star: 1.1, red: 1.1, nautilus: 1.15, pearl: 1.15 } },
   { shop: '花屋', room: 'door10', kind: 'drift', most: 10, says: '花と一緒に飾れるものを探しています', takes: { wood: 1.4, green: 1.1, blue: 1.15, white: 1, urchin: 1.2, sakura: 1, float: 1 } },
   { shop: '白波', room: 'door21', kind: 'drift', most: 10, says: '海の匂いがするものなら、うちの壁に飾るよ', takes: { wood: 1.1, star: 1.3, scallop: 1, green: 1.2, blue: 1, float: 1.25, red: 1, nautilus: 1 } },
+  { shop: '写真館', room: 'door4', kind: 'craft', most: 3, says: '手づくりの写真立てなら、すぐ使わせてもらうよ', takes: { frame: 1.3, earring: 1.05, mobile: 1, pendant: 1 } },
+  { shop: 'ミズイロ', room: 'door16', kind: 'craft', most: 4, says: '海の色のものを、窓辺にならべたいんです', takes: { bracelet: 1.2, earring: 1.2, lamp: 1.1, pendant: 1.15, chime: 1 } },
+  { shop: '波音カフェ', room: 'door35', kind: 'craft', most: 4, says: 'テラスに似合うものを、探しています', takes: { chime: 1.2, urchin: 1.2, lamp: 1.15, mobile: 1.1, frame: 1, bracelet: 1 } },
 ]
 export const buyerOf = shop => buyers.findIndex(b => b.shop === shop)
 export const callIt = b => b.called ?? b.shop
 export const dayOf = now => Math.floor((now + 9 * 3600000) / 86400000)
-export const thing = (b, id) => b.kind === 'fish' ? fishOf(id) : driftOf(id)
+export const thing = (b, id) => ({ fish: fishOf, drift: driftOf, craft: craftOf })[b.kind](id)
 
-function hash(...parts) {
+export function hash(...parts) {
   let h = 2166136261
   for (const c of parts.join('|')) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
   h = Math.imul(h ^ h >>> 15, 2246822507)
@@ -31,10 +35,11 @@ export function wanted(i, day) {
   const first = easy[Math.floor(hash(day, b.shop, 'a') * easy.length)], rest = all.filter(id => id !== first)
   return [first, rest[Math.floor(hash(day, b.shop, 'b') * rest.length)]]
 }
+// `cm`: how long a fish is, or how well a thing is made.
 export function price(i, id, cm, day) {
   const b = buyers[i], t = b && Object.hasOwn(b.takes, id) && thing(b, id)
   if (!t) return 0
-  const size = b.kind === 'fish' ? (cm / t.cm[1]) ** 1.2 : 1
+  const size = b.kind === 'fish' ? (cm / t.cm[1]) ** 1.2 : b.kind === 'craft' ? worth[cm] || 1 : 1
   return Math.max(1, Math.round(t.base * size * b.takes[id] * (wanted(i, day).includes(id) ? 2 : 1)))
 }
 // Where a thing brings the most today.
@@ -44,4 +49,4 @@ export function bestShop(kind, id, cm, day) {
   return best
 }
 export const sold = (stalls, i, day) => stalls?.day === day ? stalls.n?.[i] ?? 0 : 0
-export const known = { fish, drift }
+export const known = { fish, drift, craft: crafts }

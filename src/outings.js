@@ -61,7 +61,7 @@ export function outings(world, residents, spectators, muted) {
     }
     for (const p of residents) {
       const trip = p.outing
-      if (!trip || trip.arrived || p.life?.inConversation) continue
+      if (!trip || trip.arrived || p.life?.inConversation || p.wait > time && p.asks) continue
       const moved = walk(p, trip.path, world, dt * (trip.target.enter ? 3.2 : 1.95))
       if (moved) continue
       p.action = 'idle'

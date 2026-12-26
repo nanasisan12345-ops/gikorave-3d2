@@ -10,6 +10,9 @@ import { hearth } from './hearth.js'
 import { serve } from './orders.js'
 import { beachcomb } from './beachcomb.js'
 import { seaBook } from './sea-book.js'
+import { craftRoom } from './craft-room.js'
+import { benchRoom } from './crafts.js'
+import { studioOrders } from './studio-orders.js'
 import { tackleStand } from './tackle-stand.js'
 import { buyers } from './market.js'
 import { arcade } from './arcade-ui.js'
@@ -46,6 +49,7 @@ import { trackFor } from './piano-pieces.js'
 import { piano, pianos, isPiano, pianoNear, gate, wheel } from './attractions.js'
 import { streetPiano } from './street-piano.js'
 import { seasideVisit } from './seaside-visit.js'
+import { atPier, pierRecital, seatsOfPier } from './recital.js'
 import { createOrbit } from './camera.js'
 import { createSteering } from './steering.js'
 import { pickSleeve } from './sleeves.js'
@@ -103,7 +107,7 @@ import { streetView } from './street-view.js'
 import { streetMenu } from './street-menu.js'
 import { seasonalWalk } from './season-walk.js'
 import { audience } from './audience.js'
-import { makeVisual } from './avatar.js'
+import { drawFigure, makeVisual } from './avatar.js'
 import { showNames, signBounds } from './nameplates.js'
 import { venue } from './live-rooms.js'
 import { avatarPicker } from './picker.js'
@@ -197,7 +201,9 @@ radio.proximity = 0
 const jukebox = new Jukebox(music, () => jukeMenu.draw(), programs.channels.bar)
 const broadcast = station(music, toast)
 const greet = createGreetings()
-const spectators = audience(world, npcs)
+const clubCrowd = audience(world, npcs)
+const pierCrowd = audience(world, npcs, { spots: seatsOfPier, on: atPier, reach: 46, pace: 1.35, extra: 4, dance: false, taken: p => clubCrowd.has(p) })
+const spectators = { has: p => clubCrowd.has(p) || pierCrowd.has(p) }
 const pianist = actor('奏',indoorAvatar('ほたる'),piano.x,piano.z,{npc:true,hidden:true})
 const playPiano=streetPiano(music,pianist),playRoof=streetPiano(music,null,undefined,'silo')
 const showFireworks=display(outside,sky), watchers=beachAudience(world)
@@ -350,6 +356,7 @@ $('wheelView').onclick = () => {
 const seaside = seasideVisit(player,{
   now:()=>programs.now(),track:()=>trackFor(mode),
   send:(op,track)=>onlineChat.attraction(op,world,track),toast,
+  leaving:()=>recitals.finish(),
   changed(kind){
     keyboard.clear()
     path=[]
@@ -424,7 +431,7 @@ const street = streetMenu(player, npcs, onlineChat, panel, toast, () => time, ()
 }, (person, poi) => {
   const giver = visuals[actors.indexOf(person)]
   if (giver) passing.give(giver.mesh.position, visuals[0].mesh.position, poi, time)
-}, () => giving, () => sea, robe)
+}, () => giving, () => sea, robe, drawFigure, () => studio)
 const giving = handPoi({ player, online: onlineChat, panel, modal: $('modal'), toast, wallet: () => ownPurse, line: bank, fly(from, to, poi) {
   if (!from || !to) return
   // Whoever receives it is followed while the money is on its way.
@@ -593,6 +600,19 @@ sellHere.className = 'glass'
 sellHere.hidden = true
 sellHere.onclick = () => sea.counter(buyers.findIndex(b => b.room === place))
 $('nearActions').prepend(sellHere)
+// What a resident asked for is waiting in the shop.
+const favorHere = document.createElement('button')
+favorHere.id = 'favorHere'
+favorHere.className = 'glass'
+favorHere.hidden = true
+favorHere.textContent = '頼まれものを受け取る'
+favorHere.onclick = () => {
+  const i = street.favor.here(), p = keepers.people.find(p => p.indoor && !p.hidden) ?? clerk
+  if (!inside || i === undefined) return street.asks(inside && entrance?.name)?.use()
+  if (p && !p.hidden) perform(p, 'bow', time)
+  street.favor.stop(i)
+}
+$('nearActions').prepend(favorHere)
 world.doors.push(busLines({panel,toast,close:()=>modal.close(),go:p=>go(p),places:destinations}))
 world.doors.push({ ...angling.door, use: () => sea.tackle() })
 const beachAction=beachMenu(player,sandGames,panel,modal,toast,()=>time,openCloset,()=>{
@@ -600,12 +620,32 @@ const beachAction=beachMenu(player,sandGames,panel,modal,toast,()=>time,openClos
   if(route.length)route.at(-1).water={x:49.6,z:33.21}
   setPath(route)
 },shopsUI.order)
+const inShop = () => keepers.people.find(p => p.indoor && !p.hidden)?.name ?? clerk?.name ?? '店員'
+const studio = studioOrders({ wallet: () => ownPurse, player, panel, toast, ground: () => ground, period, keeper: inShop })
+const ordersHere = document.createElement('button')
+ordersHere.id = 'ordersHere'
+ordersHere.className = 'glass'
+ordersHere.hidden = true
+ordersHere.textContent = '依頼の写真'
+ordersHere.onclick = () => studio.counter()
+$('nearActions').prepend(ordersHere)
+const workshop = craftRoom({ panel, modal, toast, wallet: () => ownPurse, renderer, books: sea, keeper: inShop,
+  audio: () => { if (music.volume) music.unlock(); return music.ctx }, volume: () => music.mutedByUser ? 0 : music.volume })
+const craftHere = document.createElement('button')
+craftHere.id = 'craftHere'
+craftHere.className = 'glass'
+craftHere.hidden = true
+craftHere.textContent = '小物を作る'
+craftHere.onclick = () => workshop.open()
+$('nearActions').prepend(craftHere)
 const studyCamera = comparison(camera, renderer)
 const photo = photoMode({
   renderer, scene, camera, player, toast, ground: () => ground,
   nearby: () => npcs.concat(onlineChat.nearby()),
+  orders: studio.finding,
   cancelInput() { keyboard.clear(); drag = null },
 })
+studio.shot.onclick = () => studio.take(photo.print)
 // Leave whatever is going on, wherever that is, and come back to it after the game.
 function prepareTable() {
     photo.close()
@@ -1168,7 +1208,7 @@ function updateZone() {
   const r = player.room
   if (playing && zone && zone !== r) chat.clear()
   zone = r
-  place = inside?.plan?.id ?? (entrance ? 'door' + world.doors.indexOf(entrance) : r)
+  player.place = place = inside?.plan?.id ?? (entrance ? 'door' + world.doors.indexOf(entrance) : r)
   corners.enter(place)
   onlineChat.move(place, entrance?.name)
   $('where').textContent = player.activity?.kind==='wheel' ? '観覧車' : player.ticket ? '遊覧船' : entrance?.name ?? destinationOf(player).name
@@ -1494,10 +1534,15 @@ function locateDoor() {
   const gearLabel=player.gear===3?'浮き輪を返す':'ボードを返す'
   if(!ret.hidden&&ret.textContent!==gearLabel)ret.textContent=gearLabel
   const playingShop=shopsUI.update(inside?shopKey(entrance.name):'',!!inside?.plan || !!link)
-  const buys = inside && buyers.find(b => b.room === place)
+  const found = inside && buyers.find(b => b.room === place), buys = found?.kind === 'craft' && !ownPurse?.crafts.length ? null : found, shoots = place === 'door4', makes = !!inside && place === benchRoom, stop = inside && street.favor.here() !== undefined, asks = !metro && !player.swim && !player.activity && street.asks(inside && entrance?.name), waits = stop || asks && asks !== d
+  const waiting = stop ? '頼まれものを受け取る' : asks?.label
+  if (waits && favorHere.textContent !== waiting) favorHere.textContent = waiting
+  if (favorHere.hidden === !!waits) favorHere.hidden = !waits
+  if (ordersHere.hidden === shoots) ordersHere.hidden = !shoots
+  if (craftHere.hidden === makes) craftHere.hidden = !makes
   if (sellHere.hidden === !!buys) sellHere.hidden = !buys
-  if (buys) { const text = buys.kind === 'fish' ? '魚を売る' : '拾ったものを売る'; if (sellHere.textContent !== text) sellHere.textContent = text }
-  $('facility').hidden=!d && !status && $('pianoStatus').hidden && ret.hidden && !playingShop && !rod.near() && !buys && !fire.near()
+  if (buys) { const text = { fish: '魚を売る', drift: '拾ったものを売る', craft: '小物を売る' }[buys.kind]; if (sellHere.textContent !== text) sellHere.textContent = text }
+  $('facility').hidden=!d && !status && $('pianoStatus').hidden && ret.hidden && !playingShop && !rod.near() && !buys && !waits && !shoots && !fire.near()
   if ($('voyageStatus').textContent!==status) $('voyageStatus').textContent=status
   $('voyageStatus').hidden=!status
   $('returnNow').hidden=player.room!=='island' || !d || d.label==='すぐ港へ戻る'
@@ -1607,6 +1652,7 @@ $('door').onclick = () => {
     }
   }
   moveDoor(0, -86.45, 0, 'inside')
+  if (inside.prints) studio.hang(inside.prints)
   if(inside.shop){pitch=.34;zoom=camera.aspect<.8?8.75:6.45}
 }
 $('gesture').onclick = () => {
@@ -1644,6 +1690,9 @@ function express(id) {
   }
 }
 const running = hurdleRun(arena, { player, clock: () => time, busy: () => !!inside || modal.open || photo.active() })
+const recitals = pierRecital({ root: outside, player, music, toast, busy: () => modal.open || photo.active(), listeners: () => pierCrowd.members,
+  positions: p => { const v = visuals[actors.indexOf(p)]; return v && !p.hidden ? v.mesh.position : null },
+  fly: (from, to, poi, at) => passing.give(from, to, poi, at), cheer: at => pierCrowd.cheer(at), pay: r => ownPurse.work('piano', r), walletReady: () => !!ownPurse?.online })
 const clap = clapButton({ unit: () => inside?.machines?.[0]?.unit === singer ? singer : null, clock: () => time, busy: () => modal.open || photo.active() })
 arena.onFinish = race => { const t = paidFor('hurdles', race); return t && '　' + t }
 // After the signal the runner keeps to the lane; the visitor only has to leap.
@@ -1695,6 +1744,11 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (rod.key(e) || fire.key(e)) return
+  if (e.code === 'Space' && recitals.ready()) {
+    e.preventDefault()
+    if (!e.repeat) recitals.tap()
+    return
+  }
   if (e.code === 'Space' && clap.ready()) {
     e.preventDefault()
     if (!e.repeat) clap.tap()
@@ -2265,9 +2319,11 @@ function updateResidents(dt) {
   time += dt
   const before = lives.size
   visitor.hidden = !inside || !!inside.plan || !ai.enabled || muted.has(visitor.name)
-  if (spectators.size || player.room === 'club') {
+  const pier = playing && !inside ? [player, ...onlineChat.nearby()].filter(atPier) : []
+  if (pierCrowd.size || pier.length) pierCrowd.step(dt, time, pier, modal.open)
+  if (clubCrowd.size || player.room === 'club') {
     const players = playing && player.room === 'club' ? [player, ...onlineChat.nearby()] : []
-    spectators.step(dt, time, players, modal.open)
+    clubCrowd.step(dt, time, players, modal.open)
   }
   if (playing && !modal.open) routines(dt, time, climate.weather === '雨', period())
   for (const p of npcs) {
@@ -2392,10 +2448,11 @@ function loop(now) {
   lens.updateMatrixWorld(true)
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
   // Seen through the player's own eyes while a machine is played.
-  if (games.active() || watching || pouring) visuals[0].mesh.visible = false
+  if (games.active() || watching || pouring || player.photo?.away) visuals[0].mesh.visible = false
   if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground)
   const company=playing?onlineChat.nearby():[],listener=playing?player:null
   const recital=playPiano(sharedTime,listener,company,seaside.pianoUntil)||playRoof(sharedTime,listener,company)
+  recitals.tick(time, sharedTime, playing && !inside && [player, ...company].some(atPier))
   if($('pianoStatus').textContent!==recital) {
     $('pianoStatus').textContent=recital
     $('pianoStatus').hidden=!recital

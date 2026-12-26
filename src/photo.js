@@ -63,7 +63,7 @@ function decorate(c, date, place) {
   }
 }
 
-export function photoMode({ renderer, scene, camera, player, nearby, toast, cancelInput, ground }) {
+export function photoMode({ renderer, scene, camera, player, nearby, toast, cancelInput, ground, orders }) {
   const tools = document.createElement('section')
   tools.id = 'photoTools'
   tools.hidden = true
@@ -112,7 +112,7 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
   const touches = new Map()
   const target = new T.Vector3(), eye = new T.Vector3(), center = new T.Vector3()
   const fields = ['pose', 'face', 'speech', 'front']
-  let initial, people, focus, yaw, pitch, saving = false
+  let initial, people, focus, yaw, pitch, saving = false, eyes = false
   const active = () => !tools.hidden
   const chosen = () => people[Number($('subject').value)]
   const size = () => outputSize(innerWidth, innerHeight, $('largePhoto').checked,
@@ -133,6 +133,21 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     $('distance').value = initial.distance
     $('raise').value = $('pan').value = 0
     $('fov').value = initial.fov
+  }
+  // For an order one looks through the camera with one's own eyes, or steps into the picture.
+  function through(on) {
+    eyes = on
+    if (on) player.photo.away = true
+    else delete player.photo.away
+    for (const id of ['distance', 'pan', 'raise']) $(id).parentElement.hidden = on
+    $('pan').value = $('raise').value = 0
+    if (!on) reset()
+    else {
+      focus = null
+      center.copy(subject(player))
+      center.y += .74
+      pitch = clamp(pitch, -.4, .1)
+    }
   }
   function open() {
     if (active()) return
@@ -161,12 +176,16 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     $('showHud').onchange()
     const souvenir=Math.hypot(player.x-28,player.z+18.96)<2.55
     $('photoTabs').children[souvenir?1:0].click()
-    displaySettings(true)
+    // With an order to photograph the finder stays free on a small screen.
+    const wanted = orders.open(tools, on => through(on))
+    through(wanted)
+    displaySettings(!wanted)
     measure()
     update()
   }
   function close() {
     if (!active()) return
+    orders.close()
     for (const person of people) delete person.photo
     people = focus = null
     $('game').inert = document.querySelector('header').inert = false
@@ -190,17 +209,34 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     target.x += offset * Math.cos(yaw)
     target.z -= offset * Math.sin(yaw)
     target.y += Number($('raise').value)
-    const d = Number($('distance').value)
+    const d = eyes ? .02 : Number($('distance').value)
     eye.setFromSphericalCoords(d, Math.PI / 2 - pitch, yaw).add(target)
     const floor = ground()
     const distance = floor.obstruct(target, eye, 0.12)
-    if (!player.gallery && distance < 1 && distance > 0.05) eye.lerpVectors(target, eye, Math.max(0.05, distance - 0.02))
+    if (!eyes && !player.gallery && distance < 1 && distance > 0.05) eye.lerpVectors(target, eye, Math.max(0.05, distance - 0.02))
     eye.y = player.swim===2 ? Math.min(-1.05,Math.max(eye.y,bedAt(eye.x,eye.z)+riseAt(eye.x,eye.z)+.45)) : Math.max((eye.y < 3 && inTunnel(eye.x, eye.z) ? tunnel.level : footHeight(eye.x, eye.z)) + 0.25, eye.y)
     camera.position.copy(eye)
-    camera.lookAt(target)
+    if (eyes) camera.rotation.set(-pitch, yaw, 0, 'YXZ')
+    else camera.lookAt(target)
     camera.fov = Number($('fov').value)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
+    orders.update(camera, people, dt)
+  }
+  // The same picture as a small JPEG, for the studio.
+  function print(most = 480) {
+    const old = renderer.getSize(new T.Vector2()), ratio = renderer.getPixelRatio(), k = most / Math.max(innerWidth, innerHeight), image = document.createElement('canvas')
+    image.width = Math.round(innerWidth * k)
+    image.height = Math.round(innerHeight * k)
+    try {
+      renderer.setDrawingBufferSize(image.width * 2, image.height * 2, 1)
+      renderer.render(scene, camera)
+      image.getContext('2d').drawImage(surface, 0, 0, image.width, image.height)
+      return image.toDataURL('image/jpeg', .84)
+    } finally {
+      renderer.setDrawingBufferSize(old.x, old.y, ratio)
+      renderer.render(scene, camera)
+    }
   }
   function save() {
     if (saving) return
@@ -271,7 +307,8 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
       e.preventDefault()
       const distance = $('distance')
       if (name === 'wheel') {
-        distance.value = Number(distance.value) + e.deltaY * 0.006
+        if (eyes) $('fov').value = Number($('fov').value) + e.deltaY * .03
+        else distance.value = Number(distance.value) + e.deltaY * 0.006
         return
       }
       const point = new T.Vector2(e.clientX, e.clientY)
@@ -290,18 +327,19 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
       const dx = point.x - previous.point.x, dy = point.y - previous.point.y
       if (touches.size === 2) {
         const other = [...touches.values()].find(v => v !== previous).point
-        distance.value = Number(distance.value) * previous.point.distanceTo(other) / Math.max(1, point.distanceTo(other))
+        const near = eyes ? $('fov') : distance
+        near.value = Number(near.value) * previous.point.distanceTo(other) / Math.max(1, point.distanceTo(other))
         $('pan').value = Number($('pan').value) - dx * 0.006
         $('raise').value = Number($('raise').value) + dy * 0.006
       } else {
         yaw -= dx * 0.006
-        pitch = clamp(pitch + dy * 0.005, -0.48, 1.3)
+        pitch = clamp(pitch + dy * 0.005, eyes ? -1 : -0.48, 1.3)
       }
       previous.point = point
     }, { capture: true, passive: false })
   }
   $('photo').onclick = open
-  return { active, update, close, key(e) {
+  return { active, update, close, print, key(e) {
     if (e.code === 'Escape') {
       if (!tools.classList.contains('clean')) close()
       else tools.classList.remove('clean')
