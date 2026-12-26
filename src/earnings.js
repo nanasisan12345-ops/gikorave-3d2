@@ -12,7 +12,12 @@ export const works = {
   scooping: { name: 'スーパーボールすくい', pay: '1〜10', most: 10, times: 2 },
   helping: { name: 'お店の手伝い', pay: '3〜10', most: 10, times: 3 },
   piano: { name: '桟橋のストリートピアノ', pay: '2〜15', most: 15, times: 3 },
+  // Paid by the town itself when a game ends there; a page cannot report these.
+  daihinmin: { name: '大貧民で2位まで', pay: '4〜12', most: 12, times: 3, town: true },
+  uno: { name: 'UNOで2位まで', pay: '4〜12', most: 12, times: 3, town: true },
 }
+// More for the winner the more there were at the table.
+const cards = ({ place, n }) => n >= 4 && n <= 8 ? [n + 4, 4][place] ?? 0 : 0
 export const today = (now = Date.now()) => new Date(now + 9 * 3600000).toISOString().slice(0, 10)
 export const amount = {
   // Stronger opponents pay more.
@@ -27,6 +32,7 @@ export const amount = {
   shooting: hits => Math.min(10, hits * 2),
   scooping: balls => Math.min(10, balls),
   helping: right => [0, 3, 6, 10][right] ?? 0,
+  daihinmin: cards, uno: cards,
   // Eight phrases a piece: who stays to listen gives a little, and more for every good ending.
   piano: ({ heard, nice }) => heard < 3 || !(nice <= heard) ? 0 : Math.floor(heard / 2) + nice + (nice === 8 ? 3 : 0),
 }

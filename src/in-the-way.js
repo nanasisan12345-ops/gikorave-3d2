@@ -3,6 +3,7 @@
 export const beside = .85
 
 export function inTheWay(camera, person, player) {
+  if (camera.hides) return camera.hides(person)
   if (!camera.playing) return false
   const m = camera.matrixWorld.elements, long = Math.hypot(m[8], m[10])
   if (long < .05) return false

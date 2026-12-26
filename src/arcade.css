@@ -372,3 +372,88 @@
   .crBoard { flex-wrap:nowrap!important; gap:8px!important; }
   .gtBar .crGo { min-height:84px; font-size:17px; }
 }
+
+/* The card tables: names around the table, the own hand below. */
+#cards .gtTop > span:not(.cdTitle) { display:none; }
+#cards .gtTop { width:min(640px,100%); gap:8px; }
+#cards .cdTitle { flex:1; display:flex; align-items:baseline; gap:10px; font-size:12px; }
+#cards .cdTitle b { display:inline; font-size:19px; }
+#cards .cdTitle small { font-size:12px; color:#e8d9bd; }
+#cards .gtBar { width:min(760px,100%); gap:6px; }
+#cards .gtBar > div { gap:8px; }
+#cards .gtBanner { top:38%; pointer-events:none; }
+.cdTag { position:absolute; left:0; top:0; display:flex; align-items:center; gap:5px; padding:3px 9px; border-radius:99px; font-size:13px; white-space:nowrap; color:#fff6df; background:#140d14d9; box-shadow:0 2px 6px #0007; transition:background .15s; }
+.cdTag b { max-width:7.5em; overflow:hidden; text-overflow:ellipsis; font-weight:700; }
+.cdTag i { width:auto; height:auto; margin:0; min-width:19px; padding:1px 4px; box-sizing:border-box; border-radius:4px; text-align:center; font:800 13px/18px Arial,sans-serif; color:#2a1d18; background:#fffaf0; box-shadow:inset 0 0 0 1px #0003; }
+.cdTag i:empty, .cdTag small:empty { display:none; }
+.cdTag small { font-size:12px; font-weight:700; color:#ffdf9a; }
+.cdTag.on { color:#401208; background:#ffd76a; box-shadow:0 0 0 2px #fff3cf,0 0 18px #ffbe3f; }
+.cdTag.on small { color:#6d2a14; }
+.cdTag.pass:not(.on) { color:#cfc7d6; }
+.cdTag.free { color:#cfc7d6; background:#140d1499; }
+.cdTag.one small { padding:0 6px; border-radius:99px; color:#fff; background:#d5303a; }
+.cdTag em { position:absolute; left:50%; bottom:calc(100% + 7px); transform:translateX(-50%); padding:5px 12px; border-radius:13px; font-style:normal; font-weight:700; font-size:14px; color:#2c1f1a; background:#fffaf0; box-shadow:0 3px 9px #0007; }
+.cdTag em::after { content:''; position:absolute; left:calc(50% - 6px); top:100%; border:6px solid transparent; border-top-color:#fffaf0; border-bottom:0; }
+.cdTag.self > :not(em) { display:none; }
+.cdTag.self { padding:0; background:none; box-shadow:none; }
+#cards .cdSay { position:relative; align-self:center; justify-self:center; max-width:100%; box-sizing:border-box; padding:6px 18px 8px; border-radius:12px; overflow:hidden; color:#fff2cf; background:#1b1420e0; }
+.cdSay b { font-size:15px; }
+.cdSay i { width:auto; margin:0; border-radius:0; box-shadow:none; position:absolute; left:0; right:0; bottom:0; height:3px; transform-origin:0 50%; background:#ffcf5a; }
+#cards .cdSay.on { color:#401208; background:#ffd76a; }
+#cards .cdSay.on i { background:#c22b2b; }
+#cards .cdSay.hot { color:#fff; background:#c61f2c; }
+#cards .cdHand { position:relative; display:block; width:100%; }
+.gameTable .cdCard { position:absolute; min-height:0; padding:0; border-radius:7%/5%; background-color:#fffdf6; background-size:800% 700%; box-shadow:0 1px 2px #0009,0 4px 9px #0006; transition:top .12s,filter .12s; }
+.cdCard.no { filter:brightness(.56) saturate(.7); }
+.cdCard.sel { filter:none; box-shadow:0 0 0 3px #ffd24a,0 8px 14px #000a; }
+.cdActs button { flex:1; min-height:52px; max-width:300px; padding:0 10px; font-size:15px; font-weight:bold; color:#ffefcf; background:#4a2d45; box-shadow:inset 0 0 0 1px #ffd9a055,0 3px 0 #1c0f1c; white-space:nowrap; }
+.gtBar .cdActs .gtMain, .cdActs .gtMain { flex:1.4; }
+.cdActs .cdUno { max-width:420px; min-height:64px; font-size:30px; font-weight:900; letter-spacing:.06em; color:#fff; background:radial-gradient(circle at 50% 20%,#ff6a5e,#c8202c 70%); box-shadow:inset 0 2px 0 #ffc2b8,0 4px 0 #6d0a14; animation:cdUno .5s ease-in-out infinite alternate; }
+@keyframes cdUno { to { transform:scale(1.045); filter:brightness(1.18); } }
+.cdActs .cdColor { color:#fff; font-size:17px; text-shadow:0 1px 3px #0009; background:var(--ink); box-shadow:inset 0 1px 0 #fff8,0 3px 0 #0006; }
+.cdActs .cdSmall { flex:0 0 64px; padding:0; font-size:13px; }
+.cdReact { position:absolute; right:max(10px,env(safe-area-inset-right)); top:calc(70px + env(safe-area-inset-top)); display:grid; justify-items:end; gap:6px; }
+.cdReact .cdFace { grid-row:1; width:46px; min-height:46px; padding:0; border-radius:50%; font-size:21px; background:#1b1420e0; }
+.cdReact .cdWords { grid-row:2; display:grid; gap:5px; padding:7px; border-radius:14px; background:#1b1420ee; }
+.cdReact .cdWords button { min-height:40px; padding:0 16px; font-size:14px; font-weight:700; color:#2c1f1a; background:#fffaf0; }
+.cdPanel { pointer-events:auto; align-self:center; box-sizing:border-box; width:min(480px,100%); max-height:calc(100% - 150px); margin:auto 0; padding:14px 16px 16px; overflow:auto; border-radius:18px; color:#fff3d0; background:#1c1218f0; box-shadow:0 0 0 1px #ffcf6a66,0 12px 34px #000a; }
+.cdPanel h2 { margin:0 0 10px; font-size:21px; text-align:center; color:#ffe2a0; }
+.cdPanel ul, .cdPanel ol { margin:0 0 12px; padding:0; list-style:none; }
+.cdSeats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.cdPanel li { display:flex; align-items:center; gap:8px; min-width:0; min-height:40px; padding:3px 9px; box-sizing:border-box; border-radius:11px; background:#ffffff12; }
+.cdPanel li img { width:34px; height:34px; flex:none; border-radius:50%; background:#fff2d6; }
+.cdPanel li b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+.cdPanel li.free { color:#bfb3a6; }
+.cdPanel li.self { background:#ffd76a33; box-shadow:inset 0 0 0 1px #ffd76a99; }
+.cdPanel li small { margin-left:auto; font-size:12px; color:#e8d3aa; white-space:nowrap; }
+.cdPanel li small + small { margin-left:4px; }
+.cdOrder { display:grid; gap:5px; }
+.cdOrder li i { flex:0 0 52px; width:auto; height:auto; margin:0; border-radius:0; box-shadow:none; background:none; font-style:normal; font-weight:800; font-size:14px; color:#ffd76a; }
+.cdSize, .cdSets { display:flex; align-items:center; gap:6px; margin-bottom:10px; }
+.cdSize span { flex:0 0 42px; font-size:13px; }
+.cdPanel :is(.cdSize,.cdSets,.cdRules) button { flex:1; min-height:42px; padding:0 4px; font-size:15px; font-weight:700; color:#ffe6b8; background:#ffffff17; }
+.cdPanel :is(.cdSize,.cdSets,.cdRules) button[aria-pressed=true] { color:#4a1410; background:linear-gradient(#ffe9a6,#f0ab3a); }
+.cdPanel .cdSize button:disabled, .cdPanel .cdSets button:disabled { opacity:.45; }
+.cdPanel .cdSize button[aria-pressed=true], .cdPanel .cdSets button[aria-pressed=true] { opacity:1; }
+.cdRules { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+.cdPanel .cdRules button { display:block; min-width:0; white-space:normal; line-height:1.3; min-height:58px; padding:6px 9px; text-align:left; opacity:1; }
+.cdRules b { display:block; font-size:14px; }
+.cdRules small { display:block; color:inherit; font-size:11px; font-weight:500; line-height:1.35; }
+.cdPanel .gtActs + .cdHint { margin:12px 0 0; }
+.cdHint { margin:0 0 10px; font-size:13px; line-height:1.55; text-align:center; color:#f1dfbd; }
+.cdPrize { margin:0 0 12px; text-align:center; font-size:16px; font-weight:800; color:#ffd76a; }
+.cdPrize:empty { display:none; }
+.cdPanel .gtActs { display:flex; gap:8px; }
+.cdPanel .gtMain { flex:1.6; font-size:18px; color:#5a0f17; background:linear-gradient(#ffe9a6,#f0ab3a 55%,#d98a25); box-shadow:inset 0 1px 0 #fffbe0,0 3px 0 #8c4d12; }
+.gtTable .cdOff { opacity:.42; }
+@media(max-width:600px) { .cdTag { gap:4px; padding:2px 7px; font-size:12px; } .cdTag b { max-width:5.4em; } .cdTag em { font-size:13px; } .cdRules small { font-size:10.5px; } }
+@media(max-height:500px) and (orientation:landscape) {
+  #cards .gtTop, #cards .gtBar { width:min(310px,44vw); }
+  #cards .gtTop [data-exit], #cards .gtTop button { padding:0 9px; font-size:12px; }
+  .cdOrder.many { grid-auto-flow:column; grid-template-columns:1fr 1fr; grid-template-rows:repeat(var(--rows),auto); }
+  .cdOrder.many li { gap:5px; padding:2px 6px; } .cdOrder.many li i { flex-basis:40px; font-size:12px; } .cdOrder.many li img { width:28px; height:28px; } .cdOrder.many li b { font-size:12.5px; } .cdOrder.many li small { font-size:11px; }
+  .cdPanel { position:absolute; align-self:stretch; left:8px; top:8px; bottom:8px; width:calc(56vw - 24px); max-height:none; margin:0; }
+  .cdActs button { min-height:42px; } .cdActs .cdUno { min-height:50px; }
+  .cdReact { right:auto; left:max(10px,env(safe-area-inset-left)); top:10px; justify-items:start; }
+  #cards .gtBanner { left:28%; }
+}

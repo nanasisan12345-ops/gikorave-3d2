@@ -8,6 +8,7 @@ import { PusherMachine } from './pusher-machine.js'
 import { PachinkoMachine } from './pachinko-machine.js'
 import { BeatCabinet, beatBooth } from './beat-cabinet.js'
 import { CraneMachine, PrizeLocker, stand } from './crane-machine.js'
+import { CardStage, beside, board, chairs, footprint, places } from './card-stage.js'
 
 const height = 4.4
 export const island = { x: -.6, z: -.35, stool: 2.32 }
@@ -133,9 +134,9 @@ function shell(p, updates) {
 
   // Benches first: the attendant takes one, never a stool at a machine.
   const bench = { kind: 'ベンチ', height: .45, forward: .74 }
-  for (const [z, n] of [[.6, 3], [3.9, 2]]) for (let i = 0; i < n; i++) g.seat({ x: -6.48, z: z - 90 + (i - (n - 1) / 2) * .92, dir: half, ...bench })
-  solid(p, -6.62, .6, .66, 2.8, 1)
-  solid(p, -6.62, 3.9, .66, 1.9, 1)
+  for (const [x, n] of [[-1.75, 3], [1.55, 2]]) for (let i = 0; i < n; i++) g.seat({ x: x + (i - (n - 1) / 2) * .92, z: 5.55 - 90, dir: Math.PI, ...bench })
+  solid(p, -1.75, 5.69, 2.8, .66, 1)
+  solid(p, 1.55, 5.69, 1.9, .66, 1)
   for (const [x, z, r] of [[5.5, .75, .38], [6.15, -.75, .38], [6.4, 1.9, .30], [-6.35, 5.35, .34]]) g.round(x, z - 90, r, 1.1, 0)
 
   // The island and its four stools.
@@ -204,6 +205,31 @@ function shell(p, updates) {
   k.light(locker.x, 0, locker.z + .8, 2.8, 1.6, 0xffdf9a, .34)
   k.glow(crane.x, 2.05, crane.z + .75, 2.4, 0xff8fb0, .22)
   machines.push({ unit: claw, seat: null, stand: { x: crane.x, z: crane.z - 90 + stand, dir: Math.PI, side: 'x' } }, { unit: shelf, seat: null })
+  // The card tables at the left wall. A table grows with the number of people, its chairs move along;
+  // eight places are counted for each, after all the others.
+  places.forEach((at, t) => {
+    const stage = new CardStage(t), first = g.seats.length, blocks = footprint(4).map(([w, d]) => g.block(at.x, at.z - 90, w, d, .8))
+    stage.group.position.set(at.x, 0, at.z)
+    root.add(stage.group)
+    for (let i = 0; i < 8; i++) g.seat({ x: at.x, z: at.z - 90, dir: 0, kind: 'カード卓の椅子', height: .475, forward: 0 })
+    stage.slots = g.seats.slice(first)
+    const arrange = n => {
+      footprint(n).forEach(([w, d], i) => Object.assign(blocks[i], { w: w / 2, d: d / 2 }))
+      ;[...chairs(n), ...chairs(8).slice(n)].forEach((c, i) => {
+        const way = beside(c), center = { x: at.x + c.x, z: at.z - 90 + c.z }
+        Object.assign(stage.slots[i], { x: at.x + way.x, z: at.z - 90 + way.z, center, anchor: center, dir: c.dir, game: true })
+      })
+      // Ways through the room are found anew.
+      g.grid = undefined
+    }
+    arrange(4)
+    stage.onresize = arrange
+    k.shade(at.x, .01, at.z, 2.9, 3.6)
+    k.light(at.x, 0, at.z, 3.0, 4.0, 0xffd9a0, .40)
+    k.glow(at.x, 2.1, at.z, 1.7, 0xffdf9a, .26)
+    k.group(-X, 0, at.z, half, () => { k.box(0, 2.86, .035, 2.16, .80, .05, '#4a2817'); k.plane(0, 2.86, .064, 2.04, .70, board(t)) })
+    machines.push({ unit: stage, seat: null, table: t })
+  })
   updates.push(time => { machine.tick(time); dj.tick(time); claw.tick(time); shelf.tick() })
   return machines
 }
@@ -220,6 +246,7 @@ export const corner = {
     { x: beat.x, z: beat.z + beat.stand, dir: 0, label: 'GIKO BEAT で遊ぶ', game: 'beat', at: 7, box: box(beat.x, 1.45, beat.z + .1, 1.7, 2.7, 1.1) },
     { x: crane.x, z: crane.z + stand, dir: 0, label: 'まるぬいキャッチで遊ぶ', game: 'crane', at: 8, box: box(crane.x, 1.25, crane.z + .1, 1.14, 2.5, 1.2) },
     { x: locker.x, z: locker.z + 1.15, dir: 0, label: '自分の景品ロッカーを見る', locker: true, box: box(locker.x, 1.1, locker.z, 2.3, 2.2, .5) },
+    ...places.flatMap((at, t) => [[1.62, 0], [1.62, -1.15], [1.62, 1.15], [0, -2.3], [0, t ? 2.1 : 2.3]].filter(([, z]) => !t || z < 2).map(([x, z]) => ({ x: at.x + x, z: at.z + z, dir: x ? -half : z < 0 ? 0 : Math.PI, label: (t ? 'UNO' : '大貧民') + 'の席につく', game: 'cards', at: 10 + t, box: box(at.x, .75, at.z, 2.1, 1.5, 2.5) }))),
     { index: 29, x: 5.95, z: doorway.z, dir: -half, label: 'カジノへ戻る', arrive: { x: 5.5, z: -94.05, dir: -half, yaw: -.4 }, box: box(7.4, 1.3, doorway.z, 1.4, 2.6, doorway.wide) },
   ],
 }

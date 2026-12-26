@@ -9,6 +9,8 @@ export function pickSeat(ground, ray) {
   const box = new Box3(), hit = new Vector3(), local = new Ray()
   let closest
   for (const slot of ground.seats) {
+    // A card table is walked up to as a whole.
+    if (slot.game) continue
     const { center, dir, kind, recline } = slot
     const base = indoorLevel(ground, center.x, center.z) ?? height(center.x, center.z)
     const half = slot.capacity > 1 ? 0.73 : kind === '椅子' || recline ? 0.46 : 0.38

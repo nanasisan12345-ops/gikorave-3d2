@@ -167,6 +167,7 @@ export function townChat(player, scene, onExit, options) {
     options.bank?.disconnect()
     options.match?.(null,null)
     options.shogi?.(null,null)
+    options.cards?.disconnect()
     live.disconnect()
     if (options.music) options.music.shared = false
     const old = socket
@@ -240,6 +241,7 @@ export function townChat(player, scene, onExit, options) {
         options.notices?.receive(m.notes,self.id)
         options.match?.(m.match,self.id)
         options.shogi?.(m.shogi ?? null,self.id)
+        options.cards?.connect(self.id, !!m.cards)
         live.connect(self.id)
         // A town server from before the purses would not understand.
         if (m.bank) options.bank?.connect(send)
@@ -264,6 +266,8 @@ export function townChat(player, scene, onExit, options) {
         options.match?.(m.match, self?.id, m.reason)
       } else if (m.type === 'shogi') {
         options.shogi?.(m.match, self?.id, m.reason)
+      } else if (m.type === 'cards') {
+        options.cards?.receive(m)
       } else if (m.type === 'shogiError') {
         options.toast(m.text)
         options.shogiError?.(m.text)
@@ -361,6 +365,11 @@ export function townChat(player, scene, onExit, options) {
       send({type:'shogi',...payload})
       return true
     },
+    cards(payload) {
+      if (!self || socket?.readyState!==1) return false
+      send({type:'cards',...payload})
+      return true
+    },
     note(payload) {
       if (!self || socket?.readyState!==1) return false
       send({type:'notes',...payload})
@@ -395,5 +404,6 @@ export function townChat(player, scene, onExit, options) {
       live.frame(now, camera, ground)
     },
     nearby: guests.nearby,
+    person: guests.find,
   }
 }

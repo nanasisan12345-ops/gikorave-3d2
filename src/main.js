@@ -16,6 +16,8 @@ import { studioOrders } from './studio-orders.js'
 import { tackleStand } from './tackle-stand.js'
 import { buyers } from './market.js'
 import { arcade } from './arcade-ui.js'
+import { cardTables } from './cards-game.js'
+import { facesBy } from './favor-book.js'
 import { songBook } from './karaoke.js'
 import { karaokeHouse } from './karaoke-front.js'
 import { busStop, busLines } from './busstop.js'
@@ -111,7 +113,7 @@ import { drawFigure, makeVisual } from './avatar.js'
 import { showNames, signBounds } from './nameplates.js'
 import { venue } from './live-rooms.js'
 import { avatarPicker } from './picker.js'
-import { robeChoice } from './keeper-look.js'
+import { lookOf, robeChoice } from './keeper-look.js'
 import { outfits } from './outfit.js'
 import { closet } from './closet.js'
 import { photoMode } from './photo.js'
@@ -383,6 +385,7 @@ const bank = bankLine({ toast, hand: m => fire.message(m) || giving.message(m), 
 } })
 const onlineChat = townChat(player, scene, returnToArrival, {
   bank,
+  cards: { connect: (...args) => cardRoom.connect(...args), disconnect: () => cardRoom.disconnect(), receive: m => cardRoom.receive(m) },
   cruise,
   seaside,
   notices,
@@ -526,10 +529,14 @@ const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mu
   sip:meal=>meal.strength?tipsy.state.sip(meal.strength):meal.poured==='water'&&tipsy.state.water(),
   make(item,ready){path=[];keyboard.clear();glasses.start(item[1],inside.plan.i,inside.group,time,ready)},
 })
-const games=arcade({player,panel,toast,wallet:()=>ownPurse,
+const cardFace=facesBy(drawFigure)
+const cardRoom=cardTables({player,scene,view,online:onlineChat,toast,faceOf:p=>cardFace(p?.robe?{...p,avatar:lookOf(p)}:p)})
+const games=arcade({cards:cardRoom.game,player,panel,toast,wallet:()=>ownPurse,
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
   paid:paidFor,keeper:()=>keepers.people.find(p=>p.indoor&&!p.hidden),
   sit(machine){
+    // At the card tables the town gives the chair.
+    if(machine.table!==undefined)return
     const slot=machine.seat
     if(machine.stand){
       // Nobody has to wait: a second visitor throws from beside the first.
@@ -1318,7 +1325,7 @@ function visitRoom(index,arrive){
     }else link.use=()=>visitRoom(link.index,link.arrive)
   }
   const {x,z}=inside.start
-  const guide=index===10?ground.seats.find(s=>s.kind!=='スツール'):ground.seats.find(s=>s.z<z-2 && Math.abs(s.x)>1.5)
+  const guide=index===10||index===32?ground.seats.find(s=>s.kind!=='スツール'):ground.seats.find(s=>s.z<z-2 && Math.abs(s.x)>1.5)
   if(guide && index!==33 && !muted.has('文')){
     Object.assign(clerk,actor('文',[12,13,15,16,19,2][index%6],guide.x,guide.z,{npc:true,clerk:true,hidden:false,met:false,memory:null}))
     sitDown(clerk,guide)
@@ -2447,6 +2454,7 @@ function loop(now) {
   const lens = byFire ? fire.camera : matches.active() ? matches.camera : shogi.active() ? shogi.camera : games.active() ? games.camera : watching ? jukeShot.camera : pouring ? glasses.camera : camera
   lens.updateMatrixWorld(true)
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
+  cardRoom.tick(inside, [lens, time, beat, labels, ground, playing, player])
   // Seen through the player's own eyes while a machine is played.
   if (games.active() || watching || pouring || player.photo?.away) visuals[0].mesh.visible = false
   if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground)

@@ -302,7 +302,7 @@ export function act(money, op, { now = Date.now(), random = Math.random, guess =
   const answer = () => {
     switch (op.k) {
       case 'work': {
-        if (typeof op.w !== 'string' || !Object.hasOwn(works, op.w) || op.r == null || strict && now - (g.work ?? 0) < 4000) return nothing('work')
+        if (typeof op.w !== 'string' || !Object.hasOwn(works, op.w) || works[op.w].town || op.r == null || strict && now - (g.work ?? 0) < 4000) return nothing('work')
         const result = strict && op.w === 'piano' ? recital(g, op.r, now, pose) : op.r
         if (result === null) return nothing('work')
         const r = pay(money, op.w, result, now)

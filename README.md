@@ -72,6 +72,7 @@ pnpm dev
 - [開発局通り](docs/preview/street.jpg)から北へ進むと[噴水広場](docs/preview/plaza.jpg)。西の商店街と南の交差点を通る周回路がある。右手の[石段](docs/preview/steps.jpg)を上ると[高台](docs/preview/hill.jpg)。[展望台の変更前後と昼・夕方・夜の比較](docs/LOOKOUT.md)も参照。広場と交差点から坂道で[海岸](docs/preview/sea.jpg)へ行ける。
 - 西の商店街の南、「南通り」のアーチを抜けると新しい通りに出る。正面が[しおかぜ銀行](docs/preview/south-street.jpg)、向かいに緑の店、東の端に海の見える手すりがある。空いた区画は庭になっている。
 - ゲームコーナーの[まるぬいキャッチ](docs/preview/crane-game.jpg)で取ったぬいぐるみは、となりの[自分の景品ロッカー](docs/preview/prize-locker.jpg)に並ぶ。見る人ごとに自分の景品だけが見える。
+- ゲームコーナーの左側に[大貧民](docs/preview/daihinmin.jpg)と[UNO](docs/preview/uno.jpg)のテーブルがある。4〜8人で遊べて、空いた席にはNPCが入る。大貧民のルールは「かんたん・標準・カスタム」から選べる。手札は本人にだけ見える。2位までに入るとポイがもらえる（それぞれ1日3回まで）。対戦中に来た人は観戦して、次の対戦から入れる。
 - [ギコシーサイドの桟橋の先](docs/preview/fishing.jpg)と灯台の島の岩場で釣りができる。「釣りをする」（F）で投げ、ウキが沈んだら押し、押し続けて巻く。魚が突っ走る間は手をゆるめる。竿とエサは桟橋の屋台「海づり屋」で買え、釣れる魚が増えていく。
 - [砂浜に落ちている貝がらやシーグラス](docs/preview/beachcombing.jpg)は、近づいて「拾う」か直接タップで集められる。30分ごとに入れかわる。
 - 海は[浅瀬の砂とサンゴが透けて見える礁湖](docs/preview/clear-sea.jpg)で、沖へ出ると深い青に落ちこむ。浜や桟橋の「海に入る」から「潜る」で、[サンゴ礁](docs/preview/reef.jpg)の魚やウミガメ、マンタのそばを泳げる。

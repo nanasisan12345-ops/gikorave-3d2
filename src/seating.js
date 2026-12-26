@@ -25,7 +25,8 @@ export function nearbySeat(ground, actor, others) {
     // A lounger can also be reached along the outside of its parasol.
     const approach = s.flank && distance(s.flank, actor) < distance(s, actor) ? s.flank : s
     const d = distance(approach, actor)
-    if (d > best || !ground.can(approach.x, approach.z)) continue
+    // A chair at a card table is given by the table.
+    if (s.game || d > best || !ground.can(approach.x, approach.z)) continue
     // Don't reach through the back of a chair or cross a counter.
     if (
       ground.obstruct(

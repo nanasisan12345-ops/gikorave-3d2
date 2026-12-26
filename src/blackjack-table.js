@@ -43,6 +43,15 @@ export function cardFace(card) {
   if (faces.has(card)) return faces.get(card)
   const map = canvas(256, 360, (c, w, h) => {
     c.clearRect(0, 0, w, h)
+    paintCard(c, card, w, h)
+  })
+  map.anisotropy = 8
+  const m = new T.MeshBasicMaterial({ map, transparent: true, alphaTest: .4, fog: false })
+  faces.set(card, m)
+  return m
+}
+// The print of a card, or of the back for -1, on a sheet of 256 by 360.
+export function paintCard(c, card, w, h) {
     c.fillStyle = '#fffdf6'
     c.beginPath(); c.roundRect(1, 1, w - 2, h - 2, 22); c.fill()
     c.strokeStyle = '#cfc3b0'; c.lineWidth = 2; c.stroke()
@@ -72,11 +81,6 @@ export function cardFace(card) {
       c.fillStyle = '#fffdf6'; c.fillRect(6, 24, 50, 100)
       c.fillStyle = ink; c.font = `800 ${rank === 9 ? 44 : 54}px Georgia,serif`; c.fillText(ranks[rank], 34, 46, 50); c.font = '38px "Segoe UI Symbol",sans-serif'; c.fillText(suit, 34, 94); c.restore()
     }
-  })
-  map.anisotropy = 8
-  const m = new T.MeshBasicMaterial({ map, transparent: true, alphaTest: .4, fog: false })
-  faces.set(card, m)
-  return m
 }
 function cloth() {
   const w = 2.26, d = 1.2, map = felt(w, d, 900, (c, m) => {

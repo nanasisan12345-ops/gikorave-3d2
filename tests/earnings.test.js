@@ -11,7 +11,7 @@ const noon = Date.UTC(2026, 11, 25, 3)
 test('every work pays a few times a day and again after midnight in Japan', () => {
   const db = store(), w = purse(db, 'a')
   for (const [id, { times }] of Object.entries(works)) {
-    const best = { shogi: 2, othello: 2, darts: { won: true, level: 2 }, hurdles: { met: 8, clear: 8, nice: 8 }, karaoke: 100, shooting: 6, scooping: 16, helping: 3, beat: { rank: 'S', level: 2, full: true }, piano: { heard: 8, nice: 8 } }[id]
+    const best = { shogi: 2, othello: 2, darts: { won: true, level: 2 }, hurdles: { met: 8, clear: 8, nice: 8 }, karaoke: 100, shooting: 6, scooping: 16, helping: 3, beat: { rank: 'S', level: 2, full: true }, piano: { heard: 8, nice: 8 }, daihinmin: { place: 0, n: 8 }, uno: { place: 0, n: 8 } }[id]
     assert.equal(left(w, id, noon), times)
     for (let i = 0; i < times; i++) assert.equal(pay(w, id, best, noon).left, times - i - 1, id)
     const over = pay(w, id, best, noon)
@@ -19,7 +19,7 @@ test('every work pays a few times a day and again after midnight in Japan', () =
     assert.match(words(over), /もうもらいました/)
   }
   const sum = w.poi
-  assert.equal(sum, 60 + 45 + 45 + 30 + 30 + 20 + 20 + 30 + 45 + 45)
+  assert.equal(sum, 60 + 45 + 45 + 30 + 30 + 20 + 20 + 30 + 45 + 45 + 36 + 36)
   // 23:59 and 0:00 in Japan.
   const last = Date.UTC(2026, 11, 25, 14, 59)
   assert.equal(today(last), '2026-12-25')

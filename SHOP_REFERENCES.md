@@ -337,3 +337,11 @@
 - [BE-PALの切り身の記事](https://www.bepal.net/archives/361009)　大きな魚は切り身にして串を打つこと。40cmを超える魚を切り身にした。
 - 焼く秒数は遊びやすさで決めたもので、実際の時間ではない。頭を上にするのも見た目で選んだ（向きの確かな資料は見つからなかった）。
 - 編集用ファイルは assets/hearth.blend（串・切り身・たこの足）と assets/irori.blend。再生成には tools/blender/hearth.py と irori.py を使う。
+
+## 大貧民とUNOのテーブル（2026-12-26）
+どれも検索結果の要約で確かめたもので、ページ全体は読んでいない。
+- [PokerNewsの卓の作り方](https://www.pokernews.com/news/2018/02/building-your-own-poker-table-30052.htm)、[PokerListingsの卓の作り方](https://www.pokerlistings.com/how-to-build-your-own-poker-table-for-under-300-guide-images-and-plans)　革の縁の下にフォームを入れること、布とその下の詰め物。
+- [Wikipedia英語版 Poker table](https://en.wikipedia.org/wiki/Poker_table)、[Poker Chip Forumの製作記](https://pokerchipforum.com/threads/irishs-main-table-build.58753/post-1141002)　縁の幅、縁と布のあいだの木の帯。
+- [1stDibsの伸長式のゲームテーブル](https://www.1stdibs.com/furniture/tables/card-tables-tea-tables/danish-teak-felt-table-extendable-reversible-dining-games-hundevad/id-f_47228942)、[Wayfairの伸長式テーブル](https://www.wayfair.com/Gracie-Oakss-Drinnon-Collection-X13124024.html)　真ん中に継ぎ板を足して長くすること。人数が増えると街の卓も同じように伸びる。
+- 寸法は街の人の大きさと通路に合わせて決めた。カードは読みやすさのため実物より大きい。UNOの絵とテーブルは自作で、市販品のロゴや絵柄は使っていない。
+- 編集用ファイルは assets/card-tables.blend。再生成には tools/blender/cards.py を使う。

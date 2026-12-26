@@ -72,8 +72,8 @@ def dado(a,b,z,ry):
         for i in range(n): rbox('Pad',a+g*(i+.5),.64,-z+.022,g-.03,.86,.05,('indigo','teal','indigo','coral')[i%4],.022)
         pipe('Ledge glow',[(a,1.195,-z+.05),(b,1.195,-z+.05)],.012,('neonblue'),n=6)
 dado(-X,X,Z,0); dado(-Z-8,Z,X,half); dado(-Z,2.78,X,-half); dado(5.02,Z+8,X,-half)
-# --- benches at the left wall and the way in on the right
-bench(-6.55,.6,half,3); bench(-6.55,3.9,half,2)
+# --- benches at the front wall and the way in on the right
+bench(-1.75,5.62,pi,3); bench(1.55,5.62,pi,2)
 with at(X,0,3.9,0,-half):
     for s in (-1,1): rbox('Door post',s*1.13,1.42,.05,.16,2.84,.14,'indigo',.03); pipe('Door tube',[(s*1.13,.10,.14),(s*1.13,2.66,.14)],.018,'neonpink',n=8)
     rbox('Door head',0,2.86,.05,2.50,.42,.16,'dark',.03); outline('Door head rim',rounded(2.42,.34,.05,0,2.86,4),.14,.014,'neon',6)

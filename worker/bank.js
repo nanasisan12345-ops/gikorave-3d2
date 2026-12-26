@@ -6,6 +6,7 @@
 // further devices in: each has a row of its own that only says which purse it opens.
 import { account, bringMedals, dayMost, giftLines, giftMost, handMost, limit, opened, whole } from '../src/account.js'
 import { act } from '../src/ledger.js'
+import { pay } from '../src/earnings.js'
 import { closeEnough } from '../src/drinks.js'
 import { atHearth, forgotten, helpings, outside } from '../src/roast.js'
 import { phrase, plain } from './words.js'
@@ -136,6 +137,18 @@ export class Bank {
     }
   }
 
+  // For something the town has seen for itself, like the end of a game of cards.
+  reward(ws, work, result, now) {
+    const { purse: id } = ws.deserializeAttachment() ?? {}, p = id && this.purse(id)
+    if (!p || this.shut(p, now)) return null
+    const got = pay(p.money, work, result, now)
+    if (got.poi) {
+      this.count(p, now)
+      try { this.write([id], now) } catch { return null }
+      this.send(ws, { act: 'ok', ...this.state(p, now) })
+    }
+    return got
+  }
   // The skewer of this visitor as everybody sees it, while they are in the room with the fire.
   roasting(state, pose, now) {
     if (!state.purse || !atHearth(pose)) return

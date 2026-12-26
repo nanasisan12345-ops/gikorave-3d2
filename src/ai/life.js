@@ -322,7 +322,7 @@ function createNeighbor(npc, p, random) {
     if (npc.visitor && !lastStop) stop = options[0]
     if (npc.visitor && lastStop && !lastStop.bench && random() < 0.4) {
       const seats = ground.seats.filter(
-        (s) => s.kind !== '丸椅子' && ground.can(s.x, s.z) && !seatOccupied(s, npc, others),
+        (s) => !s.game && s.kind !== '丸椅子' && ground.can(s.x, s.z) && !seatOccupied(s, npc, others),
       )
       const at = seats[Math.floor(random() * seats.length)]
       if (at) stop = { ...at.anchor, bench: true, goal: at.kind + 'でひと休みする', mood: 'ほっとしてる' }
