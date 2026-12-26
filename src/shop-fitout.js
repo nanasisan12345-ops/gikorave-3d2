@@ -1,6 +1,7 @@
 import {T,half,flat,canvas,TAU,lampTex} from './art.js'
 import {furnish,footboard,exitPanel,enclosure,fittings,painting} from './furnish.js'
 import {plaque} from './shop-signs.js'
+import { opening } from './star-room.js'
 const oak='#c17b4c',nut='#723c2a',gold='#e7ae58',cream='#fff1cd',blue='#276281',iron='#31273a'
 const metal=()=>new T.MeshPhongMaterial({color:0xe0dbcc,specular:0xdcd8cc,shininess:33})
 function noise(seed){
@@ -89,9 +90,9 @@ function plasterFinish(wall){
     }
   })})
 }
-export function envelope(p,{name,trim,wall,stars,bath,coast,side,tea,lanterns,windows,updates}){
+export function envelope(p,{name,trim,wall,stars,bath,coast,side,tea,lanterns,windows,updates,dome}){
   const {k,plane,box,ball,cyl,tag,X,Z}=p
-  enclosure(p.k,p.X,p.Z)
+  enclosure(p.k,p.X,p.Z,dome?9.3:undefined)
   const wood=flat(nut),gilt=flat(gold),plaster=plasterFinish(wall)
   const rounds=stars?[[-.96,2.49,.69],[2.86,2.49,.69]]:[]
   const blueTile=bath&&tiles('#5996bd',30,6)
@@ -170,13 +171,17 @@ export function envelope(p,{name,trim,wall,stars,bath,coast,side,tea,lanterns,wi
       for(let s of [-1,1])plane(1.36*s,2.58,-b+.11,.23,.64,flat('#ffcd7a'))
     }
   })
-  plane(0,5.39,0,X*2,Z*2,
-    stars?starfield([],true):flat('#aa7550'),0,half)
-  plane(0,5.39,Z+6,X*2,12,plaster,0,half)
-  for(let z of [-Z+.14,0,Z-.14])box(0,5.19,z,2*X,.27,.19,nut)
+  if(dome)opening(p,plaster)
+  else{
+    plane(0,5.39,0,X*2,Z*2,
+      stars?starfield([],true):flat('#aa7550'),0,half)
+    plane(0,5.39,Z+6,X*2,12,plaster,0,half)
+    for(let z of [-Z+.14,0,Z-.14])box(0,5.19,z,2*X,.27,.19,nut)
+  }
   for(const [x,z,y=3.75] of lanterns){
-    cyl(x,(5.37+y)/2,z,.026,5.37-y,iron)
-    cyl(x,5.291,z,.143,.115,nut,12)
+    const top=dome?4.72:5.37
+    cyl(x,(top+y)/2,z,.026,top-y,iron)
+    cyl(x,top-.079,z,.143,.115,nut,12)
     if(fittings)k.group(x,y,z,0,()=>k.model(tea||bath||/たこ焼き|うどん/.test(name)?fittings.chochin:fittings.pendant))
     else ball(x,y-.16,z,.18,.195,.18,'!#ffdc8c',1)
     k.glow(x,y-.17,z,2.34,0xffb758,.67)
@@ -396,26 +401,26 @@ export function featureShop(scene,name){
 // Each shop has an independently chosen display bay, lighting direction,
 // floor finish and frontage. The service end stays at local Z = -6.
 export function retail(name,wall,trim,updates){
-  const coast=/波音|港の|海風荘|ミズイロ/.test(name), night=/天文|夜ふかし|宵待/.test(name)
+  const domed=/天文/.test(name), coast=/波音|港の|海風荘|ミズイロ/.test(name), night=/天文|夜ふかし|宵待/.test(name)
   const tea=/茶房|海風荘|月見|夕月/.test(name), office=/交番|開発局|写真館|時計|めがね/.test(name)
   const side=/花屋|レコード|ラムネ|ミズイロ|海風荘|夕月|月見|たこ焼き|うどん|夜ふかし|写真館|開発局/.test(name)?3:1
   const seed=[...name].reduce((s,c)=>s+c.charCodeAt(0),0)
   const color=night?'#4a3554':office?'#b0a28b':/ソーダ|ラムネ/.test(name)?'#82c3c8':'#cc9e75'
   const flooring=/うどん|金魚|洋食|ソーダ|港|交番|開発局|夜ふかし|時計堂|ラムネ/.test(name)?tiles(/金魚/.test(name)?'#466369':color,12+(seed%5)*3,13+seed%8):undefined
   const opts={wall,trim,dim:night,w:/写真館|時計堂|港の雑貨店|洋食|ミズイロ|夕映え/.test(name)?12.27:13,surface:flooring}
-  const lamps=night?[[-4,-2.85,3.71],[4,-2.85,3.71],[0,3,4.38]]:
+  const lamps=domed?[[-5.35,-4.55,3.71],[5.35,-4.55,3.71],[-5.5,4.35,3.6],[5.5,4.35,3.6]]:night?[[-4,-2.85,3.71],[4,-2.85,3.71],[0,3,4.38]]:
     tea?[[-2.84,-1,3.52],[2.84,2,3.56]]:office?[[-3.6,1,4],[3.6,-1,4]]:
     Array.from({length:4},(_,i)=>[-4.65+i*3.1,seed%3===0?-.4:-2.6,3.6+(i%2)*.33])
   opts.shell=p=>{
     const X=p.X
     const shift=side===3?-1:1
-    envelope(p,{name,wall,trim,updates,coast,side,tea,lanterns:lamps,windows:[shift*3.95,4.08,3.22,1.07]})
+    envelope(p,{name,wall,trim,updates,coast,side,tea,dome:domed,lanterns:lamps,windows:[shift*3.95,4.08,3.22,1.07]})
     if(tea)for(let i=-2;i<=2;i++)p.box(2.98+i*.91,4.85,0,.13,.19,11.9,nut)
     if(office)for(const x of [-3,3]){
       p.box(x,4.7,.8,3.22,.12,.48,iron)
       p.box(x,4.62,.8,3.08,.04,.42,'!#fff2c5')
     }
-    if(night)for(let i=0;i<7;i++){
+    if(night&&!domed)for(let i=0;i<7;i++){
       p.cyl(i-3,4.78,-3,.15,.34,iron,8)
       p.cyl(i-3,4.58,-3,.143,.045,'!#ffdf88')
     }

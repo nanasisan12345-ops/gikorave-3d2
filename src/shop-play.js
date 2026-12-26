@@ -10,7 +10,7 @@ import {radioTracks} from './catalog.js'
 export const activities={
   理髪店:'鏡で身支度',白波:'ボードを彩る',古書店:'立ち読み',日用品店:'タオルを染める',
   交番:'道を聞く',めがね:'視力ゲーム',レコード:'試聴する',ラヂヲ局:'スタジオ棟へ',
-  時計堂:'ぜんまいを巻く',写真館:'記念撮影',天文堂:'星座を探す',金魚屋:'えさをあげる',
+  時計堂:'ぜんまいを巻く',写真館:'記念撮影',天文堂:'今夜の星を調べる',金魚屋:'えさをあげる',
   緑の店:'鉢を育てる',花屋:'花束を作る',港の雑貨店:'絵はがきを作る',
 }
 const $=id=>document.getElementById(id)
@@ -34,7 +34,7 @@ function flowers(chosen){
   }).join('')+'<path d="M76 55L119 121L164 55L120 73Z" fill="#ffe6c2"/><path d="M98 97L142 87V97L98 87Z" fill="#ff706d"/>')
 }
 
-export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,helping={left:()=>0,paid:()=>''},bar=null){
+export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,helping={left:()=>0,paid:()=>''},bar=null,stars=()=>{}){
   const button=$('shopPlay')
   let shop='',preview
   modal.addEventListener('close',()=>{preview?.pause();preview=null})
@@ -272,15 +272,7 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,
         }
         return arrange()
       }
-      case '天文堂':{
-        const skies=['北斗七星','カシオペヤ座']
-        const show=i=>{
-          const points=i?[[33,41],[75,83],[116,37],[160,77],[201,29]]:[[26,29],[61,40],[86,65],[123,59],[135,98],[188,91],[199,48],[123,59]]
-          const scene='<polyline points="'+points.join(' ')+'" stroke="#6d94c6" fill="none"/>'+points.map(([x,y])=>circle(x,y,4,'#fff9ad')).join('')
-          choose(skies[i],picture(scene),skies,show)
-        }
-        return show(0)
-      }
+      case '天文堂':return stars()
       default:{
         const board=shop==='白波',card=shop==='港の雑貨店'
         const paint=i=>{

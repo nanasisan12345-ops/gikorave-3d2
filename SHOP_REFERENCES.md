@@ -366,3 +366,12 @@
 - [神戸市の夜間景観](https://www.city.kobe.lg.jp/a30028/shise/kekaku/jutakutoshikyoku/scene/11_night/00_index.html)、[ウォーカープラスの神戸の夜景](https://www.walkerplus.com/article/125028/)　山と海にはさまれた港町の並び（海ぎわの明かり、高い建物、斜面の家、後ろの山）。
 - 実在の街の写しではない。建物の形と並びは自作で、橋は遠くから形が分かるように短く、塔を高くしてある。
 - 編集用ファイルは assets/far-town.blend。再生成には tools/blender/fartown.py を使う。
+
+## 天文堂の星と道具（2026-12-27）
+- [JPL 惑星の軌道要素](https://ssd.jpl.nasa.gov/planets/approx_pos.html)　惑星の位置の計算。
+- [星表の写し](https://gist.github.com/mbostock/c7e85d2b47d11982db38)　星座の星の位置と明るさ（Yale Bright Star Catalog 由来と説明されている）。
+- [国立天文台 主な流星群](https://www.nao.ac.jp/astro/basic/major-meteor-shower.html)、[IMO 流星暦2027](https://imo.net/files/meteor-shower/cal2027.pdf)　流星群の時期と放射点。
+- 投影機の形　[Wikipedia英語版 Planetarium projector](https://en.wikipedia.org/wiki/Planetarium_projector)、[名古屋市科学館の資料](https://www.ncsm.city.nagoya.jp/study/astro/PlanetariumHandbook2021.pdf)。検索結果の要約だけで確かめた。
+- 望遠鏡の形　[ぐんま天文台の説明書](https://www.astron.pref.gunma.jp/teachers/telescope_manual.pdf)、[ビクセンのカタログ](https://www.vixen.co.jp/vixen_cms/wp-content/uploads/catalog/2020a_astro_catalog.pdf)。検索結果の要約だけで確かめた。
+- 道具の形と飾り、月と惑星の絵、星雲と星団の絵は自作。写真は使っていない。
+- 編集用ファイルは assets/star-room.blend。再生成には tools/blender/starroom.py を使う。

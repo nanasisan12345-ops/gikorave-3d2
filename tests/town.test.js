@@ -23,6 +23,7 @@ globalThis.document = {
           createLinearGradient: () => ({ addColorStop() {} }),
           createRadialGradient: () => ({ addColorStop() {} }),
           measureText: t => ({ width: [...String(t)].length * 10 }),
+          createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
         },
         { get: (o, k) => o[k] ?? (() => {}) },
       ),
@@ -984,7 +985,8 @@ test('38 distinct shop signs and playable interiors keep the service aisle clear
       if (!child.isMesh) continue
       child.geometry.computeBoundingBox()
       const {max,min}=child.geometry.boundingBox
-      assert.ok([min.x,min.z,max.x,max.z].every(Number.isFinite)&&max.y<7,name)
+      // Only the dome of 天文堂 rises over the flat ceilings.
+      assert.ok([min.x,min.z,max.x,max.z].every(Number.isFinite)&&max.y<(name==='天文堂'?9.4:7),name+' '+max.y)
     }
     shop.dispose()
   }

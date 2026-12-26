@@ -7,6 +7,7 @@ import { southStreet } from './south-street.js'
 import { livelyFronts } from './lively.js'
 import { fishing } from './fishing.js'
 import { hearth } from './hearth.js'
+import { stargazing } from './star-gazing.js'
 import { serve } from './orders.js'
 import { beachcomb } from './beachcomb.js'
 import { seaBook } from './sea-book.js'
@@ -398,6 +399,7 @@ const film = cinema({ player, hall: () => inside?.film, volume: () => music.mute
 const onlineChat = townChat(player, scene, returnToArrival, {
   bank,
   easel: mona,
+  dome: { connect: ok => stars.connect(ok), disconnect: () => stars.disconnect(), receive: m => stars.receive(m) },
   cards: { connect: (...args) => cardRoom.connect(...args), disconnect: () => cardRoom.disconnect(), receive: m => cardRoom.receive(m) },
   cruise,
   seaside,
@@ -542,7 +544,7 @@ const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mu
   busy:glasses.busy,clear:glasses.clear,enough:()=>tipsy.state.enough,sober:()=>!tipsy.state.stage,keeper:()=>barman()?.name??'店員',
   sip:meal=>meal.strength?tipsy.state.sip(meal.strength):meal.poured==='water'&&tipsy.state.water(),
   make(item,ready){path=[];keyboard.clear();glasses.start(item[1],inside.plan.i,inside.group,time,ready)},
-})
+},()=>stars.chart())
 const cardFace=facesBy(drawFigure)
 const cardRoom=cardTables({player,scene,view,online:onlineChat,toast,faceOf:p=>cardFace(p?.robe?{...p,avatar:lookOf(p)}:p)})
 const games=arcade({cards:cardRoom.game,player,panel,toast,wallet:()=>ownPurse,
@@ -601,6 +603,9 @@ const rod = fishing({ root: outside, player, toast, books: sea, wallet: () => ow
     const y = floorOf(player) + 1.2, at = k => ({ x: player.x + Math.sin(a) * d * .89 * k, y: y + d * .45 * k, z: player.z + Math.cos(a) * d * .89 * k })
     return world.obstruct(at(0), at(1), .8, true)
   } })
+const stars = stargazing({ player, renderer, panel, modal: $('modal'), toast: (...a) => toast(...a), now: () => programs.now(), send: m => onlineChat.dome(m),
+  busy: () => modal.open || photo.active() || busyTable(), audio: () => { if (music.volume) music.unlock(); return music.ctx }, volume: () => music.mutedByUser ? 0 : music.volume,
+  halt() { path = []; keyboard.clear(); ring.visible = false } })
 const fire = hearth({ scene, player, toast, modal: $('modal'), books: sea, online: onlineChat, wallet: () => ownPurse, serve,
   busy: () => modal.open || photo.active() || busyTable(),
   audio: () => { if (music.volume) music.unlock(); return music.ctx }, volume: () => music.mutedByUser ? 0 : music.volume,
@@ -1568,7 +1573,7 @@ function locateDoor() {
   if (craftHere.hidden === makes) craftHere.hidden = !makes
   if (sellHere.hidden === !!buys) sellHere.hidden = !buys
   if (buys) { const text = { fish: '魚を売る', drift: '拾ったものを売る', craft: '小物を売る' }[buys.kind]; if (sellHere.textContent !== text) sellHere.textContent = text }
-  $('facility').hidden=!d && !status && $('pianoStatus').hidden && ret.hidden && !playingShop && !rod.near() && !buys && !waits && !shoots && !fire.near()
+  $('facility').hidden=!d && !status && $('pianoStatus').hidden && ret.hidden && !playingShop && !(inside?.stars && stars.dark()) && !rod.near() && !buys && !waits && !shoots && !fire.near()
   if ($('voyageStatus').textContent!==status) $('voyageStatus').textContent=status
   $('voyageStatus').hidden=!status
   $('returnNow').hidden=player.room!=='island' || !d || d.label==='すぐ港へ戻る'
@@ -1611,6 +1616,7 @@ function closeInterior() {
   iwao.leave()
   mona.leave()
   film.close()
+  stars.leave()
   for (const p of [clerk, visitor]) {
     lives.get(p)?.stop()
     lives.delete(p)
@@ -1643,6 +1649,7 @@ $('door').onclick = () => {
   }
   const wing=wings[entrance.name]
   if(wing!=null)inside.links=[{x:5.08,z:-91.14,index:wing,label:'スタジオ棟へ',use:()=>visitRoom(wing)}]
+  if(inside.stars)stars.enter(inside.stars)
   ground = inside.ground
   outside.visible = false
   inside.group.visible = true
@@ -1775,6 +1782,7 @@ window.addEventListener('keydown', (e) => {
     if(!e.repeat)stopScope()
     return
   }
+  if (stars.key(e)) return
   if (rod.key(e) || fire.key(e)) return
   if (e.code === 'Space' && recitals.ready()) {
     e.preventDefault()
@@ -1827,7 +1835,7 @@ function aim(x, y) {
   return player.room === 'hill' ? shore.radio.hitDistance(ray.ray) : Infinity
 }
 function clickWalk(x, y) {
-  if(scope||running.racing())return
+  if(scope||stars.looking()||running.racing())return
   if(rod.active()){if(rod.held())rod.press();return}
   if (player.gallery || busyTable() || seaside.busy || cruise.busy) return
   const radioDistance = aim(x, y)
@@ -2057,6 +2065,7 @@ canvas.onpointermove = (e) => {
       scope.a+=dx*.0018;scope.e=T.MathUtils.clamp(scope.e+dy*.0018,-.87,.9)
       drag.x=e.clientX;drag.y=e.clientY;return
     }
+    if (stars.looking()) { stars.drag(dx, dy); drag.x = e.clientX; drag.y = e.clientY; return }
     if (player.gallery) {
       const speed = camera.fov * Math.PI / 180 / innerHeight
       gallery.turn(dx * speed, -dy * speed)
@@ -2084,6 +2093,7 @@ canvas.onwheel = (e) => {
   e.preventDefault()
   if (busyTable()) return
   if(scope){scope.scale=T.MathUtils.clamp(scope.scale+e.deltaY*.018,12,70);return}
+  if (stars.looking()) return stars.wheel(e.deltaY)
   if (player.gallery) return gallery.zoom(Math.exp(e.deltaY * .0016))
   zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.006, 3.6, 17)
 }
@@ -2101,6 +2111,7 @@ function walk(dt) {
     scope.e=T.MathUtils.clamp(scope.e+(held("KeyW","ArrowUp")-held("KeyS","ArrowDown"))*dt*.57,-.87,.9)
     return
   }
+  if (stars.looking()) return stars.steer(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown'), dt)
   if (player.gallery) {
     const horizontal = held('KeyA','ArrowLeft') - held('KeyD','ArrowRight') + held('KeyQ') - held('KeyR')
     const vertical = held('KeyS','ArrowDown') - held('KeyW','ArrowUp')
@@ -2474,10 +2485,11 @@ function loop(now) {
   if (player.action === 'walk' || modal.open) glasses.lookAway()
   const pouring = glasses.watching(time) && !!inside && !photo.active()
   if (pouring) glasses.view(time, camera)
-  document.body.classList.toggle('atJuke', watching || pouring || !!fire.camera)
+  document.body.classList.toggle('atJuke', watching || pouring || !!fire.camera || stars.looking())
   fire.tick(time, elapsed, { playing, here: inside?.plan?.i === 0, base: camera })
   const byFire = !!fire.camera && !photo.active()
-  const lens = byFire ? fire.camera : matches.active() ? matches.camera : shogi.active() ? shogi.camera : games.active() ? games.camera : watching ? jukeShot.camera : pouring ? glasses.camera : camera
+  if (stars.tick(time, elapsed, { base: camera, playing })) nearest = null
+  const lens = byFire ? fire.camera : stars.camera && !photo.active() ? stars.camera : matches.active() ? matches.camera : shogi.active() ? shogi.camera : games.active() ? games.camera : watching ? jukeShot.camera : pouring ? glasses.camera : camera
   lens.updateMatrixWorld(true)
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
   cardRoom.tick(inside, [lens, time, beat, labels, ground, playing, player])
@@ -2543,7 +2555,7 @@ function loop(now) {
   }
   hallPreview.visible=!inside && Math.abs(lens.position.x-upper.x)<8 &&
     Math.abs(lens.position.z-upper.z)<16
-  renderer.render(scene, lens)
+  renderer.render(lens === stars.camera && stars.scene || scene, lens)
   requestAnimationFrame(loop)
 }
 ring.visible = false

@@ -54,13 +54,13 @@ export function footboard(room,h=.32){
   room.ground.block(x,z,1.06,.64,h)
   room.ground.platformHeight=h
 }
-export function enclosure(k,X,Z){
+export function enclosure(k,X,Z,roof=6.77){
   const m=flat('#432b32')
   for(let i=0;i<4;i++)k.group(0,0,0,i*half,()=>{
     const a=i%2?Z:X,b=i%2?X:Z
     k.plane(0,3,-b-11,a*2+23,7.6,m)
   })
-  k.plane(0,6.77,0,2*X+23,2*Z+23,m,0,half)
+  k.plane(0,roof,0,2*X+23,2*Z+23,m,0,half)
 }
 export function exitPanel(k,depth,trim,text='出 口'){
   const timber=flat('#81452f'),edge=flat('#452930'),lit=flat('#ffda93'),metal=flat('#ecc479')

@@ -6,6 +6,7 @@ import { plaque, shops, shopKey } from './shop-signs.js'
 import { T, Kit, half, flat } from './art.js'
 import { craftModel } from './craft-view.js'
 import { rich, richMaterial, richUnion } from './rich.js'
+import { starRoom } from './star-room.js'
 
 const milk='#fff1d4',ink='#242036',oak='#9d5432',gold='#edb356',aqua='#42c4ce',red='#d43736'
 const leaf=new T.IcosahedronGeometry(1,0)
@@ -42,6 +43,7 @@ export function merchant(scene,name) {
   const [, , ,w,t]=shops[name],trim='#'+t,wall='#'+w
   const is=re=>re.test(name)
   const sun=is(/宵待|夕/), updates=[]
+  let stars=null
   const result=furnish(scene,retail(name,wall,trim,updates),p=>{
     const {k,box,cyl,ball,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf,mats}=p
     const side=(stock,n=4,m=7,x=-3.98)=>shelf(x,-5.48,3.58,n,m,stock)
@@ -421,31 +423,29 @@ export function merchant(scene,name) {
       }
       bench(-3.38,-.36,Math.PI)
     } else if(is(/天文堂|写真館/)){
-      const stars=is(/天文/)
-      art(stars?'星図':'海',5.51,2.49)
-      desk(-3.79,2.41,2.24,1.16)
-      if(stars){
-        for(let j=0;j<4;j++)box(-4.23,.79+j*.095,2.43,.69,.081,.57,hues[j],j*.1)
-        ball(-3.19,1.21,2.36,.39,.39,.39,trim,1)
+      const night=is(/天文/)
+      art(night?'星図':'海',5.51,2.49)
+      desk(night?-4.85:-3.79,night?2.75:2.41,2.24,1.16)
+      if(night){
+        for(let j=0;j<4;j++)box(-5.29,.79+j*.095,2.77,.69,.081,.57,hues[j],j*.1)
+        cup(-4.42,.76,2.98)
+        box(-4.5,.775,2.55,.62,.02,.44,milk,.25)
       }else{
         for(let j=0;j<3;j++)box(-4.52+j*.73,1.05,2.36,.69,.57,.06,oak)
       }
-      side(stars?'books':(x,y,z,col,i,j)=>{box(x,y+.29,z,.46,.52,.09,milk);box(x,y+.29,z+.05,.39,.44,.03,col);ball(x,y+.34,z+.07,.081,.081,.02,gold)},4,6,4.58)
-      side(stars?'books':(x,y,z,col)=>box(x,y+.26,z,.47,.55,.33,col),4,5,-4.58)
-      stand(-1.51,1.47,-1.43)
-      if(stars){
-        if(fittings)k.group(-1.51,1.62,-1.43,-.398,()=>k.model(fittings.refractor))
-        else cyl(-1.51,1.62,-1.43,.19,2.11,oak,16,.25,2.04)
-        ball(2.81,1.58,-1.51,.83,.83,.83,'#142e65',1)
-        cyl(2.81,.66,-1.51,.19,1.32,gold)
-        for(let i=0;i<30;i++)ball(2.81+.86*Math.sin(i*.21),1.58,-1.51+.86*Math.cos(i*.21),.07,.07,.07,gold)
+      side(night?'books':(x,y,z,col,i,j)=>{box(x,y+.29,z,.46,.52,.09,milk);box(x,y+.29,z+.05,.39,.44,.03,col);ball(x,y+.34,z+.07,.081,.081,.02,gold)},4,6,4.58)
+      side(night?'books':(x,y,z,col)=>box(x,y+.26,z,.47,.55,.33,col),4,5,-4.58)
+      if(night){
+        bench(5.45,3.35,Math.PI+.6)
+        stars=starRoom(p,updates)
       }else{
+        stand(-1.51,1.47,-1.43)
         if(fittings)k.group(-1.51,1.45,-1.43,.165,()=>k.model(fittings.bellows))
         else box(-1.51,1.69,-1.43,.79,.47,.42,ink)
         cyl(-1.51,1.69,-1.18,.185,.18,oak,12,.185,half)
         for(let x of [-3,3]){stand(x,2,-3);box(x,2.22,-3,.74,.81,.15,'!#fff8d1');k.glow(x,2.22,-2.89,2)}
       }
-      desk(3.72,1.8);bench(3.72,3.13,Math.PI);tag(stars?'星図':'受付',3.72,.59,2.34,1.1,.35)
+      if(!night){desk(3.72,1.8);bench(3.72,3.13,Math.PI);tag('受付',3.72,.59,2.34,1.1,.35)}
     }
   })
   result.animate=(...args)=>updates.forEach(f=>f(...args))
@@ -471,6 +471,11 @@ export function merchant(scene,name) {
   result.shop=true
   const aisle=[[.69,-93.29],[-1.35,-93.46],[1.63,-93.43],[-.68,-91.17],[1,-90.65],[2.71,-89],[-4.22,-86.58],[.18,-90.46]].find(q=>result.ground.can(...q,.58))
   if(aisle)result.host={x:aisle[0],z:aisle[1]}
+  if(stars){
+    const {dispose}=result
+    Object.assign(result,{stars,links:stars.links,host:{x:1.95,z:-91.35,dir:-.35},dispose(){stars.sky.dispose();dispose()}})
+    return result
+  }
   if(aisle?.[0]===-1.35)footboard(result,.42)
   return result
 }
