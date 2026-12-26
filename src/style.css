@@ -1789,6 +1789,10 @@ h2 {
 
 .tag.remote span { background: #113b46eb; color: #e1fff8; border: 1px solid #7cedd4; }
 .tag.remote span::before { content: '●'; margin-right: 5px; color: #77edcb; font-size: 10px; }
+/* The keeper of the town: gold on dark, by day and by night. */
+.tag.warden span { background: #1b1428f2; color: #ffd45c; border: 1px solid #f2b83c; font-weight: 700; text-shadow: 0 0 6px #ffb52e66; }
+.tag.warden span::before { color: #ffd45c; }
+.townRow .wardenName, .townLog b.wardenName, #townPanel .townLog button.wardenName { color: #ffd45c; font-weight: 700; text-shadow: 0 0 6px #ffb52e66; }
 #modal a { color: #9ce6d1; }
 #weatherNow { display: block; color: #9ce6d1; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
 #modal #weather { max-width: 76%; }

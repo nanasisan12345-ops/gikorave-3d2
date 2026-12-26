@@ -60,6 +60,8 @@ export class Bank {
     }
     return p
   }
+  // The keeper of the town is whoever has the keeper's purse open, whatever name they go by.
+  isWarden(state) { return !!(state?.purse && this.purse(state.purse)?.money.data.keeper) }
   // Which purse a key opens: its own, that of another device, none yet, or none any more.
   whose(key) {
     const data = this.open.has(key) ? null : this.store.load(key)

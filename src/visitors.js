@@ -62,6 +62,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     if (player.swim) pose.swim = player.swim
     if (player.gear && room==='sea' && !seat) pose.gear=player.gear
     if (player.rod) pose.rod = player.rod
+    if (player.robe) pose.robe = true
     if(player.tipsy)pose.tipsy=player.tipsy
     if(player.meal)Object.assign(pose,{dish:player.meal.kind,left:player.meal.left})
     if (player.drink) Object.assign(pose, { drink: player.drink, sips: player.sips })
@@ -79,6 +80,11 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
       last = ''
       spawn = peers.size > 1
       next = spawn ? performance.now() + 220 : 0
+    },
+    // Says once more how one looks, also when nothing has moved.
+    again() {
+      last = ''
+      next = 0
     },
     move(id) {
       room = id
@@ -141,6 +147,8 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
         p.move = t.move
         p.avatar = t.avatar
         p.outfit = t.outfit
+        p.warden = !!t.warden
+        p.robe = !!t.robe
         if (t.sips && p.sips !== t.sips) p.sipStart = time
         if(!t.dish)p.meal=null
         else if(p.meal?.kind!==t.dish||p.meal.left!==t.left){

@@ -18,7 +18,7 @@ export function closet(player, panel, refresh, toast) {
         <button id="lookRight" aria-label="右に回す">▶</button>
         <strong id="lookName"></strong>
       </div>
-      <div id="garments"></div>
+      ${player.robe ? '<p class="keeperNote">いまは管理人の姿です。着せ替えは、おさいふで「ふだんの姿に戻る」を押すと見えます。</p>' : ''}<div id="garments"></div>
       <div class="tailor"><button id="outfitReset">リセット</button><button id="outfitRandom">ランダム</button>
         <button id="outfitSave">保存</button></div></div>`)
     const look = $('look')

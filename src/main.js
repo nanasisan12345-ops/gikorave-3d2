@@ -105,6 +105,7 @@ import { makeVisual } from './avatar.js'
 import { showNames, signBounds } from './nameplates.js'
 import { venue } from './live-rooms.js'
 import { avatarPicker } from './picker.js'
+import { robeChoice } from './keeper-look.js'
 import { closet } from './closet.js'
 import { photoMode } from './photo.js'
 import { comparison, studyListener, studyOrigin } from './studies.js'
@@ -411,13 +412,14 @@ const onlineChat = townChat(player, scene, returnToArrival, {
     }
   },
 })
+const robe = robeChoice()
 const street = streetMenu(player, npcs, onlineChat, panel, toast, () => time, () => ownPurse, where => {
   const near = world.vendors.map((v,i) => [Math.hypot(v.x-player.x,v.z-player.z),i]).sort((a,b) => a[0]-b[0])[0]
   hidden.search(near[1], where)
 }, (person, poi) => {
   const giver = visuals[actors.indexOf(person)]
   if (giver) passing.give(giver.mesh.position, visuals[0].mesh.position, poi, time)
-}, () => giving, () => sea)
+}, () => giving, () => sea, robe)
 const giving = handPoi({ player, online: onlineChat, panel, modal: $('modal'), toast, wallet: () => ownPurse, line: bank, fly(from, to, poi) {
   if (!from || !to) return
   // Whoever receives it is followed while the money is on its way.
@@ -2288,6 +2290,9 @@ function loop(now) {
   const elapsed = Math.max(0.0001, (now - last) / 1000)
   last = now
   const sharedTime=programs.now()
+  // The purse alone says who the keeper of the town is, not the name.
+  player.warden = playing && !!ownPurse?.endless
+  player.robe = player.warden && robe.on
   if (!inside) shore.tick(time, camera.position, sky.lamps, sharedTime, cruise.departure)
   // Also at a gaming machine and behind an open sheet: that is where money moves.
   if (playing) { cruise.tick(); seaside.tick(); bank.tick(); giving.tick() }

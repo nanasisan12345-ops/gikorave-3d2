@@ -30,6 +30,13 @@ export function townChat(player, scene, onExit, options) {
     seen = '',
     marked,
     nextLook = 0
+  // Who the server says is the keeper of the town: a name in gold.
+  const wardens = new Set()
+  function crown(id, on) {
+    if (!id || wardens.has(id) === !!on) return
+    on ? wardens.add(id) : wardens.delete(id)
+    roster()
+  }
   const guests = visitors(scene, player, peers, muted, send, options.view, options.cruise, options.seaside)
   const live = roomBroadcast(send, peers, { player, find: guests.find, ...options })
   const area = () => areaOf(room, player.x, player.z)
@@ -94,7 +101,10 @@ export function townChat(player, scene, onExit, options) {
       if (!name) continue
       const row = document.createElement('div')
       row.className = 'townRow'
-      row.textContent = name
+      const label = document.createElement('span')
+      label.textContent = name
+      label.classList.toggle('wardenName', wardens.has(id))
+      row.append(label)
       if (id === self.id) row.append(button('ニックネーム変更', () => requestExit(true)))
       else
         row.append(
@@ -138,6 +148,7 @@ export function townChat(player, scene, onExit, options) {
         if (panel.hidden || $('log').hidden || scope !== to) tabs[to].classList.add('unread')
       }
     }
+    if (post?.warden) row.firstChild.classList.add('wardenName')
     row.append(text)
     log.append(row)
     while (log.childElementCount > 80) log.firstChild.remove()
@@ -162,6 +173,7 @@ export function townChat(player, scene, onExit, options) {
     if (wasOnline) { options.cruise?.disconnect(); options.seaside?.reset() }
     old?.close()
     peers.clear()
+    wardens.clear()
     muted.clear()
     here = []
     seen = ''
@@ -262,10 +274,16 @@ export function townChat(player, scene, onExit, options) {
         if (m.act !== 'offer' || !muted.has(m.id)) options.drink(m, peers.get(m.id) || 'ゲスト')
       } else if (m.type === 'bank') {
         if (m.act !== 'offer' || !muted.has(m.id)) options.bank?.receive({ ...m, name: peers.get(m.id) })
+        // From now on the server knows whose purse is open.
+        if (m.act === 'open' || m.act === 'keeper') {
+          crown(self?.id, m.data?.keeper)
+          guests.again()
+        }
       } else if (m.type === 'gesture') {
         guests.gesture(m.id, m.kind)
       } else if (m.type === 'pose' || m.type === 'gone') {
         guests.receive(m)
+        if (m.type === 'pose') crown(m.id, m.warden)
       } else if (m.type === 'live') {
         live.receive(m)
       } else if (m.type === 'music') {
@@ -284,6 +302,7 @@ export function townChat(player, scene, onExit, options) {
         if (peers.has(m.id)) line(peers.get(m.id) + ' が退出しました')
         guests.receive(m)
         peers.delete(m.id)
+        wardens.delete(m.id)
         muted.delete(m.id)
         options.peersChanged?.()
         roster()

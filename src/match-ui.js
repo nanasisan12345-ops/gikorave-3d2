@@ -131,7 +131,7 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
         online.nearby().find(p=>p.id===server.players[i].id)
       const seat = seated(seats[i],1)
       const p = actor(name,source?.avatar ?? 0,seat.x,seat.z,{
-        dir:seat.slot.dir,seat,action:'sit',tablePiece:true,outfit:source?.outfit,
+        dir:seat.slot.dir,seat,action:'sit',tablePiece:true,outfit:source?.outfit,robe:source?.robe,warden:source?.warden,
       })
       return {p,visual:makeVisual(p,scene,view)}
     })
@@ -317,7 +317,7 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
     for (const [i,{p,visual}] of s.actors.entries()) {
       if (s.id && i+1!==s.me) {
         const remote = online.nearby().find(o=>o.id===server.players[i].id)
-        if (remote) { p.avatar=remote.avatar; p.outfit=remote.outfit }
+        if (remote) { p.avatar=remote.avatar; p.outfit=remote.outfit; p.robe=remote.robe; p.warden=remote.warden }
       }
       visual.update(camera,time,beat,[],world,true,player)
     }

@@ -8,6 +8,7 @@ import { keen } from './night-light.js'
 import { sail, seats, timetable } from './cruise.js'
 import { boatLights, sailCloth } from './boat-lights.js'
 import { bridgeLights } from './bridge-lights.js'
+import { keel } from './keel.js'
 
 const white = '#fff3d9', hullBlue = '#164564', rope = '#d4ae7c', red = '#e3472d'
 const water = -0.56
@@ -41,6 +42,7 @@ function launch(scene, glass, hull, signs) {
   boat.scale.setScalar(1.2)
   scene.add(boat)
   k.model(glazing(hull,glass))
+  k.model(keel(hull, '#12344a'))
   for (const s of [-1,1]) {
     k.ball(s*1.05,1.86,-2.28,.073,.073,.073,'!#ffe494')
     k.glow(s*1.05,1.86,-2.28,1.72)
@@ -64,6 +66,7 @@ function yacht(scene, glass, sails) {
   group.rotation.order = 'YXZ'
   scene.add(group)
   k.model(sailCloth(glazing(sails,glass)))
+  k.model(keel(sails, '#1d5c66'))
   for(const s of [-1,1])for(let i=0;i<8;i++)
     k.ball(s*(1.21-.053*Math.abs(i-3)),.008,(i-3)*.71,.084,.025,.39,'#a1dcdb')
   for(let s of [-1,1])k.ball(s*.85,1.19,1.34,.084,.084,.084,'!#ffdc89')

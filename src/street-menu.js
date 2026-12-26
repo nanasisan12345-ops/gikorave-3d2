@@ -19,7 +19,7 @@ function button(label, click, parent = $('contents')) {
   return b
 }
 
-export function streetMenu(player, residents, online, panel, toast, clock, wallet, search, thank, giving = () => null, sea = () => null) {
+export function streetMenu(player, residents, online, panel, toast, clock, wallet, search, thank, giving = () => null, sea = () => null, robe = null) {
   // The book of deliveries is read again when the town has sent another one.
   let read, pages
   const book = {
@@ -153,6 +153,14 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
     if (giving()) {
       button(giving().offered() ? 'ポイを受け取る' : w.endless ? '近くの人にポイを贈る' : '近くの人にポイを手渡す', () => giving().choose(), $('pocketHand'))
       if (w.endless) button('贈り物の記録', () => giving().record(), $('pocketHand'))
+    }
+    if (w.endless && robe) {
+      const b = button('', () => {
+        toast(robe.turn() ? '管理人の姿になりました' : 'ふだんの姿に戻りました')
+        label()
+      }, $('pocketHand')), label = () => { b.textContent = robe.on ? 'ふだんの姿に戻る' : '管理人の姿になる' }
+      b.id = 'robeSwitch'
+      label()
     }
   }
   // The tags are written only when something about them has changed.

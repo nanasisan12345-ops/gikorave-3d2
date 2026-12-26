@@ -20,6 +20,7 @@ import { details } from './details.js'
 import { loungeSurface } from './recline.js'
 import { dress } from './outfit.js'
 import { outfitArt } from './outfit-art.js'
+import { keeperLayers, keeperLook, lookOf } from './keeper-look.js'
 const frames = new Map()
 // A small library of keyed ink drawings. Local right is the direction of travel.
 // Limbs are drawn twice so the inner stroke flows into the body without a seam.
@@ -36,12 +37,15 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   const scale = c.canvas.width / 192
   c.setTransform(scale, 0, 0, scale, 0, 0)
   c.clearRect(0, 0, 192, 224)
-  const character = dress(characters[type], outfit),
+  // The suit of the keeper covers everything, so nothing is worn over it.
+  const robe = type === 'keeper'
+  if (robe) outfit = undefined
+  const character = robe ? keeperLook : dress(characters[type], outfit),
     ink = character.ink || '#171820',
     { fur, shadow: cool } = character
   const rest = motion?.recline || 0
   const sway = (motion?.stride || 0) + (motion?.groove || 0)
-  const layers = details(c, character, { pen, fill, oval }, { back, side, frame, talk, sway, rest })
+  const layers = robe ? keeperLayers(c, { pen, fill, oval }, { back, side, talk, sway, rest }) : details(c, character, { pen, fill, oval }, { back, side, frame, talk, sway, rest })
   const clothes = outfit && outfitArt(c, character, { pen, fill, oval }, side, back, sway)
   const sit = frame === 4
   c.lineJoin = 'round'
@@ -141,13 +145,21 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     const loose = [69, 123, 6, 119, 48, 80, 121, 123, 185, 119, 144, 80, 107, 203, 84, 192]
     for (let i = 0; i < p.length; i++) p[i] += (loose[i] - p[i]) * rest
   }
+  if (robe && layers.shoulder) for (const i of [0, 6]) {
+    const out = (i ? 1 : -1) * layers.shoulder, busy = motion?.rod || motion?.keys || motion?.grip
+    p[i] += out
+    p[i + 2] += out * (busy ? .5 : .9)
+    if (!busy) p[i + 4] += out * .8
+    // Short arms, except when a hand has to be somewhere.
+    if (!busy && !gesture && !motion?.drink && !rest) for (const j of [2, 4]) for (const k of [0, 1]) p[i + j + k] += (p[i + k] - p[i + j + k]) * .16
+  }
   const shift = motion ? 17 * motion.sitting : sit ? 22 : 0
   c.translate(96, 211)
   c.scale(character.size, character.size)
   c.translate(-96, -211 + shift)
   const stroke = (path, width, inside) => pen(path, inside ? fur : ink, width + (inside ? 0 : 7.1))
   if (!back) layers.tail()
-  const body = 'M68 103 Q61 119 61 151 Q61 176 81 180 Q97 184 115 179 Q132 175 129 148 Q128 121 120 103 Z'
+  const body = robe ? layers.trunk : 'M68 103 Q61 119 61 151 Q61 176 81 180 Q97 184 115 179 Q132 175 129 148 Q128 121 120 103 Z'
   const arm = (i) =>
     'M' + p[i] + ' ' + p[i + 1] + ' Q' + p[i + 2] + ' ' + p[i + 3] + ' ' + p[i + 4] + ' ' + p[i + 5]
   const leg = (i) => {
@@ -162,7 +174,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     pen(arm(6), cool, 17)
   }
   for (let i of profile ? [0] : [0, 6]) stroke(arm(i), 17, false)
-  pen(body)
+  robe ? layers.outline() : pen(body)
   for (let i of [12, 14]) stroke(leg(i), 22, false)
   fill(body)
   for (let i of [14, 12]) {
@@ -196,14 +208,15 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     }
     c.restore()
   }
-  fill('M63 123 Q87 135 126 122 L123 108 L67 106Z', cool)
+  if (robe) fill('M58 122Q96 138 134 122L128 104H64Z', cool)
+  else fill('M63 123 Q87 135 126 122 L123 108 L67 106Z', cool)
   if (!outfit?.[2] && !outfit?.[3]) layers.torso()
   clothes?.torso()
   if (character.key === 'fox' && outfit?.[3] && !outfit[2]) layers.torso()
   for (let i of profile ? [0] : [0, 6]) {
     stroke(arm(i), 17, true)
     if (
-      profile ||
+      profile || (robe && !back) ||
       (!back &&
         (!motion || gesture || motion.rod || motion.dancing > 0 || motion.sitting > 0) &&
         ((i === 0 && p[4] > 58) || (i === 6 && p[10] < 130)))
@@ -245,12 +258,12 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     c.save()
     c.globalAlpha = .26 + .15 * motion.flush
     for (const s of [-1, 1]) if (!side || s > 0) {
-      const x = side ? 128 : 97 + 40 * s, g = c.createRadialGradient(x, 86, 0, x, 86, 17)
+      const x = robe ? (side ? 114 : 96 + 36 * s) : side ? 128 : 97 + 40 * s, y = robe ? 94 : 86, g = c.createRadialGradient(x, y, 0, x, y, 17)
       g.addColorStop(0, '#ff4a4a')
       g.addColorStop(.45, '#ff5c5cb0')
       g.addColorStop(1, '#ff6a6a00')
       c.fillStyle = g
-      c.fillRect(x - 17, 73, 34, 26)
+      c.fillRect(x - 17, y - 13, 34, 26)
     }
     c.restore()
   }
@@ -264,11 +277,15 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   }
   if (motion?.swim===2){
     if(!back){
+      c.save()
+      if(robe&&side){c.translate(74,0);c.scale(.58,1)}
+      else if(robe)c.translate(-4,5)
       const mask=character.key==='frog'?'M28 41Q35 22 61 28H135Q165 22 166 45L155 65H37Z':
         'M42 61Q49 54 148 57Q162 59 155 82Q153 95 115 86L98 80L82 87Q39 94 42 61Z'
       fill(mask,'#78f4ff44');pen(mask,'#1c384e',4)
       pen('M99 94Q130 128 149 96L159 48','#26485f',6)
       oval(99,94,9,8,'#3d5261')
+      c.restore()
     }
     for(let i of [12,14]){
       const x=p[i],y=Math.min(196,p[i+1])
@@ -316,6 +333,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   function drawHead() {
     const face = expression === 'smile' ? 3 : expression === 'eyes' ? 5 : frame
     if (expression) talk = false
+    if (robe) return layers.head(face, talk)
     if (type >= 4) {
       if (character.group !== 'animals')
         aaHead(c, character, { pen, fill, oval }, { side, back, frame: face, talk, rest, sway })
@@ -405,7 +423,7 @@ function animatedPortrait(person, distant = false) {
         : motion.sitting === 1
           ? 'sit'
           : null
-    const id = [person.avatar, frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.rod, motion.grip?.arm, motion.flush, Math.round((motion.hic || 0) * 6), motion.hic && motion.turned, person.outfit, person.photo?.face].join('-')
+    const id = [lookOf(person), frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.rod, motion.grip?.arm, motion.flush, Math.round((motion.hic || 0) * 6), motion.hic && motion.turned, person.outfit, person.photo?.face].join('-')
     // Breathing is handled by the mesh. Reuse the still pose between expressions.
     if (!motion.keys && !motion.balance && motion.rod !== 2 && (resting || motion.still) && view === id) return tex
     if (!tex) {
@@ -414,7 +432,7 @@ function animatedPortrait(person, distant = false) {
       tex.minFilter = T.LinearFilter
     }
     if ((!distant && id !== view) || time - last >= 1 / (distant ? 9 : person.npc ? 24 : 48) || time < last) {
-      drawFigure(tex.image.getContext('2d'), person.avatar, frame, side, talk, back, motion, person.outfit, person.photo?.face)
+      drawFigure(tex.image.getContext('2d'), lookOf(person), frame, side, talk, back, motion, person.outfit, person.photo?.face)
       tex.needsUpdate = true
       last = time
       view = id
@@ -432,7 +450,7 @@ export function makeVisual(person, scene, visibility) {
   let previous, farMesh, umbrella, distant = false
   let lastDance
   const mat = new T.MeshBasicMaterial({
-    map: portrait(person.avatar, false, false, person.npc ? 1 : 2),
+    map: portrait(lookOf(person), false, false, person.npc ? 1 : 2),
     transparent: true,
     alphaTest: 0.1,
     side: T.DoubleSide,
@@ -464,6 +482,7 @@ export function makeVisual(person, scene, visibility) {
   tag.append(bubble, nam)
   document.querySelector('#labels').append(tag)
   const v = new T.Vector3()
+  let gold = false
   return {
     tag,
     mesh,
@@ -599,7 +618,7 @@ export function makeVisual(person, scene, visibility) {
         if (!umbrella) mesh.add(umbrella = rainModel())
         motion.grip = rainGrip(side, back)
         if (!motion.grip.arm) motion.drink = null
-        attachUmbrella(umbrella, motion.grip, characters[person.avatar].size, motion.sitting, mat.opacity)
+        attachUmbrella(umbrella, motion.grip, person.robe ? keeperLook.size : characters[person.avatar].size, motion.sitting, mat.opacity)
       }
       const speech = !back && talking && !shot && Math.sin(time * 13) > 0.25
       const active =
@@ -628,7 +647,7 @@ export function makeVisual(person, scene, visibility) {
       if(person.swim){motion.still=false;motion.walking=motion.lift=motion.stride=0}
       mat.map = motion.watching || motion.bag || motion.rod || person.swim || active || motion.grip || person.outfit || shot?.face
         || person.tipsy ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
-        : portrait(person.avatar, side, back, person.npc || distant ? 1 : 2)
+        : portrait(lookOf(person), side, back, person.npc || distant ? 1 : 2)
       const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride + (motion.gesture?.lean || 0) +
         (person.tipsy > 1 && !person.swim ? (person.tipsy - 1) * .038 * Math.sin(time * 1.45 + person.phase) : 0)
       const slide = person.dj ? 0 : (move?.slide || 0) * motion.dancing
@@ -689,9 +708,9 @@ export function makeVisual(person, scene, visibility) {
       const nameAlpha = me ? 1 : fadeRange(nameRange, labelDistance, range.name * visibility.scale, dt) * alpha
       const bubbleAlpha = me ? 1 : fadeRange(bubbleRange, distance, range.bubble * visibility.scale, dt) * alpha
       if (person.stand || (camera.scope && me) || !playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.34 || (!me && alpha<.22)) return
-      const type = person.avatar
-      const row = Math.min(person.outfit?.[0] ? 3 : 224, headRow(type, portrait(type, false, false).image)) +
-        characters[type].size * (17 * motion.sitting + (frame === 8 ? 7 : frame === 11 ? 3 : 0))
+      const type = lookOf(person)
+      const row = Math.min(person.outfit?.[0] && !person.robe ? 3 : 224, headRow(type, portrait(type, false, false).image)) +
+        (person.robe ? keeperLook : characters[type]).size * (17 * motion.sitting + (frame === 8 ? 7 : frame === 11 ? 3 : 0))
       if (rest) {
         // The reclined drawing follows a curved, rotated surface.
         const { widthSegments, heightSegments } = mesh.geometry.parameters
@@ -720,6 +739,7 @@ export function makeVisual(person, scene, visibility) {
       v.applyMatrix4(camera.projectionMatrix)
       if (Math.abs(v.z) > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return
       if (nam.textContent !== person.name) nam.textContent = person.name
+      if (gold !== !!person.warden) tag.classList.toggle('warden', gold = !!person.warden)
       if (talking && bubble.textContent !== message) bubble.textContent = message
       if (shot?.speech) tag.setAttribute('data-speech', '')
       else if (tag.hasAttribute('data-speech')) tag.removeAttribute('data-speech')
