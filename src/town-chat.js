@@ -155,6 +155,8 @@ export function townChat(player, scene, onExit, options) {
     log.scrollTop = log.scrollHeight
   }
   function send(data) {
+    // In the own list too, the name is gold only in the suit.
+    if (data.type === 'pose') crown(self?.id, data.robe)
     if (socket?.readyState === 1) socket.send(JSON.stringify(data))
   }
   function reset() {
@@ -275,10 +277,7 @@ export function townChat(player, scene, onExit, options) {
       } else if (m.type === 'bank') {
         if (m.act !== 'offer' || !muted.has(m.id)) options.bank?.receive({ ...m, name: peers.get(m.id) })
         // From now on the server knows whose purse is open.
-        if (m.act === 'open' || m.act === 'keeper') {
-          crown(self?.id, m.data?.keeper)
-          guests.again()
-        }
+        if (m.act === 'open' || m.act === 'keeper') guests.again()
       } else if (m.type === 'gesture') {
         guests.gesture(m.id, m.kind)
       } else if (m.type === 'pose' || m.type === 'gone') {

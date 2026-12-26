@@ -13,12 +13,41 @@ export const plain = Object.freeze(wardrobe.map(() => 0))
 export const validOutfit = value => Array.isArray(value) && value.length === wardrobe.length &&
   wardrobe.every(([, choices], i) => Number.isInteger(value[i]) && value[i] >= 0 && value[i] < choices.length)
 export const outfitKey = 'gikorave-3d2.outfit.v1'
-export function restoreOutfit() {
+export const suitKey = 'gikorave-3d2.outfit.keeper.v1'
+export function restoreOutfit(key = outfitKey) {
   try {
-    const value = JSON.parse(localStorage.getItem(outfitKey))
+    const value = JSON.parse(localStorage.getItem(key))
     if (validOutfit(value)) return value
   } catch {}
   return plain
+}
+// What is worn with the usual character and what with the suit of the keeper, kept apart: a colour
+// that was chosen for a cat is not for the suit. The first time it takes over the things alone.
+export function outfits() {
+  let usual = restoreOutfit(), suit = null
+  const keep = (key, values) => {
+    try { localStorage.setItem(key, JSON.stringify(values)); return true } catch { return false }
+  }
+  function first() {
+    let had = null
+    try { had = localStorage.getItem(suitKey) } catch {}
+    if (had) return restoreOutfit(suitKey)
+    const things = usual.map((n, i) => i >= 4 && i <= 6 ? 0 : n)
+    keep(suitKey, things)
+    return things
+  }
+  const of = robe => robe ? suit ??= first() : usual
+  return {
+    of,
+    put(player) {
+      const values = of(player.robe)
+      player.outfit = values.some(Boolean) ? values : undefined
+    },
+    save(robe, values) {
+      robe ? suit = values : usual = values
+      return keep(robe ? suitKey : outfitKey, values)
+    },
+  }
 }
 
 export function dress(base, outfit) {

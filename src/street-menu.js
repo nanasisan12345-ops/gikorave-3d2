@@ -156,7 +156,7 @@ export function streetMenu(player, residents, online, panel, toast, clock, walle
     }
     if (w.endless && robe) {
       const b = button('', () => {
-        toast(robe.turn() ? '管理人の姿になりました' : 'ふだんの姿に戻りました')
+        toast(robe.turn() ? '管理人の姿と、金色の名前になりました' : 'ふだんの姿になりました。名前の色も、みんなと同じです')
         label()
       }, $('pocketHand')), label = () => { b.textContent = robe.on ? 'ふだんの姿に戻る' : '管理人の姿になる' }
       b.id = 'robeSwitch'

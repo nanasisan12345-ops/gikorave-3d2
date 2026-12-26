@@ -1364,6 +1364,22 @@ h2 {
     width: 49px;
   }
 }
+/* The suit of the keeper has the whole page of the chooser for itself. */
+#arrival:has([data-group='keeper'][aria-pressed='true']) #avatars {
+  grid-template-columns: minmax(0, 1fr);
+}
+#arrival:has([data-group='keeper'][aria-pressed='true']) #avatars button {
+  align-items: center;
+  justify-content: center;
+}
+#arrival:has([data-group='keeper'][aria-pressed='true']) #avatars canvas {
+  width: min(38vw, 150px);
+}
+@media (max-height: 610px) and (max-width: 524px), (max-height: 560px) {
+  #arrival:has([data-group='keeper'][aria-pressed='true']) #avatars canvas {
+    width: 72px;
+  }
+}
 #music {
   gap: 7px;
   padding: 9px 12px;

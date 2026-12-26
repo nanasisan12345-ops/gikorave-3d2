@@ -1,7 +1,8 @@
 import { characters, restoreAvatar, rememberAvatar } from './characters.js'
 import { drawFigure } from './avatar.js'
+import { keeperLook, lookOf } from './keeper-look.js'
 
-export function avatarPicker(player) {
+export function avatarPicker(player, robe, worn) {
   const $ = (id) => document.getElementById(id)
   const grid = $('avatars'),
     preview = $('preview')
@@ -10,28 +11,33 @@ export function avatarPicker(player) {
   const directions = ['正面', '右向き', '後ろ', '左向き']
   function rotate(step) {
     turn = (turn + step + 4) % 4
-    drawFigure(preview.getContext('2d'), player.avatar, 0, turn % 2 === 1, false, turn === 2, null, player.outfit)
+    drawFigure(preview.getContext('2d'), lookOf(player), 0, turn % 2 === 1, false, turn === 2, null, player.outfit)
     preview.style.transform = turn === 3 ? 'scaleX(-1)' : ''
     $('direction').textContent = directions[turn]
   }
+  // The suit comes after the characters, and only where the keeper has been before.
+  const suit = characters.length, chosen = () => robe.known && robe.on ? suit : player.avatar
   function select(i) {
-    player.avatar = i
-    $('avatarName').textContent = characters[i].name
+    player.robe = i === suit
+    if (i < suit) player.avatar = i
+    worn.put(player)
+    $('avatarName').textContent = (player.robe ? keeperLook : characters[i]).name
     Array.from(grid.children).forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)))
     turn = 0
     rotate(0)
   }
-  characters.forEach(({ name }, i) => {
+  ;[...characters, keeperLook].forEach(({ name }, i) => {
     const b = document.createElement('button')
     const drawing = document.createElement('canvas')
     drawing.width = 192
     drawing.height = 224
     drawing.setAttribute('aria-hidden', 'true')
-    drawFigure(drawing.getContext('2d'), i)
+    drawFigure(drawing.getContext('2d'), i === suit ? 'keeper' : i)
     b.append(drawing, document.createTextNode(name))
     b.onclick = () => {
       select(i)
-      rememberAvatar(i)
+      if (robe.known) robe.wear(i === suit)
+      if (i < suit) rememberAvatar(i)
     }
     grid.append(b)
   })
@@ -58,14 +64,21 @@ export function avatarPicker(player) {
   const filters = document.querySelectorAll('[data-group]')
   function show(group) {
     for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.group === group))
-    Array.from(grid.children).forEach((button, i) => (button.hidden = characters[i].group !== group))
+    Array.from(grid.children).forEach((button, i) => (button.hidden = (characters[i] ?? keeperLook).group !== group))
   }
   for (const button of filters) {
     const group = button.dataset.group
-    button.querySelector('span').textContent = characters.filter((ch) => ch.group === group).length
+    const count = button.querySelector('span')
+    if (count) count.textContent = characters.filter((ch) => ch.group === group).length
     button.onclick = () => show(group)
   }
-  select(restoreAvatar())
-  show(characters[player.avatar].group)
-  return () => rotate(0)
+  player.avatar = restoreAvatar()
+  // Also when somebody comes back to the entrance: by then the town may have said who they are.
+  function arrive() {
+    document.querySelector('[data-group="keeper"]').hidden = !robe.known
+    select(chosen())
+    show((characters[chosen()] ?? keeperLook).group)
+  }
+  arrive()
+  return { redraw: () => rotate(0), arrive }
 }

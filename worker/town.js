@@ -263,10 +263,8 @@ export class Town extends DurableObject {
       if (readRod(msg.rod) && !pose.swim && !pose.gallery && canFish(pose)) pose.rod = msg.rod
       // Only the town says who its keeper is. The suit is an extra word, never the number of a
       // character: a page that was opened before there was one goes on showing the usual figure.
-      if (this.bank.isWarden(state)) {
-        pose.warden = true
-        if (msg.robe === true) pose.robe = true
-      }
+      // Without the suit the keeper goes about like everybody, and nothing here tells the others.
+      if (msg.robe === true && this.bank.isWarden(state)) pose.warden = pose.robe = true
       if (isDrink(msg.drink)) {
         pose.drink = msg.drink
         pose.sips = [1,2,3].includes(msg.sips) ? msg.sips : 0

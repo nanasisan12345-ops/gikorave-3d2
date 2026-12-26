@@ -8,7 +8,7 @@ import { characters } from '../src/characters.js'
 import { drawKeeper, keeperLook, lookOf, robeChoice, wornAt } from '../src/keeper-look.js'
 import { keel, outline } from '../src/keel.js'
 import { waterfrontModels } from '../tools/model.mjs'
-import { dress, plain, wardrobe } from '../src/outfit.js'
+import { dress, outfitKey, outfits, plain, wardrobe } from '../src/outfit.js'
 import { outfitArt } from '../src/outfit-art.js'
 
 const bankWith = (rows, seal) => new Bank({ members: () => [] }, { load: id => rows[id], save() {}, note() {}, keepNote() {} }, undefined, seal)
@@ -29,15 +29,16 @@ test('only the purse that the key opened makes a keeper, whatever the name', asy
 })
 
 test('a line in the chat carries the mark of the keeper from the server, never from the page', () => {
-  const heard = [], town = { bank: { isWarden: s => s.purse === 'mine' }, broadcast: e => heard.push(e) }, ws = { serializeAttachment() {} }
-  say(town, ws, { id: 'a', posts: 0, purse: 'mine' }, { type: 'say' }, 'やあ')
-  say(town, ws, { id: 'b', posts: 0, purse: 'x', name: '管理人' }, { type: 'say', warden: true }, 'やあ')
-  assert.deepEqual(heard.map(e => e.warden), [true, undefined])
+  const heard = [], town = { bank: bankWith({ mine: JSON.stringify({ ...account({}).data, keeper: 'a'.repeat(40) }) }, 'a'.repeat(40)), broadcast: e => heard.push(e) }, ws = { serializeAttachment() {} }
+  say(town, ws, { id: 'a', posts: 0, purse: 'mine', pose: { robe: true } }, { type: 'say' }, 'やあ')
+  say(town, ws, { id: 'a', posts: 0, purse: 'mine', pose: {} }, { type: 'say', warden: true }, 'ふだんの姿で')
+  say(town, ws, { id: 'b', posts: 0, purse: 'x', name: '管理人', pose: { robe: true } }, { type: 'say', warden: true }, 'やあ')
+  assert.deepEqual(heard.map(e => e.warden), [true, undefined, undefined])
 })
 
 test('the suit is a word beside the usual character, so that older pages go on', () => {
   const worker = readFileSync('worker/town.js', 'utf8')
-  assert.match(worker, /isWarden\(state\)\) \{\s+pose\.warden = true\s+if \(msg\.robe === true\) pose\.robe = true/)
+  assert.match(worker, /if \(msg\.robe === true && this\.bank\.isWarden\(state\)\) pose\.warden = pose\.robe = true/)
   assert(!characters.some(c => c.key === keeperLook.key || c.group === keeperLook.group), 'nobody can choose it')
   assert.equal(lookOf({ avatar: 5 }), 5)
   assert.equal(lookOf({ avatar: 5, robe: true }), 'keeper')
@@ -89,8 +90,49 @@ test('the keeper may go without the suit, and the device remembers', () => {
     assert.equal(robeChoice().on, false)
     assert.equal(robe.turn(), true)
     assert.equal(robeChoice().on, true)
+    // The entrance offers it only after the town has said once that this is the keeper's purse.
+    assert.equal(robe.known, false)
+    robe.know('ねこ', false)
+    assert.equal(robe.known, false)
+    robe.know('ゲスト', true)
+    assert.equal(robeChoice().known, true)
+    // In the suit any nickname opens the keeper's purse; as somebody else, that of the nickname.
+    assert.equal(robeChoice().purseOf('ねこ'), 'ゲスト')
+    robe.wear(false)
+    assert.deepEqual([robeChoice().on, robeChoice().known], [false, true])
+    assert.equal(robeChoice().purseOf('ねこ'), 'ねこ')
+    robe.know('ねこ', false)
+    assert.equal(robeChoice().known, true, 'the purse of another name says nothing about it')
+    robe.wear(true)
+    robe.know('ゲスト', false)
+    assert.equal(robeChoice().known, false)
+    assert.equal(robeChoice().purseOf('ねこ'), 'ねこ')
+    // A device from before this was written down.
+    kept.clear()
+    kept.set('gikorave.wallet.v1.だれか', JSON.stringify({ poi: 5 }))
+    kept.set('gikorave.wallet.v1.ゲスト', JSON.stringify({ poi: 5, keeper: true }))
+    Object.assign(globalThis.localStorage, { length: 2, key: i => [...kept.keys()][i] })
+    assert.deepEqual([robeChoice().known, robeChoice().purseOf('ねこ')], [true, 'ゲスト'])
     globalThis.localStorage = { getItem() { throw Error('blocked') }, setItem() { throw Error('blocked') } }
     assert.equal(robeChoice().turn(), false)
+  } finally { delete globalThis.localStorage }
+})
+
+test('the suit has clothes of its own, and starts in its own colours', () => {
+  const kept = new Map([[outfitKey, JSON.stringify([4, 0, 0, 0, 1, 2, 3, 1])]])
+  globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) }
+  try {
+    const worn = outfits(), usual = { robe: false }, suit = { robe: true }
+    worn.put(usual)
+    assert.equal(kept.size, 1, 'nothing is written for the other visitors')
+    worn.put(suit)
+    assert.deepEqual(usual.outfit, [4, 0, 0, 0, 1, 2, 3, 1])
+    assert.deepEqual(suit.outfit, [4, 0, 0, 0, 0, 0, 0, 1], 'the hat, but neither the white fur nor the cheeks')
+    worn.save(false, [0, 2, 0, 0, 4, 0, 0, 0])
+    worn.save(true, [...plain])
+    const later = outfits()
+    later.put(usual); later.put(suit)
+    assert.deepEqual([usual.outfit, suit.outfit], [[0, 2, 0, 0, 4, 0, 0, 0], undefined])
   } finally { delete globalThis.localStorage }
 })
 

@@ -62,6 +62,8 @@ export class Bank {
   }
   // The keeper of the town is whoever has the keeper's purse open, whatever name they go by.
   isWarden(state) { return !!(state?.purse && this.purse(state.purse)?.money.data.keeper) }
+  // And wants to be known as such: only while they wear the suit.
+  asWarden(state) { return !!state?.pose?.robe && this.isWarden(state) }
   // Which purse a key opens: its own, that of another device, none yet, or none any more.
   whose(key) {
     const data = this.open.has(key) ? null : this.store.load(key)
@@ -246,9 +248,11 @@ export class Bank {
       if (wrong) return no(wrong)
       this.dropHand(ws, state)
       const gift = p.money.endless || undefined
-      state.hand = { to: other.id, poi, gift, key: Math.floor(this.random() * 1e9), until: now + offerFor }
+      // Whoever receives it is told that it is from the keeper only if the keeper wears the suit.
+    const open = gift && this.asWarden(state) || undefined
+    state.hand = { to: other.id, poi, gift, open, key: Math.floor(this.random() * 1e9), until: now + offerFor }
       ws.serializeAttachment(state)
-      this.send(peer, { act: 'offer', id: state.id, poi, gift, key: state.hand.key, wait: offerFor })
+      this.send(peer, { act: 'offer', id: state.id, poi, gift: open, key: state.hand.key, wait: offerFor })
       return this.send(ws, { act: 'asked', id: other.id, poi, wait: offerFor })
     }
     const offer = other?.hand
@@ -286,7 +290,7 @@ export class Bank {
       this.write([other.purse, state.purse], now)
     } catch { return failed('いまは受け渡しができません') }
     this.send(peer, { act: 'gave', id: state.id, poi, gift, ...this.state(giver, now) })
-    this.send(ws, { act: 'got', id: other.id, poi, gift, ...this.state(p, now) })
+    this.send(ws, { act: 'got', id: other.id, poi, gift: offer.open, ...this.state(p, now) })
   }
   together(a, b) {
     return !!a.pose && !!b.pose && a.room === a.pose.room && b.room === b.pose.room && closeEnough(a.pose, b.pose)

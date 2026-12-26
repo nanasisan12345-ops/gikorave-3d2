@@ -2,16 +2,41 @@ import { wardrobe } from './outfit.js'
 // The keeper of the town: a cream-coloured furry suit with the hood up, drawn from the keeper's own
 // design. Only the keeper's purse opens it (worker/town.js), so it is not in the list of characters.
 export const keeperLook = { key: 'keeper', name: '管理人', fur: '#fae4bd', shadow: '#dfc297', ink: '#1f1611', size: 1, group: 'keeper' }
-const robeKey = 'gikorave-3d2.robe.v1'
+const robeKey = 'gikorave-3d2.robe.v1', knownKey = 'gikorave-3d2.keeper.v1', walletKey = 'gikorave.wallet.v1.'
 // Whether the keeper wants to be seen in the suit: yes, until they say otherwise on this device.
+// Purses are kept under the nickname. The device remembers which of them was the keeper's the last
+// time, so that the entrance can offer the suit, and open that purse under any nickname. What others
+// see is still up to the town.
 export function robeChoice() {
-  let on = true
-  try { on = localStorage.getItem(robeKey) !== 'off' } catch {}
-  return { get on() { return on }, turn() {
-    on = !on
-    try { localStorage.setItem(robeKey, on ? 'on' : 'off') } catch {}
-    return on
-  } }
+  let on = true, home = null
+  const keep = (key, value) => { try { localStorage.setItem(key, value) } catch {} }
+  try {
+    on = localStorage.getItem(robeKey) !== 'off'
+    home = localStorage.getItem(knownKey)
+    // Not written down yet: the copies of the purses on this device tell.
+    if (home === null) for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)
+      if (key.startsWith(walletKey) && JSON.parse(localStorage.getItem(key))?.keeper) { home = key.slice(walletKey.length); break }
+    }
+  } catch {}
+  return {
+    get on() { return on },
+    get known() { return !!home },
+    // Whose purse to open: the keeper's when they come in the suit, otherwise that of the nickname.
+    purseOf(name) { return on && home || name },
+    wear(value) {
+      if (value === on) return
+      on = value
+      keep(robeKey, on ? 'on' : 'off')
+    },
+    turn() { this.wear(!on); return on },
+    // The town has said whether the purse of this name is the keeper's.
+    know(name, value) {
+      if (value ? name === home || home && !on : name !== home) return
+      home = value ? name : ''
+      keep(knownKey, home)
+    },
+  }
 }
 // Which drawing a person wears: a number from the characters, or the suit of the keeper.
 export const lookOf = p => p.robe ? 'keeper' : p.avatar

@@ -1,17 +1,14 @@
 import { drawFigure } from './avatar.js'
 import { characters } from './characters.js'
 import { keeperLook, lookOf } from './keeper-look.js'
-import { plain, wardrobe, outfitKey, restoreOutfit } from './outfit.js'
+import { wardrobe } from './outfit.js'
 
-export function closet(player, panel, refresh, toast) {
+export function closet(player, panel, refresh, toast, worn) {
   const $ = id => document.getElementById(id)
-  const apply = values => {
-    player.outfit = values.some(Boolean) ? values : undefined
-    refresh()
-  }
-  apply(restoreOutfit())
+  worn.put(player)
+  refresh()
   function open() {
-    const draft = [...(player.outfit || plain)]
+    const robe = !!player.robe, draft = [...worn.of(robe)]
     let turn = 0
     panel('着せ替え', `<div id="closet">
       <div class="mirror"><button id="lookLeft" aria-label="左に回す">◀</button>
@@ -67,14 +64,11 @@ export function closet(player, panel, refresh, toast) {
       update()
     }
     $('outfitSave').onclick = () => {
-      apply(draft)
+      const kept = worn.save(robe, draft)
+      worn.put(player)
+      refresh()
       $('modal').close()
-      try {
-        localStorage.setItem(outfitKey, JSON.stringify(draft))
-        toast('着せ替えを保存しました')
-      } catch {
-        toast('保存できないため、今回はこの姿で遊べます')
-      }
+      toast(kept ? '着せ替えを保存しました' : '保存できないため、今回はこの姿で遊べます')
     }
     update()
   }

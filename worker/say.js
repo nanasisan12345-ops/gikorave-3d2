@@ -10,6 +10,6 @@ export function say(town, ws, state, msg, text, notice) {
   const key = crypto.randomUUID()
   state.recent = [...(state.recent ?? []), { key, text }].slice(-2)
   ws.serializeAttachment(state)
-  town.broadcast({ type: 'post', id: state.id, key, text, scope: here ? 'here' : undefined, warden: town.bank?.isWarden(state) || undefined }, undefined,
+  town.broadcast({ type: 'post', id: state.id, key, text, scope: here ? 'here' : undefined, warden: town.bank?.asWarden(state) || undefined }, undefined,
     here ? (m) => placeOf(m) === area : undefined)
 }

@@ -85,7 +85,7 @@ export function handPoi({ player, online, panel, modal, toast, wallet, line, fly
     list.forEach((l, i) => { $('contents').querySelectorAll('tr')[i + 1].children[1].textContent = l.to || 'ゲスト' })
   }
   function confirm(p, sum) {
-    const say = show(wallet().endless ? 'この内容で贈りますか？' : 'この内容で渡しますか？', p.name, tray(sum) + '<p class="handNote">渡したポイは、相手が受け取ったあとは取り消せません。</p>')
+    const say = show(wallet().endless ? 'この内容で贈りますか？' : 'この内容で渡しますか？', p.name, tray(sum) + '<p class="handNote">渡したポイは、相手が受け取ったあとは取り消せません。' + (wallet().endless ? '<br>' + (player.robe ? '相手には「管理人からの贈り物」と表示されます。' : 'ふだんの姿なので、相手には管理人からだと表示されません。') : '') + '</p>')
     say(' に ' + inWords(sum) + 'ポイ')
     button('もどる', () => amount(p, sum), undefined, 'quiet')
     button(wallet().endless ? '贈る' : '渡す', () => {

@@ -106,6 +106,7 @@ import { showNames, signBounds } from './nameplates.js'
 import { venue } from './live-rooms.js'
 import { avatarPicker } from './picker.js'
 import { robeChoice } from './keeper-look.js'
+import { outfits } from './outfit.js'
 import { closet } from './closet.js'
 import { photoMode } from './photo.js'
 import { comparison, studyListener, studyOrigin } from './studies.js'
@@ -207,6 +208,9 @@ const actors = [player, ...npcs, pianist,surfer,...watchers.guests,sodaSeller,be
   visuals = actors.map((p) => makeVisual(p, scene, view))
 let time = 0,
   playing = false,
+  robe = robeChoice(),
+  worn = outfits(),
+  purseName = '',
   wavesEnabled = false,
   fountainEnabled = false,
   bells = false,
@@ -412,7 +416,6 @@ const onlineChat = townChat(player, scene, returnToArrival, {
     }
   },
 })
-const robe = robeChoice()
 const street = streetMenu(player, npcs, onlineChat, panel, toast, () => time, () => ownPurse, where => {
   const near = world.vendors.map((v,i) => [Math.hypot(v.x-player.x,v.z-player.z),i]).sort((a,b) => a[0]-b[0])[0]
   hidden.search(near[1], where)
@@ -504,7 +507,7 @@ document
 const teller=banking({panel,toast,wallet:()=>ownPurse,line:bank,modal})
 const paidFor=(work,result)=>thanksFor(ownPurse.work(work,result))
 let singer=null
-const openCloset = closet(player, panel, avatarPicker(player), toast)
+const picker = avatarPicker(player, robe, worn), openCloset = closet(player, panel, picker.redraw, toast, worn)
 const barAudio=()=>{if(music.volume)music.unlock();return music.ctx},barLevel=()=>music.mutedByUser?0:music.volume
 const barman=()=>keepers.people.find(p=>p.indoor&&!p.hidden)
 const glasses=barDrinks({player,sound:barAudio,volume:barLevel,keeper:barman})
@@ -656,8 +659,9 @@ const enter = () => {
   // Asked first: entering leaves traces of its own.
   const fresh = newcomer(storage)
   ai.interests.identify(player.name)
-  ownPurse = purse(storage, player.name)
-  bank.start(ownPurse, storage, player.name, fresh)
+  purseName = robe.purseOf(player.name)
+  ownPurse = purse(storage, purseName)
+  bank.start(ownPurse, storage, purseName, fresh)
   arrived(storage)
   hidden.start(player.name, ownPurse)
   combing.start(ownPurse)
@@ -703,6 +707,7 @@ function returnToArrival(rename) {
   ai.disable()
   street.stop()
   $('game').hidden = $('leaveTop').hidden = $('toast').hidden = true
+  picker.arrive()
   $('arrival').hidden = $('arrivalTip').hidden = false
   $('nickname').value = rename ? player.name : ''
   player.name = 'ゲスト'
@@ -2291,8 +2296,15 @@ function loop(now) {
   last = now
   const sharedTime=programs.now()
   // The purse alone says who the keeper of the town is, not the name.
-  player.warden = playing && !!ownPurse?.endless
-  player.robe = player.warden && robe.on
+  const keeper = playing && !!ownPurse?.endless
+  if (playing && ownPurse?.online) robe.know(purseName, keeper)
+  const suited = robe.on && (playing ? keeper : robe.known)
+  if (suited !== !!player.robe) {
+    player.robe = suited
+    worn.put(player)
+  }
+  // Gold only in the suit: with any other character the keeper is one of the visitors.
+  player.warden = playing && player.robe
   if (!inside) shore.tick(time, camera.position, sky.lamps, sharedTime, cruise.departure)
   // Also at a gaming machine and behind an open sheet: that is where money moves.
   if (playing) { cruise.tick(); seaside.tick(); bank.tick(); giving.tick() }

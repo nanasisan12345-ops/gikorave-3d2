@@ -561,9 +561,13 @@ test('the keeper: gifts of any size up to one limit, only when taken, written do
   const offer = (from, to, poi) => { from.ws.state.nextHand = 0; from.line.say({ act: 'offer', id: to.ws.state.id, poi }); return last(to) }
   for (const poi of [0, -5, 2.5, '10', giftMost + 1]) { offer(a, b, poi); assert.equal(last(a).act, 'no', String(poi)) }
   for (let i = 0; i < 2; i++) {
-    const o = offer(a, b, giftMost)
-    assert.deepEqual([o.gift, b.w.poi], [true, firstPoi + i * giftMost])
+    // Only in the suit is it known to be from the keeper; it is written down either way.
+    a.ws.state.pose.robe = i === 0 || undefined
+    const o = offer(a, b, giftMost), told = i === 0 || undefined
+    assert.deepEqual([o.gift, b.w.poi], [told, firstPoi + i * giftMost])
     b.line.say({ act: 'take', id: o.id, key: o.key, poi: giftMost })
+    assert.equal(last(b).gift, told)
+    assert.equal(last(a).gift, true)
   }
   assert.deepEqual([b.w.poi, b.kept().poi, b.kept().data.gifted, a.w.poi, a.kept().data.poi], [200050, 200050, 200000, endless, 50])
   assert.deepEqual(a.w.gave.map(g => [g.to, g.poi]), Array(2).fill([b.ws.state.name, giftMost]))
