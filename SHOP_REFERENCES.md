@@ -359,3 +359,10 @@
 - [Wikipedia英語版 Ponjan](https://en.wikipedia.org/wiki/Ponjan)　同じ絵を3枚ずつ3組そろえる遊び方。
 - 卓は街の人の大きさに合わせて約1m角、牌は読みやすさのため実物より大きい。牌の絵と名前は自作で、市販品の絵柄・ロゴ・商品名は使っていない。
 - 編集用ファイルは assets/neko-table.blend と assets/game-corner.blend。再生成には tools/blender/neko.py と corner.py を使う（corner.py はメダル落としのモデルも書き出すので、その分は元に戻す）。
+
+## 海の向こうの街（2026-12-27）
+どれも検索結果の要約で確かめたもので、ページ全体は読んでいない。
+- [神戸新聞の明石海峡大橋の記事](https://www.kobe-np.co.jp/rentoku/akashibridge/201803/0011126577.shtml)、[ニッポン旅マガジン](https://tabi-mag.jp/hg0227/)、[ANAの旅行記事](https://www.ana.co.jp/travelandlife/article/002083/)　2本の主塔とケーブルの形、中央が長く両端が短い割合、ケーブルの照明が曜日や季節で色を変えること。
+- [神戸市の夜間景観](https://www.city.kobe.lg.jp/a30028/shise/kekaku/jutakutoshikyoku/scene/11_night/00_index.html)、[ウォーカープラスの神戸の夜景](https://www.walkerplus.com/article/125028/)　山と海にはさまれた港町の並び（海ぎわの明かり、高い建物、斜面の家、後ろの山）。
+- 実在の街の写しではない。建物の形と並びは自作で、橋は遠くから形が分かるように短く、塔を高くしてある。
+- 編集用ファイルは assets/far-town.blend。再生成には tools/blender/fartown.py を使う。

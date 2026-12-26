@@ -94,7 +94,7 @@ pnpm dev
 - [楽譜](src/piano-score.js)は8分音符単位で、ハイフンは前の音を伸ばし、ピリオドは休符。[グランドピアノの単音](assets/piano/CREDITS.txt)は Alexander Holm の [Salamander Grand Piano](https://github.com/Tonejs/audio/tree/master/salamander)（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)）。音源はサイト内から読み込み、必要な高さと長さで鳴らす。
 - 錨の先で「船に乗る」を押すと、4人乗りの[汐風丸](docs/preview/harbor/shiokaze.jpg)で[灯台の島](docs/preview/harbor/island.jpg)へ。最初の乗船から14秒後に出航。片道56秒、島で36秒停泊し、港に着くと自動で降りる。乗船中も街チャット、ジェスチャー、写真を使える。航行中に降りると港の桟橋に戻る。
 - 灯台に停泊中は「船を降りる（灯台）」で上陸できる。灯台1階や小屋を散策し、[灯台守と会話](docs/preview/harbor/keeper.jpg)したり、ライブ配信をしたりできる。島の桟橋で「船に乗る・港行き」を押すと帰りの船に乗れる。乗り遅れたら、船の帰港後に桟橋から「迎えの船を呼ぶ」。すぐに戻るにはルーラの「ギコシーサイド」を選ぶ。
-- 灯台の入口か1階で「展望台へ上がる」を押すと、[街並みを一望](docs/preview/harbor/skyline.jpg)できる。ドラッグ・矢印キーで周囲を見渡し、「街並み」「港」で向きを切り替える。＋／−で拡大・縮小し、カメラボタンで写真モードを開いて撮影。「1階へ降りる」か Esc で元の場所に戻る。
+- 灯台の入口か1階で「展望台へ上がる」を押すと、[街並みを一望](docs/preview/harbor/skyline.jpg)できる。ドラッグ・矢印キーで周囲を見渡し、「街並み」「港」「海の向こう」で向きを切り替える。「海の向こう」では、[対岸の港町と吊り橋](docs/preview/across.jpg)が見え、夕方からは窓と橋に明かりがともる。＋／−で拡大・縮小し、カメラボタンで写真モードを開いて撮影。「1階へ降りる」か Esc で元の場所に戻る。
 - 現段階は屋外8地点、建物入口35か所、内装6パターン、アバター24種。室内は用途ごとに共用。[歩行・着席の変更と町の点検記録](docs/WALK-SEATS.md)に比較画像を掲載。高台ラヂヲと Neon Club は会場ごとに曲と再生位置を同期する。全54地点の完成、管理者機能は今後の段階。
 - [旧Unityの調査と判断](docs/audit/README.md) ・ [参照ステージの調査表](docs/audit/STAGES.md) ・ [画面集](docs/preview/)
 

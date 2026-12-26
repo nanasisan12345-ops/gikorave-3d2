@@ -7,6 +7,8 @@ export const galleryViews = {
   fire: { dir:.235,pitch:-.024,fov:41 },
   town: { dir: -1.408, pitch: .144, fov: 44 },
   port: { dir: -.47, pitch: .273, fov: 34 },
+  // The town on the far side, over the open water.
+  across: { dir: 2.5, pitch: .022, fov: 41 },
 }
 export function panorama(player, camera) {
   const target = new Vector3()
@@ -31,6 +33,7 @@ export function panorama(player, camera) {
     if (camera.aspect < .85) {
       // Keep the clock tower in a vertical composition.
       if (name === 'town') dir = -1.544
+      if (name === 'across') dir = 2.62
       fov = name === 'town' ? 59 : 51
     }
     render()

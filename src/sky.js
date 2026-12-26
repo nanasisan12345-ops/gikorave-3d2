@@ -5,6 +5,7 @@ import { lighthouseDeck } from './town.js'
 import { T, Kit, TAU, flat, worldPlane, pools } from './art.js'
 import { lightTown, nightfall } from './night-light.js'
 import { water } from './sea-light.js'
+import { farTown } from './far-town.js'
 const noise = `
  float hash(vec2 p){return fract(sin(dot(p,vec2(51.23,64.29)))*4392.113);}
  float noise(vec2 p){
@@ -203,7 +204,9 @@ export function atmosphere(scene, k, models) {
    alpha=max(alpha+(1.-alpha)*sheen*.8,outer);
    alpha=mix(alpha,1.,smoothstep(34.,75.,d));
    alpha=max(alpha,max(foam,breaker)*.92)*smoothstep(-.22,-.09,edge);
-   col=mix(col,mix(low,hazeTint,haze),smoothstep(48.,166.,d+9.*(n-.5)));
+   // The water carries on to the shore of the town across the bay (far-town.js).
+   float over=smoothstep(.62,.84,dot(normalize(dir.xz),vec2(.545,-.839)))*(1.-haze);
+   col=mix(col,mix(low,hazeTint,haze),smoothstep(mix(48.,105.,over),mix(166.,320.,over),d+9.*(n-.5)));
    gl_FragColor=vec4(col,alpha);
   }`,
     }),
@@ -382,7 +385,7 @@ export function atmosphere(scene, k, models) {
     sun.shadow.needsUpdate = true
     return true
   }
-  const outskirts=skyline(k,models)
+  const outskirts=skyline(k,models), across=farTown(scene,uniforms)
   // The ground floor and landing are part of the walkable coastline.
   k.group(lighthouseDeck.x, .18, lighthouseDeck.z, 0, () => {
     k.frame.scale(new T.Vector3(1.1, 1.12, 1.1))
@@ -466,6 +469,7 @@ export function atmosphere(scene, k, models) {
       hemi.intensity = state.fill * (1 - 0.11 * cloud)
       sweep(t, camera, gallery ? 0 : state.lamps, profile.haze)
       outskirts(camera.position,state.lamps)
+      across(camera.position,state.lamps,season,ms,indoors)
       flight(t, profile.haze >= 0.02 ? 1 : state.night)
       return changed
     },

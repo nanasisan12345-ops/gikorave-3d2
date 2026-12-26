@@ -1295,6 +1295,7 @@ function changeFloor(up) {
 }
 $('townView').onclick = () => gallery.aim('town')
 $('portView').onclick = () => gallery.aim('port')
+$('acrossView').onclick = () => gallery.aim('across')
 $('closer').onclick = () => gallery.zoom(.78)
 $('wider').onclick = () => gallery.zoom(1/.78)
 $('returnNow').onclick=()=>go(harbor)
