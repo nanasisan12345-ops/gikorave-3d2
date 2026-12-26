@@ -1,5 +1,6 @@
 import {onIsland,onWharf} from './town.js'
 import {strand} from './south-plan.js'
+import {riseAt} from './reef-plan.js'
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
 function smooth(a,b,x){const f=clamp((x-a)/(b-a),0,1);return f*f*(3-2*f)}
 // Shore profile is also used by the sand mesh and the sea fragment shader.
@@ -26,11 +27,13 @@ export function embark(p){
   if(x>40.07 && z> -25.82 && z<27.88)return {x,z,waterX:43.18,waterZ:z,label:'遊歩道'}
 }
 export function depthAt(x,z){
-  const edge=Math.max(0,x-strandAt(z)),far=smooth(6,36,edge)
+  // White sand under a shallow lagoon, then the drop into the blue. The surface has the same rule in sky.js.
+  const edge=x-strandAt(z),drop=smooth(15,34,edge)
   const island=Math.hypot(x-55,z+26.4)
-  return Math.min(.35+edge*.89,8.1+3.85*far+.58*Math.sin(x*.54)*Math.sin(z*.61),2+Math.max(0,island-6)*1.44)
+  return Math.min(edge<.7?.06:.06+1.25*(1-Math.exp((.7-edge)*2.4))+(edge-.7)*.62,4.3+.25*Math.sin(x*.41+z*.13)+drop*(7+.5*Math.sin(x*.54)*Math.sin(z*.61)),2+Math.max(0,island-6)*1.44)
 }
-export const swimY=(mode,x=44,z=34)=>mode===2?-1.55-Math.min(6.6,Math.max(.32,depthAt(x,z)-2.25)):-1.35
+// A diver keeps a little above the sand, and rises over the coral.
+export const swimY=(mode,x=44,z=34)=>mode===2?Math.max(-.62-depthAt(x,z),-1.55-Math.min(6.6,Math.max(.32,depthAt(x,z)-2.25-Math.max(0,riseAt(x,z)-.6)))):-1.35
 export const waveGap=(x,time)=>((x-32+time*3.4)%17+17)%17
 export function ride(x,dir,time){
   const gap=waveGap(x,time),quality=1-Math.min(gap,17-gap)/3.3

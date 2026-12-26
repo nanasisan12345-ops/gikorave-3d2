@@ -1,4 +1,5 @@
 import { swimY } from './swimming.js'
+import { bedAt, riseAt } from './reef-plan.js'
 import { T } from './art.js'
 import { clubStage, footHeight, inTunnel, isUnder, lighthouseDeck, tunnel } from './town.js'
 import { photoFriends } from './gestures.js'
@@ -194,7 +195,7 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     const floor = ground()
     const distance = floor.obstruct(target, eye, 0.12)
     if (!player.gallery && distance < 1 && distance > 0.05) eye.lerpVectors(target, eye, Math.max(0.05, distance - 0.02))
-    eye.y = player.swim===2 ? T.MathUtils.clamp(eye.y,-6.4,-1.05) : Math.max((eye.y < 3 && inTunnel(eye.x, eye.z) ? tunnel.level : footHeight(eye.x, eye.z)) + 0.25, eye.y)
+    eye.y = player.swim===2 ? Math.min(-1.05,Math.max(eye.y,bedAt(eye.x,eye.z)+riseAt(eye.x,eye.z)+.45)) : Math.max((eye.y < 3 && inTunnel(eye.x, eye.z) ? tunnel.level : footHeight(eye.x, eye.z)) + 0.25, eye.y)
     camera.position.copy(eye)
     camera.lookAt(target)
     camera.fov = Number($('fov').value)

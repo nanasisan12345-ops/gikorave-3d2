@@ -29,6 +29,8 @@ import { secrets } from './secrets.js'
 import { rummage } from './rummage.js'
 import {avatarIndex} from './characters.js'
 import {beach,beachMenu,counter} from './beach.js'
+import { murk } from './sea-light.js'
+import { bedAt, riseAt } from './reef-plan.js'
 import { atIslandShore, landings, lagoon, swimPoint, swimY, embark, waveGap, ride, strandAt, waterAt, depthAt } from './swimming.js'
 import { upper, lower, stepY, ascentView, descentView, stairTarget, landing, length as stairLength } from './metro.js'
 import { northStreet } from './north.js'
@@ -158,7 +160,7 @@ const cart = {x:-15.12,z:-21.38,yaw:Math.PI/2,name:'レモンソーダ',radius:1
 world.doors.push(cart)
 const north=northStreet(kit,world,outside,core.clockFace)
 floors.push(north.floor)
-const reefTick=reef(outside,kit),sandGames=beach(outside,kit,world)
+const reefTick=reef(outside,kit,shore.floors[0].material.map),sandGames=beach(outside,kit,world)
 const hallPreview=metroGate(kit,world)
 wallModels(kit, world)
 // Last, so the seats and doors above keep the numbers already on the wire.
@@ -2086,18 +2088,20 @@ function follow(dt) {
     look.set(player.x,y,player.z)
     const swimAngle=yaw+waterView*.48
     let px=player.x+dist*Math.sin(swimAngle),pz=player.z+dist*Math.cos(swimAngle)
-    if(!waterAt(px,pz)&&waterView>.08){
+    // The lens needs some water under it as well.
+    const wetLens=(x,z)=>waterAt(x,z)&&depthAt(x,z)>1.7
+    if(!wetLens(px,pz)&&waterView>.08){
       const a=swimPoint(px,pz)
       px=a.x;pz=a.z
       if(Math.hypot(px-player.x,pz-player.z)<2.2){px=player.x-2.75*Math.cos(yaw);pz=player.z+2.75*Math.sin(yaw)}
     }
-    if(waterView>.09 && !waterAt(px,pz)){
+    if(waterView>.09 && !wetLens(px,pz)){
       for(const angle of [.88,-.88,1.6,-1.6,Math.PI]){
         const a=swimAngle+angle,x=player.x+dist*Math.sin(a),z=player.z+dist*Math.cos(a)
-        if(waterAt(x,z)){px=x;pz=z;break}
+        if(wetLens(x,z)){px=x;pz=z;break}
       }
     }
-    const targetY=T.MathUtils.clamp(y+pitch*dist,Math.max(-8,-depthAt(px,pz)+.24),-1.08)
+    const targetY=T.MathUtils.clamp(y+pitch*dist,Math.min(-1.08,Math.max(-10.2,bedAt(px,pz)+riseAt(px,pz)+.5)),-1.08)
     camera.position.set(px,T.MathUtils.lerp(y+1.22+dist*pitch,targetY,waterView),pz)
     camera.lookAt(look)
     camera.updateMatrixWorld()
@@ -2381,7 +2385,7 @@ function loop(now) {
   if (climate.tick(time, studyOrigin || player, renderer.getPixelRatio(), programs.now())) renderer.shadowMap.needsUpdate = true
   if (sky.tick(time, camera, elapsed, !!inside, player.gallery, sharedTime)) renderer.shadowMap.needsUpdate = true
   if(!inside){
-    reefTick(player,lens.position,sharedTime/1000,elapsed,sky.night)
+    if(reefTick(player,lens,sharedTime/1000,elapsed,sky.night))renderer.shadowMap.needsUpdate=true
   if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
   if(!inside)shrine.tick(time,shogi.active()?lens.position:camera.position,sky.night,climate.season)
   if(playing && !inside)staff.tick(time,player)
@@ -2389,9 +2393,7 @@ function loop(now) {
   if(!inside)arena.tick(time,elapsed,camera.position,[player,...seatNeighbors()],player,s=>toast(s,true))
   running.tick(time)
     if(player.swim && lens.position.y<-.61 && !matches.active()){
-      const depth=T.MathUtils.smoothstep(-lens.position.y,.55,7.7)
-      scene.fog.color.set('#46bec6').lerp(new T.Color('#0a527f'),depth)
-      scene.fog.density=.052+depth*.037
+      murk(T.MathUtils.smoothstep(-lens.position.y,1.5,9),sky.night,scene.fog)
     }
   }
   const minute = towerTime.minute

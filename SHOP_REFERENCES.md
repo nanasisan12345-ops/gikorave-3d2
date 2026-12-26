@@ -321,3 +321,11 @@
 - [ビーチコーミング（BE-PAL）](https://www.bepal.net/archives/118259)　貝がら、シーグラス、流木など、浜で拾える物の参考。
 - 上の6つのうち、ページ全体を読んだものはなく、検索結果の要約で確かめた。値段・大きさの分布・出やすさは街のポイに合わせて決めたもので、実物の数字ではない。
 - 編集用ファイルは assets/fishing.blend と assets/tackle.blend。再生成には tools/blender/fishing.py と tools/blender/tackle.py を使う。
+
+## 沖縄のような透明な海と、海の中の生き物（2026-12-26）
+- [国土交通省 多言語解説文 ケラマブルー](https://www.mlit.go.jp/tagengo-db/R2-00932.html)、[サンゴ礁の生態系と海の色](https://www.mlit.go.jp/tagengo-db/R2-00929.html)　慶良間の海の色と、サンゴ礁のようす。
+- [環境省 慶良間諸島国立公園](https://www.env.go.jp/nature/nationalparks/list/kerama-shoto/index.html)、[環境省の広報誌](https://www.env.go.jp/guide/info/ecojin_backnumber/issues/19-04/19-04d/tokusyu/5.html)　条件が良ければ50m先まで見えるという透明度（検索結果の要約で確かめた）。
+- [沖縄のダイビングの記事（VELTRA）](https://www.veltra.com/jp/guide/domestic/spot-domestic/1894/)　潜ると会える生き物。
+- Wikipedia日本語版の[カクレクマノミ](https://ja.wikipedia.org/wiki/カクレクマノミ)、[チンアナゴ](https://ja.wikipedia.org/wiki/チンアナゴ)、[ツノダシ](https://ja.wikipedia.org/wiki/ツノダシ)、[アオウミガメ](https://ja.wikipedia.org/wiki/アオウミガメ)　模様・数・くせ。クマノミの白帯3本、ツノダシの糸のような背びれ、チンアナゴの巣穴、ウミガメの甲羅の並び。
+- 岩の並び、深さ、群れの数は街の大きさに合わせて決めたもので、実際の海の測量ではない。
+- 編集用ファイルは assets/reef.blend。再生成には tools/blender/reef.py を使う。

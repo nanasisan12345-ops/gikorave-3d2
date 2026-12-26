@@ -4,6 +4,7 @@ import { floodlit, lighthouse } from './landmarks.js'
 import { lighthouseDeck } from './town.js'
 import { T, Kit, TAU, flat, worldPlane, pools } from './art.js'
 import { lightTown, nightfall } from './night-light.js'
+import { water } from './sea-light.js'
 const noise = `
  float hash(vec2 p){return fract(sin(dot(p,vec2(51.23,64.29)))*4392.113);}
  float noise(vec2 p){
@@ -13,7 +14,7 @@ const noise = `
 const vertexShader = `varying vec3 v;void main(){vec4 w=modelMatrix*vec4(position,1.);v=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`
 export function atmosphere(scene, k, models) {
   const uniforms = {
-    waveTime:{value:0},detail:{value:1},
+    waveTime:{value:0},detail:{value:1},murk:water.murk,thick:water.thick,
     time: { value: 0 }, phase:{value:Math.PI}, fire:{value:new T.Vector4()},
     cloudiness: { value: 0 },
     wind: { value: 0.12 },
@@ -115,7 +116,7 @@ export function atmosphere(scene, k, models) {
       vertexShader,
       fragmentShader: `
   uniform vec4 fire; uniform float phase,waveTime,detail;
-  uniform float cloudiness,wind,haze,travel;uniform vec3 hazeTint;varying vec3 v;uniform vec3 water,low,disc;uniform float time,night,dusk;
+  uniform float cloudiness,wind,haze,travel;uniform vec3 hazeTint;varying vec3 v;uniform vec3 water,low,mid,disc,murk;uniform float thick;uniform float time,night,dusk;
   ${noise}
   void main(){
    vec2 p=v.xz; float t=time*.88+travel;
@@ -127,14 +128,31 @@ export function atmosphere(scene, k, models) {
    float n=noise(p*vec2(3.1,.48)+vec2(t*.81,t*.1));
    float swell=sin(edge*5.+n*3.+t*1.7);
    float d=distance(cameraPosition,v);vec3 dir=normalize(v-cameraPosition);
-   if(cameraPosition.y < -1.){
-     float glow=pow(max(0.,dot(dir,normalize(vec3(.34,1.,.15)))),14.);
-     gl_FragColor=vec4(mix(vec3(.04,.48,.66),vec3(.62,.94,1.),n*.56+.13*swell+.61*glow)*(1.-.55*night),1.);
+   if(cameraPosition.y < -.6){
+     // From below: the whole sky in one round window overhead, and the lagoon mirrored around it.
+     vec2 lean=.17*vec2(noise(p*1.9+t)-.5,noise(p.yx*1.7-t*.8)-.5)+.07*vec2(sin(p.x*2.3+n*4.+t*1.6),cos(p.y*2.1-t*1.3+n*3.));
+     float c=abs(dot(dir,normalize(vec3(lean.x,1.,lean.y))));
+     float window=smoothstep(.60,.74,c);
+     float glow=pow(max(0.,dot(dir,normalize(vec3(.34+lean.x,1.,.15+lean.y)))),24.);
+     vec3 mirror=murk*(.92+.34*n)+vec3(.02,.09,.08)*(1.-night);
+     vec3 above=mix(vec3(.50,.90,.97),vec3(.90,1.,1.),smoothstep(.72,.98,c))*(1.-.86*night);
+     vec3 seen=mix(mirror,above,window)+vec3(.55,.5,.4)*glow*(1.-night);
+     gl_FragColor=vec4(mix(murk,seen,exp(-d*d*thick*thick)),1.);
      return;
    }
-   vec3 col=mix(water,vec3(.06,.78,.88)*(1.-night*.68),1.-smoothstep(.5,13.,edge));
-   col+=vec3(.05,.11,.14)*(n+(.2+.58*wind)*swell);
-   col=mix(col,vec3(.68,.91,.85)*(1.-night*.67),.55*(1.-smoothstep(0.,3.,edge)));
+   // The rule of the sea floor, as in swimming.js: a pale lagoon, then the drop into the blue.
+   float seaward=max(0.,p.x-beach);
+   float isle=length(p-vec2(55.,-26.4));
+   float deep=min(min(.06+1.25*(1.-exp(-max(0.,edge-.7)*2.4))+max(0.,edge-.7)*.62,4.3+7.*smoothstep(15.,34.,seaward)),2.+max(0.,isle-6.)*1.44);
+   deep=mix(11.3,deep,shore);
+   float outer=max(max(smoothstep(62.,88.,p.x),smoothstep(60.,80.,p.y)*smoothstep(40.,56.,p.x)),1.-shore);
+   float clear=1.-smoothstep(3.,10.,deep);
+   vec3 col=mix(vec3(.62,.95,.88),vec3(.07,.80,.79),smoothstep(.15,3.4,deep));
+   col=mix(col,vec3(.02,.53,.80),smoothstep(4.6,10.6,deep));
+   col=mix(col,vec3(.015,.36,.70),max(outer,smoothstep(50.,84.,p.x)*.8));
+   float mood=max(night,dusk*.62);
+   col=mix(col,water*(1.+(1.1-.5*night)*clear)+vec3(0.,.035,.04)*clear,mood*.88);
+   col+=vec3(.05,.11,.14)*(n-.35+(.2+.58*wind)*swell)*mix(1.,.42,clear);
    col*=1.-.33*cloudiness;
    float ref=abs(dir.z-disc.z+(n-.5)*.14);
    float path=exp(-16.*ref)*smoothstep(.3,.95,dir.x);
@@ -156,7 +174,11 @@ export function atmosphere(scene, k, models) {
    col+=vec3(1.,.47,.04)*(.09+.5*smoothstep(.48,.88,n))*night*exp(-max(0.,dist-7.)*.2);
    float ray=max(0.,dot(offset/max(.1,dist),vec2(cos(time*.2244),-sin(time*.2244))));
    col+=vec3(1.,.84,.48)*pow(ray,128.)*(1.-smoothstep(8.,34.,dist))*(.14+n*.45)*max(night,dusk);
-   col+=vec3(.39,.61,.65)*smoothstep(.93,1.,swell)*smoothstep(.56,.83,n)*(.76-.52*night);
+   col+=vec3(.39,.61,.65)*smoothstep(.93,1.,swell)*smoothstep(.56,.83,n)*(.76-.52*night)*mix(1.,.5,clear);
+   // Seen flat, the surface gives back the sky; looked into, it is a pane over the sand.
+   float flat_=1.-abs(dir.y);
+   float sheen=.02+.98*pow(flat_,5.);
+   col=mix(col,mix(mid,hazeTint,haze),sheen*.34*(1.-.5*night));
    // Keep surf seaward of the visible beach. Suppress it under the north
    // quay, the entrance and the L pier even at grazing camera angles.
    bool basin=p.x>32.02 && p.x<35.08 && p.y>9.02 && p.y<16.1;
@@ -176,7 +198,10 @@ export function atmosphere(scene, k, models) {
      col+=fire.rgb*fire.w*(.26+1.7*smoothstep(.34,.8,n))*path*smoothstep(.08,.41,along)*(1.-smoothstep(.86,1.16,along));
    }
    col=mix(col,hazeTint,clamp(.23*cloudiness+smoothstep(5.,32.,d)*haze,0.,1.));
-   float alpha=mix(.42,1.,smoothstep(1.,23.,edge));
+   float through=deep/sqrt(1.-(1.-dir.y*dir.y)*.565);
+   float alpha=1.-exp(-through*(.092+.05*night+.03*dusk+.05*cloudiness));
+   alpha=max(alpha+(1.-alpha)*sheen*.8,outer);
+   alpha=mix(alpha,1.,smoothstep(34.,75.,d));
    alpha=max(alpha,max(foam,breaker)*.92)*smoothstep(-.22,-.09,edge);
    col=mix(col,mix(low,hazeTint,haze),smoothstep(48.,166.,d+9.*(n-.5)));
    gl_FragColor=vec4(col,alpha);

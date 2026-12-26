@@ -13,9 +13,9 @@ export function coast(k, g, scene, viewer, models) {
   const {position,uv}=sand.geometry.attributes
   for(let i=0;i<position.count;i++){
     const z=17-position.getY(i)
-    // Continue the curved strand below the tide line, from headland to headland.
+    // From headland to headland. At the tide line the sea floor (seabed.js) takes over.
     const edge=strandAt(z),col=i%3
-    const x=col===0?10.5:col===1?edge+.76:edge+3.9
+    const x=col===0?10.5:col===1?edge+.7:edge+.74
     position.setZ(i,col===2?-3.25:0)
     uv.setY(i,(44.5-z)/79)
     position.setX(i,x-18.56)
