@@ -7,6 +7,7 @@
 import { T } from './art.js'
 import { hallSite } from './arcade-front.js'
 import { bankSite } from './south-plan.js'
+import { marquee } from './cinema-front.js'
 
 const models = typeof embeddedCampus === 'undefined' ? null : embeddedCampus
 const { sin, cos, PI, max, min, abs, exp, hypot } = Math
@@ -208,6 +209,7 @@ export function livelyFronts(kit, root, doors) {
     }
   })
 
+  shop('星空シネマ', marquee)
   shop('めがね', (g, put) => {
     const look = gaze(), eyes = [-1, 1].map(s => {
       const eye = new T.Group(), white = put('specseye', 0, 0, 0, eye)

@@ -41,6 +41,13 @@
 - 元ネタにない追加　四辺目の壁（コンビニの窓と雑誌棚・ガラス面、吉野家の窓とガラス面、四畳半の押し入れ）、レジ上の案内板、換気フード、吉野家の厨房機器と時計、座布団、天井と照明。
 - 編集元は assets/konbini.blend、gyudon.blend、yojouhan.blend。tools/blender の同名スクリプトと共通部品 interior.py で再生成する。部屋の組み立ては src/origin-rooms.js。
 
+## 映画館「星空シネマ」（旧・星見座）
+
+小さな町の木造の映画館を参考にした。どの建物も写していない。看板・ポスター・スクリーンの絵はこの街のための自作。寸法はどのページにも載っていなかったので、街の縮尺で決めた。
+- シネマネコ（東京・青梅）　昭和初期の木造の建物を直した63席の映画館。木の小屋組みを見せた客席、小さな売店。 https://www.cinematoday.jp/interview/A0007980 、 https://www.timeout.jp/tokyo/ja/news/newopen-cinema-neko-ome-041521
+- 高田世界館（新潟・上越）　1911年築の木造2階建ての映画館。舞台を縁取る額縁と幕、洋風の正面。 https://ja.wikipedia.org/wiki/高田世界館 、 https://takadasekaikan.com/
+- 利用者の参考画像「星空シネマ_リニューアル案」　紺・赤・金、星と月の看板、チケット売り場、上映表、赤い絨毯、電球。
+
 ## 元ネタの部屋の作り直し（試作 バー774・もなちゃと・G-SQUID）
 - 間取り、家具の並び、色はギコっぽいぽいの公開リポジトリ [iccanobif/gikopoi2](https://github.com/iccanobif/gikopoi2/tree/40c6d8583e9f527a62ec4e6bd2a630a308dffecb/public/rooms) の bar774・monachat・radio_room3 と、同じ版の src/backend/rooms の席と扉の位置を参考にした。元の画像は取り込まず、すべて Blender で作り直した。
 - バー774　カウンターの高さは東京都ユニークベニューの備品資料 [11606](https://uniquevenues-en.metro.tokyo.lg.jp/decoration_pdf/11606.pdf)（バーカウンター 高さ1000〜1080mm）、丸椅子の座面は[カウンターチェアの商品寸法](https://item.rakuten.co.jp/double-oo/25-384/)（座面約70cm）を目安にした。酒瓶のラベルは実在の銘柄を使わず無地と線だけにした。
@@ -155,7 +162,7 @@
 - 川越の蔵造り　[サライ](https://serai.jp/house/220025)、[国土交通省](https://www.mlit.go.jp/common/000147126.pdf)
 - 長崎の洋館　[文化庁](https://www.bunka.go.jp/seisaku/bunkazai/shokai/hozonchiku/pdf/94428201_115.pdf)、[旧オルト住宅](https://tabi-mag.jp/ns0008/)
 
-それ以外の店（夜ふかし、星見座、たこ焼き、時計堂など）は、店の中身から形を考えた創作で、特定の建物を写していない。
+それ以外の店（夜ふかし、たこ焼き、時計堂など）は、店の中身から形を考えた創作で、特定の建物を写していない。
 
 ## 地下街の2軒（2026-12-24）
 

@@ -123,7 +123,7 @@ export function merchant(scene,name) {
     }
     const watch=(x,y,z,col)=>{box(x,y+.03,z,.18,.06,.45,col);cyl(x,y+.095,z,.12,.07,gold);cyl(x,y+.136,z,.091,.02,milk)}
     // A woven runner, wall art and local accent lights break up the long aisles.
-    if(is(/銀河|海風|夜ふかし|レコード|天文|ラムネ|ミズ|港|波音|星見|交番|時計/)){
+    if(is(/銀河|海風|夜ふかし|レコード|天文|ラムネ|ミズ|港|波音|交番|時計/)){
       const color=trim
       box(0,.009,2.19,2.47,.015,4.76,color)
       for(let x of [-1.1,1.1])box(x,.021,2.19,.027,.01,4.59,gold)
@@ -146,7 +146,7 @@ export function merchant(scene,name) {
         for(let j=-2;j<=2;j++)beam([x,.46,-2],[x+j*.19,1.71-.15*Math.abs(j),-2+j%2*.31],.17,j%2?'#2d7047':'#448648')
       }
     }
-    const small=is(/花屋|緑の店|レコード|天文堂|日和湯|写真館|星見座/)
+    const small=is(/花屋|緑の店|レコード|天文堂|日和湯|写真館/)
     box(0,4.02,-5.82,4.49,1.21,.19,oak)
     plane(0,4.02,-5.71,4.32,1.055,plaque(name))
     k.glow(-2.24,4.34,-5.52,1.5,0xffc369,.55)
@@ -446,13 +446,6 @@ export function merchant(scene,name) {
         for(let x of [-3,3]){stand(x,2,-3);box(x,2.22,-3,.74,.81,.15,'!#fff8d1');k.glow(x,2.22,-2.89,2)}
       }
       desk(3.72,1.8);bench(3.72,3.13,Math.PI);tag(stars?'星図':'受付',3.72,.59,2.34,1.1,.35)
-    } else{
-      box(0,.22,-4.21,9.79,.44,3.27,oak);block(0,-4.21,9.79,3.27,.44)
-      art('銀河',7.5,2.75)
-      for(let s of [-1,1])for(let i=0;i<6;i++)cyl(s*(3.61+i*.21),2.32,-4.33,.16,3.87,i%2?trim:red)
-      for(let i=0;i<6;i++)tag('✦',-3+i*1.2,3.03,-4.5,.41,.41,'transparent',gold)
-      for(let s of [-1,1])for(let i=0;i<12;i++)bench(s*(1.51+i%4*.96),-1+Math.floor(i/4)*1.82,Math.PI,trim)
-      counter(-4,4.54,2.4);tag('受付',-4,.63,5.09,1.24,.41);tag('星の演奏会',-4,2.51,-5.67,1.51,.74)
     }
   })
   result.animate=(...args)=>updates.forEach(f=>f(...args))

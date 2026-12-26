@@ -1,6 +1,7 @@
 import { half, label } from './art.js'
 import { lantern } from './props.js'
 import { plaque } from './shop-signs.js'
+import { dressCinema } from './cinema-front.js'
 
 // One building for each shop of the arcade, the plaza and the alleys, modelled in
 // tools/blender/townshops.py. Lengths are on the facade: x right, y up, z to the street.
@@ -39,7 +40,7 @@ export const townFronts = {
   理髪店: { model: 'rihatsu', height: 4.5, sign: [0, 3.25, .94, 3.4, .74], frame: '#c3ccd0', legs: .1, prop: -1, light: 0xf2fff8, eaves: [awning(10.2, 1.03, 2.66, 1)] },
   白波: { model: 'shiranami', height: 6, sign: [0, 3.62, 1.02, 3.2, .76], frame: '#f6f3ea', prop: -1, eaves: [awning(10.2, 1.08, 2.9, 1.1)] },
   珈琲豆: { model: 'coffee', height: 4.5, sign: [0, 3.36, .84, 2.9, .72], frame: '#2f2a28', legs: .2, prop: 1, eaves: [awning(5.9, .98, 2.8, .95)] },
-  星見座: { model: 'hoshimi', height: 7.5, sign: [0, 3.25, 1.18, 3.4, .7], prop: 1, light: 0xffd98a, eaves: [awning(5.9, 1.2, 2.66, 1.14)] },
+  星空シネマ: { model: 'hoshimi', height: 7.5, sign: [0, 4.62, .42, 5.16, 1.56], own: true, prop: 1, light: 0xffd98a, eaves: [awning(5.96, 1.1, 2.68, .6)], dress: dressCinema },
   開発局: { model: 'kaihatsu', height: 4.4, sign: [0, 3.12, .09, 2.4, .56], frame: '#8f7f78', prop: 0, eaves: [[0, .48, 5.8, 1, 2.2, 2.42]],
     dress(k) {
       column(k, -1.55, 2.12, .012, .19, '押し売り', '#7a706a', '#d9cfc6')
@@ -84,7 +85,7 @@ export function townShop(k, g, x, z, w, yaw, name) {
       if (shop.legs) for (const s of [-1, 1])
         k.box(sx + s * sw * .36, sy - sh / 2 - .08 - shop.legs / 2, sz - .07, .1, shop.legs + .02, .1, shop.frame)
     }
-    k.plane(sx, sy, sz + .012, sw, sh, plaque(name))
+    if (!shop.own) k.plane(sx, sy, sz + .012, sw, sh, plaque(name))
     shop.dress?.(k)
     k.shade(0, .01, .16, w * 1.45, 2.65)
     k.glow(0, sy + .1, sz + .16, sw * 1.12, 0xffb669, .22)

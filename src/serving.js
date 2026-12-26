@@ -11,6 +11,7 @@ const bar={
 }
 import { bowlOf, drawBowl } from './gyudon.js'
 import { drawMona, isMona } from './mona-menu.js'
+import { drawCinema, isCinema } from './cinema-menu.js'
 export const isBarDrink=kind=>Object.hasOwn(bar,kind)
 export function drawServing(c,{kind:k,left},x,y,sip){
   c.save()
@@ -34,6 +35,7 @@ export function drawServing(c,{kind:k,left},x,y,sip){
   const stick=()=>{c.fillStyle='#d9b878';c.strokeStyle=rim;c.lineWidth=1;c.beginPath();c.rect(-1.6,4,3.2,15);c.fill();c.stroke()}
   if(bowlOf(k))drawBowl(c,k,left,{shape,oval})
   else if(isMona(k))drawMona(c,k,left,{shape,oval})
+  else if(isCinema(k))drawCinema(c,k,left,{shape,oval})
   else if(k==='yaki'||k==='yakimi'||k==='koge'){
     // On its skewer in the hand, eaten from the top.
     const dark=k==='koge',skin=dark?'#2a211f':k==='yaki'?'#b8702f':'#dca765',back=dark?'#171211':k==='yaki'?'#7c4220':'#94572a'

@@ -100,31 +100,94 @@ for i in range(12):t=i/12;u=(i+1)/12;beam('Bean groove',(.62+1.66*t,4.75+.15*sin
 entry('solid','2f2a28','glow_ffd9a4',panel='7b4a30');flank(W,(1.8,),black);post('Barrel sack',2.3,0,.5,.64,.24,'c9ad7c',9,.27);post('Sack top',2.3,.5,.56,.64,.22,'3d2219',9);box('Scoop',2.36,.6,.7,.14,.06,.2,gold)
 finish('coffee')
 
-# Hoshimiza: a picture palace with marquee, bulbs and a star pylon.
+# 星空シネマ: a wooden picture house in navy and gold. A great shaped sign under seven bare
+# lamps, a ticket booth, posters on both sides of the doors, a red carpet out to the street.
+# The letters of the sign, the posters and the timetable are put on by src/cinema-front.js.
 begin('Picture palace')
-velvet='8c1823'
-shell(W,7.3,'232b5c',[(-2.75,-1.0,.6,2.45,velvet),(-.85,.85,0,2.5,'glow_ffcf8a'),(1.0,2.75,.6,2.45,velvet)],1.2,floor='8c1823')
-plan('Marquee',[(-W,0),(-W,.75),(-W+.35,1.1),(W-.35,1.1),(W,.75),(W,0)],2.72,3.78,'f0c65a');plan('Marquee face',[(-W+.12,0),(-W+.12,.8),(-W+.42,1.13),(W-.42,1.13),(W-.12,.8),(W-.12,0)],2.86,3.64,'171d44')
-for i in range(14):
-    for y in (2.79,3.71):front('Bulb',oval(-2.5+i*.385,y,.055,n=6),1.1,1.16,'glow_fff0b8')
-for i in range(5):
-    for j in range(2):post('Soffit bulb',-2.2+i*1.1,2.67,2.72,.3+j*.4,.09,'glow_fff0b8',8)
-def posters(s):
-    x=s*1.87;glaze(x-.87,x+.87,.6,2.45,1,1,'f0c65a');box('Poster',x,1.55,-.12,1.4,1.55,.03,('2a6a8f','d98a3a')[s>0])
-    if s<0:
-        front('Film moon',oval(x+.25,1.95,.28,n=14),-.1,-.08,'glow_ffe9a8');front('Film hill',[(x-.7,.8),(x+.7,.8),(x+.7,1.15),(x+.1,1.5),(x-.7,1.0)],-.09,-.07,'173a4f');cat(x-.2,1.35,.2,-.08)
-    else:
-        front('Film sun',oval(x,1.3,.42,n=16,a0=0,a1=pi),-.1,-.08,'glow_fff0b8');front('Film sea',[(x-.7,.8),(x+.7,.8),(x+.7,1.3),(x-.7,1.3)],-.09,-.07,'2a6a8f');front('Film sail',[(x-.1,1.35),(x+.3,1.35),(x-.1,1.95)],-.07,-.05,'fffaf0')
-    for i in range(6):x0=s*(1.05+i*.33);block('Fluted rib',*sorted((x0-.08,x0+.08)),3.8,6.7-.34*i,-.05,.08+.02*(i%2),('303b78','f0c65a')[i==5])
-    front('Shoulder star',[(s*2.35+(.3 if i%2==0 else .12)*cos(half+i*pi/5),6.4+(.3 if i%2==0 else .12)*sin(half+i*pi/5)) for i in range(10)],.0,.08,'glow_ffe28a')
-both(posters)
-block('Pylon',-.62,.62,3.78,8.1,-.6,.42,velvet);block('Pylon edge',-.72,-.6,3.78,8.2,-.62,.46,'f0c65a');block('Pylon edge',.6,.72,3.78,8.2,-.62,.46,'f0c65a')
-for i in range(12):
-    for s in (-1,1):front('Bulb',oval(s*.66,3.95+i*.37,.045,n=6),.46,.51,'glow_fff0b8')
-front('Great star',[((.72 if i%2==0 else .3)*cos(half+i*pi/5),8.3+(.72 if i%2==0 else .3)*sin(half+i*pi/5)) for i in range(10)],-.2,.2,'glow_ffdf70')
-entry('solid','f0c65a','glow_ffe0a0',w=1.36,h=2.45,z=-.5,panel='6d1420')
-for s in (-1,1):beam('Curtain',(s*.78,2.45,-.2),(s*.8,.2,-.2),.14,velvet);beam('Curtain',(s*.62,2.45,-.22),(s*.74,1.2,-.22),.16,velvet)
-flank(W,(1.8,4.8),'f0c65a');post('Rope post',2.3,.06,.86,.64,.04,gold,8);post('Rope foot',2.3,0,.06,.64,.2,gold,12);dome('Rope knob',2.3,.86,.64,.08,.1,gold,8,2)
+navy2,navy3,gilt,velvet,oak2='1f2a63','263372','e0b04c','9d1f2b','6b3a24'
+shell(W,6.25,navy2,[(-2.82,-1.62,1.02,2.42,'glow_ffcf8a'),(-.86,.86,0,2.5,'glow_ffcf8a')],1.3,floor=velvet)
+# Boards: a shadow line between them, and a gilded post at both ends.
+for i in range(17):
+    x=-W+.35*(i+.55)
+    for y0,y1 in ((3.36,6.2),(.42,2.62)):
+        if y0<1 and (-2.95<x<-1.5 or abs(x)<.98):continue
+        block('Board line',x-.018,x+.018,y0,y1,-.01,.022,navy3)
+block('Base',-W,-.86,0,.42,0,.07,oak2);block('Base',.86,W,0,.42,0,.07,oak2)
+for y,h,d in ((.42,.05,.1),(3.3,.08,.12),(6.12,.14,.16)):
+    if y<1:
+        for a,b in ((-W,-.88),(.88,W)):block('Gilt line',a,b,y,y+h,0,d,gilt)
+    else:block('Gilt line',-W,W,y,y+h,0,d,gilt)
+for s in (-1,1):block('Corner post',*sorted((s*(W-.16),s*W)),0,6.25,0,.12,oak2);block('Corner gilt',*sorted((s*(W-.19),s*(W-.15))),.4,6.2,0,.135,gilt)
+# Parapet with a stepped, rounded crest.
+def crest(w,y,g=0):
+    p=[(-w,y),(w,y),(w,y+.34),(w*.74,y+.34)]
+    p+=[(w*.74-w*.16*sin(half*i/6),y+.34+.36*(1-cos(half*i/6))) for i in range(1,7)]
+    p+=[(1.42*cos(t),y+.70+.62*sin(t)) for t in (pi*i/16 for i in range(17))]
+    p+=[(-(w*.74-w*.16*sin(half*i/6)),y+.34+.36*(1-cos(half*i/6))) for i in range(6,0,-1)]
+    return p+[(-w*.74,y+.34),(-w,y+.34)]
+front('Crest edge',[(x*1.0,y+(.09 if y>6.3 else 0)) for x,y in crest(W,6.2)],-.42,.06,gilt);front('Crest',crest(W-.09,6.2),-.36,.1,navy2)
+def fivestar(x,y,r,z0,z1,c,turn=0):front('Star',[(x+(r if i%2==0 else r*.42)*cos(half+turn+i*pi/5),y+(r if i%2==0 else r*.42)*sin(half+turn+i*pi/5)) for i in range(10)],z0,z1,c)
+def crescent(x,y,r,z0,z1,c,n=14):
+    a=[(x+r*cos(t),y+r*sin(t)) for t in (-.62*pi+1.24*pi*i/n+pi for i in range(n+1))];b=[(x+r*.42+r*.80*cos(t),y+r*.80*sin(t)) for t in (-.60*pi+1.2*pi*i/n+pi for i in range(n+1))]
+    for i in range(n):front('Moon',[a[i],a[i+1],b[i+1],b[i]],z0,z1,c)
+crescent(-.12,7.02,.42,.1,.2,'glow_ffe28a');fivestar(.34,7.16,.24,.1,.2,'glow_ffe9a0');fivestar(-1.62,6.62,.13,.1,.17,'glow_ffe9a0',.2);fivestar(1.62,6.62,.13,.1,.17,'glow_ffe9a0',-.2)
+# The great sign stands on four brackets: a gilded outline, a red line, the navy board.
+def shaped(w,h,y,c=.3,n=7):
+    out=[]
+    for sx,sy in ((1,-1),(1,1),(-1,1),(-1,-1)):
+        arc=[(sx*(w/2-c*cos(half*i/n)),y+sy*(h/2-c*sin(half*i/n))) for i in range(n+1)]
+        arc=[(sx*(w/2-c+0*i),0) for i in ()]+[(sx*(w/2-c*sin(half*i/n)),y+sy*(h/2-c*(1-0)*cos(half*i/n))) for i in range(n+1)]
+        out+=arc if (sx>0)==(sy>0) else arc[::-1]
+    return out
+SY=4.62
+front('Sign edge',shaped(5.5,1.9,SY),.16,.36,gilt);front('Sign line',shaped(5.32,1.72,SY),.3,.4,velvet);front('Sign board',shaped(5.16,1.56,SY),.3,.42,'141b45')
+for sx in (-1,1):
+    for y in (SY-.62,SY+.62):block('Sign bracket',*sorted((sx*2.3,sx*2.42)),y-.05,y+.05,0,.18,black)
+def round_sign(n,x0,x1,y,z):
+    for i in range(n):front('Bulb',oval(x0+(x1-x0)*i/(n-1),y,.05,n=6),z,z+.06,'glow_fff0b8')
+# Seven bare lamps on bent arms light it from above.
+for i in range(7):
+    x=-2.34+i*.78
+    beam('Lamp arm',(x,5.86,.0),(x,5.98,.3),.035,black);beam('Lamp arm',(x,5.98,.3),(x,5.9,.6),.035,black)
+    post('Lamp shade',x,5.76,5.9,.62,.17,'24407e',10,.06);dome('Lamp',x,5.77,.62,.085,.12,'glow_ffe9b0',8,3,True)
+# Canopy with a scalloped red edge and bulbs above and below.
+plan('Canopy',[(-W,0),(-W,.72),(-W+.3,1.04),(W-.3,1.04),(W,.72),(W,0)],2.94,3.14,navy2);plan('Canopy edge',[(-W-.03,0),(-W-.03,.74),(-W+.29,1.08),(W-.29,1.08),(W+.03,.74),(W+.03,0)],3.14,3.22,gilt)
+for i in range(13):
+    x=-W+.3+(2*W-.6)*(i+.5)/13;h=(2*W-.6)/26
+    front('Scallop',[(x-h,2.96)]+[(x-h*cos(t),2.80-.13*sin(t)) for t in (pi*j/6 for j in range(7))]+[(x+h,2.96)],1.03,1.07,(velvet,'b92b36')[i%2]);front('Fringe',[(x-h*cos(t),2.80-.13*sin(t)) for t in (pi*j/6 for j in range(7))]+[(x+h*cos(t),2.765-.13*sin(t)) for t in (pi*j/6 for j in range(7))],1.035,1.08,gilt)
+for s in (-1,1):block('Valance end',*sorted((s*(W-.02),s*W)),2.76,2.96,.02,.72,velvet)
+round_sign(16,-2.55,2.55,3.05,1.04)
+for i in range(6):
+    for j in range(2):post('Soffit bulb',-2.25+i*.9,2.9,2.95,.3+j*.4,.08,'glow_fff0b8',8)
+# The ticket booth on the left: a little wooden house of its own under the canopy.
+bx,bw=-2.22,.68
+block('Booth',bx-bw,bx+bw,0,1.0,0,.29,oak2);wall(bx-bw,bx+bw,1.0,2.6,.17,.29,oak2,[(bx-.52,bx+.52,1.06,2.12)])
+for i in range(5):block('Booth panel',bx-.6+i*.25,bx-.4+i*.25,.12,.88,.29,.315,'84492d')
+for s in (-1,1):block('Booth side',*sorted((bx+s*bw,bx+s*(bw-.07))),1.0,2.6,0,.19,oak2);post('Booth column',bx+s*(bw-.05),0,2.6,.305,.042,gilt,8)
+block('Booth sill',bx-bw-.04,bx+bw+.04,.98,1.06,.12,.352,'8c5232');block('Booth sill gilt',bx-bw-.04,bx+bw+.04,.965,.985,.3,.355,gilt)
+for i in range(9):
+    a,b=pi*i/9,pi*(i+1)/9
+    part('Booth roof',[(bx-.8*cos(t)*k,2.42+.42*sin(t)*k,z) for z,k in ((.02,1),(.52,1)) for t in (a,b)],[(0,1,3,2)],('8c1823','a52634')[i%2])
+front('Booth gable',[(bx-.74*cos(t),2.42+.38*sin(t)) for t in (pi*i/14 for i in range(15))],.36,.46,'84492d');ring('Booth moon ring',bx,2.58,.1,.13,.46,.49,gilt,12);dome('Booth lamp',bx,2.16,.5,.07,.09,'glow_ffe2a4',8,3,True)
+for i in range(3):block('Booth grille',bx-.3+i*.3-.01,bx-.3+i*.3+.01,1.72,2.12,.2,.22,gilt)
+box('Ticket roll',bx+.34,1.12,.24,.16,.12,.12,'e8b04a');box('Bell',bx-.36,1.1,.24,.12,.08,.12,gold)
+# Frames of the posters; two to the right of the doors, one between them and the booth.
+for x,w in ((-1.22,.5),(1.2,.44),(1.78,.44)):
+    h=w*1.44;y=1.62
+    block('Poster frame',x-w/2-.06,x+w/2+.06,y-h/2-.06,y+h/2+.06,.02,.07,gilt);block('Poster back',x-w/2,x+w/2,y-h/2,y+h/2,.06,.078,'0d1231')
+    beam('Poster lamp',(x,y+h/2+.08,.05),(x,y+h/2+.16,.2),.03,black);box('Poster lamp',x,y+h/2+.15,.22,.24,.05,.09,'glow_ffe0a0')
+# Navy doors with round windows and long gold handles.
+for s in (-1,1):
+    x=s*.41
+    box('Leaf',x,1.2,-.3,.8,2.4,.09,navy3);box('Leaf edge',x,1.2,-.26,.7,2.24,.02,gilt);box('Leaf face',x,1.2,-.25,.66,2.2,.03,navy2)
+    front('Leaf light',oval(x,1.72,.2,n=16),-.24,-.2,'glow_ffdf9c');ring('Leaf ring',x,1.72,.2,.25,-.24,-.18,gilt,16);box('Leaf cross',x,1.72,-.2,.02,.4,.02,gilt);box('Leaf cross',x,1.72,-.2,.4,.02,.02,gilt)
+    box('Leaf panel',x,.55,-.23,.44,.6,.03,navy3);box('Kick',x,.12,-.225,.62,.16,.03,gilt);post('Handle',s*.1,.85,1.5,-.16,.028,gold,8)
+    beam('Door curtain',(s*.83,2.5,-.12),(s*.8,.9,-.12),.13,velvet);beam('Door curtain',(s*.62,2.52,-.13),(s*.79,1.5,-.13),.15,velvet);box('Curtain tie',s*.79,1.32,-.08,.17,.06,.14,gilt)
+block('Door head',-.94,.94,2.46,2.6,-.02,.1,gilt)
+# The timetable stands on the pavement at the right.
+for s in (-1,1):beam('Stand leg',(2.3+s*.36,0,.78),(2.3+s*.34,1.62,.60),.05,oak2);beam('Stand leg',(2.3+s*.36,0,.40),(2.3+s*.34,1.6,.56),.045,oak2)
+front('Stand top',[(2.3-.4*cos(t),1.60+.13*sin(t)) for t in (pi*i/10 for i in range(11))],.55,.63,gilt)
+flank(W,(1.8,4.8),gilt)
 finish('hoshimi')
 
 # ---- Harbour street ---------------------------------------------------------

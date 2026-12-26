@@ -42,7 +42,10 @@ import { atIslandShore, landings, lagoon, swimPoint, swimY, embark, waveGap, rid
 import { upper, lower, stepY, ascentView, descentView, stairTarget, landing, length as stairLength } from './metro.js'
 import { northStreet } from './north.js'
 import { balconyLevel,glimpse,hitBalcony } from './balcony.js'
-import { stairLevel,indoorLevel,stationGate,stationLength,hitFlight,hitDais } from './station-steps.js'
+import { stairLevel,indoorLevel,stationGate,stationLength,hitFlight,hitDais,hitTiers } from './station-steps.js'
+import { cinema } from './cinema.js'
+import { cinemaHall } from './cinema-hall.js'
+import { clock as filmClock } from './cinema-films.js'
 import { rooms, streetExit, wings } from './room-list.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
@@ -389,6 +392,9 @@ const bank = bankLine({ toast, hand: m => fire.message(m) || giving.message(m), 
 } })
 const mona = monachat({ player, panel, modal: $('modal'), toast: (...a) => toast(...a), send: m => onlineChat.easel(m), muted: id => onlineChat.muted(id), nearby: () => onlineChat.nearby(),
   speakers: () => [player, clerk, visitor, ...keepers.people.filter(p => p.indoor)].filter(p => !p.hidden) })
+filmClock.now = () => programs.now()
+const film = cinema({ player, hall: () => inside?.film, volume: () => music.mutedByUser ? 0 : music.volume, toast: (...a) => toast(...a), modal: $('modal'), game: $('game'),
+  sit: () => { if (nearbySeat(ground, player, seatNeighbors()).slot) $('sit').click() } })
 const onlineChat = townChat(player, scene, returnToArrival, {
   bank,
   easel: mona,
@@ -1239,7 +1245,7 @@ function updateSound(elapsed) {
   if (!playing) return
   const club = clubLevel(player)
   for (const source of [music, radio]) {
-    const target = source === music ? club : inside?.screen ? (broadcast.active ? 0 : 1) : hillLevel(player)
+    const target = film.active ? 0 : source === music ? club : inside?.screen ? (broadcast.active ? 0 : 1) : hillLevel(player)
     const level = approach(source.proximity, target, elapsed)
     if (source.proximity === level) continue
     source.proximity = level
@@ -1603,6 +1609,7 @@ function closeInterior() {
   keepers.leave()
   iwao.leave()
   mona.leave()
+  film.close()
   for (const p of [clerk, visitor]) {
     lives.get(p)?.stop()
     lives.delete(p)
@@ -1627,7 +1634,8 @@ $('door').onclick = () => {
   if(wings[nearest.name]===2)return visitRoom(2)
   entrance = nearest
   const kind = category(entrance.name)
-  if (kind!=='studio' && shops[shopKey(entrance.name)]) inside=merchant(scene,entrance.name)
+  if (shopKey(entrance.name)==='星空シネマ') { inside=cinemaHall(scene); inside.film.broken=film.broken }
+  else if (kind!=='studio' && shops[shopKey(entrance.name)]) inside=merchant(scene,entrance.name)
   else {
     if (!interiors.has(kind)) interiors.set(kind, room(scene, kind))
     inside = interiors.get(kind)
@@ -1649,6 +1657,7 @@ $('door').onclick = () => {
             : 'ほたる'
   Object.assign(clerk, {
     x:inside.host?.x??.69,z:inside.host?.z??-90.33,
+    ...(inside.host?.dir!=null?{dir:inside.host.dir}:{}),
     name,
     avatar: indoorAvatar(name),
     hidden: muted.has(name),
@@ -1672,7 +1681,8 @@ $('door').onclick = () => {
       if(point)Object.assign(guest,{x:point.x,z:point.z})
     }
   }
-  moveDoor(0, -86.45, 0, 'inside')
+  moveDoor(0, inside.start?.z ?? -86.45, 0, 'inside')
+  if(inside.film){pitch=.27;zoom=inside.zoom[camera.aspect<.8?1:0]}
   if (inside.prints) studio.hang(inside.prints)
   if(inside.shop){pitch=.34;zoom=camera.aspect<.8?8.75:6.45}
 }
@@ -1972,7 +1982,7 @@ function clickWalk(x, y) {
         return setPath(ground.route(player,door))
     }
   }
-  const raised=inside && (hitBalcony(ray.ray,ground.balcony) || ground.dais && hitDais(ray.ray,ground.dais))
+  const raised=inside && (hitBalcony(ray.ray,ground.balcony) || ground.dais && hitDais(ray.ray,ground.dais) || ground.tiers && hitTiers(ray.ray,ground.tiers))
   const hit = raised ? {point:raised} : ray.intersectObjects(inside ? [inside.floor] : floors, false)[0]
   if (!hit) return toast('歩ける場所を選んでください',true)
   const entrances=inside?inside.links:hit.point.z< -37?ground.doors:null
@@ -2161,6 +2171,7 @@ const eye = new T.Vector3(),
 const resolveCamera = createOrbit()
 let peek=0
 function follow(dt) {
+  if (film.frame(camera, dt)) return
   if (player.activity?.kind==='wheel' && player.seat?.slot.ride) {
     if (!wheelOverview) {
       // Look out through the window on the side facing the selected view.
@@ -2513,6 +2524,8 @@ function loop(now) {
   if(playing)keepers.tick(time,player)
   if(playing)iwao.tick(time,elapsed)
   if(playing)mona.tick(time,Math.min(.1,elapsed),camera)
+  if(playing)film.tick()
+  if(inside?.film){inside.film.watching=film.active;inside.film.covered=film.showing}
   const minute = towerTime.minute
   if (playing && bells && realNow - lastDusk > 5000 && strikes(lastMinute, minute))
     music.ambience?.chime(player, mode === 0, climate.season)

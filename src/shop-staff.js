@@ -48,6 +48,7 @@ export const pitches = [
   { name: 'みなと', type: 'bear', stall: '波止場スタンド', x: mall.x1 - .1 - bay, z: -8.09 - aside, quay: true, outfit: dress(1, 0) },
   { name: 'はんな', type: 'fox', x: mall.x1 + .52, z: -11.88, outfit: dress(1, 2), line: '帆布のかばんと港の硝子、どちらも手づくりです。ゆっくり見ていってね。' },
   { name: 'うみか', type: 'snow', x: mall.sea[0] - .5, z: -11.35, dir: -half, outfit: dress(2, 1), line: 'この海図、灯台の島まで描いてあるんですよ。' },
+  { name: 'みちる', type: 'moon', x: -20.06, z: 33.56, dir: -half, step: .34, outfit: dress(2, 1), line: 'いらっしゃいませ。今日の3本を、上映表の時刻に毎時くり返し上映しています。途中からでも、みんなと同じ場面が見られますよ。' },
   { name: 'しげ', type: 'rice', counter: '海づり屋', x: keeperAt.x, z: keeperAt.z, dir: half, outfit: dress(2, 1, 2) },
 ]
 
@@ -55,8 +56,9 @@ export const pitches = [
 export function shopStaff(ground) {
   const near = new Set()
   const outdoors = pitches.map((s, i) => {
-    const y = s.stall ? level(s.x, s.z, footHeight(s.quay ? mall.x1 + 1 : mall.street + 1, s.z)) + .1 + (s.up ?? 0) : 0
-    if (!s.stall) ground.round(s.x, s.z, .26, 1.2)
+    const y = s.stall ? level(s.x, s.z, footHeight(s.quay ? mall.x1 + 1 : mall.street + 1, s.z)) + .1 + (s.up ?? 0) : s.step ?? 0
+    // The one in the ticket booth stands within the walls of the house.
+    if (!s.stall && !s.step) ground.round(s.x, s.z, .26, 1.2)
     return Object.assign(actor(s.name, avatarIndex(s.type), s.x, s.z, { npc: true, dir: s.dir ?? half, phase: i * 1.9, outfit: s.outfit, stand: y, line: s.line }), { keeper: true, shop: s.stall ?? s.counter })
   })
   // Two figures serve every room; only one room is ever open.

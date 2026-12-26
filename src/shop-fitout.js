@@ -396,13 +396,13 @@ export function featureShop(scene,name){
 // Each shop has an independently chosen display bay, lighting direction,
 // floor finish and frontage. The service end stays at local Z = -6.
 export function retail(name,wall,trim,updates){
-  const coast=/波音|港の|海風荘|ミズイロ/.test(name), night=/星見|天文|夜ふかし|宵待/.test(name)
+  const coast=/波音|港の|海風荘|ミズイロ/.test(name), night=/天文|夜ふかし|宵待/.test(name)
   const tea=/茶房|海風荘|月見|夕月/.test(name), office=/交番|開発局|写真館|時計|めがね/.test(name)
   const side=/花屋|レコード|ラムネ|ミズイロ|海風荘|夕月|月見|たこ焼き|うどん|夜ふかし|写真館|開発局/.test(name)?3:1
   const seed=[...name].reduce((s,c)=>s+c.charCodeAt(0),0)
   const color=night?'#4a3554':office?'#b0a28b':/ソーダ|ラムネ/.test(name)?'#82c3c8':'#cc9e75'
-  const flooring=/うどん|金魚|洋食|星見|ソーダ|港|交番|開発局|夜ふかし|時計堂|ラムネ/.test(name)?tiles(/金魚/.test(name)?'#466369':color,12+(seed%5)*3,13+seed%8):undefined
-  const opts={wall,trim,dim:night,w:/写真館|時計堂|星見座|港の雑貨店|洋食|ミズイロ|夕映え/.test(name)?12.27:13,surface:flooring}
+  const flooring=/うどん|金魚|洋食|ソーダ|港|交番|開発局|夜ふかし|時計堂|ラムネ/.test(name)?tiles(/金魚/.test(name)?'#466369':color,12+(seed%5)*3,13+seed%8):undefined
+  const opts={wall,trim,dim:night,w:/写真館|時計堂|港の雑貨店|洋食|ミズイロ|夕映え/.test(name)?12.27:13,surface:flooring}
   const lamps=night?[[-4,-2.85,3.71],[4,-2.85,3.71],[0,3,4.38]]:
     tea?[[-2.84,-1,3.52],[2.84,2,3.56]]:office?[[-3.6,1,4],[3.6,-1,4]]:
     Array.from({length:4},(_,i)=>[-4.65+i*3.1,seed%3===0?-.4:-2.6,3.6+(i%2)*.33])
@@ -421,7 +421,7 @@ export function retail(name,wall,trim,updates){
     }
     // Display entrance, half-height returns. Keep the line to the exit open.
     const start=tea?4.91:office?4.6:night?5.56:5.16
-    if(!/星見座|金魚|宵待|開発局|ラムネ|月見堂|波音|うどん|写真館|時計|洋食|たこ焼き/.test(name)){
+    if(!/金魚|宵待|開発局|ラムネ|月見堂|波音|うどん|写真館|時計|洋食|たこ焼き/.test(name)){
       for(let s of [-1,1]){
         if((tea||office||coast)&&s===1)continue
         const x=(X+2.41)/2*s,w=X-2.41

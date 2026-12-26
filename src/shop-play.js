@@ -11,7 +11,7 @@ export const activities={
   理髪店:'鏡で身支度',白波:'ボードを彩る',古書店:'立ち読み',日用品店:'タオルを染める',
   交番:'道を聞く',めがね:'視力ゲーム',レコード:'試聴する',ラヂヲ局:'スタジオ棟へ',
   時計堂:'ぜんまいを巻く',写真館:'記念撮影',天文堂:'星座を探す',金魚屋:'えさをあげる',
-  緑の店:'鉢を育てる',花屋:'花束を作る',星見座:'上映する',港の雑貨店:'絵はがきを作る',
+  緑の店:'鉢を育てる',花屋:'花束を作る',港の雑貨店:'絵はがきを作る',
 }
 const $=id=>document.getElementById(id)
 const picture=parts=>'<svg viewBox="0 0 240 130" aria-hidden="true">'+parts+'</svg>'
@@ -272,14 +272,11 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,
         }
         return arrange()
       }
-      case '天文堂':case '星見座':{
-        const theater=shop==='星見座'
-        const skies=theater?['港の夕焼け','月夜の灯台']:['北斗七星','カシオペヤ座']
+      case '天文堂':{
+        const skies=['北斗七星','カシオペヤ座']
         const show=i=>{
           const points=i?[[33,41],[75,83],[116,37],[160,77],[201,29]]:[[26,29],[61,40],[86,65],[123,59],[135,98],[188,91],[199,48],[123,59]]
-          const scene=theater?'<rect width="240" height="130" fill="'+(i?'#253558':'#cc7368')+'"/>'+circle(68,61,28,'#ffedaf')+
-            '<rect y="84" width="240" height="46" fill="#326584"/><path d="M181 33L40 14V48Z" fill="#fff9af" opacity=".5"><animate attributeName="opacity" values=".1;.8;.1" dur="3s" repeatCount="indefinite"/></path><path d="M166 94L174 31H188L196 94Z" fill="white"/><path d="M166 28L181 14L196 28Z" fill="#bb4248"/>':
-            '<polyline points="'+points.join(' ')+'" stroke="#6d94c6" fill="none"/>'+points.map(([x,y])=>circle(x,y,4,'#fff9ad')).join('')
+          const scene='<polyline points="'+points.join(' ')+'" stroke="#6d94c6" fill="none"/>'+points.map(([x,y])=>circle(x,y,4,'#fff9ad')).join('')
           choose(skies[i],picture(scene),skies,show)
         }
         return show(0)

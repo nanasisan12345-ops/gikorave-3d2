@@ -27,7 +27,22 @@ export function hitDais({origin:p,direction:v},o){
   const t=(o.h-p.y)/v.y,x=p.x+t*v.x,z=p.z+t*v.z
   if(t>0 && daisLevel(o,x,z)!=null)return {x,y:o.h,z}
 }
-export const indoorLevel=(g,x,z,smooth)=>stairLevel(g.flight,x,z,smooth) ?? daisLevel(g.dais,x,z,smooth) ?? balconyLevel(g.balcony,x,z,smooth)
+// The rows of a picture house: every edge along z is one step higher than the floor before it.
+export function tierLevel(o,x,z,smooth=false){
+  if(!o || Math.abs(x)>o.x+.5 || z>o.back || z<o.edges[0]-.3)return
+  let y=0
+  for(const e of o.edges)y+=smooth?Math.max(0,Math.min(1,(z-e+.28)/.56)):+(z>e)
+  return y*o.rise
+}
+export function hitTiers({origin:p,direction:v},o){
+  let best=null
+  o.edges.forEach((e,i)=>{
+    const y=(i+1)*o.rise,t=(y-p.y)/v.y,x=p.x+t*v.x,z=p.z+t*v.z,end=o.edges[i+1]??o.back
+    if(t>0 && z>e && z<=end && Math.abs(x)<o.x && (!best || t<best.t))best={t,x,y,z}
+  })
+  return best
+}
+export const indoorLevel=(g,x,z,smooth)=>stairLevel(g.flight,x,z,smooth) ?? daisLevel(g.dais,x,z,smooth) ?? balconyLevel(g.balcony,x,z,smooth) ?? tierLevel(g.tiers,x,z,smooth)
 export function hitFlight(ray,o){
   const {origin:p,direction:v}=ray
   let nearest=Infinity

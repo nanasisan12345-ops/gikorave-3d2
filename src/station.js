@@ -9,7 +9,7 @@ const $ = (id) => document.getElementById(id)
 let loading
 
 // Only contact YouTube after this visitor chooses to play a video.
-function youtube() {
+export function youtube() {
   if (window.YT?.Player) return Promise.resolve(window.YT)
   if (!loading)
     loading = new Promise((resolve, reject) => {

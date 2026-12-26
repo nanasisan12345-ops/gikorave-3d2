@@ -38,7 +38,7 @@ export function streetscape(k, g) {
   row(-17.65, 4.64, 2, -half, '理髪店 白波', 10.4)
   row(-8.63, 35.81, 2, half, 'カステラ 古書店', 6.08)
   row(9.16, 29.56, 2, -half, '日用品店 和菓子', 6.17)
-  row(-17.65, 29.62, 2, -half, '珈琲豆 星見座', 6.16)
+  row(-17.65, 29.62, 2, -half, '珈琲豆 星空シネマ', 6.16)
   // Six metres from the service wall opposite, so a whole front fits in view.
   row(6.46, 48.12, 4, Math.PI, '青果店 風見亭 時計堂 たこ焼き', 7.5)
   // The fifth place is the lane to the south street. Its shop moved to the corner
@@ -84,7 +84,7 @@ export function streetscape(k, g) {
       const z = -28 + j * 8.22
       // Align the west-side furniture to the gaps between shop entrances.
       const gap = -23.59 + j * 7.12
-      const eastLamp = { 3: -5.48, 4: 6.16, 7: 31.11 }[j] ?? z
+      const eastLamp = { 3: -5.48, 4: 6.16, 7: 31.11, 8: 39.05 }[j] ?? z
       lamp(k, g, x, 0, x === west ? gap + 1.84 : eastLamp)
       if (j % 2 === 0 && x === west) strand(k, x, 3.12, gap + 1.84, -22.85, 3.12, eastLamp, 0.47, 11)
       if (j === 6) continue
@@ -95,7 +95,8 @@ export function streetscape(k, g) {
         tree(k, g, x === west ? -32.1 : -22.37, 0, x === west ? gap : z + 3.22, 0.83, j === 4 || j === 8, 0.6,
           (x === west ? { 0: 'shirakaba', 2: 'momiji', 4: 'sakura-a', 8: 'sakura-b' } : { 0: 'ichou', 2: 'kunugi', 4: 'sakura-b' })[j])
       else if (x === west) bench(k, g, -33.43, 0, gap, half)
-      else bench(k, g, -22.37, 0, j === 5 ? 17.72 : z + 3.21, -half)
+      // The ticket booth of the picture house stays open to the street.
+      else bench(k, g, -22.37, 0, { 5: 17.72, 7: 27.25 }[j] ?? z + 3.21, -half)
     }
   }
   for (const x of [-26.85, -16.52, 3.28]) lamp(k, g, x, 0, -27.87)
