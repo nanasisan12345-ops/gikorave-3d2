@@ -1,6 +1,7 @@
 import { tray } from './money.js'
 import {menus,cellar,water,bite,serve,finished,servedIn} from './orders.js'
 import {drawServing} from './serving.js'
+import {compose,extras,sizes,words} from './gyudon.js'
 import {wings} from './room-list.js'
 import {helpShop} from './shop-help.js'
 import {radioTracks} from './catalog.js'
@@ -95,10 +96,45 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,
       $('softList').append(b)
     })
   }
+  // 吉野家: the bowl is put together, and one sees what will be said.
+  const wish={size:0,more:0,egg:0}
+  function bowlMenu(){
+    panel('吉野家 のメニュー','<div id="bowl"><canvas width="360" height="250"></canvas><p></p><div id="bowlWish"></div><button class="primary" id="bowlOrder"></button></div>')
+    const rows=[['大きさ','size',sizes],['具とつゆ','more',extras],['ギョク（生玉子）','egg',['なし','あり']]]
+    const draw=()=>{
+      const c=document.querySelector('#bowl canvas').getContext('2d')
+      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,360,250);c.setTransform(4.9,0,0,4.9,180,166)
+      drawServing(c,{kind:compose(wish)[1],left:3},0,0,0)
+      document.querySelector('#bowl p').textContent='「'+words(wish).join('、')+(words(wish).length>1?'」':'で」')
+      $('bowlOrder').textContent=compose(wish)[0]+' をたのむ'
+      $('bowlWish').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(wish[b.dataset.k]===+b.dataset.v)))
+    }
+    for(const [label,k,list] of rows){
+      const row=document.createElement('div'),head=document.createElement('b')
+      head.textContent=label
+      row.append(head)
+      list.forEach((text,v)=>{
+        const b=document.createElement('button')
+        b.textContent=text
+        Object.assign(b.dataset,{k,v})
+        b.onclick=()=>{wish[k]=v;draw()}
+        row.append(b)
+      })
+      $('bowlWish').append(row)
+    }
+    $('bowlOrder').onclick=()=>{
+      modal.close()
+      serve(p,compose(wish))
+      p.gesture=null
+      toast(p.meal.name+'、お待たせしました！',true)
+    }
+    draw()
+  }
   function menu(name){
     if(p.meal)return toast('手に持っているものを先にどうぞ')
     if(bar?.busy())return
     if(bar&&cellar[name])barMenu(name)
+    else if(name==='吉野家')bowlMenu()
     else choose(name+' のメニュー','お好きな一品をどうぞ。<br>注文後は、手元のボタンでひと口ずつ。',menus[name].map(item=>item[0]),i=>{
       modal.close()
       order(name,i)

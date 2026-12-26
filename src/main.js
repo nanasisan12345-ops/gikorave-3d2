@@ -77,6 +77,8 @@ import { shrineVisit } from './shrine-visit.js'
 import { festivalVisit } from './matsuri-play.js'
 import { stallStaff } from './matsuri-staff.js'
 import { shopStaff } from './shop-staff.js'
+import { regular } from './regular.js'
+import { dayOf } from './market.js'
 import { places, destinations, destinationOf, harbor, island, Ground, roomAt, height, atLighthouseDoor, floorOf, inTunnel, isUnder, tunnel } from './town.js'
 import { panorama } from './gallery.js'
 import { passengers } from './passengers.js'
@@ -214,7 +216,8 @@ const surfer=actor('しお',indoorAvatar('ほたる'),45,37,{npc:true,swim:1,gea
 const sodaSeller=actor('ゆず',avatarIndex('bear'),cart.x-2.66,cart.z,{npc:true,dir:half,stand:.5})
 const beachSeller=actor('なぎ',avatarIndex('fox'),counter.x-1.86,counter.z-.89,{npc:true,dir:half,stand:.39})
 const booths=[],staff=stallStaff(shrine.fair,booths),keepers=shopStaff(world)
-const actors = [player, ...npcs, pianist,surfer,...watchers.guests,sodaSeller,beachSeller,...staff.people,...keepers.people],
+const iwao=regular({player,panel:(...a)=>panel(...a),modal:$('modal'),toast:(...a)=>toast(...a),drawFigure,nearby:()=>onlineChat.nearby(),day:()=>dayOf(Date.now())})
+const actors = [player, ...npcs, pianist,surfer,...watchers.guests,sodaSeller,beachSeller,...staff.people,...keepers.people,iwao.person],
   visuals = actors.map((p) => makeVisual(p, scene, view))
 let time = 0,
   playing = false,
@@ -252,7 +255,7 @@ const corners = rummage({ scene, player, camera, toast, wallet: () => ownPurse,
 let ownPurse, place = ''
 const combing = beachcomb({ root: outside, player, toast })
 function seatNeighbors(){
-  return npcs.concat(watchers.guests.filter(p=>!p.hidden),onlineChat.nearby())
+  return npcs.concat(watchers.guests.filter(p=>!p.hidden),iwao.seated(),onlineChat.nearby())
 }
 const trail = seasonalWalk(outside)
 const clockKey = 'gikorave.clock.v1'
@@ -467,6 +470,7 @@ function chooseNPC(p) {
       return world.doorAt(player) === front ? front.use() : setPath(world.route(player, { x: front.x, z: front.z }))
     }
     keyboard.clear()
+    if (p === iwao.person) return iwao.talk()
     perform(p, 'wave', time)
     return toast(p.name + '「' + (p.hush && ownPurse?.kobans ? p.hush : p.line) + '」', true)
   }
@@ -1310,6 +1314,7 @@ function visitRoom(index,arrive){
       link.use=takeFlight
     }else if(link.act)link.use=()=>link.act({toast,bank:teller})
     else if(link.change)link.use=games.change
+    else if(link.regular)link.use=iwao.talk
     else if(link.locker)link.use=()=>showPrizes(panel,ownPurse.prizes,renderer)
     else if(link.songs)link.use=()=>sing(inside.machines[0].unit)
     else if(link.juke){inside.machines[0].unit.connect(jukebox);link.use=jukeMenu.open}
@@ -1332,6 +1337,7 @@ function visitRoom(index,arrive){
     stepSeat(clerk,1)
   }
   keepers.enter(index,ground,inside.group)
+  iwao.enter(index,ground,time)
   if(arrive){
     moveDoor(arrive.x,arrive.z,arrive.dir,'inside')
     yaw=arrive.yaw
@@ -1589,6 +1595,7 @@ function closeInterior() {
   clerk.action = "idle"
   clerk.hidden = visitor.hidden = true
   keepers.leave()
+  iwao.leave()
   for (const p of [clerk, visitor]) {
     lives.get(p)?.stop()
     lives.delete(p)
@@ -2489,13 +2496,15 @@ function loop(now) {
   if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
   if(!inside)shrine.tick(time,shogi.active()?lens.position:camera.position,sky.night,climate.season)
   if(playing && !inside)staff.tick(time,player)
-  if(playing)keepers.tick(time,player)
   if(!inside)arena.tick(time,elapsed,camera.position,[player,...seatNeighbors()],player,s=>toast(s,true))
   running.tick(time)
     if(player.swim && lens.position.y<-.61 && !matches.active()){
       murk(T.MathUtils.smoothstep(-lens.position.y,1.5,9),sky.night,scene.fog)
     }
   }
+  // Shopkeepers stand outside and inside.
+  if(playing)keepers.tick(time,player)
+  if(playing)iwao.tick(time,elapsed)
   const minute = towerTime.minute
   if (playing && bells && realNow - lastDusk > 5000 && strikes(lastMinute, minute))
     music.ambience?.chime(player, mode === 0, climate.season)

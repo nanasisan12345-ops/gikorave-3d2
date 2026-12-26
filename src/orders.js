@@ -1,3 +1,4 @@
+import { styles as bowls } from './gyudon.js'
 // The wire format uses stable serving styles. Dish names stay in the menu.
 export const menus={
   青果店:[['りんご','apple'],['みかん','orange']],
@@ -55,7 +56,7 @@ export const water=['お水','water','','']
 const spirits=[...Object.values(cellar).flat(),water].map(item=>item[1])
 // Not sold anywhere: grilled at the hearth, whole, as a slice, or black.
 const grilled=['yaki','yakimi','koge']
-const styles=new Set([...Object.values(menus).flat().map(item=>item[1]),...spirits,...grilled])
+const styles=new Set([...Object.values(menus).flat().map(item=>item[1]),...spirits,...grilled,...bowls])
 const drinks=new Set([...'lemon blue mint sunset ramune pink cream coffee latte milk tea'.split(' '),...spirits])
 export function validOrder(kind,left){
   return styles.has(kind)&&Number.isInteger(left)&&left>=0&&left<=3

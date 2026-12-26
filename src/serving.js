@@ -9,6 +9,7 @@ const bar={
   secret:['M-15 -18Q-14 -5 -1.5 -4V13H8V16H-8V13H1.5V-4Q14 -5 15 -18Z',-4,-15,['#5a2fd6','#b23fd8','#ff74b4']],water:['M-9 -14H9L8 14H-8Z',13,-9,['#cfe8f4','#ecf8fd']],
   mule:['M-12 -11H12V14H-12Z',0,0,null,'#d5773f'],sake:['M-9 -5H9L5 9H-5Z',0,0,null,'#f7f2e6'],
 }
+import { bowlOf, drawBowl } from './gyudon.js'
 export const isBarDrink=kind=>Object.hasOwn(bar,kind)
 export function drawServing(c,{kind:k,left},x,y,sip){
   c.save()
@@ -30,7 +31,8 @@ export function drawServing(c,{kind:k,left},x,y,sip){
   const glass={blue:'#3792ff',sunset:'#fe6333',lemon:'#ffd437',mint:'#6ce59f',cream:'#40c780',pink:'#ff87a6',ramune:'#46c8eb',milk,parfait:'#49c2e8'}
   const syrup={ice:'#ff7882',icelemon:'#ffd84a',icemelon:'#5fd07a',iceblue:'#4fbdf0',icegrape:'#a77be0'}
   const stick=()=>{c.fillStyle='#d9b878';c.strokeStyle=rim;c.lineWidth=1;c.beginPath();c.rect(-1.6,4,3.2,15);c.fill();c.stroke()}
-  if(k==='yaki'||k==='yakimi'||k==='koge'){
+  if(bowlOf(k))drawBowl(c,k,left,{shape,oval})
+  else if(k==='yaki'||k==='yakimi'||k==='koge'){
     // On its skewer in the hand, eaten from the top.
     const dark=k==='koge',skin=dark?'#2a211f':k==='yaki'?'#b8702f':'#dca765',back=dark?'#171211':k==='yaki'?'#7c4220':'#94572a'
     c.strokeStyle=rim;c.lineWidth=4.4;c.lineCap='round';c.beginPath();c.moveTo(0,19);c.lineTo(0,-31);c.stroke()

@@ -20,8 +20,9 @@ import { details } from './details.js'
 import { loungeSurface } from './recline.js'
 import { dress } from './outfit.js'
 import { outfitArt } from './outfit-art.js'
+import { regularLook } from './regular-look.js'
 import { drawKeeper, keeperLook, lookOf, suitPose, wornAt } from './keeper-look.js'
-const frames = new Map()
+const frames = new Map(), figure = type => type === 'keeper' ? keeperLook : type === 'regular' ? regularLook : characters[type]
 // A small library of keyed ink drawings. Local right is the direction of travel.
 // Limbs are drawn twice so the inner stroke flows into the body without a seam.
 function portrait(type, side = false, back = false, size = 1) {
@@ -39,9 +40,9 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   c.clearRect(0, 0, 192, 224)
   const robe = type === 'keeper'
   if (robe) outfit = wornAt(outfit, motion?.swim)
-  const character = dress(robe ? keeperLook : characters[type], outfit),
+  const character = dress(figure(type), outfit),
     ink = character.ink || '#171820',
-    { fur, shadow: cool } = character
+    { fur, shadow: cool, cloth = fur, clothShade = cool } = character
   const rest = motion?.recline || 0
   const sway = (motion?.stride || 0) + (motion?.groove || 0)
   const layers = !robe && details(c, character, { pen, fill, oval }, { back, side, frame, talk, sway, rest })
@@ -160,7 +161,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     }
     return props()
   }
-  const stroke = (path, width, inside) => pen(path, inside ? fur : ink, width + (inside ? 0 : 7.1))
+  const stroke = (path, width, inside) => pen(path, inside ? cloth : ink, width + (inside ? 0 : 7.1))
   if (!back) layers.tail()
   const body = 'M68 103 Q61 119 61 151 Q61 176 81 180 Q97 184 115 179 Q132 175 129 148 Q128 121 120 103 Z'
   const arm = (i) =>
@@ -174,15 +175,15 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   const profile = side && !motion?.dancing
   if (profile) {
     stroke(arm(6), 17, false)
-    pen(arm(6), cool, 17)
+    pen(arm(6), clothShade, 17)
   }
   for (let i of profile ? [0] : [0, 6]) stroke(arm(i), 17, false)
   pen(body)
   for (let i of [12, 14]) stroke(leg(i), 22, false)
-  fill(body)
+  fill(body, cloth)
   for (let i of [14, 12]) {
     const far = profile && i === 14
-    if (far) pen(leg(i), cool, 22)
+    if (far) pen(leg(i), clothShade, 22)
     else stroke(leg(i), 22, true)
     oval(p[i], p[i + 1] + 3, 9.6, 6.8, cool)
     oval(p[i] + 1, p[i + 1], 9.9, 7, far ? cool : fur)
@@ -197,7 +198,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   }
   if (profile) {
     // Let the near knee pass in front of the shaded far leg.
-    fill('M66 146 H124 Q126 178 100 178 L85 178 Q64 176 66 146')
+    fill('M66 146 H124 Q126 178 100 178 L85 178 Q64 176 66 146', cloth)
     stroke(leg(12), 22, true)
   }
   if (motion?.sitting > 0.58 && !back) {
@@ -211,9 +212,10 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     }
     c.restore()
   }
-  fill('M63 123 Q87 135 126 122 L123 108 L67 106Z', cool)
+  fill('M63 123 Q87 135 126 122 L123 108 L67 106Z', clothShade)
   if (!outfit?.[2] && !outfit?.[3]) layers.torso()
   clothes?.torso()
+  character.suit?.(c, { pen, fill, oval }, side, back)
   if (character.key === 'fox' && outfit?.[3] && !outfit[2]) layers.torso()
   for (let i of profile ? [0] : [0, 6]) {
     stroke(arm(i), 17, true)
@@ -226,7 +228,12 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
       pen(arm(i))
       stroke(arm(i), 17, false)
       stroke(arm(i), 17, true)
-      oval(p[i], p[i + 1] - 2, 11, 8, fur)
+      oval(p[i], p[i + 1] - 2, 11, 8, cloth)
+    }
+    if (character.cloth) {
+      // The hand comes out of the sleeve.
+      oval(p[i + 4], p[i + 5], 11, 10.6)
+      oval(p[i + 4], p[i + 5], 7.6, 7.2, fur)
     }
   }
   if (motion && !profile && !back && motion.walking > 0.03) {
@@ -237,7 +244,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     c.restore()
   }
   if (back) {
-    fill('M65 114 Q90 142 126 114 L122 107 L68 107Z', cool)
+    fill('M65 114 Q90 142 126 114 L122 107 L68 107Z', clothShade)
     layers.tail()
   }
   // The head is drawn last except when the wrists rise in front of the cheeks.
@@ -345,6 +352,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   function drawHead() {
     const face = expression === 'smile' ? 3 : expression === 'eyes' ? 5 : frame
     if (expression) talk = false
+    if (character.head) return character.head(c, { pen, fill, oval }, { side, back, face, talk, rest, ink })
     if (type >= 4) {
       if (character.group !== 'animals')
         aaHead(c, character, { pen, fill, oval }, { side, back, frame: face, talk, rest, sway })
@@ -721,7 +729,7 @@ export function makeVisual(person, scene, visibility) {
       if (person.stand || (camera.scope && me) || !playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.34 || (!me && alpha<.22)) return
       const type = lookOf(person)
       const row = Math.min(person.outfit?.[0] ? 3 : 224, headRow(type, portrait(type, false, false).image)) +
-        (person.robe ? keeperLook : characters[type]).size * (17 * motion.sitting + (frame === 8 ? 7 : frame === 11 ? 3 : 0))
+        figure(type).size * (17 * motion.sitting + (frame === 8 ? 7 : frame === 11 ? 3 : 0))
       if (rest) {
         // The reclined drawing follows a curved, rotated surface.
         const { widthSegments, heightSegments } = mesh.geometry.parameters

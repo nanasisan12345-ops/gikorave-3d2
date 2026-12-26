@@ -2134,3 +2134,29 @@ header #status[hidden], #status [hidden] { display:none; }
 .madeCard em { font-style:normal; font-size:25px; letter-spacing:4px; color:#c77a12; }
 @keyframes madeUp { from { transform:scale(.4) rotate(-9deg); opacity:0; } }
 @media(max-width:480px) { #modal .craftCard { grid-template-columns:88px 1fr; } #modal .craftCard > img { width:88px; } }
+
+/* Ordering a bowl at 吉野家, and its regular. */
+#bowl { text-align:center; }
+#bowl canvas { display:block; width:min(250px,64vw); margin:0 auto; border-radius:16px; background:radial-gradient(circle at 50% 62%,#7a3c1c,#3a1c12 72%); }
+#bowl p { margin:10px 0 12px; font-size:19px; font-weight:900; color:#ffe2a8; }
+#bowlWish > div { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+#bowlWish b { flex:1 0 100%; text-align:left; font-size:12px; color:#f3b27c; }
+#bowlWish button { flex:1 1 auto; min-height:44px; padding:0 12px; border:1px solid #ffffff26; border-radius:12px; color:#ffecd1; background:#263c55; font-size:14px; }
+#bowlWish button[aria-pressed=true] { color:#3d1500; font-weight:800; background:linear-gradient(#ffc46b,#ee8d2f); border-color:#ffe0a6; }
+#bowlOrder { width:100%; min-height:52px; margin:4px 0 14px; border:0; border-radius:14px; font-size:17px; font-weight:900; color:#fff; background:linear-gradient(#ef8034,#c24d12); }
+#regular { display:grid; grid-template-columns:auto 1fr; gap:14px; align-items:center; margin:6px 0 16px; padding:14px; border-radius:14px; background:linear-gradient(120deg,#1a1c28,#3a2218); }
+#regular canvas { width:min(150px,34vw); }
+#regular p { margin:0; font-size:17px; line-height:1.75; font-weight:700; color:#fff3dc; }
+#regular[data-heat='1'] canvas { animation:regularLean .5s ease-out both; }
+#regular[data-heat='2'] { background:linear-gradient(120deg,#5c1410,#a83c12); }
+#regular[data-heat='2'] canvas { animation:regularShake .09s linear 9 alternate; }
+#regular[data-heat='2'] p { font-size:20px; }
+@keyframes regularLean { from { transform:scale(.94); } }
+@keyframes regularShake { from { transform:translate(-3px,2px); } to { transform:translate(3px,-2px); } }
+#regularEyes { position:fixed; z-index:60; left:0; right:0; top:30%; height:clamp(92px,17vw,190px); overflow:hidden; pointer-events:none; background:#fffdf8; border-block:5px solid #15151b; box-shadow:0 0 0 100vmax #0009; animation:regularCut 2.3s cubic-bezier(.2,.9,.3,1) both; }
+#regularEyes canvas { position:absolute; left:50%; top:0; height:100%; transform:translateX(-50%); animation:regularZoom 2.3s ease-out both; }
+#regularEyes::after { content:''; position:absolute; inset:0; background:repeating-linear-gradient(94deg,#0000 0 34px,#fff9 35px 37px,#0000 39px 71px); mix-blend-mode:overlay; animation:regularRush .18s linear infinite; }
+@keyframes regularCut { 0% { clip-path:inset(50% 0); } 9%,88% { clip-path:inset(-100vmax 0); } 100% { clip-path:inset(50% 0); } }
+@keyframes regularZoom { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.13); } }
+@keyframes regularRush { to { background-position:71px 0; } }
+@media(max-width:480px) { #regular { grid-template-columns:1fr; justify-items:center; text-align:left; } #regular canvas { width:150px; } }

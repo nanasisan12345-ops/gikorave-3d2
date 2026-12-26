@@ -39,7 +39,8 @@ export function robeChoice() {
   }
 }
 // Which drawing a person wears: a number from the characters, or the suit of the keeper.
-export const lookOf = p => p.robe ? 'keeper' : p.avatar
+// 'regular' is somebody of the town with a look of their own (regular-look.js).
+export const lookOf = p => p.robe ? 'keeper' : p.look ?? p.avatar
 
 const { sin, cos, abs, hypot, PI } = Math, TAU = PI * 2
 const skin = '#fcf0d8', pink = '#f9b9bc', tan = '#e3c99c'

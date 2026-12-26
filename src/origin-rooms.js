@@ -392,7 +392,7 @@ const sets={
   33:bankHall,
   8:{shell:konbini,floor:['#e6d3bf','#d9ab78',1.5,'#ffffff4a'],start:{x:1.22,z:4.6},links:[{index:-1,x:-5.55,z:-3.32,dir:half,label:'外に出る'},
     {x:atmAt.x-1.05,z:atmAt.z,dir:half,label:'ATMを使う',box:new T.Box3(new T.Vector3(5.7,0,atmAt.z-90.45),new T.Vector3(6.5,2.6,atmAt.z-89.55)),act:({bank})=>bank.machine()}]},
-  19:{shell:gyudon,floor:['#bdbdbe','#9c9ca0',1.4,'#ffffff30'],start:{x:.6,z:6.3}},
+  19:{shell:gyudon,floor:['#bdbdbe','#9c9ca0',1.4,'#ffffff30'],start:{x:.6,z:6.3},links:[{x:1.02,z:2.94,dir:half,label:'イワオに話しかける',regular:true}]},
   20:{shell:yojouhan,floor:['#8f8850','#8f8850',4],start:{x:-1.35,z:2.75},zoom:[6.1,6.3],links:[{index:-1,x:3.12,z:-2.95,dir:0,label:'外に出る'}]},
 }
 export const hasOriginSet=i=>i in sets
