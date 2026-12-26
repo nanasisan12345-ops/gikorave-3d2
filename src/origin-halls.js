@@ -4,6 +4,7 @@ import {T,half,flat,canvas,label} from './art.js'
 import {enclosure} from './furnish.js'
 import {library,place,paint,beyond,wallRun,pierced,ceiling,solid} from './origin-parts.js'
 import {dartsCorner} from './darts-corner.js'
+import {monaLounge} from './mona-lounge.js'
 
 // Canvas shading along a wall or floor. Stops run from left to right, or at a slant.
 function shaded(stops,{lit=false,w=512,h=256,to=[1,0],draw}={}){
@@ -137,7 +138,7 @@ function monachat(p){
   k.group(0,0,0,-half,()=>wallRun(k,shaded([[0,'#67676a'],[at(4.5),'#2e2e31'],[at(8.5),'#141416'],[1,'#0e0e10']]),-Z,Z+beyond,-X))
   k.group(0,0,0,half,()=>wallRun(k,shaded([[0,'#1b1b1d'],[1-at(8.5),'#4b4747'],[1-at(4.5),'#c9c5c4'],[1,'#ffffff']]),-Z-beyond,Z,-X))
   place(k,'monachat-chalk',X-.01,2.05,-2.45,-half)
-  place(k,'monachat-screen',X-.01,2.0,1.9,-half);k.glow(X-.3,1.9,1.9,2.6,0xffffff,.26)
+  place(k,'monachat-screen',X-.01,2.0,1.9,-half);k.glow(X-.05,1.9,1.9,2.6,0xffffff,.26)
   place(k,'monachat-cursor',4.5,0,3.1,-half);solid(p,4.55,3.1,.46,.66,.3)
   place(k,'monachat-ladder',-X,0,-1.25,half);solid(p,-X+.32,-1.25,.6,.9,1.3)
   // Speech bubbles on wires, below the curved rails.
@@ -168,6 +169,8 @@ function monachat(p){
   for(const x of [-2.8,2.8])k.light(x,0,-2.6,5,3.2,0xffffff,.16)
   k.light(3.6,0,1.9,2.4,2.4,0xffffff,.2)
   backWall(p,flat('#2b2a2c'),3.1,{frame:'#0f0f11',leaf:'#e9e9ea',panel:'#ffffff',pull:'#8e9095'},'退 室',['#1d1d1f','#f7f7f5'])
+  k.shade(-.9,0,-3.98,2.1,.9);solid(p,-.9,-3.98,1.76,.58,1)
+  return [{unit:monaLounge(k.root,X)}]
 }
 
 /* ---------------------------------------------------------------- g-squid */
@@ -232,7 +235,8 @@ function squid(p){
 export const halls={
   10:{shell:cellar,snug:true,floor:(w,d)=>steelFloor(w,d,true),start:{x:1.7,z:3.7},links:[{index:28,x:2.2,z:5.35,dir:Math.PI},
     {x:2.3,z:lane.z,dir:half,label:'ダーツで遊ぶ',game:'darts',at:0,box:new T.Box3(new T.Vector3(4.2,1.2,-91.45),new T.Vector3(4.6,2.3,-90.05))}]},
-  17:{shell:monachat,snug:true,floor:chatFloor,start:{x:.2,z:3.05},links:[{index:18,x:-4.02,z:-1.25,dir:half,label:'屋根裏 へ'}]},
+  17:{shell:monachat,snug:true,floor:chatFloor,start:{x:.2,z:3.05},links:[{index:18,x:-4.02,z:-1.25,dir:half,label:'屋根裏 へ'},
+    {x:4,z:1.45,dir:half,label:'画面にお絵描き',easel:true}]},
   25:{shell:squid,snug:true,floor:clubFloor,start:{x:0,z:5.95},links:[
     {index:21,x:-4.72,z:5.85,dir:half,label:'ラヂヲ局 へ'},{index:26,x:-4.75,z:-6.85,dir:0,label:'舞台裏 へ'}]},
 }

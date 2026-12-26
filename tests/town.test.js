@@ -1181,7 +1181,7 @@ test('rebuilt bar, chat lounge and live house: aisles, seats and doors are reach
     // Behind the counter, both tables, the way out.
     10:{open:[[-2.2,0],[-3.7,3.6],[2.1,-5],[2.2,5.35]],solid:[[-.74,0],[-2,3.77],[3.4,2.25],[3.4,-3.75],[-3.72,-5.2]],links:[28,undefined]},
     // White side of the input counter, the ladder, the wall screen.
-    17:{open:[[0,-2],[3.6,-2.4],[-4.02,-1.25],[4,1.4],[3.1,3.6]],solid:[[-.35,0],[3.5,0],[1.875,-3],[-3.95,3.28],[-2,3.55]],links:[18]},
+    17:{open:[[0,-2],[3.6,-2.4],[-4.02,-1.25],[4,1.4],[3.1,3.6]],solid:[[-.35,0],[3.5,0],[1.875,-3],[-3.95,3.28],[-2,3.55],[-.9,-3.98]],links:[18,undefined]},
     // Steps, stage, backstage, sound door.
     25:{open:[[5.2,-1.5],[2.6,-4.6],[-1.4,-2.2],[-4.75,-6.85],[-4.72,5.85],[0,6]],solid:[[0,-1.35],[-3,-1.35],[-5.15,-2.05],[3.85,-2.05],[4.75,-4.8],[0,-5.4],[5.15,3.2]],links:[21,26]},
   }

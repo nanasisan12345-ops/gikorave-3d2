@@ -36,9 +36,10 @@ export function regular({ player, panel, modal, toast, drawFigure, nearby, day =
   // Somebody ordered: `self` for the one at this screen.
   function heard(kind, self) {
     const b = bowlOf(kind)
-    if (!b) return
-    if (!isMaster(kind)) { queue = [[now + 1, verdict(b)]]; return }
-    queue = struck.map(([t, text, gesture], i) => [now + t, text, gesture, self && i === 2 ? cutIn : null])
+    // Two may order at once: what he has begun to say to the one at this screen comes first.
+    if (!b || !self && queue.some(q => q[4])) return
+    if (!isMaster(kind)) { queue = [[now + 1, verdict(b), undefined, undefined, self]]; return }
+    queue = struck.map(([t, text, gesture], i) => [now + t, text, gesture, self && i === 2 ? cutIn : null, self])
     p.until = 0
     chew = now + 11
   }

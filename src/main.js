@@ -78,6 +78,7 @@ import { festivalVisit } from './matsuri-play.js'
 import { stallStaff } from './matsuri-staff.js'
 import { shopStaff } from './shop-staff.js'
 import { regular } from './regular.js'
+import { monachat } from './monachat.js'
 import { dayOf } from './market.js'
 import { places, destinations, destinationOf, harbor, island, Ground, roomAt, height, atLighthouseDoor, floorOf, inTunnel, isUnder, tunnel } from './town.js'
 import { panorama } from './gallery.js'
@@ -386,8 +387,11 @@ const bank = bankLine({ toast, hand: m => fire.message(m) || giving.message(m), 
   const mine = ownPurse, say = made?.gift ? 'ようこそ！ はじめての方に' + made.gift + 'ポイをプレゼント。左上の「ポイ」でおさいふが見られます' : made?.moved ? 'これまでの' + made.moved + 'ポイを、街のおさいふに移しました' : ''
   if (say) setTimeout(() => { if (playing && ownPurse === mine) toast(say) }, 1400)
 } })
+const mona = monachat({ player, panel, modal: $('modal'), toast: (...a) => toast(...a), send: m => onlineChat.easel(m), muted: id => onlineChat.muted(id), nearby: () => onlineChat.nearby(),
+  speakers: () => [player, clerk, visitor, ...keepers.people.filter(p => p.indoor)].filter(p => !p.hidden) })
 const onlineChat = townChat(player, scene, returnToArrival, {
   bank,
+  easel: mona,
   cards: { connect: (...args) => cardRoom.connect(...args), disconnect: () => cardRoom.disconnect(), receive: m => cardRoom.receive(m) },
   cruise,
   seaside,
@@ -1315,6 +1319,7 @@ function visitRoom(index,arrive){
     }else if(link.act)link.use=()=>link.act({toast,bank:teller})
     else if(link.change)link.use=games.change
     else if(link.regular)link.use=iwao.talk
+    else if(link.easel)link.use=mona.open
     else if(link.locker)link.use=()=>showPrizes(panel,ownPurse.prizes,renderer)
     else if(link.songs)link.use=()=>sing(inside.machines[0].unit)
     else if(link.juke){inside.machines[0].unit.connect(jukebox);link.use=jukeMenu.open}
@@ -1338,6 +1343,7 @@ function visitRoom(index,arrive){
   }
   keepers.enter(index,ground,inside.group)
   iwao.enter(index,ground,time)
+  mona.enter(index,inside.machines?.[0]?.unit,time)
   if(arrive){
     moveDoor(arrive.x,arrive.z,arrive.dir,'inside')
     yaw=arrive.yaw
@@ -1596,6 +1602,7 @@ function closeInterior() {
   clerk.hidden = visitor.hidden = true
   keepers.leave()
   iwao.leave()
+  mona.leave()
   for (const p of [clerk, visitor]) {
     lives.get(p)?.stop()
     lives.delete(p)
@@ -2505,6 +2512,7 @@ function loop(now) {
   // Shopkeepers stand outside and inside.
   if(playing)keepers.tick(time,player)
   if(playing)iwao.tick(time,elapsed)
+  if(playing)mona.tick(time,Math.min(.1,elapsed),camera)
   const minute = towerTime.minute
   if (playing && bells && realNow - lastDusk > 5000 && strikes(lastMinute, minute))
     music.ambience?.chime(player, mode === 0, climate.season)

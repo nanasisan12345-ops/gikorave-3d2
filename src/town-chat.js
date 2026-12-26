@@ -168,6 +168,7 @@ export function townChat(player, scene, onExit, options) {
     options.match?.(null,null)
     options.shogi?.(null,null)
     options.cards?.disconnect()
+    options.easel?.disconnect()
     live.disconnect()
     if (options.music) options.music.shared = false
     const old = socket
@@ -242,6 +243,7 @@ export function townChat(player, scene, onExit, options) {
         options.match?.(m.match,self.id)
         options.shogi?.(m.shogi ?? null,self.id)
         options.cards?.connect(self.id, !!m.cards)
+        options.easel?.connect(self.id, !!m.easel)
         live.connect(self.id)
         // A town server from before the purses would not understand.
         if (m.bank) options.bank?.connect(send)
@@ -268,6 +270,8 @@ export function townChat(player, scene, onExit, options) {
         options.shogi?.(m.match, self?.id, m.reason)
       } else if (m.type === 'cards') {
         options.cards?.receive(m)
+      } else if (m.type === 'easel') {
+        options.easel?.receive(m)
       } else if (m.type === 'shogiError') {
         options.toast(m.text)
         options.shogiError?.(m.text)
@@ -311,6 +315,7 @@ export function townChat(player, scene, onExit, options) {
         roster()
       } else if (m.type === 'post') {
         guests.say(m.id, m.text)
+        if (peers.has(m.id) && !muted.has(m.id)) options.easel?.posted({ id: m.id, name: peers.get(m.id), text: m.text, scope: m.scope })
         line(m.text, m, m.scope === 'here' ? 'here' : 'all')
       } else if (m.type === 'notice') {
         line(m.text, null, scope)
@@ -370,6 +375,12 @@ export function townChat(player, scene, onExit, options) {
       send({type:'cards',...payload})
       return true
     },
+    easel(payload) {
+      if (!self || socket?.readyState!==1) return false
+      send({type:'easel',...payload})
+      return true
+    },
+    muted: (id) => muted.has(id),
     note(payload) {
       if (!self || socket?.readyState!==1) return false
       send({type:'notes',...payload})

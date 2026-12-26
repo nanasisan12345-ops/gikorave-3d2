@@ -49,6 +49,11 @@ test('he sits at his bowl, eats, and answers what is ordered at the counter', as
   globalThis.document.body ??= { append() {} }
   globalThis.Path2D ??= class {}
   player.meal = { kind: 'gyu111', left: 3 }
+  him.tick(72, .1)
+  // Somebody orders in the same breath, and does not cut him short.
+  guest.meal = { kind: 'gyu111', left: 3 }
+  him.tick(72.1, .1)
+  guest.meal = { kind: 'gyu000', left: 3 }
   assert(run(72, 82).includes('……見事だ。'))
   player.meal.left = 0
   run(82, 83)

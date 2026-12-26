@@ -23,6 +23,7 @@ import { NoticeWall } from './notices.js'
 import { Bank, shelf } from './bank.js'
 import { Matches, shogiRules } from './matches.js'
 import { Cards } from './cards.js'
+import { Easel } from './easel.js'
 import { roomAt, galleryPoint } from '../src/town.js'
 import { canChoose, programAt, snapshot, venues } from '../src/venue-program.js'
 
@@ -46,6 +47,7 @@ export class Town extends DurableObject {
   matches = new Matches(this)
   shogi = new Matches(this, shogiRules)
   cards = new Cards(this)
+  easel = new Easel(this, this.ctx.storage.kv)
   programs = {}
 
   constructor(ctx, env) {
@@ -148,9 +150,9 @@ export class Town extends DurableObject {
       if (retained.length) await this.ctx.storage.put('reports', retained)
       else await this.ctx.storage.delete('reports')
     }
-    const expiry = await this.wall.expire(now)
+    const expiry = Math.min(await this.wall.expire(now) ?? Infinity, this.easel.expire(now) ?? Infinity)
     const next = Math.min(this.clients().length ? now + 30000 : Infinity,
-      retained.length ? retained[0].at + 86400000 : Infinity, expiry ?? Infinity)
+      retained.length ? retained[0].at + 86400000 : Infinity, expiry)
     if (Number.isFinite(next)) await this.ctx.storage.setAlarm(next)
   }
   async webSocketMessage(ws, raw) {
@@ -187,6 +189,12 @@ export class Town extends DurableObject {
       ws.serializeAttachment(state)
       if (raw.length > 384 || state.tableActions > 40) return
       return this.cards.handle(ws, state, msg)
+    }
+    if (state.id && msg?.type === 'easel') {
+      state.tableActions = (state.tableActions || 0) + 1
+      ws.serializeAttachment(state)
+      if (state.tableActions > 40) return
+      return this.easel.handle(ws, state, msg, now)
     }
     if (state.id && msg?.type === 'notes') {
       if (raw.length > 512) return
@@ -295,7 +303,10 @@ export class Town extends DurableObject {
       }
       ws.serializeAttachment(state)
       this.live.handle(ws, state, msg, now)
-      if (msg.op === 'room') this.cards.moved(ws)
+      if (msg.op === 'room') {
+        this.cards.moved(ws)
+        this.easel.moved(ws, now)
+      }
       return
     }
     if (state.id && msg?.type === 'music') {
@@ -334,7 +345,7 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, easel: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
         match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose

@@ -2160,3 +2160,35 @@ header #status[hidden], #status [hidden] { display:none; }
 @keyframes regularZoom { from { transform:translateX(-50%) scale(1); } to { transform:translateX(-50%) scale(1.13); } }
 @keyframes regularRush { to { background-position:71px 0; } }
 @media(max-width:480px) { #regular { grid-template-columns:1fr; justify-items:center; text-align:left; } #regular canvas { width:150px; } }
+/* もなちゃと: the card at the counter and the pad for the screen. */
+#mona h3 { margin:12px 0 6px; font-size:14px; }
+#mona div { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+#mona button { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; padding:8px 7px 10px; white-space:normal; color:#24242a; background:linear-gradient(#fff,#e9eef6); border:2px solid #17171c; border-radius:16px; }
+#mona div:nth-of-type(2) button { background:linear-gradient(#fff,#ffeaf3); }
+#mona button:hover, #mona button:focus-visible { background:#fff7c8; }
+#mona canvas { width:80px; height:75px; }
+#mona b { font-size:13px; line-height:1.3; }
+#mona button small { font-size:11px; line-height:1.35; color:#5d5d68; }
+#pad { text-align:center; }
+#padSheet { display:block; width:min(100%,56vh); max-width:480px; margin:0 auto; border:4px solid #101012; border-radius:10px; background:#fffdf8; touch-action:none; cursor:crosshair; }
+#padInk { height:7px; max-width:480px; margin:7px auto; overflow:hidden; border-radius:4px; background:#ffffff24; }
+#padInk i { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#ff4fd8,#3f7cff,#21c95a); }
+#padInks { display:flex; justify-content:center; gap:5px; max-width:480px; margin:0 auto 7px; }
+#padInks button { flex:1 1 0; min-width:0; height:44px; padding:0; border:3px solid #ffffff30; border-radius:12px; background:var(--ink); color:#26262a; font-size:12px; font-weight:800; }
+#padInks button[aria-pressed=true], #padPens button[aria-pressed=true] { border-color:#fff; box-shadow:0 0 0 3px #2f86ea; }
+#padTools { display:flex; justify-content:center; gap:6px; max-width:480px; margin:0 auto 8px; }
+#padPens { display:flex; gap:5px; }
+#padTools button { min-height:44px; padding:0 10px; border:2px solid #ffffff30; border-radius:12px; color:#fff; background:#263c55; font-size:13px; }
+#padPens button { display:grid; place-items:center; width:44px; padding:0; }
+#padPens button::before { content:''; width:var(--pen); height:var(--pen); border-radius:50%; background:#fff; }
+#padTools > button { flex:1 1 0; }
+#pad button:disabled { opacity:.42; }
+#padShow { width:100%; max-width:480px; min-height:50px; border:0; border-radius:14px; font-size:17px; font-weight:900; }
+#padNote { min-height:1.5em; margin:6px 0; font-size:14px; }
+#padHead { margin:8px 0; font-size:14px; }
+#padList { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:8px; }
+#padList article { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; }
+#padList canvas { width:100%; border:2px solid #101012; border-radius:8px; }
+#padList b { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+#padList button { width:100%; min-height:44px; border:1px solid #ffffff30; border-radius:10px; color:#fff; background:#3a3f55; font-size:12px; }
+@media (max-width:560px) { #padList { grid-template-columns:repeat(2,1fr); } }

@@ -2,6 +2,7 @@ import { tray } from './money.js'
 import {menus,cellar,water,bite,serve,finished,servedIn} from './orders.js'
 import {drawServing} from './serving.js'
 import {compose,extras,sizes,words} from './gyudon.js'
+import {monaDrinks,monaCakes} from './mona-menu.js'
 import {wings} from './room-list.js'
 import {helpShop} from './shop-help.js'
 import {radioTracks} from './catalog.js'
@@ -130,11 +131,29 @@ export function shopPlay(p,panel,modal,toast,clock,closet,volume,visitRoom,lost,
     }
     draw()
   }
+  // もなちゃと: everything is shown as it comes to the hand.
+  function monaCard(){
+    panel('もなちゃと のカウンター','<div id="mona"><h3>ドリンク</h3><div></div><h3>ケーキ</h3><div></div></div><small>注文したら、席に座ってゆっくりどうぞ。</small>')
+    const rows=document.querySelectorAll('#mona div')
+    ;[monaDrinks,monaCakes].forEach((list,r)=>list.forEach(item=>{
+      const b=document.createElement('button'),art=document.createElement('canvas'),label=document.createElement('b'),about=document.createElement('small')
+      art.width=160;art.height=150
+      const c=art.getContext('2d')
+      c.setTransform(2.4,0,0,2.4,80,r?104:102)
+      drawServing(c,{kind:item[1],left:3},0,0,0)
+      label.textContent=item[0]
+      about.textContent=item[2]
+      b.append(art,label,about)
+      b.onclick=()=>{modal.close();serve(p,item);p.gesture=null;toast(item[0]+'、お待たせしました！',true)}
+      rows[r].append(b)
+    }))
+  }
   function menu(name){
     if(p.meal)return toast('手に持っているものを先にどうぞ')
     if(bar?.busy())return
     if(bar&&cellar[name])barMenu(name)
     else if(name==='吉野家')bowlMenu()
+    else if(name==='もなちゃと')monaCard()
     else choose(name+' のメニュー','お好きな一品をどうぞ。<br>注文後は、手元のボタンでひと口ずつ。',menus[name].map(item=>item[0]),i=>{
       modal.close()
       order(name,i)

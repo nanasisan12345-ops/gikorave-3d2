@@ -10,6 +10,7 @@ const bar={
   mule:['M-12 -11H12V14H-12Z',0,0,null,'#d5773f'],sake:['M-9 -5H9L5 9H-5Z',0,0,null,'#f7f2e6'],
 }
 import { bowlOf, drawBowl } from './gyudon.js'
+import { drawMona, isMona } from './mona-menu.js'
 export const isBarDrink=kind=>Object.hasOwn(bar,kind)
 export function drawServing(c,{kind:k,left},x,y,sip){
   c.save()
@@ -32,6 +33,7 @@ export function drawServing(c,{kind:k,left},x,y,sip){
   const syrup={ice:'#ff7882',icelemon:'#ffd84a',icemelon:'#5fd07a',iceblue:'#4fbdf0',icegrape:'#a77be0'}
   const stick=()=>{c.fillStyle='#d9b878';c.strokeStyle=rim;c.lineWidth=1;c.beginPath();c.rect(-1.6,4,3.2,15);c.fill();c.stroke()}
   if(bowlOf(k))drawBowl(c,k,left,{shape,oval})
+  else if(isMona(k))drawMona(c,k,left,{shape,oval})
   else if(k==='yaki'||k==='yakimi'||k==='koge'){
     // On its skewer in the hand, eaten from the top.
     const dark=k==='koge',skin=dark?'#2a211f':k==='yaki'?'#b8702f':'#dca765',back=dark?'#171211':k==='yaki'?'#7c4220':'#94572a'

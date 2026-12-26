@@ -1,4 +1,5 @@
 import { styles as bowls } from './gyudon.js'
+import { monaDrinks, monaMenu } from './mona-menu.js'
 // The wire format uses stable serving styles. Dish names stay in the menu.
 export const menus={
   青果店:[['りんご','apple'],['みかん','orange']],
@@ -43,6 +44,7 @@ export const menus={
   冷やしきゅうり屋台:[['冷やしきゅうり','cucumber'],['チョコバナナ','banana'],['冷えたラムネ','ramune']],
 }
 menus.BARギコ下階=menus.BARギコ
+menus.もなちゃと=monaMenu
 // Poured at the counter of a bar: name, style, what is in it, strength from 1 to 3.
 export const cellar={
   '地下街居酒屋名無し':[['生ビール','beer','よく冷えたジョッキで',1],['梅酒ロック','umeshu','丸い氷をひとつ',2],['熱燗','sake','とっくりでどうぞ',2]],
@@ -57,7 +59,7 @@ const spirits=[...Object.values(cellar).flat(),water].map(item=>item[1])
 // Not sold anywhere: grilled at the hearth, whole, as a slice, or black.
 const grilled=['yaki','yakimi','koge']
 const styles=new Set([...Object.values(menus).flat().map(item=>item[1]),...spirits,...grilled,...bowls])
-const drinks=new Set([...'lemon blue mint sunset ramune pink cream coffee latte milk tea'.split(' '),...spirits])
+const drinks=new Set([...'lemon blue mint sunset ramune pink cream coffee latte milk tea'.split(' '),...spirits,...monaDrinks.map(item=>item[1])])
 export function validOrder(kind,left){
   return styles.has(kind)&&Number.isInteger(left)&&left>=0&&left<=3
 }
