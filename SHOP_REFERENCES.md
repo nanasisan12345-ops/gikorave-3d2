@@ -329,3 +329,11 @@
 - Wikipedia日本語版の[カクレクマノミ](https://ja.wikipedia.org/wiki/カクレクマノミ)、[チンアナゴ](https://ja.wikipedia.org/wiki/チンアナゴ)、[ツノダシ](https://ja.wikipedia.org/wiki/ツノダシ)、[アオウミガメ](https://ja.wikipedia.org/wiki/アオウミガメ)　模様・数・くせ。クマノミの白帯3本、ツノダシの糸のような背びれ、チンアナゴの巣穴、ウミガメの甲羅の並び。
 - 岩の並び、深さ、群れの数は街の大きさに合わせて決めたもので、実際の海の測量ではない。
 - 編集用ファイルは assets/reef.blend。再生成には tools/blender/reef.py を使う。
+
+## 囲炉裏の魚の串焼き（2026-12-26）
+- [Irori Fireplace（japanesewiki）](https://www.japanesewiki.com/building/Irori%20Fireplace%20(open%20hearth).html)　串に刺した魚を、火のまわりの灰に立てて焼くこと。
+- [BE-PALの串打ちの記事](https://www.bepal.net/archives/2388)　小さい魚は体を波打たせ、尾を反らせて串を打つこと、火のまわりに等間隔に並べること。街の魚も軽く波打たせた。
+- [BE-PALの川魚の塩焼きの記事](https://www.bepal.net/archives/470024)と[Hondaの鮎の塩焼き](https://www.honda.co.jp/fishing/picture-book/ayu/recipe/index.html)　火から離してじっくり焼くこと。
+- [BE-PALの切り身の記事](https://www.bepal.net/archives/361009)　大きな魚は切り身にして串を打つこと。40cmを超える魚を切り身にした。
+- 焼く秒数は遊びやすさで決めたもので、実際の時間ではない。頭を上にするのも見た目で選んだ（向きの確かな資料は見つからなかった）。
+- 編集用ファイルは assets/hearth.blend（串・切り身・たこの足）と assets/irori.blend。再生成には tools/blender/hearth.py と irori.py を使う。

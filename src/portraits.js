@@ -4,11 +4,12 @@ import { T } from './art.js'
 import { richGeometry, richMaterial } from './rich.js'
 
 const drawn = new Map()
-// `turn` is how the model lies before the eye. With `fit` it fills the frame, else one unit does.
-export function portraits(renderer, names, { w = 160, h = 160, turn = [0, 0, 0], fit = true, shine = .42, eye = [0, 0, 5], look = [0, 0, 0], fov = 24 } = {}) {
+// A name may have a mark behind an @: the same model in another dress, which is the material made by
+// `dress`. `turn` is how the model lies before the eye. With `fit` it fills the frame, else one unit does.
+export function portraits(renderer, names, { w = 160, h = 160, turn = [0, 0, 0], fit = true, shine = .42, eye = [0, 0, 5], look = [0, 0, 0], fov = 24, dress } = {}) {
   const todo = names.filter(n => !drawn.has(n))
   if (todo.length) {
-    const target = new T.WebGLRenderTarget(w, h, { samples: 4 }), scene = new T.Scene(), camera = new T.PerspectiveCamera(fov, w / h, .1, 20), mesh = new T.Mesh(richGeometry(todo[0]), richMaterial({ envMapIntensity: shine }))
+    const target = new T.WebGLRenderTarget(w, h, { samples: 4 }), scene = new T.Scene(), camera = new T.PerspectiveCamera(fov, w / h, .1, 20), mesh = new T.Mesh(richGeometry(todo[0].split('@')[0]), dress ? dress(todo[0]) : richMaterial({ envMapIntensity: shine }))
     const sun = new T.DirectionalLight('#fff4e2', 2.3)
     sun.position.set(.6, 1, 1.4)
     scene.add(mesh, sun, new T.AmbientLight('#cfd6ff', 1.5))
@@ -21,7 +22,7 @@ export function portraits(renderer, names, { w = 160, h = 160, turn = [0, 0, 0],
     renderer.setClearColor(0, 0)
     renderer.autoClear = true
     for (const name of todo) {
-      mesh.geometry = richGeometry(name)
+      mesh.geometry = richGeometry(name.split('@')[0])
       if (fit) {
         const box = new T.Box3(), p = new T.Vector3(), at = mesh.geometry.attributes.position, tall = 2 * Math.tan(fov * Math.PI / 360) * eye[2] * .84
         for (let i = 0; i < at.count; i++) box.expandByPoint(p.fromBufferAttribute(at, i).applyEuler(mesh.rotation))

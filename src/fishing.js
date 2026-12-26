@@ -60,7 +60,7 @@ export function fishing({ root, player, wallet, toast, books, busy, audio, volum
   function ready(text) {
     set('ready', { id: null })
     player.rod = rodOf('wait', level())
-    draw(`<p class="catchSay">${text ?? rods[level()].name + 'で釣ります。エサをえらんで投げよう。' + (isFeeding(wallet().now()) ? '<b>いまは魚がよく食べる時間！</b>' : '')}</p>`,
+    draw(`<p class="catchSay">${text ?? rods[level()].name + 'で釣ります。エサをえらんで投げよう。' + (isFeeding(wallet().now()) ? '<b>いまは魚がよく食べる時間！</b>' : '') + (wallet().fed > wallet().now() ? '<b>おなかぽかぽか、あと' + Math.ceil((wallet().fed - wallet().now()) / 60000) + '分は食いつきがいい！</b>' : '')}</p>`,
       [['投げる' + space, cast, true], ['魚かご・図鑑', () => books.creel()], ['やめる', stop]])
   }
   function caught(got) {

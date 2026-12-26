@@ -11,6 +11,7 @@ import { baits, bite, canFish, creelMost, patience, work } from './fish.js'
 import { buyers, dayOf, price, sold } from './market.js'
 import { tackleAt } from './tackle-plan.js'
 import { basket } from './shells.js'
+import { atHearth, fedFor, fedMost, forgotten, grade, heat, places, refusal } from './roast.js'
 
 // More medals than this nobody wins in a day, counted against what was lost: the greatest wins of
 // the hall several times over. The games run on the page, so this is where made-up wins end.
@@ -143,7 +144,7 @@ function cast(money, op, now, { random, strict, pose }) {
     if (!(money.bait[b.id] > 0)) return null
     money.keep('bait', { ...money.bait, [b.id]: money.bait[b.id] - 1 })
   }
-  const got = bite(at?.place ?? 'pier', money.rod, op.b, now, random)
+  const got = bite(at?.place ?? 'pier', money.rod, op.b, now, random, now < money.fed)
   g.cast = { at: now, ...got }
   return { wait: got.wait, pull: got.pull }
 }
@@ -153,6 +154,29 @@ function land(money, op, now, { strict, pose }) {
   g.cast = { at: c.at }
   if (!op.ok || strict && (now - c.at < c.wait + work(c.pull, money.rod) * 700 || now - c.at > c.wait + patience || !pose || !canFish(pose))) return null
   return money.land(c.id, c.cm)
+}
+// A skewer in the ash. The fish stays in the creel until it is taken from the fire, so nobody loses
+// one who is called away. The clock of the town says how brown it is.
+function fire(money, op, now, { strict, pose }) {
+  const g = money.data.guard
+  if (strict && !atHearth(pose)) return null
+  if (op.k === 'skewer') {
+    const f = money.creel.find(f => f.no === op.no)
+    if (!f || refusal(f.id) || !Number.isInteger(op.s) || op.s < 0 || op.s >= places) return null
+    return { roast: g.roast = { no: f.no, id: f.id, cm: f.cm, s: op.s, since: now, at: now, face: 0, v: [0, 0] } }
+  }
+  const r = g.roast
+  if (!r || now - r.since > forgotten || !money.creel.some(f => f.no === r.no)) { delete g.roast; return null }
+  if (op.k === 'unskewer') { delete g.roast; return {} }
+  const v = heat(r, now)
+  if (op.k === 'turn') return { roast: g.roast = { ...r, v, at: now, face: 1 - r.face } }
+  const done = grade(v)
+  if (done === null) return { raw: true, roast: r }
+  delete g.roast
+  money.letGo(r.no)
+  const told = money.grill(r.id, done)
+  money.feed(fedFor(r, done), now, fedMost)
+  return { id: r.id, cm: r.cm, grade: done, fed: money.fed, ...told }
 }
 // Fish by their numbers, things from the beach by kind and count. A shop takes only so many a day.
 function vend(money, op, now, { strict, pose }) {
@@ -181,7 +205,7 @@ function vend(money, op, now, { strict, pose }) {
 }
 // op.k names the action. `null` or 0 as the answer: it did not happen. `strict` is the server,
 // which believes neither the clock nor the place of the visitor.
-export function act(money, op, { now = Date.now(), random = Math.random, guess = false, strict = false, pose } = {}) {
+export function act(money, op, { now = Date.now(), random = Math.random, guess = false, strict = false, pose, treat } = {}) {
   const book = finds('', money, random), g = money.data.guard, at = (x, z) => !strict || near(pose, x, z)
   const answer = () => {
     switch (op.k) {
@@ -214,6 +238,13 @@ export function act(money, op, { now = Date.now(), random = Math.random, guess =
       }
       case 'cast': return guess ? null : cast(money, op, now, { random, strict, pose })
       case 'land': return guess ? null : land(money, op, now, { strict, pose })
+      case 'skewer': case 'turn': case 'unskewer': case 'pull': return guess ? null : fire(money, op, now, { strict, pose })
+      // A helping of what somebody else has grilled. Only the town knows of one.
+      case 'taste': {
+        if (guess || !treat) return null
+        money.feed(fedFor(treat, treat.grade), now, fedMost)
+        return { ...treat, fed: money.fed }
+      }
       case 'letgo': return money.letGo(op.no)
       case 'tackle': return !strict || pose?.room === 'sea' && Math.hypot(pose.x - tackleAt.x, pose.z - tackleAt.z) < 5 ? money.tackle(op.w) : null
       case 'vend': return vend(money, op, now, { strict, pose })

@@ -53,7 +53,9 @@ export const cellar={
 cellar.BARギコ下階=cellar.BARギコ
 export const water=['お水','water','','']
 const spirits=[...Object.values(cellar).flat(),water].map(item=>item[1])
-const styles=new Set([...Object.values(menus).flat().map(item=>item[1]),...spirits])
+// Not sold anywhere: grilled at the hearth, whole, as a slice, or black.
+const grilled=['yaki','yakimi','koge']
+const styles=new Set([...Object.values(menus).flat().map(item=>item[1]),...spirits,...grilled])
 const drinks=new Set([...'lemon blue mint sunset ramune pink cream coffee latte milk tea'.split(' '),...spirits])
 export function validOrder(kind,left){
   return styles.has(kind)&&Number.isInteger(left)&&left>=0&&left<=3

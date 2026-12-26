@@ -11,6 +11,7 @@ import { pause } from '../src/errands.js'
 import { Field } from '../src/pachinko-board.js'
 import { valid } from '../src/pachinko.js'
 import { letters } from '../src/ledger.js'
+import { forgotten, sideTime } from '../src/roast.js'
 
 const box = () => { const db = new Map(); return { get length() { return db.size }, key: i => [...db.keys()][i], getItem: k => db.get(k) ?? null, setItem: (k, v) => db.set(k, v), db } }
 // The town server without its network: sockets hand their messages over at once.
@@ -18,12 +19,13 @@ function town(random, seal) {
   const sockets = [], rows = new Map(), notes = {}
   const store = { fail: false, writes: 0, load: id => rows.get(id), save(list) { if (this.fail) throw Error('full'); for (const [id, d] of list) { d === null ? rows.delete(id) : rows.set(id, d); this.writes++ } }, note: () => notes.v, keepNote: v => { notes.v = structuredClone(v) } }
   const members = () => sockets.filter(s => s.open)
-  let bank = new Bank({ members }, store, random, seal), serial = 0
+  const broadcast = (pose, except) => { for (const s of members()) if (s !== except && s.state.room === pose.room) s.inbox.push({ type: 'pose', id: except.state.id, ...pose }) }
+  let bank = new Bank({ members, broadcast }, store, random, seal), serial = 0
   return {
     store, rows, members,
     get bank() { return bank },
     // Forgets everything that was not written down, as after a break of the server.
-    restart(s = seal) { bank = new Bank({ members }, store, random, seal = s) },
+    restart(s = seal) { bank = new Bank({ members, broadcast }, store, random, seal = s) },
     join(at = {}) {
       const ws = { open: true, inbox: [], to: null, state: { id: 'v' + ++serial, name: 'なまえ' + serial, room: 'street', from: at.from ?? '1.2.3.' + serial, pose: { room: 'street', x: at.x ?? 0, z: at.z ?? 13 } },
         deserializeAttachment() { return structuredClone(this.state) }, serializeAttachment(v) { this.state = structuredClone(v) },
@@ -581,4 +583,72 @@ test('the keeper: gifts of any size up to one limit, only when taken, written do
   assert.deepEqual([c.w.poi, c.kept().data.gifted], [firstPoi + handMost, 0])
   for (let i = 0; i < giftLines + 3; i++) { const o = offer(a, c, 1 + i); c.line.say({ act: 'take', id: o.id, key: o.key, poi: 1 + i }) }
   assert.deepEqual([a.w.gave.length, a.w.gave.at(-1).poi], [giftLines, giftLines + 3])
+})
+
+// Two cushions by the fire of the hearth.
+async function round(t, ...names) {
+  const list = []
+  for (const n of names) {
+    const v = await visitor(t, n)
+    Object.assign(v.ws.state, { room: 'door60', pose: { room: 'door60', x: .4 * list.length, z: -87.8 } })
+    v.purse = t.bank.purse(v.ws.state.purse).money
+    v.say = (op, now) => { v.ws.inbox.length = 0; v.ws.say({ type: 'bank', n: v.purse.data.n + 1, op }, now); return v.ws.inbox.find(m => m.act === 'ok')?.got }
+    list.push(v)
+  }
+  return list
+}
+// Grills it until both sides are brown and takes it from the fire.
+function meal(v, now, op) {
+  const { roast } = v.say({ k: 'skewer', no: v.purse.creel[0].no, s: 1 }, now), one = sideTime(roast) * 1000
+  v.say({ k: 'turn' }, now + one)
+  return { got: v.say({ k: 'pull', ...op }, now + 1.97 * one), at: now + 1.97 * one }
+}
+test('the hearth: the others see the skewer, and no two stand in one place', async () => {
+  const t = town(), [a, b] = await round(t, 'a', 'b'), now = Date.now()
+  a.purse.land('aji', 18); b.purse.land('kasago', 20)
+  assert(a.say({ k: 'skewer', no: a.purse.creel[0].no, s: 4 }, now).roast)
+  assert.equal(b.ws.inbox.find(m => m.type === 'pose')?.roast?.s, 4)
+  assert.equal(b.say({ k: 'skewer', no: b.purse.creel[0].no, s: 4 }, now), null)
+  assert(b.say({ k: 'skewer', no: b.purse.creel[0].no, s: 5 }, now).roast)
+  // Whoever walks out takes nothing along but the fish itself; nor does anybody see a forgotten one.
+  assert(t.bank.roasting(a.ws.state, a.ws.state.pose, now))
+  assert.equal(t.bank.roasting(a.ws.state, { room: 'street', x: 0, z: 0 }, now), undefined)
+  assert.equal(t.bank.roasting(a.ws.state, a.ws.state.pose, now + forgotten + 1), undefined)
+  assert(a.say({ k: 'unskewer' }, now + 1000))
+  assert.equal(a.ws.state.pose.roast, undefined)
+  assert.equal(a.purse.creel.length, 1)
+})
+test('the hearth: a helping for everybody by the fire, once each and only as many as there are', async () => {
+  const t = town(), [a, b, c, d, e] = await round(t, 'a', 'b', 'c', 'd', 'e'), now = Date.now()
+  e.ws.state.pose.z = -80
+  a.purse.land('aji', 18)
+  for (const v of [b, e]) v.ws.inbox.length = 0
+  const { got, at } = meal(a, now, { share: true }), id = a.ws.state.id
+  assert.equal(got.grade, 2)
+  const plate = b.ws.inbox.find(m => m.act === 'plate')
+  assert.deepEqual([plate.id, plate.fish, plate.grade, plate.left], [id, 'aji', 2, 2])
+  assert.equal(e.ws.inbox.find(m => m.act === 'plate'), undefined, 'too far from the fire')
+  assert.equal(e.say({ k: 'taste', from: id }, at), null)
+  assert.equal(a.say({ k: 'taste', from: id }, at), null, 'not the own one')
+  assert.equal(b.say({ k: 'taste', from: 'v99' }, at), null)
+  assert.equal(b.say({ k: 'taste', from: id }, at).id, 'aji')
+  assert(b.purse.fed > at)
+  assert.deepEqual([a.ws.inbox.at(-1).act, a.ws.inbox.at(-1).left], ['tasted', 1])
+  assert.equal(b.say({ k: 'taste', from: id }, at), null, 'one each')
+  assert(c.say({ k: 'taste', from: id }, at))
+  assert.equal(d.say({ k: 'taste', from: id }, at), null, 'nothing left')
+  assert.deepEqual([b, c].map(v => v.purse.poi), [firstPoi, firstPoi], 'a meal is no money')
+})
+test('the hearth: burnt, unshared or old helpings are none', async () => {
+  const t = town(), [a, b] = await round(t, 'a', 'b'), now = Date.now(), from = a.ws.state.id
+  a.purse.land('aji', 18)
+  let { at } = meal(a, now)
+  assert.equal(b.say({ k: 'taste', from }, at), null)
+  a.purse.land('aji', 18)
+  a.say({ k: 'skewer', no: a.purse.creel[0].no, s: 1 }, at)
+  assert.equal(a.say({ k: 'pull', share: true }, at + 60000).grade, 0)
+  assert.equal(b.say({ k: 'taste', from }, at + 60000), null)
+  a.purse.land('aji', 18);
+  ({ at } = meal(a, at + 70000, { share: true }))
+  assert.equal(b.say({ k: 'taste', from }, at + 41000), null)
 })

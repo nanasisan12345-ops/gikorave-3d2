@@ -103,6 +103,8 @@ export function purse(storage, name) {
     get log() { return money.log },
     get rod() { return money.rod },
     get bait() { return money.bait },
+    get grilled() { return money.grilled },
+    get fed() { return money.fed },
     get basket() { return money.basket },
     get gathered() { return money.gathered },
     get stalls() { return money.stalls },

@@ -5,6 +5,8 @@ import { bestShop, buyers, callIt, dayOf, price, sold, thing, wanted } from './m
 import { tray } from './money.js'
 import { portraits } from './portraits.js'
 import { drift, driftOf } from './shells.js'
+import { gradeNames, helpings, isCut, refusal } from './roast.js'
+import { dressed, modelOf } from './hearth-view.js'
 
 const $ = id => document.getElementById(id)
 export function seaBook({ panel, modal, toast, wallet, renderer, keeper = () => '店員' }) {
@@ -49,7 +51,7 @@ export function seaBook({ panel, modal, toast, wallet, renderer, keeper = () => 
   /* ------- what one has */
   function creel() {
     const own = [...wallet().creel].reverse(), looks = pictures('fish', [...new Set(own.map(f => f.id))])
-    panel('海のコレクション', `${offline()}<p>${own.length ? '釣った魚は、魚を買ってくれるお店のカウンターで売れます。' : 'まだからっぽです。ギコシーサイドの桟橋の先か、灯台の島の岩場で釣りができます。'}</p><div id="seaList"></div>`)
+    panel('海のコレクション', `${offline()}<p>${own.length ? '釣った魚は、魚を買ってくれるお店のカウンターで売れます。囲炉裏で焼いて食べることもできます。' : 'まだからっぽです。ギコシーサイドの桟橋の先か、灯台の島の岩場で釣りができます。'}</p><div id="seaList"></div>`)
     tabs('creel')
     for (const f of own) {
       const shop = bestShop('fish', f.id, f.cm, today())
@@ -78,6 +80,23 @@ export function seaBook({ panel, modal, toast, wallet, renderer, keeper = () => 
     const own = wallet().gathered, n = Object.keys(own).length
     panel('海のコレクション', `<p>${n} / ${drift.length}種類　${n === drift.length ? '<b>コンプリート！</b>' : 'いままでに拾った数です。'}</p>${shelf('drift', drift, id => own[id], id => '×' + own[id])}<p><small>砂浜には、しばらくすると別のものが打ち上がります。</small></p>`)
     tabs('drift')
+  }
+
+  /* ------- by the fire of the hearth */
+  const grilled = f => {
+    const name = modelOf(f) + '@' + f.grade + f.id
+    return portraits(renderer, [name], { ...views.fish, dress: () => dressed(f) })[name]
+  }
+  function grill(start) {
+    const own = [...wallet().creel].reverse(), looks = pictures('fish', [...new Set(own.map(f => f.id))]), { grilled: done, fed } = wallet(), left = Math.ceil((fed - wallet().now()) / 60000)
+    panel('囲炉裏で焼く', `${offline()}<p>${own.length ? '魚かごから1ぴき選んで、串に刺します。火のほうがこんがりしたら裏がえして、両面がこんがりしたら、おろして食べよう。' : '魚かごはからっぽです。ギコシーサイドの桟橋の先か、灯台の島の岩場で釣った魚を、ここで焼いて食べられます。'}</p>
+      ${left > 0 ? '<p class="wantLine">おなかがぽかぽか。<b>あと' + left + '分</b>、釣りで魚が早く食いつきます。</p>' : ''}<div id="seaList"></div>`)
+    // Those that can be grilled first.
+    for (const f of own.sort((a, b) => !!refusal(a.id) - !!refusal(b.id))) {
+      const no = refusal(f.id), shop = bestShop('fish', f.id, f.cm, today()), best = done[f.id]?.best
+      const note = no || f.cm + 'cm' + (isCut(f) ? '（切り身を串に）' : '') + '　' + helpings(f) + '人におすそわけできる' + (shop ? '<br>売ると、きょうは' + shop.poi + 'ポイ' : '') + (done[f.id] ? '　これまでの最高：' + gradeNames[best] : '')
+      row($('seaList'), { img: looks['fish-' + f.id], name: fishOf(f.id).name + (big(f) ? ' <i>大物</i>' : ''), note, keys: no ? [] : [['焼く', () => start(f), !wallet().online]] })
+    }
   }
 
   /* ------- selling */
@@ -135,5 +154,5 @@ export function seaBook({ panel, modal, toast, wallet, renderer, keeper = () => 
     open.onclick = creel
     $('seaAll').append(open)
   }
-  return { creel, basket: basketSheet, counter, tackle, picture }
+  return { creel, grill, grilled, basket: basketSheet, counter, tackle, picture }
 }

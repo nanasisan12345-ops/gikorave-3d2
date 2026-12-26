@@ -265,6 +265,8 @@ export class Town extends DurableObject {
       // character: a page that was opened before there was one goes on showing the usual figure.
       // Without the suit the keeper goes about like everybody, and nothing here tells the others.
       if (msg.robe === true && this.bank.isWarden(state)) pose.warden = pose.robe = true
+      const roast = this.bank.roasting(state, pose, now)
+      if (roast) pose.roast = roast
       if (isDrink(msg.drink)) {
         pose.drink = msg.drink
         pose.sips = [1,2,3].includes(msg.sips) ? msg.sips : 0

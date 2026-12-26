@@ -30,7 +30,26 @@ export function drawServing(c,{kind:k,left},x,y,sip){
   const glass={blue:'#3792ff',sunset:'#fe6333',lemon:'#ffd437',mint:'#6ce59f',cream:'#40c780',pink:'#ff87a6',ramune:'#46c8eb',milk,parfait:'#49c2e8'}
   const syrup={ice:'#ff7882',icelemon:'#ffd84a',icemelon:'#5fd07a',iceblue:'#4fbdf0',icegrape:'#a77be0'}
   const stick=()=>{c.fillStyle='#d9b878';c.strokeStyle=rim;c.lineWidth=1;c.beginPath();c.rect(-1.6,4,3.2,15);c.fill();c.stroke()}
-  if(isBarDrink(k)){
+  if(k==='yaki'||k==='yakimi'||k==='koge'){
+    // On its skewer in the hand, eaten from the top.
+    const dark=k==='koge',skin=dark?'#2a211f':k==='yaki'?'#b8702f':'#dca765',back=dark?'#171211':k==='yaki'?'#7c4220':'#94572a'
+    c.strokeStyle=rim;c.lineWidth=4.4;c.lineCap='round';c.beginPath();c.moveTo(0,19);c.lineTo(0,-31);c.stroke()
+    c.strokeStyle='#dbb877';c.lineWidth=2;c.stroke()
+    if(left){
+      c.save();c.beginPath();c.rect(-30,[0,2,-11,-40][left],60,60);c.clip()
+      if(k==='yakimi'){
+        shape('M-11 -21Q0 -27 11 -20L12 9Q1 15 -11 9Z',skin,2)
+        shape('M-11 -21Q0 -27 11 -20L11 -15Q0 -21 -11 -16Z',back,1.4)
+        c.strokeStyle=back;c.lineWidth=1.6;c.beginPath();for(const y of [-9,-2,5]){c.moveTo(-8,y);c.quadraticCurveTo(0,y+4,8,y)}c.stroke()
+      }else{
+        shape('M0 -29Q11 -20 9 -6Q8 4 3 9L8 17Q0 13 -8 17L-3 9Q-9 3 -9 -7Q-9 -20 0 -29Z',skin,2)
+        shape('M0 -29Q11 -20 9 -6Q8 4 3 9Q5 -8 0 -29Z',back,0)
+        c.fillStyle=milk;c.beginPath();c.arc(-3.4,-19,2.1,0,7);c.fill();c.fillStyle=rim;c.beginPath();c.arc(-3.4,-19,1.1,0,7);c.fill()
+        c.strokeStyle=back;c.lineWidth=1.8;c.beginPath();for(const y of [-10,-3,4]){c.moveTo(-6,y);c.lineTo(1,y-3)}c.stroke()
+      }
+      c.restore()
+    }
+  }else if(isBarDrink(k)){
     const [d,low,high,colors,solid]=bar[k],path=new Path2D(d),slice=(x,y,r,col,part=2)=>{c.beginPath();c.arc(x,y,r,0,Math.PI*part);c.closePath();c.fillStyle='#fff6cf';c.fill();c.strokeStyle=col;c.lineWidth=2;c.stroke()}
     if(k==='beer'||k==='mule'){c.strokeStyle=rim;c.lineWidth=5.5;c.beginPath();c.ellipse(11,-1,8,8,0,-1.5,1.5);c.stroke();c.strokeStyle=k==='mule'?'#e0ac48':'#d9ecf4';c.lineWidth=2.4;c.stroke()}
     c.fillStyle=solid??'#e0f2fae0';c.fill(path)

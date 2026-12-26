@@ -6,6 +6,8 @@ import { gameHall } from './arcade-front.js'
 import { southStreet } from './south-street.js'
 import { livelyFronts } from './lively.js'
 import { fishing } from './fishing.js'
+import { hearth } from './hearth.js'
+import { serve } from './orders.js'
 import { beachcomb } from './beachcomb.js'
 import { seaBook } from './sea-book.js'
 import { tackleStand } from './tackle-stand.js'
@@ -368,7 +370,7 @@ const seaside = seasideVisit(player,{
   }
 })
 const notices = noticeBoard(player, panel, data=>onlineChat.note(data))
-const bank = bankLine({ toast, hand: m => giving.message(m), opened(made) {
+const bank = bankLine({ toast, hand: m => fire.message(m) || giving.message(m), opened(made) {
   const mine = ownPurse, say = made?.gift ? 'ようこそ！ はじめての方に' + made.gift + 'ポイをプレゼント。左上の「ポイ」でおさいふが見られます' : made?.moved ? 'これまでの' + made.moved + 'ポイを、街のおさいふに移しました' : ''
   if (say) setTimeout(() => { if (playing && ownPurse === mine) toast(say) }, 1400)
 } })
@@ -571,6 +573,20 @@ const rod = fishing({ root: outside, player, toast, books: sea, wallet: () => ow
     const y = floorOf(player) + 1.2, at = k => ({ x: player.x + Math.sin(a) * d * .89 * k, y: y + d * .45 * k, z: player.z + Math.cos(a) * d * .89 * k })
     return world.obstruct(at(0), at(1), .8, true)
   } })
+const fire = hearth({ scene, player, toast, modal: $('modal'), books: sea, online: onlineChat, wallet: () => ownPurse, serve,
+  busy: () => modal.open || photo.active() || busyTable(),
+  audio: () => { if (music.volume) music.unlock(); return music.ctx }, volume: () => music.mutedByUser ? 0 : music.volume,
+  halt() { path = []; keyboard.clear(); ring.visible = false },
+  // The nearest free cushion.
+  sit() {
+    const slot = ground.seats.filter(s => s.kind === '座布団' && !occupied(s, player, seatNeighbors())).sort((a, b) => Math.hypot(a.x - player.x, a.z - player.z) - Math.hypot(b.x - player.x, b.z - player.z))[0]
+    if (!slot) return false
+    player.gesture = null
+    sit(slot)
+    seatHint()
+    return true
+  },
+  cheer() { if (perform(player, 'clap', time)) onlineChat.gesture('clap') } })
 const sellHere = document.createElement('button')
 sellHere.id = 'sellHere'
 sellHere.className = 'glass'
@@ -1481,7 +1497,7 @@ function locateDoor() {
   const buys = inside && buyers.find(b => b.room === place)
   if (sellHere.hidden === !!buys) sellHere.hidden = !buys
   if (buys) { const text = buys.kind === 'fish' ? '魚を売る' : '拾ったものを売る'; if (sellHere.textContent !== text) sellHere.textContent = text }
-  $('facility').hidden=!d && !status && $('pianoStatus').hidden && ret.hidden && !playingShop && !rod.near() && !buys
+  $('facility').hidden=!d && !status && $('pianoStatus').hidden && ret.hidden && !playingShop && !rod.near() && !buys && !fire.near()
   if ($('voyageStatus').textContent!==status) $('voyageStatus').textContent=status
   $('voyageStatus').hidden=!status
   $('returnNow').hidden=player.room!=='island' || !d || d.label==='すぐ港へ戻る'
@@ -1678,7 +1694,7 @@ window.addEventListener('keydown', (e) => {
     if(!e.repeat)stopScope()
     return
   }
-  if (rod.key(e)) return
+  if (rod.key(e) || fire.key(e)) return
   if (e.code === 'Space' && clap.ready()) {
     e.preventDefault()
     if (!e.repeat) clap.tap()
@@ -2369,8 +2385,10 @@ function loop(now) {
   if (player.action === 'walk' || modal.open) glasses.lookAway()
   const pouring = glasses.watching(time) && !!inside && !photo.active()
   if (pouring) glasses.view(time, camera)
-  document.body.classList.toggle('atJuke', watching || pouring)
-  const lens = matches.active() ? matches.camera : shogi.active() ? shogi.camera : games.active() ? games.camera : watching ? jukeShot.camera : pouring ? glasses.camera : camera
+  document.body.classList.toggle('atJuke', watching || pouring || !!fire.camera)
+  fire.tick(time, elapsed, { playing, here: inside?.plan?.i === 0, base: camera })
+  const byFire = !!fire.camera && !photo.active()
+  const lens = byFire ? fire.camera : matches.active() ? matches.camera : shogi.active() ? shogi.camera : games.active() ? games.camera : watching ? jukeShot.camera : pouring ? glasses.camera : camera
   lens.updateMatrixWorld(true)
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
   // Seen through the player's own eyes while a machine is played.

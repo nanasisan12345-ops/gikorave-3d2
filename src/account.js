@@ -32,6 +32,7 @@ const object = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null
 // and the longest one.
 const creel = v => (Array.isArray(v) ? v : []).filter(f => whole(f?.no) && fishOf(f.id) && f.cm > 0 && f.cm < 1000).slice(-creelMost).map(({ no, id, cm }) => ({ no, id, cm }))
 const log = v => Object.fromEntries(fish.map(f => [f.id, { n: whole(v?.[f.id]?.n), cm: Number.isFinite(v?.[f.id]?.cm) ? v[f.id].cm : 0 }]).filter(([, l]) => l.n))
+const grilled = v => Object.fromEntries(fish.map(f => [f.id, { n: whole(v?.[f.id]?.n), best: Math.min(2, whole(v?.[f.id]?.best)) }]).filter(([, l]) => l.n))
 export function read(saved) {
   return {
     n: whole(saved?.n), seed: typeof saved?.seed === 'string' ? saved.seed : '',
@@ -50,6 +51,8 @@ export function read(saved) {
     // Fishing and what lay on the beach. `gathered`: everything ever picked up, for the book.
     creel: creel(saved?.creel), log: log(saved?.log), fishNo: whole(saved?.fishNo), rod: whole(saved?.rod, rods.length - 1),
     bait: Object.fromEntries(baits.filter(b => b.poi).map(b => [b.id, whole(saved?.bait?.[b.id], baitMost)])),
+    // Grilled at the hearth: how many of each and how well at best. `fed`: until when a warm meal lasts.
+    grilled: grilled(saved?.grilled), fed: Number.isFinite(saved?.fed) && saved.fed > 0 ? saved.fed : 0,
     basket: basket(saved?.basket), gathered: basket(saved?.gathered), stalls: object(saved?.stalls) ?? {},
     // The purse of the keeper, what was given out of it, and what somebody else was given by the
     // keeper so far (a ranking can leave that out). On the server `keeper` names the key it was
@@ -140,6 +143,15 @@ export function account(saved) {
     get log() { return s.log },
     get rod() { return s.rod },
     get bait() { return s.bait },
+    get grilled() { return s.grilled },
+    get fed() { return s.fed },
+    // Eaten by the fire: `until` never shortens a better meal.
+    grill(id, best) {
+      const was = s.grilled[id]
+      s.grilled = { ...s.grilled, [id]: { n: (was?.n ?? 0) + 1, best: Math.max(was?.best ?? 0, best) } }
+      return { first: !was, better: best === 2 && was?.best !== 2 }
+    },
+    feed(ms, now, most) { if (ms) s.fed = Math.min(now + most, Math.max(s.fed, now) + ms) },
     get basket() { return s.basket },
     get gathered() { return s.gathered },
     get stalls() { return s.stalls },

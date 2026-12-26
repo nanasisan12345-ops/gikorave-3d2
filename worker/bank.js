@@ -7,6 +7,7 @@
 import { account, bringMedals, dayMost, giftLines, giftMost, handMost, limit, opened, whole } from '../src/account.js'
 import { act } from '../src/ledger.js'
 import { closeEnough } from '../src/drinks.js'
+import { atHearth, forgotten, helpings, outside } from '../src/roast.js'
 import { phrase, plain } from './words.js'
 
 // The free plan allows 100,000 written rows a day for everything. The purses stop well before
@@ -14,7 +15,8 @@ import { phrase, plain } from './words.js'
 export const rowsADay = 60000, rowsAPurse = 5000, newADay = 400, newFromOne = 20
 // Wrong passwords: from one place, and from everywhere. New passwords and devices for one purse.
 export const triesFromOne = 12, triesADay = 1000, wordsADay = 6, devices = 10
-const patience = 15000, offerFor = 30000
+const patience = 15000, offerFor = 30000, plateFor = 40000
+const byTheFire = new Set(['skewer', 'turn', 'unskewer', 'pull'])
 const secure = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('')
 const digest = async text => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).slice(0, 40)
@@ -114,7 +116,9 @@ export class Bank {
     if (msg.n <= p.money.data.n) return this.send(ws, { act: 'ok', ...this.state(p, now) })
     if (this.shut(p, now)) return this.send(ws, { act: 'shut', ...this.state(p, now) })
     try {
-      const got = act(p.money, msg.op, { now, random: this.random, strict: true, pose: state.pose })
+      if (msg.op.k === 'skewer' && this.taken(state, msg.op.s)) msg.op.s = null
+      const plate = msg.op.k === 'taste' ? this.plate(state, msg.op.from, now) : null
+      const got = act(p.money, msg.op, { now, random: this.random, strict: true, pose: state.pose, treat: plate?.treat })
       p.money.data.n = msg.n
       p.dirty = true
       // What happens in the games is written down every few seconds, everything else at once.
@@ -123,11 +127,48 @@ export class Bank {
         this.write([state.purse], now)
       }
       this.send(ws, { act: 'ok', got, ...this.state(p, now) })
+      if (byTheFire.has(msg.op.k)) this.fire(ws, state, got, !!msg.op.share, now)
+      if (got && plate) this.served(state, plate)
     } catch {
       this.open.delete(state.purse)
       const kept = this.purse(state.purse)
       if (kept) this.send(ws, { act: 'shut', ...this.state(kept, now) })
     }
+  }
+
+  // The skewer of this visitor as everybody sees it, while they are in the room with the fire.
+  roasting(state, pose, now) {
+    if (!state.purse || !atHearth(pose)) return
+    const r = this.purse(state.purse)?.money.data.guard.roast
+    return r && now - r.since < forgotten ? outside(r) : undefined
+  }
+  taken(state, s) {
+    return this.town.members().some(w => { const m = w.deserializeAttachment(); return m.id !== state.id && m.room === state.room && m.pose?.room === m.room && m.pose.roast?.s === s })
+  }
+  // Something changed at the fire: the others see it at once, and may be offered a helping.
+  fire(ws, state, got, share, now) {
+    if (!state.pose || !got) return
+    delete state.pose.roast
+    const roast = this.roasting(state, state.pose, now)
+    if (roast) state.pose.roast = roast
+    if (got.grade && share) state.plate = { id: got.id, cm: got.cm, grade: got.grade, left: helpings(got), key: Math.floor(this.random() * 1e9), until: now + plateFor, had: [] }
+    ws.serializeAttachment(state)
+    this.town.broadcast(state.pose, ws)
+    if (!got.grade || !share) return
+    const { id, cm, grade, left, key } = state.plate
+    for (const peer of this.town.members()) if (peer !== ws && atHearth(this.here(peer.deserializeAttachment()))) this.send(peer, { act: 'plate', id: state.id, fish: id, cm, grade, left, key, wait: plateFor })
+  }
+  here(m) { return m.pose && m.room === m.pose.room ? m.pose : null }
+  plate(state, from, now) {
+    const peer = from !== state.id && this.town.members().find(w => w.deserializeAttachment().id === from), other = peer && peer.deserializeAttachment(), p = other?.plate
+    if (!p || p.until <= now || p.left < 1 || p.had.includes(state.purse) || other.purse === state.purse || !atHearth(this.here(state)) || !atHearth(this.here(other))) return null
+    return { peer, other, treat: { id: p.id, cm: p.cm, grade: p.grade } }
+  }
+  served(state, { peer, other }) {
+    other.plate.left--
+    other.plate.had.push(state.purse)
+    peer.serializeAttachment(other)
+    this.send(peer, { act: 'tasted', id: state.id, left: other.plate.left })
   }
 
   async enter(ws, msg) {

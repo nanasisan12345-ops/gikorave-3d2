@@ -77,14 +77,15 @@ export function chances(place, rod, bait, now) {
   return fish.map(f => f.need > rod ? 0 : f[place] * f.bait[bait] * (f.night > 1 ? night ? f.night : .45 : 1))
 }
 // One bite: which fish, how long, and after what wait.
-export function bite(place, rod, bait, now, random = Math.random) {
-  const all = chances(place, rod, bait, now), sum = all.reduce((a, b) => a + b, 0)
+// `fed`: with something warm in the stomach they bite sooner, the shy ones too.
+export function bite(place, rod, bait, now, random = Math.random, fed = false) {
+  const all = chances(place, rod, bait, now).map((w, i) => fed && fish[i].rare ? w * 1.25 : w), sum = all.reduce((a, b) => a + b, 0)
   let left = random() * sum
   const f = fish[Math.max(0, all.findIndex(w => w > 0 && (left -= w) < 0))]
   const [lo, usual, hi] = f.cm, v = random()
   // Half of them stay below the usual size, a real giant is one of many.
   const cm = v < .5 ? lo + (usual - lo) * (v * 2) ** .6 : usual + (hi - usual) * ((v - .5) * 2) ** 2.6
-  const wait = (3500 + 6500 * random()) * (isFeeding(now) ? .65 : 1) * (bait ? 1 : 1.2)
+  const wait = (3500 + 6500 * random()) * (isFeeding(now) ? .65 : 1) * (bait ? 1 : 1.2) * (fed ? .7 : 1)
   return { id: f.id, cm: Math.round(cm * 10) / 10, wait: Math.round(wait), pull: f.pull }
 }
 // What everybody else is told about the rod: one number for how good it is and what goes on.

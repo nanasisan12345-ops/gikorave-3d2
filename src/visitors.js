@@ -131,6 +131,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
         p.gear=t.gear
         p.tipsy=t.tipsy
         p.rod=t.rod
+        p.roast=t.roast
         p.under = !!t.under
         p.gallery = !!t.gallery
         if (p.gallery) {
