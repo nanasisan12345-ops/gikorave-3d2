@@ -44,6 +44,8 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
     for (const l of listeners) l({ off: true })
   }
   function receive(m) {
+    // A newer town may have tables this page does not know.
+    if (!names[m.t]) return
     if (m.phase) {
       const was = states[m.t]
       m.at = performance.now()
