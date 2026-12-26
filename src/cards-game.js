@@ -224,8 +224,9 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         shot = { key, yaw, w: tall ? .90 : 1.2, d: tall ? 1.0 : .90, z: tall ? .02 : 0, y: .79, h: tall ? .3 : .12, rise: tall ? 1.10 : beside ? .98 : .96, clear: 1.05 }
         return stage.watch(yaw, chair, true)
       }
-      const rise = tall ? .92 : beside ? .74 : .76
-      shot = { key, yaw, w: wide + (tall ? .52 : .9), d: deep + .16, z: tall ? -.12 : -.16, y: .84, h: tall ? .8 : .62, rise, clear: Math.cos(rise) * deep / 2 + .42 }
+      // On a large screen close to the table, so that the cards in its middle are easily read.
+      const near = !tall && !beside, rise = tall ? .92 : beside ? .74 : .98
+      shot = { key, yaw, w: wide + (tall ? .52 : near ? .2 : .9), d: near ? deep - .06 : deep + .16, z: tall ? -.12 : near ? -.05 : -.16, y: .84, h: tall ? .8 : near ? .2 : .62, rise, clear: Math.cos(rise) * deep / 2 + .42 }
       stage.watch(yaw, chair, true)
     }
 
@@ -380,7 +381,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       const own = m.own?.hand ?? [], up = m.game && !t && m.game.up !== m.game.back, list = t ? own : dai.sorted(own, up), n = list.length
       hand.hidden = !n || m.phase === 'over' || m.phase === 'wait'
       if (hand.hidden) { hand.replaceChildren(); handKey = ''; return }
-      const low = innerHeight <= 500, narrow = innerWidth < 600, w = low ? 46 : narrow ? 60 : 78, h = Math.round(w * 1.41), room = low ? Math.min(300, innerWidth * .42) : Math.min(narrow ? innerWidth - 16 : 720, innerWidth - 16), least = low ? 26 : 35
+      const low = innerHeight <= 500, narrow = innerWidth < 600, w = low ? 54 : narrow ? 64 : Math.round(Math.max(86, Math.min(132, innerHeight * .155, innerWidth * .1))), h = Math.round(w * 1.41), room = low ? Math.min(300, innerWidth * .42) : Math.min(1180, innerWidth - (narrow ? 16 : 40)), least = low ? 28 : narrow ? 35 : Math.round(w * .46)
       const per = Math.max(1, Math.floor((room - w) / least) + 1), lines = Math.ceil(n / per), each = Math.ceil(n / lines), rise = Math.round(h * (lines > 2 ? .44 : .60)), lift = low ? 9 : 14
       const can = turn ? allowed() : null, key = list.join() + [w, room]
       if (key !== handKey) {
@@ -535,7 +536,9 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         if (!c || mine && m.phase !== 'wait') { tag.root.style.visibility = mine && !tag.talk.hidden ? '' : 'hidden' } else tag.root.style.visibility = ''
         if (!c) return
         if (mine) { tag.root.style.transform = `translate(-50%,-100%) translate(${innerWidth / 2}px,${ui.bar.getBoundingClientRect().top - 4}px)`; return }
-        v.set(c.x + Math.sin(c.dir) * .1, .98, c.z + Math.cos(c.dir) * .1)
+        // Who sits on the near side of a long table has the name on its edge, not under the own hand.
+        const near = stage.before?.(i) ? .40 : 0
+        v.set(c.x + Math.sin(c.dir) * (near || .1), near ? .79 : .98, c.z + Math.cos(c.dir) * (near || .1))
         // Beside the far corners of the table, where no tiles lie.
         if (t === 2 && shot) { const side = c.x * Math.cos(shot.yaw) - c.z * Math.sin(shot.yaw), far = Math.abs(side) > .1 ? .50 : .56; v.set(Math.cos(shot.yaw) * side * .56 - Math.sin(shot.yaw) * far, .82, -Math.sin(shot.yaw) * side * .56 - Math.cos(shot.yaw) * far) }
         stage.group.localToWorld(v).project(ui.camera)

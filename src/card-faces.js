@@ -6,7 +6,9 @@ import { colorOf, pack as unoPack, valueOf } from './uno.js'
 import { pack } from './daihinmin.js'
 
 export const across = 8, down = 7, back = 55
-const W = 256, H = 360, scale = .64
+const W = 256, H = 360
+// On a large screen the cards are shown larger, so they are printed finer there.
+const scale = () => globalThis.innerWidth >= 600 && innerHeight > 500 && Math.max(innerWidth, innerHeight) >= 1000 ? 1 : .64
 export const inks = ['#d5303a', '#eeb01c', '#279552', '#2768c4']
 export const cellOf = (t, c) => t ? unoCell(c) : c % pack
 function unoCell(c) {
@@ -86,20 +88,19 @@ function unoFace(c, cell) {
   c.save()
   c.shadowColor = '#0006'; c.shadowBlur = 12; c.shadowOffsetY = 5
   c.fillStyle = '#fffaf0'
-  cat(c, W / 2, H / 2 + 12, 186); c.fill()
+  cat(c, W / 2, H / 2 + 16, 212); c.fill()
   c.restore()
   if (color < 0) {
     c.save(); cat(c, W / 2, H / 2 + 12, 162); c.clip(); wheel(c, W / 2, H / 2 + 4, 130); c.restore()
-    if (value === 14) { c.save(); c.shadowColor = '#000a'; c.shadowBlur = 10; sign(c, 14, W / 2, H / 2 + 14, 118, '#fff'); c.restore() }
+    if (value === 14) { c.save(); c.shadowColor = '#000a'; c.shadowBlur = 10; sign(c, 14, W / 2, H / 2 + 14, 150, '#fff'); c.restore() }
     else { c.fillStyle = '#fffaf0'; for (const [x, y, a, b] of [[0, 34, 25, 20], [-31, 10, 9, 13], [-11, -9, 10, 14], [11, -9, 10, 14], [31, 10, 9, 13]]) { c.beginPath(); c.ellipse(W / 2 + x, H / 2 + y, a, b, 0, 0, 7); c.fill() } }
   } else {
-    sign(c, value, W / 2, H / 2 + 16, 128, ink)
-    c.fillStyle = ink; mark(c, color, W / 2, H / 2 + 78, 7)
+    sign(c, value, W / 2, H / 2 + 20, 168, ink)
   }
   for (const turn of [0, Math.PI]) {
     c.save(); c.translate(W / 2, H / 2); c.rotate(turn); c.translate(-W / 2, -H / 2)
-    if (color < 0) { wheel(c, 44, 48, 22); if (value === 14) sign(c, 14, 44, 90, 44, '#fff') }
-    else { sign(c, value, 47, 52, 58, '#fffaf0'); c.fillStyle = '#fffaf0'; mark(c, color, 47, 98, 10) }
+    if (color < 0) { wheel(c, 50, 52, 28); if (value === 14) sign(c, 14, 54, 106, 60, '#fff') }
+    else { sign(c, value, 55, 58, 80, '#fffaf0'); c.fillStyle = '#fffaf0'; mark(c, color, 48, 116, 13) }
     c.restore()
   }
 }
@@ -133,16 +134,16 @@ function joker(c, plain) {
   c.fillStyle = '#2a2024'
   for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + s * 19, y - 14); c.lineTo(x + s * 26, y); c.lineTo(x + s * 19, y + 14); c.lineTo(x + s * 12, y); c.fill() }
   c.beginPath(); c.moveTo(x - 20, y + 20); c.quadraticCurveTo(x, y + 42, x + 20, y + 20); c.quadraticCurveTo(x, y + 28, x - 20, y + 20); c.fill()
-  c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 30px Georgia,serif'
+  c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 40px Georgia,serif'
   for (const turn of [0, Math.PI]) {
     c.save(); c.translate(W / 2, H / 2); c.rotate(turn); c.translate(-W / 2, -H / 2)
-    ;[...'JOKER'].forEach((s, i) => c.fillText(s, 32, 38 + i * 29)); c.restore()
+    ;[...'JOKER'].forEach((s, i) => c.fillText(s, 34, 42 + i * 38)); c.restore()
   }
 }
 const sheets = []
 export function sheet(t) {
   if (sheets[t]) return sheets[t]
-  const w = Math.round(W * scale), h = Math.round(H * scale)
+  const k = scale(), w = Math.round(W * k), h = Math.round(H * k)
   const map = canvas(w * across, h * down, c => {
     c.fillStyle = '#fffdf6'
     c.fillRect(0, 0, w * across, h * down)

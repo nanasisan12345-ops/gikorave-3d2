@@ -71,15 +71,13 @@ export function paintCard(c, card, w, h) {
     const rank = rankOf(card), suit = suits[Math.floor(card / 13)] + '\uFE0E', ink = red(card) ? '#c01f2c' : '#1c1d2a'
     c.textAlign = 'center'; c.textBaseline = 'middle'
     if (rank > 9) court(c, card, w, h)
-    else for (const [u, v] of spots[rank + 1]) {
-      c.save(); c.translate(w * (.1 + u * .8), h * (.06 + v * .88)); if (v > .5) c.rotate(Math.PI)
-      c.fillStyle = ink; c.font = (rank ? 58 : 150) + 'px "Segoe UI Symbol",sans-serif'; c.fillText(suit, 0, 0); c.restore()
-    }
-    // A large corner, to be read across the table on a phone.
+    // As on cards with a jumbo index: one large suit instead of rows of small ones.
+    else { c.fillStyle = ink; c.font = (rank ? 178 : 214) + 'px "Segoe UI Symbol",sans-serif'; c.fillText(suit, w / 2, h / 2 + 4) }
+    // Large corners, to be read across the table.
     for (const turn of [0, Math.PI]) {
       c.save(); c.translate(w / 2, h / 2); c.rotate(turn); c.translate(-w / 2, -h / 2)
-      c.fillStyle = '#fffdf6'; c.fillRect(6, 24, 50, 100)
-      c.fillStyle = ink; c.font = `800 ${rank === 9 ? 44 : 54}px Georgia,serif`; c.fillText(ranks[rank], 34, 46, 50); c.font = '38px "Segoe UI Symbol",sans-serif'; c.fillText(suit, 34, 94); c.restore()
+      if (rank > 9) { c.fillStyle = '#fffdf6'; c.beginPath(); c.roundRect(6, 12, 76, 142, 14); c.fill() }
+      c.fillStyle = ink; c.font = `800 ${rank === 9 ? 74 : 90}px Georgia,serif`; c.fillText(ranks[rank], 45, 54, 76); c.font = '60px "Segoe UI Symbol",sans-serif'; c.fillText(suit, 45, 124); c.restore()
     }
 }
 function cloth() {

@@ -208,7 +208,7 @@ export class CardStage {
     return { x: c * x + s * z, z: c * z - s * x }
   }
   lay(cards, seat, still) {
-    const n = cards.length, step = n < 2 ? 0 : Math.min(.074, .38 / (n - 1)), from = seat >= 0 ? this.hold(seat) : null, turn = jitter(++this.serial) * .24, shift = this.t ? .09 : jitter(this.serial + 7) * .05, deep = this.t ? 0 : jitter(this.serial + 13) * .07
+    const n = cards.length, step = n < 2 ? 0 : Math.min(.074, .30 / (n - 1)), from = seat >= 0 ? this.hold(seat) : null, turn = jitter(++this.serial) * .24, shift = this.t ? .09 : jitter(this.serial + 7) * .05, deep = this.t ? 0 : jitter(this.serial + 13) * .07
     cards.forEach((c, i) => {
       const card = { face: cellOf(this.t, c), lx: shift + (i - (n - 1) / 2) * step, lz: deep, turn: turn + (this.t ? 0 : (i - (n - 1) / 2) * -.035), wait: still ? 0 : i * .05, t: still || !from ? 1 : 0, from, order: this.serial * 30 + i }
       this.pile.push(card)
@@ -221,7 +221,7 @@ export class CardStage {
   watch(yaw, mine, playing) {
     if (this.yaw === yaw && this.own === mine && this.playing === playing) return
     // What lies in the middle is printed larger for those who play.
-    Object.assign(this, { yaw, own: mine, playing, big: playing ? 1.42 : 1, dirty: true })
+    Object.assign(this, { yaw, own: mine, playing, big: playing ? 1.95 : 1, dirty: true })
     this.setChairs()
     this.lamp.visible = !playing
   }
