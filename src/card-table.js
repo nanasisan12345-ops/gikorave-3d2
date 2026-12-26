@@ -1,4 +1,4 @@
-// One table where 大貧民 or UNO is played: who sits where, whose turn it is, how long they have, and
+// One table where 大貧民 or UNO is played (and the ground of neko-table.js): who sits where, whose turn it is, how long they have, and
 // what the residents on the empty chairs do. It runs in the town server, so that the cards of the
 // others never reach a page; a page without a connection runs one of its own against residents.
 //
@@ -10,6 +10,7 @@ import * as uno from './uno.js'
 export const cardGames = [
   { id: 'daihinmin', name: '大貧民', rules: daihinmin },
   { id: 'uno', name: 'UNO', rules: uno },
+  { id: 'nekojara', name: 'ネコジャラ' },
 ]
 export const fewest = 4, most = 8
 // Residents who may fill the chairs of one table; each table has its own.
@@ -26,6 +27,9 @@ export class CardTable {
   constructor(t, io, saved) {
     Object.assign(this, { t, io, s: saved ?? blank(), work: cardGames[t].id, reacted: new Map() })
   }
+  get most() { return most }
+  get againTime() { return againTime }
+  get misses() { return misses }
   get people() { return this.s.seats.filter(p => p?.id) }
   seatOf(id) { return this.s.seats.findIndex(p => p?.id === id) }
   // Somebody who sits here or waits for the next game.
@@ -49,7 +53,7 @@ export class CardTable {
     const { s } = this
     let i = s.seats.indexOf(null)
     if (i < 0) i = s.phase === 'wait' ? -1 : s.seats.findIndex(p => p?.npc !== undefined)
-    if (i < 0 && s.size < most) { i = s.size++; s.seats.push(null) }
+    if (i < 0 && s.size < this.most) { i = s.size++; s.seats.push(null) }
     if (i < 0) return false
     s.seats[i] = who
     return true
@@ -97,7 +101,7 @@ export class CardTable {
     }
     if (s.phase !== 'wait') return
     const { people } = this
-    if (Number.isInteger(msg.size) && msg.size >= Math.max(fewest, people.length) && msg.size <= most && msg.size !== s.size) {
+    if (Number.isInteger(msg.size) && msg.size >= Math.max(fewest, people.length) && msg.size <= this.most && msg.size !== s.size) {
       s.size = msg.size
       if (s.seats.slice(msg.size).some(Boolean)) s.seats = [...people]
       s.seats = Array.from({ length: s.size }, (_, i) => s.seats[i] ?? null)
@@ -112,10 +116,15 @@ export class CardTable {
     if (this.s.host !== id) return this.no(id, '最初に座った人が「はじめる」を押すと始まります')
     this.begin(null)
   }
-  begin(prev) {
-    const { s } = this, { random } = this.io
+  // Residents on the chairs that are still free.
+  fill() {
+    const { s } = this
     s.seats.forEach((p, i) => { if (!p) s.seats[i] = this.regular() })
     for (const p of s.seats) { delete p.after; delete p.late }
+  }
+  begin(prev) {
+    const { s } = this, { random } = this.io
+    this.fill()
     s.game = this.t ? uno.deal(s.size, random) : daihinmin.deal(s.size, s.rules, random, prev)
     Object.assign(s, { phase: s.game.trade ? 'trade' : 'play', order: null, again: [], last: { k: 'deal' } })
     this.schedule(1500)
@@ -157,7 +166,7 @@ export class CardTable {
 
   /* ------- playing */
   act(id, msg) {
-    const { s } = this, seat = this.seatOf(id), g = s.game
+    const { s } = this, seat = this.seatOf(id)
     if (msg.act === 'sit') return this.sit(id)
     if (msg.act === 'leave') return this.leave(id)
     if (msg.act === 'setup') return this.setup(id, msg)
@@ -170,7 +179,11 @@ export class CardTable {
       this.reacted.set(id, now)
       return this.io.room(() => ({ t: this.t, react: msg.i, s: seat }))
     }
-    if (!this.playing || msg.ply !== g.ply && msg.act !== 'uno' && msg.act !== 'give') return
+    if (this.playing) this.move(id, seat, msg)
+  }
+  move(id, seat, msg) {
+    const { s } = this, g = s.game
+    if (msg.ply !== g.ply && msg.act !== 'uno' && msg.act !== 'give') return
     const cards = Array.isArray(msg.cards) && msg.cards.length < 27 && msg.cards.every(Number.isInteger) ? msg.cards : []
     let next, last
     if (msg.act === 'give' && s.phase === 'trade') {
@@ -233,7 +246,10 @@ export class CardTable {
     if (!s.due || now < s.due) return
     if (s.phase === 'wait') return this.people.length > 1 ? this.begin(null) : this.wait(0)
     if (s.phase === 'over') return s.again.length ? this.next() : this.closed()
-    const g = s.game, { random } = this.io
+    this.turn(now)
+  }
+  turn(now) {
+    const { s } = this, g = s.game, { random } = this.io
     if (s.phase === 'trade') {
       const t = g.trade.find(t => !t.back && (s.seats[t.to].npc !== undefined || now >= s.until))
       if (!t) { s.due = s.until + grace; return }
@@ -282,6 +298,9 @@ export class CardTable {
   view(id, open = this.open()) {
     const seat = id === undefined ? -1 : this.seatOf(id), g = this.s.game
     if (seat < 0 || !g) return open
+    return { ...open, own: this.own(g, seat) }
+  }
+  own(g, seat) {
     const own = { hand: g.hands[seat] }
     if (this.t) own.drew = g.turn === seat ? g.drew : null
     else {
@@ -289,7 +308,7 @@ export class CardTable {
       if (to) Object.assign(own, { got: to.got, give: to.back ? 0 : to.many, gave: to.back })
       if (from) Object.assign(own, { gave: from.got, got: from.back })
     }
-    return { ...open, own }
+    return own
   }
   open() {
     const { s } = this, g = s.game
@@ -297,9 +316,12 @@ export class CardTable {
       t: this.t, rev: s.rev, phase: s.phase, size: s.size, rules: rulesToBits(s.rules), host: s.host, again: s.again, order: s.order, last: s.last,
       seats: s.seats.map(p => p && (p.id ? { id: p.id, name: p.name } : { npc: p.npc, after: p.after })), queue: s.queue.map(({ id, name }) => ({ id, name })),
       left: s.until ? Math.max(0, s.until - this.io.now()) : 0, limit: s.limit,
-      game: g && (this.t
-        ? { ply: g.ply, turn: g.turn, count: g.hands.map(h => h.length), top: uno.top(g), color: g.color, dir: g.dir, call: g.call, drew: g.drew !== null, drawn: g.drawn ?? [], deck: g.draw.length, tags: g.tags, points: g.points }
-        : { ply: g.ply, turn: g.turn, count: g.hands.map(h => h.length), field: g.field, passed: g.passed, up: g.rev, back: g.back, bind: g.bind, done: g.done, fouls: g.fouls, fallen: g.fallen, trade: g.trade?.map(({ from, to, many, back }) => ({ from, to, many, done: !!back })) ?? null, prev: g.prev, tags: g.tags ?? [] }),
+      game: g && this.table(g),
     }
+  }
+  table(g) {
+    return this.t
+        ? { ply: g.ply, turn: g.turn, count: g.hands.map(h => h.length), top: uno.top(g), color: g.color, dir: g.dir, call: g.call, drew: g.drew !== null, drawn: g.drawn ?? [], deck: g.draw.length, tags: g.tags, points: g.points }
+        : { ply: g.ply, turn: g.turn, count: g.hands.map(h => h.length), field: g.field, passed: g.passed, up: g.rev, back: g.back, bind: g.bind, done: g.done, fouls: g.fouls, fallen: g.fallen, trade: g.trade?.map(({ from, to, many, back }) => ({ from, to, many, done: !!back })) ?? null, prev: g.prev, tags: g.tags ?? [] }
   }
 }

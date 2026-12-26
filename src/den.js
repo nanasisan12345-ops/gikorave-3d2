@@ -289,7 +289,7 @@ export const den = {
       x: s.x - Math.sin(s.dir) * .77, z: s.z - Math.cos(s.dir) * .77, dir: s.dir + Math.PI, label: ['ルーレット', 'ブラックジャック'][n] + 'で遊ぶ', game, at: 3 + n * 5 + i,
       box: box(s.x + Math.sin(s.dir) * .45, .75, s.z + Math.cos(s.dir) * .45, .8, 1.5, .8),
     }))),
-    { index: 32, x: 5.95, z: way.z, dir: -half, label: 'ゲームコーナーへ', arrive: { x: 5.4, z: -86.1, dir: -half, yaw: -.4 }, box: box(7.4, 1.3, way.z, 1.4, 2.6, way.wide) },
+    { index: 32, x: 5.95, z: way.z, dir: -half, label: 'ゲームコーナーへ', arrive: { x: 5.4, z: -88.1, dir: -half, yaw: -.4 }, box: box(7.4, 1.3, way.z, 1.4, 2.6, way.wide) },
     { x: -4.2, z: -2.35, dir: half, label: 'メダル両替', change: true, box: box(-5.6, 1.6, -2.35, 1.7, 3.2, 3.8) },
   ],
 }

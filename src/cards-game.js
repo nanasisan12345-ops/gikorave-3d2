@@ -1,5 +1,5 @@
-// 大貧民 and UNO as they are played here: the residents on the chairs, and the page around the table
-// with the own hand. What is dealt and what is allowed is decided by card-table.js in the town
+// 大貧民, UNO and ネコジャラ as they are played here: the residents on the chairs, and the page around the table
+// with the own hand (that of ネコジャラ is in neko-page.js). What is dealt and what is allowed is decided by card-table.js in the town
 // server; without a connection a table of this page's own plays against residents, for nothing.
 import { T, half } from './art.js'
 import { actor } from './actors.js'
@@ -7,22 +7,24 @@ import { makeVisual } from './avatar.js'
 import { perform } from './gestures.js'
 import { seated, sitDown, stepSeat } from './seating.js'
 import { tableFrame, tallScreen } from './table-frame.js'
-import { CardTable, bitsToRules, fewest, most, reactions, rulesToBits } from './card-table.js'
+import { bitsToRules, cardGames, fewest, most, reactions, rulesToBits } from './card-table.js'
+import { makeTable } from './neko-table.js'
+import { nekoPage } from './neko-page.js'
 import * as dai from './daihinmin.js'
 import * as uno from './uno.js'
 import { cellOf, inks, place, sheet } from './card-faces.js'
 import { long, rows } from './card-stage.js'
 import { moods, regulars } from './card-cast.js'
 
-const names = ['大貧民', 'UNO'], el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text })
+const names = cardGames.map(g => g.name), every = names.map((_, t) => t), el = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text })
 const nameOf = c => { const v = uno.valueOf(c), k = uno.colorOf(c); return (k < 0 ? '' : uno.colors[k] + 'の') + (v < 10 ? v : uno.words[v - 10]) }
 
 export function cardTables({ player, scene, view, online, toast, faceOf }) {
-  const states = [null, null], cast = new Map(), listeners = new Set()
+  const states = every.map(() => null), cast = new Map(), listeners = new Set()
   let self = null, served = false, local = null, stages = null, room = null, clock = 0
   // The table of this page, for when there is no town.
   function own() {
-    return local ??= [0, 1].map(t => new CardTable(t, {
+    return local ??= every.map(t => makeTable(t, {
       now: () => Date.now(), random: Math.random, name: () => player.name, keep() {}, prize: () => ({ off: true }),
       tell: (id, e) => receive(JSON.parse(JSON.stringify(e))), room: of => receive(JSON.parse(JSON.stringify(of('me')))),
     }))
@@ -33,7 +35,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
     self = id
     served = able
     local = null
-    for (const t of [0, 1]) receive({ t, phase: 'idle', size: fewest, seats: [], queue: [], game: null, rules: 0, quiet: true })
+    for (const t of every) receive({ t, phase: 'idle', size: fewest, seats: [], queue: [], game: null, rules: 0, quiet: true })
   }
   function disconnect() {
     // Every failed try to reach the town ends here too: a game for practice goes on.
@@ -66,7 +68,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
     cast.get(k)?.visual.dispose()
     cast.delete(k)
   }
-  // The residents of both tables, for as long as somebody is in the room.
+  // The residents of the tables, for as long as somebody is in the room.
   function tick(inside, args) {
     const next = inside?.plan?.i === 32 ? inside : null
     clock = args[1]
@@ -149,7 +151,10 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       const mine = seat()
       if (mine !== chair || was?.size !== next.size) take(mine)
       const step = g && (!was?.game || g.ply !== was.game.ply || g.ply === 0 && was.phase !== next.phase)
-      if (step) {
+      if (step && t === 2) {
+        neko.step(next, was)
+        if (next.phase === 'play' && (next.own?.can || g.turn === mine && !g.call && was?.game?.turn !== mine) && ui.sound) [76, 83].forEach((n, i) => ui.sound.vibes(n, ui.sound.c.currentTime + .4 + i * .09, .10, .6))
+      } else if (step) {
         chosen = chosen.filter(c => next.own?.hand.includes(c))
         wild = null
         const { last } = next, tg = g.tags ?? [], a = ui.sound, now = a?.c.currentTime
@@ -176,7 +181,8 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         if (turned && a) [76, 83].forEach((n, i) => a.vibes(n, now + .35 + i * .09, .10, .6))
         if (next.own?.drew != null) chosen = [next.own.drew]
       }
-      if (next.phase === 'over' && was?.phase !== 'over') {
+      if (next.phase === 'over' && was?.phase !== 'over' && t === 2) shownAt = time + (g.sets ? 3 : 2.2)
+      else if (next.phase === 'over' && was?.phase !== 'over') {
         const place_ = next.order.indexOf(mine)
         if (mine >= 0) { ui.sound?.win(place_ ? place_ === next.order.length - 1 ? 0 : 1 : 2); if (place_ === next.order.length - 1) ui.sound?.miss() }
         shownAt = time + 1.9
@@ -186,6 +192,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       draw()
     }
     let shownAt = 0
+    const neko = nekoPage({ ui, hand, send: send_, toast, seat, state: () => m, draw: () => draw(), name: (s, i) => name(s, i), button: (...args) => button(...args) })
     const name = (s, i) => { const p = s.seats[i]; return !p ? 'だれか' : p.npc !== undefined ? regulars[p.npc].name : p.id === me() ? 'あなた' : p.name }
 
     // On the chair the town has given.
@@ -210,6 +217,11 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       const c = chair < 0 ? null : stage.seats[chair], end = tall && rows(n) > 1
       const yaw = !c || !tall && rows(n) > 1 && Math.abs(c.x) < .1 ? tall ? 0 : half : end ? c.z < -.01 ? Math.PI : 0 : c.x > .1 ? half : c.x < -.1 ? -half : c.z < 0 ? Math.PI : 0
       const flat = Math.abs(Math.sin(yaw)) > .5, wide = flat ? long(n) : 1.06, deep = flat ? 1.06 : long(n)
+      // Tiles have to be read from above, more than cards.
+      if (t === 2) {
+        shot = { key, yaw, w: tall ? .90 : 1.2, d: tall ? 1.0 : .90, z: tall ? .02 : 0, y: .79, h: tall ? .3 : .12, rise: tall ? 1.10 : beside ? .98 : .96, clear: 1.05 }
+        return stage.watch(yaw, chair, true)
+      }
       const rise = tall ? .92 : beside ? .74 : .76
       shot = { key, yaw, w: wide + (tall ? .52 : .9), d: deep + .16, z: tall ? -.12 : -.16, y: .84, h: tall ? .8 : .62, rise, clear: Math.cos(rise) * deep / 2 + .42 }
       stage.watch(yaw, chair, true)
@@ -222,14 +234,16 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       const g = m.game, mine = seat(), playing = m.phase === 'play', turn = playing && g.turn === mine && mine >= 0 && !g.call
       title.innerHTML = '<b></b><small></small>'
       title.firstChild.textContent = names[t]
-      title.lastChild.textContent = t ? m.size + '人' : (dai.sets[dai.setOf(bitsToRules(m.rules))]?.name ?? 'カスタム') + '・' + m.size + '人'
+      title.lastChild.textContent = t === 2 ? 'おなじ絵を3枚ずつ3組' : t ? m.size + '人' : (dai.sets[dai.setOf(bitsToRules(m.rules))]?.name ?? 'カスタム') + '・' + m.size + '人'
       side.hidden = mine < 0
       drawTags()
-      drawHand(turn)
+      if (t === 2) neko.hand()
+      else drawHand(turn)
       acts.replaceChildren()
       let line = '', mood = ''
       const waiting = m.queue.some(q => q.id === me())
       if (m.phase === 'idle') line = '席を用意しています…'
+      else if (t === 2 && playing) ({ line, mood = '' } = neko.acts())
       else if (m.phase === 'trade') {
         const give = m.own?.give ?? 0
         line = give ? 'いらないカードを' + give + '枚えらんで渡す' : m.own?.gave && m.own.got ? 'カードを交換した。はじまるのを待っています' : m.own?.gave ? '強いカード' + m.own.gave.length + '枚を渡した。返事を待っています' : 'カードの交換中'
@@ -257,7 +271,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         }
       } else if (m.phase === 'over') line = waiting ? '次の対戦から入ります' : ''
       else if (m.phase === 'wait') line = ''
-      if (playing && mine >= 0 && !g.call && !wild && m.own?.drew == null) line += onTable(g)
+      if (t < 2 && playing && mine >= 0 && !g.call && !wild && m.own?.drew == null) line += onTable(g)
       if (text.textContent !== line) text.textContent = line
       say.hidden = !line
       say.className = 'cdSay ' + mood
@@ -283,6 +297,13 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       }
       m.seats.forEach((p, i) => {
         const tag = tags[i], on = m.phase === 'play' && g && (g.call ? g.call.s === i : g.turn === i)
+        if (t === 2) {
+          tag.who.textContent = !p ? '空席' : p.npc !== undefined ? regulars[p.npc].name : p.name
+          tag.count.textContent = ''
+          tag.info.textContent = neko.tag(i)
+          tag.root.className = 'cdTag' + (m.phase === 'play' && g && (g.call ? g.call.s === i : g.turn === i) ? ' on' : '') + (p ? '' : ' free') + (i === seat() ? ' self' : '') + (tag.info.textContent ? ' one' : '')
+          return
+        }
         const over = m.order?.indexOf(i) ?? -1, done = !t && g ? g.done.indexOf(i) : -1
         tag.who.textContent = !p ? '空席' : p.npc !== undefined ? regulars[p.npc].name : p.name
         tag.count.textContent = g && m.phase !== 'over' && g.count[i] ? g.count[i] : ''
@@ -407,6 +428,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         list.append(li)
       })
       box.append(list)
+      if (t === 2) box.append(el('p', 'cdHint', '4人で遊びます。空いた席にはNPCが入ります'))
       const size = el('div', 'cdSize')
       size.append(el('span', '', '人数'))
       for (let n = fewest; n <= most; n++) {
@@ -415,8 +437,9 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         b.setAttribute('aria-label', n + '人')
         b.disabled = !host || n < people
       }
-      box.append(size)
-      if (t) box.append(el('p', 'cdHint', m.size > 4 ? 'カードは2組、216枚を使います' : 'カードは108枚。最初に7枚ずつ配ります'))
+      if (t < 2) box.append(size)
+      if (t === 2) box.append(el('p', 'cdHint', 'おなじ絵を3枚そろえた組を、3つ先に作った人の勝ち。上がると8ポイ、リーチして上がると10ポイ（1日3回まで）'))
+      else if (t) box.append(el('p', 'cdHint', m.size > 4 ? 'カードは2組、216枚を使います' : 'カードは108枚。最初に7枚ずつ配ります'))
       else {
         const rules = bitsToRules(m.rules), now = custom ? 2 : dai.setOf(rules), row = el('div', 'cdSets')
         ;[...dai.sets, { name: 'カスタム', about: 'ルールをひとつずつ選ぶ' }].forEach((s, i) => {
@@ -439,11 +462,28 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       const row = el('div', 'gtActs')
       box.append(row)
       if (host) button('はじめる', () => send_('start'), 'gtMain', row)
-      else box.append(el('p', 'cdHint', (m.seats.find(p => p?.id === m.host)?.name ?? '最初に座った人') + 'がルールを決めて、はじめます'))
+      else box.append(el('p', 'cdHint', (m.seats.find(p => p?.id === m.host)?.name ?? '最初に座った人') + (t === 2 ? 'が「はじめる」を押すと始まります' : 'がルールを決めて、はじめます')))
       if (!served) box.append(el('p', 'cdHint', 'いまは街につながっていないので、NPCだけの練習です。ポイはもらえません'))
     }
     function result(host) {
-      const box = sheetBox, mine = seat(), n = m.size, place_ = m.order.indexOf(mine)
+      const box = sheetBox, mine = seat(), n = m.size
+      if (t === 2) {
+        const won = neko.result(box)
+        if (won) {
+          const list = el('ul', 'cdSeats nkWho')
+          m.seats.forEach((p, i) => {
+            const li = el('li', i === m.game.over.s ? 'self' : ''), img = el('img')
+            img.alt = ''
+            img.src = portrait(p)
+            li.append(img, el('b', '', p.npc !== undefined ? regulars[p.npc].name : p.name), el('small', '', m.again.includes(p.id) ? 'もう一度' : neko.tag(i)))
+            list.append(li)
+          })
+          box.append(list)
+        }
+        if (mine >= 0) box.append(el('p', 'cdPrize', prize?.poi ? '賞金　' + prize.poi + 'ポイ！（きょうはあと' + prize.left + '回）' : prize?.full ? 'きょうの賞金は、もう3回もらいました' : ''))
+        return replies(box, mine, false)
+      }
+      const place_ = m.order.indexOf(mine)
       box.append(el('h2', '', mine < 0 ? '対戦終了' : t ? place_ ? place_ + 1 + '位' : '1位！' : dai.titleOf(place_, n) + (place_ ? '' : '！')))
       const list = el('ol', 'cdOrder' + (n > 4 ? ' many' : ''))
       list.style.setProperty('--rows', Math.ceil(n / 2))
@@ -458,6 +498,9 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       })
       box.append(list)
       if (mine >= 0) box.append(el('p', 'cdPrize', prize?.poi ? '賞金　' + prize.poi + 'ポイ！（きょうはあと' + prize.left + '回）' : prize?.full ? 'きょうの賞金は、もう3回もらいました' : prize?.off ? '' : place_ > 1 ? '2位までに入ると、賞金がもらえます' : ''))
+      replies(box, mine, host)
+    }
+    function replies(box, mine, host) {
       const row = el('div', 'gtActs')
       box.append(row)
       if (mine >= 0) {
@@ -467,6 +510,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       }
     }
     function rules() {
+      if (t === 2) return panel('ネコジャラの遊び方', neko.about + '<p>上がった人の賞金は8ポイ。1日3回までもらえます。順番がきて25秒たつと自動で進みます。2回続くと、NPCに代わります。</p>')
       panel(names[t] + 'の遊び方', t ? `<p>手札を先になくした人の勝ちです。順番に、場のカードと<b>同じ色</b>か<b>同じ数字・記号</b>のカードを1枚出します。出せないときは山から1枚引きます。引いたカードが出せるなら、すぐ出せます。</p>
         <table class="gtTable"><tr><td>スキップ</td><td>次の人の番を飛ばす</td></tr><tr><td>リバース</td><td>順番が逆まわりになる</td></tr><tr><td>ドロー2</td><td>次の人は2枚引いて、番もお休み</td></tr><tr><td>ワイルド</td><td>いつでも出せて、色を決められる</td></tr><tr><td>ワイルドドロー4</td><td>色を決めて、次の人は4枚引いてお休み。場の色のカードを持っているときは出せない</td></tr></table>
         <h3>UNO！</h3><p>残り1枚になったら、出てくる「UNO！」を3秒以内に押します。押し忘れると、自動で2枚引きます。NPCもたまに忘れます。</p>`
@@ -477,7 +521,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
     }
     // Leaving in the middle hands the cards to a resident: asked twice.
     function exit() {
-      if (seat() >= 0 && (m.phase === 'play' || m.phase === 'trade') && m.game.count[seat()] && !(sure > time)) { sure = time + 4; return toast('対戦のとちゅうです。もう一度押すと席を立ち、NPCが引き継ぎます') }
+      if (seat() >= 0 && (m.phase === 'play' || m.phase === 'trade') && (t === 2 || m.game.count[seat()]) && !(sure > time)) { sure = time + 4; return toast('対戦のとちゅうです。もう一度押すと席を立ち、NPCが引き継ぎます') }
       leave()
     }
     const v = new T.Vector3()
@@ -490,6 +534,8 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         if (!c) return
         if (mine) { tag.root.style.transform = `translate(-50%,-100%) translate(${innerWidth / 2}px,${ui.bar.getBoundingClientRect().top - 4}px)`; return }
         v.set(c.x + Math.sin(c.dir) * .1, .98, c.z + Math.cos(c.dir) * .1)
+        // Beside the far corners of the table, where no tiles lie.
+        if (t === 2 && shot) { const side = c.x * Math.cos(shot.yaw) - c.z * Math.sin(shot.yaw), far = Math.abs(side) > .1 ? .50 : .56; v.set(Math.cos(shot.yaw) * side * .56 - Math.sin(shot.yaw) * far, .82, -Math.sin(shot.yaw) * side * .56 - Math.cos(shot.yaw) * far) }
         stage.group.localToWorld(v).project(ui.camera)
         const x = Math.max(46, Math.min(innerWidth - 46, (v.x + 1) / 2 * innerWidth)), y = Math.max(74, (1 - v.y) / 2 * innerHeight)
         tag.root.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px)`
@@ -497,7 +543,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
     }
     let looked = ''
     // Only what hangs from the ceiling is left out as long as the eye itself is in the room.
-    const inRoom = p => p.x > -6.6 && p.z > -93.7 && p.z < -84.3
+    const inRoom = p => p.x > -6.6 && p.z > -97.7 && p.z < -82.3
     return {
       camera: ui.camera,
       open(machine) {
@@ -505,7 +551,8 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         stage = machine.unit
         open = true
         m = null
-        Object.assign(ui.root.dataset, { game: t ? 'uno' : 'dai' })
+        Object.assign(ui.root.dataset, { game: cardGames[t].id })
+        neko.reset()
         chosen = []; wild = null; prize = null; chair = -1; sure = 0; handKey = ''; sheetBox.dataset.key = ''; shot = null
         home = { x: player.x, z: player.z, dir: player.dir }
         ui.open(stage.group, 0)
@@ -550,11 +597,12 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
           return list[(i + (e.code === 'ArrowLeft' ? -1 : 1) + list.length) % list.length].focus()
         }
         if (e.repeat) return
+        if (t === 2) return neko.key(e)
         if (e.code === 'KeyU' && m?.game?.call?.s === seat()) return send_('uno')
         if (e.code === 'KeyP' && !t && m?.phase === 'play' && m.game.turn === seat() && m.game.field) return send_('pass', { ply: m.game.ply })
         if (e.code === 'Enter' && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); if (m?.phase === 'play') play() }
       },
-      look: () => ({ t, m, chair, chosen, allowed: [...allowed()], stage, states }),
+      look: () => t === 2 ? { t, m, chair, stage, states, ...neko.look() } : { t, m, chair, chosen, allowed: [...allowed()], stage, states },
       set(q) { if (q.pick) pick(q.pick); if (q.play) play(q.color); if (q.send) send_(...q.send) },
     }
   }

@@ -15,6 +15,7 @@ export const works = {
   // Paid by the town itself when a game ends there; a page cannot report these.
   daihinmin: { name: '大貧民で2位まで', pay: '4〜12', most: 12, times: 3, town: true },
   uno: { name: 'UNOで2位まで', pay: '4〜12', most: 12, times: 3, town: true },
+  nekojara: { name: 'ネコジャラで上がる', pay: '8〜10', most: 10, times: 3, town: true },
 }
 // More for the winner the more there were at the table.
 const cards = ({ place, n }) => n >= 4 && n <= 8 ? [n + 4, 4][place] ?? 0 : 0
@@ -33,6 +34,8 @@ export const amount = {
   scooping: balls => Math.min(10, balls),
   helping: right => [0, 3, 6, 10][right] ?? 0,
   daihinmin: cards, uno: cards,
+  // A little more with a リーチ, because the hand can no longer be changed after it.
+  nekojara: ({ place, n, reach }) => place === 0 && n === 4 ? 8 + (reach === true ? 2 : 0) : 0,
   // Eight phrases a piece: who stays to listen gives a little, and more for every good ending.
   piano: ({ heard, nice }) => heard < 3 || !(nice <= heard) ? 0 : Math.floor(heard / 2) + nice + (nice === 8 ? 3 : 0),
 }

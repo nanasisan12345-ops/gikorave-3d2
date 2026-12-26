@@ -457,3 +457,31 @@
   .cdReact { right:auto; left:max(10px,env(safe-area-inset-left)); top:10px; justify-items:start; }
   #cards .gtBanner { left:28%; }
 }
+
+/* ネコジャラ: tiles of ivory on amber, and the big words across the table. */
+.nkTile { display:inline-block; position:relative; box-sizing:border-box; padding:0; border-radius:15%/11.5%; background:linear-gradient(160deg,#fffdf4,#f8efd9 70%,#efe2c4); box-shadow:inset 0 1px 0 #fff,inset 0 -2px 2px #cdb98a88,0 5px 0 #d9851d,0 7px 0 #a85d0c,0 9px 9px #0008; }
+.gameTable .nkTile i, .nkTile i { display:block; position:absolute; inset:3% 4%; width:auto; height:auto; margin:0; border-radius:0; box-shadow:none; background-color:transparent; background-size:400% 300%; background-repeat:no-repeat; }
+.gameTable button.nkTile, .gameTable button.nkTile:is(:hover,:active,[aria-pressed=true]) { background:linear-gradient(160deg,#fffdf4,#f8efd9 70%,#efe2c4); }
+.gameTable button.nkTile { position:absolute; min-height:0; min-width:0; transition:top .12s,filter .12s; }
+.nkTile.no { filter:brightness(.55) saturate(.7); }
+.nkTile.sel { box-shadow:inset 0 1px 0 #fff,0 0 0 3px #ffd24a,0 5px 0 3px #d9851d,0 10px 14px #000a; }
+.nkTile.set::after { content:''; position:absolute; left:14%; right:14%; bottom:4%; height:4px; border-radius:3px; background:#1aa36b; }
+#cards .cdActs .nkWin { flex:1.7; max-width:380px; min-height:60px; font-size:27px; font-weight:900; letter-spacing:.06em; color:#fff; background:radial-gradient(circle at 50% 20%,#ff6a5e,#c8202c 70%); box-shadow:inset 0 2px 0 #ffc2b8,0 4px 0 #6d0a14; animation:cdUno .5s ease-in-out infinite alternate; }
+#cards .cdActs .nkReach { color:#fff; font-size:18px; background:linear-gradient(#f573a8,#c4306f); box-shadow:inset 0 1px 0 #ffd0e4,0 3px 0 #741540; }
+.nkSets { display:flex; justify-content:center; gap:14px; margin:4px 0 16px; }
+.nkSets > div { display:flex; gap:3px; }
+.nkSets .nkTile { width:clamp(29px,8.2vw,41px); aspect-ratio:50/67; }
+.nkSets .nkTile.last { box-shadow:inset 0 1px 0 #fff,0 0 0 3px #ff5b4a,0 5px 0 3px #d9851d,0 9px 10px #0009; }
+.nkHow { margin:12px 0 18px; }
+.nkRules td:first-child { white-space:nowrap; font-weight:bold; color:#ffd98a; }
+.nkAll { display:grid; grid-template-columns:repeat(6,40px); gap:14px 10px; justify-content:center; margin:10px 0 18px; }
+.nkAll .nkTile { width:40px; aspect-ratio:50/67; }
+.nkWho li { min-height:36px; }
+#cards .gtBanner.cut { left:0; right:0; top:36%; width:auto; max-width:none; margin:0; padding:12px 0 14px; border-radius:0; transform:none; text-align:center; background:none; box-shadow:none; overflow:visible; }
+#cards .gtBanner.cut::before { content:''; position:absolute; z-index:-1; inset:-4px -8%; transform:rotate(-3deg); background:linear-gradient(90deg,transparent,var(--cut) 16%,var(--cut) 84%,transparent); border-block:4px solid #ffe9b0; animation:nkCut .32s cubic-bezier(.2,.9,.3,1) both; }
+#cards .gtBanner.cut strong { display:block; font-size:clamp(54px,15vw,104px); line-height:1.05; font-weight:900; letter-spacing:.02em; color:#fff; -webkit-text-stroke:0; text-shadow:0 4px 0 #0006,0 0 22px #fff7; animation:nkWord .42s cubic-bezier(.2,1.6,.4,1) both; }
+#cards .gtBanner.cut span { display:block; font-size:clamp(14px,3.8vw,20px); font-weight:800; color:#fff6dc; text-shadow:0 2px 4px #000a; }
+#cards .gtBanner.gold { --cut:#d1880de8; } #cards .gtBanner.red { --cut:#c41f2ce8; } #cards .gtBanner.pink { --cut:#c8327ae8; } #cards .gtBanner.green { --cut:#12806fe8; } #cards .gtBanner.blue { --cut:#34406fe8; }
+@keyframes nkCut { from { transform:rotate(-3deg) scaleX(0); } }
+@keyframes nkWord { from { transform:scale(2.4) rotate(-8deg); opacity:0; } }
+@media(max-height:500px) and (orientation:landscape) { #cards .gtTop b { font-size:15px; } #cards[data-game=nekojara] .gtTop span { font-size:9px; } #cards .gtBanner.cut { right:44%; top:26%; } #cards .gtBanner.cut strong { font-size:50px; } #cards .cdActs .nkWin { min-height:46px; font-size:20px; } }

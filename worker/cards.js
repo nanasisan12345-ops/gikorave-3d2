@@ -1,7 +1,8 @@
-// The two card tables of the game corner. They are kept in memory while somebody plays, with a copy on
+// The two card tables of the game corner and the one of ネコジャラ. They are kept in memory while somebody plays, with a copy on
 // the connection of one of the players, so nothing is written to the storage. There is no timer
 // while nobody sits there.
-import { CardTable, cardGames } from '../src/card-table.js'
+import { cardGames } from '../src/card-table.js'
+import { makeTable } from '../src/neko-table.js'
 
 export const cardRoom = 'door92'
 const secure = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
@@ -19,7 +20,7 @@ export class Cards {
     const states = this.town.members().map(ws => ws.deserializeAttachment())
     this.tables = cardGames.map((_, t) => {
       const saved = states.map(m => m.cards?.[t]).filter(Boolean).sort((a, b) => b.rev - a.rev)[0]
-      return new CardTable(t, this.io(t), saved)
+      return makeTable(t, this.io(t), saved)
     })
     // Whoever left while nothing was in memory.
     const here = new Set(states.filter(m => m.room === cardRoom).map(m => m.id))
@@ -34,7 +35,7 @@ export class Cards {
       room: viewOf => {
         for (const ws of this.town.members()) { const m = ws.deserializeAttachment(); if (m.room === cardRoom) this.send(ws, viewOf(m.id)) }
       },
-      prize: (id, work, place, n) => { const ws = this.find(id); return ws ? this.town.bank.reward(ws, work, { place, n }, this.now()) : null },
+      prize: (id, work, place, n, more) => { const ws = this.find(id); return ws ? this.town.bank.reward(ws, work, { place, n, ...more }, this.now()) : null },
       keep: () => this.keep(t),
     }
   }

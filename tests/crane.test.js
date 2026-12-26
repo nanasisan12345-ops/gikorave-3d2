@@ -153,7 +153,7 @@ test('crane and locker stand free in the game corner and show what belongs to th
   const r = originRoom(new T.Group(), rooms[32]), g = r.ground, play = r.links.find(l => l.game === 'crane'), see = r.links.find(l => l.locker), { unit, stand } = r.machines[play.at], shelf = r.machines.find(m => m.unit?.names).unit
   const { path } = await import('../src/town.js').then(m => ({ path: m.path }))
   for (const l of [play, see]) assert(g.can(l.x, l.z), l.label)
-  assert(!g.can(unit.group.position.x, unit.group.position.z - 90) && !g.can(shelf.group.position.x, shelf.group.position.z - 90))
+  assert(!g.can(unit.group.position.x, unit.group.position.z - 92) && !g.can(shelf.group.position.x, shelf.group.position.z - 92))
   assert(Math.hypot(stand.x - play.x, stand.z - play.z) < .1)
   if (path) for (const l of [play, see]) assert(path(g, r.start, l), l.label)
   assert.equal(cells.length, prizes.length)

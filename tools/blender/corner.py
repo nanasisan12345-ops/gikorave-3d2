@@ -11,7 +11,8 @@ finishes.update({
     'brass': ('e6bd62',1,.21,0), 'brassfield': ('b98a3c',1,.40,0),
     'rope': ('f2e2b8',0,.7,0), 'leaf': ('2f8a4c',0,.6,0), 'leafdark': ('1f6038',0,.65,0),
 })
-X, Z, H = 7, 6, 4.4
+# The front wall is further away than the back one: the room was made deeper there.
+X, Z, H, F = 7, 6, 4.4, 10
 
 
 def loop3(points, r, mat, n=8): pipe('Tube',points,r,mat,True,n)
@@ -71,9 +72,9 @@ def dado(a,b,z,ry):
         rbox('Skirting',(a+b)/2,.09,-z+.03,b-a,.18,.06,'dark',.01); rbox('Ledge',(a+b)/2,1.14,-z+.045,b-a,.07,.09,'milk',.02)
         for i in range(n): rbox('Pad',a+g*(i+.5),.64,-z+.022,g-.03,.86,.05,('indigo','teal','indigo','coral')[i%4],.022)
         pipe('Ledge glow',[(a,1.195,-z+.05),(b,1.195,-z+.05)],.012,('neonblue'),n=6)
-dado(-X,X,Z,0); dado(-Z-8,Z,X,half); dado(-Z,2.78,X,-half); dado(5.02,Z+8,X,-half)
+dado(-X,X,Z,0); dado(-F-8,Z,X,half); dado(-Z,2.78,X,-half); dado(5.02,F+8,X,-half)
 # --- benches at the front wall and the way in on the right
-bench(-1.75,5.62,pi,3); bench(1.55,5.62,pi,2)
+bench(1.35,F-.38,pi,3); bench(4.45,F-.38,pi,2)
 with at(X,0,3.9,0,-half):
     for s in (-1,1): rbox('Door post',s*1.13,1.42,.05,.16,2.84,.14,'indigo',.03); pipe('Door tube',[(s*1.13,.10,.14),(s*1.13,2.66,.14)],.018,'neonpink',n=8)
     rbox('Door head',0,2.86,.05,2.50,.42,.16,'dark',.03); outline('Door head rim',rounded(2.42,.34,.05,0,2.86,4),.14,.014,'neon',6)
@@ -84,7 +85,7 @@ for x,z in ((5.5,.75),(6.15,-.75)):
         lathe('High table',[(.26,0),(.26,.02),(.06,.05),(.04,.10),(.04,.94),(.12,.98),(.36,1.0),(.38,1.02),(.36,1.04),(0,1.04)],'steel',32); loop3([(.385*cos(a),1.02,.385*sin(a)) for a in (tau*i/36 for i in range(36))],.010,'neonblue',5)
         lathe('Cup',[(.028,0),(.040,.12),(.044,.12),(.036,.112),(0,.105)],'coral',16,.10,1.04,.06); pipe('Straw',[(.10,1.10,.06),(.125,1.24,.05),(.155,1.25,.04)],.005,'milk',n=6)
 # --- plant by the door and one in the front corner
-for x,z,s in ((6.4,1.9,.8),(-6.35,5.35,.95)):
+for x,z,s in ((6.4,1.9,.8),(-6.35,F-.65,.95)):
     with at(x,0,z,0,x,0,s):
         lathe('Pot',[(.22,0),(.27,.05),(.31,.40),(.29,.44),(.25,.40),(0,.40)],'coral' if x>0 else 'butter',24)
         for i in range(12):
@@ -92,7 +93,7 @@ for x,z,s in ((6.4,1.9,.8),(-6.35,5.35,.95)):
             p=[Vector((0,.38,0)),Vector((r*.35*cos(a),.38+h*.5,r*.35*sin(a))),Vector((r*cos(a),.38+h,r*sin(a)))]; side=Vector((-sin(a),0,cos(a)))*.055
             mesh('Blade',[p[0]-side*.5,p[0]+side*.5,p[1]+side,p[2],p[1]-side],[(0,1,2,3,4)],'leaf' if i%2 else 'leafdark',3)
 # --- three hanging stars and moons
-for i,(x,y,z,m) in enumerate(((-3.6,3.55,-1.6,'butter'),(3.5,3.7,-1.2,'mint'),(-2.9,3.8,3.0,'coral'),(3.2,3.5,3.2,'butter'))):
+for i,(x,y,z,m) in enumerate(((-3.6,3.55,-1.6,'butter'),(3.5,3.7,-1.2,'mint'),(-2.9,3.8,3.0,'coral'),(3.2,3.5,3.2,'butter'),(-5.6,3.6,6.4,'mint'),(4.6,3.75,7.0,'coral'))):
     pipe('Thread',[(x,H,z),(x,y+.2,z)],.004,'steel',n=4)
     with at(x,y,z,0,.4+i): plate('Hanging star',[[(a,b) for a,b in star(0,0,.26,.5,0)]],.09,m,.03,3,-.045)
 pack('corner-room')

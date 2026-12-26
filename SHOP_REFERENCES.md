@@ -345,3 +345,10 @@
 - [1stDibsの伸長式のゲームテーブル](https://www.1stdibs.com/furniture/tables/card-tables-tea-tables/danish-teak-felt-table-extendable-reversible-dining-games-hundevad/id-f_47228942)、[Wayfairの伸長式テーブル](https://www.wayfair.com/Gracie-Oakss-Drinnon-Collection-X13124024.html)　真ん中に継ぎ板を足して長くすること。人数が増えると街の卓も同じように伸びる。
 - 寸法は街の人の大きさと通路に合わせて決めた。カードは読みやすさのため実物より大きい。UNOの絵とテーブルは自作で、市販品のロゴや絵柄は使っていない。
 - 編集用ファイルは assets/card-tables.blend。再生成には tools/blender/cards.py を使う。
+
+## ネコジャラのテーブル（2026-12-26）
+どれも検索結果の要約で確かめたもので、ページ全体は読んでいない。
+- [楽天市場の全自動麻雀卓 AMOS JPDG](https://item.rakuten.co.jp/amos/jpdg/)、[エディオンの全自動麻雀卓](https://www.edion.com/detail.html?p_cd=00086393904)　卓の大きさ（およそ89cm角、高さ76cm）と牌の大きさ（28×21×16.5mm）、縁と中央の丸い盤。
+- [Wikipedia英語版 Ponjan](https://en.wikipedia.org/wiki/Ponjan)　同じ絵を3枚ずつ3組そろえる遊び方。
+- 卓は街の人の大きさに合わせて約1m角、牌は読みやすさのため実物より大きい。牌の絵と名前は自作で、市販品の絵柄・ロゴ・商品名は使っていない。
+- 編集用ファイルは assets/neko-table.blend と assets/game-corner.blend。再生成には tools/blender/neko.py と corner.py を使う（corner.py はメダル落としのモデルも書き出すので、その分は元に戻す）。

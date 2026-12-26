@@ -250,7 +250,7 @@ test('the town keeps the tables with a player, and only pays what it has seen', 
   const join = (id, at = cardRoom) => { const ws = { open: true, inbox: [], state: { id, name: id, room: at }, deserializeAttachment() { return structuredClone(this.state) }, serializeAttachment(v) { this.state = structuredClone(v) }, send(v) { this.inbox.push(JSON.parse(v)) } }; sockets.push(ws); return ws }
   const a = join('a'), b = join('b'), c = join('c', 'street'), say = (ws, m) => cards.handle(ws, ws.deserializeAttachment(), m)
   cards.moved(b)
-  assert.equal(b.inbox.length, 2)
+  assert.equal(b.inbox.length, 3)
   say(c, { t: 0, act: 'sit' })
   assert.ok(c.inbox[0].out)
   say(a, { t: 1, act: 'sit' })
