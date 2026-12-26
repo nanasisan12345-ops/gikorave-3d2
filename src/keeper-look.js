@@ -1,6 +1,7 @@
+import { wardrobe } from './outfit.js'
 // The keeper of the town: a cream-coloured furry suit with the hood up, drawn from the keeper's own
 // design. Only the keeper's purse opens it (worker/town.js), so it is not in the list of characters.
-export const keeperLook = { key: 'keeper', name: '管理人', fur: '#fbe3b9', shadow: '#ecd0a0', ink: '#1f1713', size: .98, group: 'keeper' }
+export const keeperLook = { key: 'keeper', name: '管理人', fur: '#fae4bd', shadow: '#dfc297', ink: '#1f1611', size: 1, group: 'keeper' }
 const robeKey = 'gikorave-3d2.robe.v1'
 // Whether the keeper wants to be seen in the suit: yes, until they say otherwise on this device.
 export function robeChoice() {
@@ -15,74 +16,86 @@ export function robeChoice() {
 // Which drawing a person wears: a number from the characters, or the suit of the keeper.
 export const lookOf = p => p.robe ? 'keeper' : p.avatar
 
-const { sin, cos, PI, hypot, max, min } = Math, TAU = PI * 2
-const skin = '#fff4e2', pink = '#f8b3b0', deep = '#cfa873', eyeInk = '#33211c'
+const { sin, cos, abs, hypot, PI } = Math, TAU = PI * 2
+const skin = '#fcf0d8', pink = '#f9b9bc', tan = '#e3c99c'
 const f = v => v.toFixed(1)
 
-// Points round a closed shape. `at(t)` gives a place for t from 0 to 1, clockwise from the top.
-const ring = (at, n = 200) => Array.from({ length: n }, (_, i) => at(i / n))
-const smooth = list => 'M' + list.map(([x, y]) => f(x) + ' ' + f(y)).join('L') + 'Z'
-// An outline of fur: short strokes that lie over one another like shingles, each with its tip out,
-// all of them falling down from the top on either side.
-function coat(list, { long = 8.6, gap = 3.4, out = 1.9, from = 0, to = 1 } = {}) {
-  const n = list.length, way = [0]
-  for (let i = 1; i <= n; i++) way.push(way[i - 1] + hypot(list[i % n][0] - list[i - 1][0], list[i % n][1] - list[i - 1][1]))
-  const all = way[n], point = s => {
-    s = ((s % all) + all) % all
+// A smooth line through the points of the design, closed or open.
+function through(points, open = false, steps = 14) {
+  const n = points.length, at = i => open ? points[Math.max(0, Math.min(n - 1, i))] : points[(i + n) % n], out = []
+  for (let i = 0; i < (open ? n - 1 : n); i++) {
+    const [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)]
+    for (let k = 0; k < steps; k++) {
+      const t = k / steps
+      out.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3)))
+    }
+  }
+  if (open) out.push(points[n - 1])
+  return out
+}
+const flip = points => points.map(([x, y]) => [192 - x, y])
+const both = points => [...points, ...flip(points).reverse()]
+const path = (list, open) => 'M' + list.map(([x, y]) => f(x) + ' ' + f(y)).join('L') + (open ? '' : 'Z')
+// The ink of the fur along a line: strokes with a gap between them, each beginning a little inside
+// and leaving with its tip out, the way hair lies. `out` is the side it leaves to.
+function coat(list, { long = 9, gap = 2.5, tip = 1.15, out = 1 } = {}) {
+  const way = [0]
+  for (let i = 1; i < list.length; i++) way.push(way[i - 1] + hypot(list[i][0] - list[i - 1][0], list[i][1] - list[i - 1][1]))
+  const all = way.at(-1), point = (s, off) => {
     let i = 0
-    while (way[i + 1] < s) i++
-    const a = list[i], b = list[(i + 1) % n], k = (s - way[i]) / (way[i + 1] - way[i] || 1), d = hypot(b[0] - a[0], b[1] - a[1]) || 1
-    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, (b[1] - a[1]) / d, -(b[0] - a[0]) / d]
+    while (i < list.length - 2 && way[i + 1] < s) i++
+    const [a, b] = [list[i], list[i + 1]], k = Math.min(1, (s - way[i]) / (way[i + 1] - way[i] || 1)), d = hypot(b[0] - a[0], b[1] - a[1]) || 1
+    return f(a[0] + (b[0] - a[0]) * k + (b[1] - a[1]) / d * off * out) + ' ' + f(a[1] + (b[1] - a[1]) * k - (b[0] - a[0]) / d * off * out)
   }
   let d = ''
-  for (const way of [1, -1]) {
-    let s = from * all, i = 0
-    while (s < min(to, .5) * all) {
-      const l = long * (.8 + .4 * Math.abs(sin(i * 2.4 + 1))), [x, y, u, v] = point(way * s), [mx, my, mu, mv] = point(way * (s + l * .55)), [ex, ey, eu, ev] = point(way * (s + l)), tip = out * (.7 + .6 * Math.abs(sin(i * 1.7)))
-      d += 'M' + f(x - u * .6) + ' ' + f(y - v * .6) + 'Q' + f(mx + mu * .9) + ' ' + f(my + mv * .9) + ' ' + f(ex + eu * tip) + ' ' + f(ey + ev * tip)
-      s += l + gap * .8
-      i++
-    }
+  for (let s = 0, i = 0; s < all - 2; i++) {
+    const l = Math.min(all - s, long * (.8 + .4 * abs(sin(i * 2.4 + 1))))
+    // Each stroke is a little rounder than the shape itself, like a scale.
+    d += 'M' + point(s, -1.1)
+    for (let k = 1; k < 7; k++) d += 'L' + point(s + l * k / 6, -1.1 + (1.1 + tip * (.6 + .5 * abs(sin(i * 1.7)))) * k / 6 + .55 * sin(PI * k / 6))
+    s += l + gap
   }
   return d
 }
-// The tuft at the very top, where the two sides part.
-const tuft = (x, y, s = 1) => [-1, 0, 1].map(i => 'M' + f(x + i * 3 * s) + ' ' + f(y + Math.abs(i) * .8) + 'q' + f(i * .5) + ' ' + f(-3 * s) + ' ' + f(i * 2 * s) + ' ' + f((-5 + Math.abs(i)) * s)).join('')
-// Three little hairs somewhere on the coat.
-const hairs = (x, y, lean = 0, s = 1) => [-1, 0, 1].map(i => 'M' + f(x + i * 3.6 * s) + ' ' + f(y + Math.abs(i) * .6) + 'q' + f(lean * s - .7) + ' ' + f(2.6 * s) + ' ' + f(lean * s) + ' ' + f((5 - Math.abs(i)) * s)).join('')
+// A few thin hairs side by side, the last ones shorter.
+const hairs = (x, y, lean = -.6, s = 1) => [6, 5.2, 3.6].map((h, i) => 'M' + f(x + (i - 1) * 3.7 * s) + ' ' + f(y - 2.6 + i * .5) + 'q' + f((lean * h * .1 - 1.1) * s) + ' ' + f(h * .5 * s) + ' ' + f(lean * h * .34 * s) + ' ' + f(h * s)).join('')
+// Where the fur parts at the top: hairs that stand up like a fan.
+const fan = (x, y, wide, s = 1) => [-2, -1, 0, 1, 2].map(i => 'M' + f(x + i * wide) + ' ' + f(y + abs(i) * .7) + 'q' + f(i * .5) + ' ' + f(-2.4 * s) + ' ' + f(i * 1.2) + ' ' + f(-4.6 * s)).join('')
 
-const round = (cx, cy, rx, ry, k = 1, low = 0) => ring(t => {
-  const a = t * TAU, s = sin(a), c = -cos(a)
-  return [cx + rx * Math.sign(s) * Math.abs(s) ** k, cy + ry * Math.sign(c) * Math.abs(c) ** k * (c > 0 ? 1 - low : 1)]
-})
-// The hood, rather wide than high, and flatter below.
-const hood = round(96, 72, 69, 46.5, .9), hoodSide = round(88, 72, 62, 46.5, .92)
-const trunk = ring(t => {
-  const a = t * TAU, c = -cos(a), y = 144.5 + 43.5 * c
-  return [96 + sin(a) * (33 + 13 * max(0, min(1, (y - 104) / 56))) * (1 + .12 * (1 - c * c)), y]
-})
-// Round at the top and a little narrower where they grow out, leaning outward.
-const ear = (x, lean) => ring(t => {
-  const a = t * TAU, c = -cos(a), s = sin(a)
-  return [x + s * (13.6 - .8 * c) + lean * -c * 7, 27.5 + 22 * c]
-}, 90)
-const ears = [ear(48, -1), ear(144, 1)], earsSide = [ear(112, .5), ear(74, -.3)]
-const face = 'M96 41C127 41 147 57 147 81C147 104 129 115 96 115C63 115 45 104 45 81C45 57 65 41 96 41Z'
-const seam = 'M47 105Q38 96 38 81C38 54 60 34.5 96 34.5C132 34.5 154 54 154 81Q154 96 145 105'
-// Seen from the side the face looks out of the hood, with a small nose.
-const faceSide = 'M119 37C136 36 147 47 150 64Q151 73 153 77Q160 80 159.5 87Q158 95 151 97Q145 110 128 113C107 115 94 101 94 79C94 56 104 38 119 37Z'
-const seamSide = 'M110 33C94 40 87 57 87 79Q87 99 99 112'
+// The places below were measured on the design, front, side and back, in the space of 192 x 224.
+const hoodRight = [[96, 28.5], [122, 33], [147, 47], [164, 66], [174, 88], [174, 108], [167, 125], [155, 137], [138, 142]]
+const hood = through(both(hoodRight.slice(1)).concat([[96, 28.5]])), hoodEdge = through(hoodRight, true)
+const below = edge => edge.filter(([, y]) => y > 48 && y < 138)
+const face = through(both([[118, 57], [138, 69], [150, 86], [151.6, 102], [146, 121], [132, 132.5], [112, 136.8]]).concat([[79, 55], [96, 53.6]].slice(1)))
+const earRight = [[121.5, 36.5], [124, 23], [133, 13.5], [143, 10], [150, 15], [152, 27], [150, 38], [142.5, 46]]
+const trunkRight = [[132, 128], [143, 140], [144, 152], [142.5, 164], [138, 175], [131, 184], [122, 190.5], [111, 194]]
+const trunk = through(both(trunkRight)), trunkEdge = through(trunkRight.slice(1), true)
+const hoodBehind = [[138, 39], [119, 31], [96, 29.5], [76, 32], [58, 37], [41, 49.5], [28, 65], [21, 86], [21.5, 106], [28, 123], [40, 133], [57, 139.5]]
+const hoodSide = through([...hoodBehind, [84, 143], [120, 140], [142, 132], [150, 90], [148, 50]])
+const faceSideAt = [[144.6, 51.5], [153, 60], [158.5, 75], [160.2, 89], [161, 95.5], [165.5, 101], [166.5, 109], [161, 121], [150, 130], [133, 134.6], [117, 132], [105.5, 121], [101, 104], [103, 86], [111, 69], [126, 56.5]]
+const earNear = [[93.6, 41], [92, 25], [85, 16], [75, 13], [66, 17], [63, 28], [64, 38], [70, 47]], earFar = [[94, 30], [95, 19], [105, 11], [114, 16], [119, 31]]
+const trunkSide = through([[62, 128], [55, 142], [51, 154], [52, 166], [57, 177], [66, 186], [80, 192], [97, 194], [114, 191], [129, 182], [138, 168], [140.5, 152], [139, 138], [128, 128]])
+const backSide = through([[55, 142], [51, 154], [52, 166], [57, 177], [66, 186], [80, 192], [90, 194]], true), frontSide = through([[140, 137], [140.5, 152], [138, 168], [129, 182], [114, 191], [105, 194]], true)
+const tailAt = [[64, 163], [50, 163.5], [39, 167], [33.5, 174], [37, 182.5], [47, 187], [62, 185]]
+const pom = through(Array.from({ length: 12 }, (_, i) => [96 + 13 * sin(i * TAU / 12), 172 - 13 * cos(i * TAU / 12)]))
+const mirror = list => flip(list)
 const art = {
-  hood: smooth(hood), hoodCoat: coat(hood, { from: .02, to: .415 }), hoodBack: coat(hood, { from: .02 }), hoodSide: smooth(hoodSide), hoodSideCoat: coat(hoodSide, { from: .02 }),
-  trunk: smooth(trunk), trunkCoat: coat(trunk, { from: .16 }),
-  ears: ears.map(smooth), earCoats: ears.map(e => coat(e, { long: 6.2, out: 1.7, gap: 2.6, from: .045, to: .37 })),
-  earsSide: earsSide.map(smooth), earSideCoats: earsSide.map(e => coat(e, { long: 6.2, out: 1.7, gap: 2.6, from: .045, to: .4 })),
+  hood: path(hood), hoodInk: coat(below(hoodEdge), { long: 9.6 }) + coat(below(mirror(hoodEdge)), { long: 9.6, out: -1 }),
+  // Drawn through between the ears, except where the hair parts.
+  crown: 'M70 36.2Q78 32 86.5 30.4M122 36.2Q114 32 105.5 30.4' + 'M122.4 36.4',
+  face: path(face), faceInk: path(through([[74.5, 136.2], [60, 132.5], [46, 121], [40.4, 102], [42, 86], [54, 69], [74, 57], [96, 53.6], [118, 57], [138, 69], [150, 86], [151.6, 102], [146, 121], [132, 132.5], [117.5, 136.2]], true), true),
+  ears: [path(through(earRight.map(([x, y]) => [192 - x, y]))), path(through(earRight))],
+  // One solid line up from the hood, then loose hair round the tip.
+  earInk: [mirror, l => l].map((way, i) => { const e = way(through(earRight, true)); return path(e.slice(0, 22), true) + coat(e.slice(26, 38), { long: 6, gap: 2, out: i ? 1 : -1 }) + coat(e.slice(58), { long: 7, gap: 2.4, out: i ? 1 : -1 }) }),
+  hoodSide: path(hoodSide), hoodSideInk: coat(through(hoodBehind, true).filter(([x, y]) => x < 62 || y > 60), { long: 9.5, out: -1 }) + coat(through([[97, 30.6], [119, 31], [138, 39.5], [147, 50]], true).filter(([x]) => x > 110), { long: 8, gap: 2.4 }),
+  faceSide: path(through(faceSideAt)), faceSideInk: path(through([[143, 132.5], ...faceSideAt.slice(1, 9).reverse(), faceSideAt[0], ...faceSideAt.slice(9).reverse()].slice(0, 0).concat([[141, 133], [150, 130], [161, 121], [166.5, 109], [165.5, 101], [161, 95.5], [160.2, 89], [158.5, 75], [153, 60], [144.6, 51.5], [126, 56.5], [111, 69], [103, 86], [101, 104], [105.5, 121], [117, 132], [130, 134.6]]), true), true),
+  earNear: path(through(earNear)), earNearInk: (e => path(e.slice(0, 14), true) + coat(e.slice(18, 34), { long: 6, gap: 2, out: -1 }) + coat(e.slice(58), { long: 7, gap: 2.4, out: -1 }))(through(earNear, true)),
+  earFar: path(through(earFar)), earFarInk: (e => coat(e.slice(0, 20), { long: 6, gap: 2 }) + coat(e.slice(34), { long: 7, gap: 2 }))(through(earFar, true)),
+  trunk: path(trunk), trunkInk: coat(trunkEdge, { long: 6.6, gap: 2.4 }) + coat(mirror(trunkEdge), { long: 6.6, gap: 2.4, out: -1 }) + 'M83 194.4H89M103 194.4H109' + 'M92.5 193l-.6 2.6M96 193.4v2.4M99.5 193l.6 2.6',
+  trunkSide: path(trunkSide), trunkSideInk: coat(backSide, { long: 7, gap: 2.4, out: -1 }) + coat(frontSide, { long: 7, gap: 2.4 }),
+  tail: path(through(tailAt)), tailInk: coat(through(tailAt, true), { long: 8, gap: 2.2, out: -1 }),
+  pom: path(pom), pomInk: coat([...pom, pom[0]], { long: 6, gap: 2.6, tip: 1.1 }),
 }
-const pom = round(96, 160, 14, 13), pomSide = ring(t => {
-  const a = t * TAU
-  return [50 + 17 * sin(a) + 3 * cos(a), 163 - 11 * cos(a) - 5 * sin(a)]
-}, 90)
-Object.assign(art, { pom: smooth(pom), pomCoat: coat(pom, { long: 6, out: 1.6 }), pomSide: smooth(pomSide), pomSideCoat: coat(pomSide, { long: 6.4, out: 2 }) })
 
 // The browser reads each long outline only once.
 let read = false
@@ -90,9 +103,44 @@ function prepare() {
   read = true
   for (const [key, d] of Object.entries(art)) art[key] = Array.isArray(d) ? d.map(p => new Path2D(p)) : new Path2D(d)
 }
-export function keeperLayers(c, { pen, fill, oval }, { back, side, talk, sway, rest }) {
+const mix = (a, b, t) => a + (b - a) * t
+// The poses of the town belong to long limbs and a small head. Here they become short arms further
+// down and short legs. A hand that holds something stays where the thing is.
+export function suitPose(p, motion, gesture, side, back, rest) {
+  const moving = Math.min(1, (motion?.walking || 0) + (motion?.dancing || 0) + (motion?.sitting || 0) + (motion?.swim || motion?.balance ? 1 : 0))
+  const lively = gesture || motion?.wave || motion?.swim || motion?.balance ? 1 : motion?.dancing || (motion ? 0 : 1) * 0
+  for (const i of [0, 6]) {
+    const s = i ? 1 : -1, x = side ? 95 + s * 2 : 96 + s * 48.5, y = 147, holds = motion?.rod || motion?.keys || motion?.grip && (i === 6) === (motion.grip.x > 96) || motion?.drink && !i
+    const k = mix(.42, .78, lively)
+    if (holds) {
+      p[i + 2] = (x + p[i + 4]) / 2 + (side ? 0 : s * 6)
+      p[i + 3] = (y + p[i + 5]) / 2 + 9
+    } else for (const j of [2, 4]) {
+      // At rest they hang straight down, a little round on the outside.
+      const hang = side ? k : mix(j === 2 ? .3 : .18, k, Math.max(lively, motion?.sitting || 0))
+      p[i + j] = Math.max(12, Math.min(180, x + (p[i + j] - p[i]) * hang))
+      p[i + j + 1] = y + (p[i + j + 1] - p[i + 1]) * k
+    }
+    p[i] = x
+    p[i + 1] = y
+  }
+  for (const i of [12, 14]) {
+    const s = i === 12 ? -1 : 1
+    p[i] = side ? mix(96 + s * 3.5, 96 + (p[i] - 96) * mix(.52, .8, motion?.sitting || 0), rest ? 1 : moving) : 96 + (p[i] - 96) * .84
+    p[i + 1] = Math.min(201, p[i + 1] + 2)
+  }
+  // The mouth is lower down than in the other faces.
+  if (motion?.drink && !back) p[5] += 15 * motion.sip
+  return p
+}
+
+// Under water the diving mask takes the place of what is worn on the face.
+export const wornAt = (outfit, swim) => swim === 2 && outfit?.[1] ? outfit.map((n, i) => i === 1 ? 0 : n) : outfit
+
+export function drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side, back, talk, frame, sway, rest, sit, tilt }) {
   if (!read) prepare()
-  const { fur, shadow, ink } = keeperLook
+  const { fur, shadow, outfit } = character, ink = character.ink, line = 3.3, dark = outfit?.[4] ? shadow : tan
+  const cheek = wardrobe[6][2][outfit?.[6]] || pink, bare = !outfit?.[2] && !outfit?.[3]
   function pivot(x, y, angle, draw) {
     c.save()
     c.translate(x, y)
@@ -101,104 +149,174 @@ export function keeperLayers(c, { pen, fill, oval }, { back, side, talk, sway, r
     draw()
     c.restore()
   }
-  function within(path, draw) {
+  function within(shape, draw) {
     c.save()
-    c.clip(new Path2D(path))
+    c.clip(shape)
     draw()
     c.restore()
   }
-  function furry(shape, coat, w = 3.7) {
-    fill(shape)
-    pen(shape, fur, 2.4)
-    pen(coat, ink, w)
+  // Fur reaches a little over its ink, so nothing shows between the strokes.
+  function furry(shape, strokes, w = line, color = fur) {
+    fill(shape, color)
+    pen(shape, color, 2)
+    pen(strokes, ink, w)
   }
-  return {
-    trunk: art.trunk,
-    // The arms start further out: the suit is stout.
-    shoulder: side ? 0 : 12,
-    outline: () => pen(art.trunkCoat, ink, 5.4),
-    tail() {
-      if (back) return pivot(96, 160, sway * .1, () => {
-        furry(art.pom, art.pomCoat, 3.2)
-        pen(hairs(96, 160, 1, .9), deep, 1.7)
+  const strokes = (d, w = 1.15) => pen(d, ink, w)
+  const raised = i => p[i + 5] < 143 || p[i + 3] < 128
+  function arm(i, far) {
+    const s = i ? 1 : -1, w = side && p[i + 5] > 150 ? 18 : 13, color = far ? shadow : fur
+    const d = 'M' + f(p[i]) + ' ' + f(p[i + 1]) + 'Q' + f(p[i + 2]) + ' ' + f(p[i + 3]) + ' ' + f(p[i + 4]) + ' ' + f(p[i + 5])
+    pen(d, ink, w + line * 2)
+    pen(d, color, w)
+    // Open at the shoulder, where it grows out of the coat.
+    oval(p[i] - (side ? 0 : s * 2.4), p[i + 1] - 2.5, side ? w / 2 + 3.6 : 9.4, 8, color)
+    if (!far && p[i + 5] > 150) strokes(hairs(p[i + 4], p[i + 5] - 1, s * .7, .72))
+  }
+  // A leg is one soft shape from the coat to the toes, wide where it grows out and open there, so
+  // that it never looks like a part that was put on.
+  function leg(i) {
+    const s = i === 12 ? -1 : 1, far = side && s > 0, color = far ? shadow : fur, hx = side ? 96 + s * 2 : 96 + s * 20.5, hy = sit && side ? 182 : 185, x = p[i], y = p[i + 1] + (sit && !side && !back ? -3 : 1.5)
+    if (sit && !side && !back) {
+      // Sitting, the feet point at whoever looks.
+      oval(x, y + 1, 11 + line, 9.4 + line, ink)
+      oval(x, y + 1, 11, 9.4, color)
+      return oval(x, y + 5.6, 7.6, 3.2, dark)
+    }
+    const l = Math.max(7, hypot(x - hx, y - hy)), u = (x - hx) / l, v = (y - hy) / l, w = side ? 1 : s, toe = side ? 3 : 1.2
+    const at = ([along, out]) => [hx + u * along + v * out * w, hy + v * along - u * out * w]
+    const line1 = through([[-2, 13.5], [l * .4, 10.6], [l - 4, 9], [l + 2, 9.8 + toe], [l + 6, 7.4 + toe], [l + 7.8, 1 + toe], [l + 6.2, -7.4], [l + 1.6, -9.8], [l - 4, -8.8], [l * .4, -10], [-2, -12.5]].map(at), true, 6)
+    // The ink begins where the coat ends.
+    const d = path(line1, true), edge = path(v > .8 ? line1.slice(5, -5) : line1, true)
+    fill(d, color)
+    pen(edge, ink, line)
+    // The coat runs on into it.
+    const top = [[-9, 9], [2, 10.2], [2, -9.2], [-9, -8]].map(at).map(([a, b]) => [a, v > .8 ? b : Math.min(b, 187)])
+    fill(path(top), color)
+    if (far) return
+    within(new Path2D(d), () => oval(...at([l + 6.6, toe * .6]), 8, 2.6, dark))
+    pen(edge, ink, line)
+    strokes('M' + f(x - 2) + ' ' + f(y - 8) + 'l-.8 3.8M' + f(x + 1.6) + ' ' + f(y - 7.4) + 'l-.7 3')
+  }
+
+  if (side) {
+    pivot(64, 172, sway * .16, () => {
+      furry(art.tail, art.tailInk)
+      oval(49, 182, 8, 2.6, dark)
+    })
+    if (!raised(6)) arm(6, true)
+    leg(14)
+    furry(art.trunkSide, art.trunkSideInk)
+    leg(12)
+    clothes?.torso()
+    if (bare) strokes(hairs(75, 172))
+    if (!raised(0)) arm(0)
+    clothes?.scarf()
+  } else {
+    furry(art.trunk, art.trunkInk)
+    for (const i of [12, 14]) leg(i)
+    clothes?.torso()
+    if (back) pivot(96, 172, sway * .1, () => {
+      furry(art.pom, art.pomInk, 2.9)
+      oval(97, 180, 7, 2.6, dark)
+      strokes(hairs(96, 172, -.5, .7))
+    })
+    else if (bare) strokes(hairs(94.5, 147, -.3) + hairs(62, 170, .9) + hairs(131, 172, -.9))
+    for (const i of [0, 6]) if (back || rest || !raised(i)) arm(i)
+    clothes?.scarf()
+  }
+  c.save()
+  tilt()
+  head()
+  c.restore()
+  // Raised, the short arms pass in front of the wide hood.
+  if (!back && !rest) for (const i of side ? [0] : [0, 6]) if (raised(i)) arm(i)
+
+  function head() {
+    const lift = sway * .05
+    // Bare, the hood runs into the coat. Over clothes it ends in a line.
+    if (!bare) {
+      const under = new Path2D(), half = side ? 32 : outfit[2] ? 40 : 34
+      under.rect((side ? 100 : 96) - half, 128, half * 2, 40)
+      within(under, () => pen(side ? art.hoodSide : art.hood, ink, 7.4))
+    }
+    if (side) {
+      pivot(107, 30, lift, () => {
+        furry(art.earFar, art.earFarInk, 3, shadow)
+        strokes(fan(105.5, 14.5, 2.4))
       })
-      if (side) pivot(66, 160, sway * .16, () => {
-        furry(art.pomSide, art.pomSideCoat, 3.4)
-        pen(hairs(49, 163, -1, .8), deep, 1.6)
+      furry(art.hoodSide, art.hoodSideInk)
+      within(art.hoodSide, () => fill('M28 121q3 4 7 5q1 3 6 3q2 3 6 2q3 3 7 2q3 3 7 1q3 3 7 1q3 1 5 3L70 146H20Z', dark))
+      clothes?.phones()
+      clothes?.crown()
+      pivot(80, 42, -lift, () => {
+        fill(art.earNear)
+        pen(art.earNear, fur, 1.4)
+        within(art.earNear, () => fill('M60 36q3 3 6 2q2 3 5 2q3 2 7 3L74 50H58Z', dark))
+        pen(art.earNearInk, ink, 3)
+        strokes(fan(75.5, 17, 2.6))
+        strokes(hairs(78, 40, .8, .6))
       })
-    },
-    torso() {
-      within(art.trunk, () => {
-        fill(side ? 'M40 104H66Q56 146 84 190H40Z' : 'M40 170Q96 196 152 170V194H40Z', shadow)
-      })
-      if (back) return pen(hairs(70, 132, -.6) + hairs(120, 140, .6), deep, 1.8)
-      if (side) return pen(hairs(74, 150, -.8), deep, 1.8)
-      // A zip down the front: it is a suit, after all.
-      pen('M96 124V172', deep, 1.9)
-      pen('M93.4 129h5.2M93.4 135h5.2M93.4 141h5.2M93.4 147h5.2M93.4 153h5.2M93.4 159h5.2M93.4 165h5.2', deep, 1.3)
-      oval(96, 128.5, 3.5, 4.6, ink)
-      oval(96, 128.2, 2, 3, '#ffd062')
-      pen(hairs(69, 152, -.6) + hairs(122, 146, .6), deep, 1.8)
-    },
-    head(frame) {
-      const lids = side ? art.earsSide : art.ears, tips = side ? art.earSideCoats : art.earCoats, xs = side ? [112, 74] : [48, 144]
-      for (const i of [0, 1]) pivot(xs[i], 44, sway * .06 * (i ? 1 : -1), () => {
-        fill(lids[i], side && !i ? shadow : fur)
-        pen(tips[i], ink, 3.5)
-        pen(tuft(xs[i] + (side ? i ? -2 : 3.5 : i ? 7 : -7), 7.5, .8), ink, 2.2)
-        if (!back && !side) pen(hairs(xs[i] + (i ? 4 : -4), 27, i ? 1 : -1, .8), deep, 1.7)
-      })
-      const shape = side ? art.hoodSide : art.hood
-      pen(tuft(side ? 88 : 96, 27), ink, 2.6)
-      furry(shape, side ? art.hoodSideCoat : back ? art.hoodBack : art.hoodCoat, 3.7)
-      within(shape, () => fill(side ? 'M14 84Q40 122 104 126H14Z' : 'M14 88Q44 124 96 124Q148 124 178 88V130H14Z', shadow))
-      // No line where the ears grow out of the hood.
-      for (const [i, x] of xs.entries()) oval(x + (side ? 0 : i ? -4 : 4), side ? 41 : 44, 8.6, 9, fur)
-      if (back) return pen(hairs(96, 34, .4) + hairs(56, 72, -1) + hairs(136, 80, 1) + hairs(92, 96, .3), deep, 1.8)
-      pen(side ? hairs(58, 62, -1) + hairs(72, 98, -.6) : hairs(96, 25, .4, .9) + hairs(36, 66, -1, .8) + hairs(157, 74, 1, .8), deep, 1.8)
-      // The hem of the hood, stitched, and the face that looks out of it.
-      c.save()
-      c.setLineDash([4.6, 3.8])
-      pen(side ? seamSide : seam, deep, 1.7)
-      c.restore()
-      fill(side ? faceSide : face, skin)
-      within(side ? faceSide : face, () => fill(side ? 'M96 36H136Q112 46 108 78Q106 104 124 118H92Z' : 'M44 38H148V74Q140 50 96 50Q52 50 44 74Z', '#f7e2c4'))
-      pen(side ? faceSide : face, ink, 3.7)
-      const smile = frame === 3 || frame === 11, shut = frame === 5, eyes = side ? [[135, 74]] : [[75, 78], [117, 78]]
-      for (const [x, y] of eyes) {
-        const s = side ? 1 : x < 96 ? -1 : 1
-        if (rest > .5) pen('M' + (x - 7) + ' ' + y + 'q7 7 14 0', eyeInk, 3.4)
-        else if (shut) pen('M' + (x - 6) + ' ' + (y + 1) + 'h12', eyeInk, 3.6)
-        else if (smile) pen('M' + (x - 7) + ' ' + (y + 3) + 'q7 -11 14 0', eyeInk, 3.7)
-        else {
-          // Tall button eyes of the town, not round shining ones.
-          oval(x, y, side ? 4.1 : 4.8, 7.4, eyeInk)
-          oval(x + (side ? 1 : 1.3), y - 2.9, 1.5, 2, '#fff')
-        }
-        if (rest <= .5) pen('M' + (x - 4 * s - 2) + ' ' + (y - 14.5) + 'q3 -3 7 -1.4', eyeInk, 2.1)
+      strokes(hairs(41, 73, .9))
+      fill(art.faceSide, skin)
+      pen(art.faceSideInk, ink, line)
+      looks([[142, 93]])
+      clothes?.head()
+      return
+    }
+    furry(art.hood, art.hoodInk)
+    pen(art.crown, ink, line)
+    strokes(fan(96, 32.5, 3))
+    clothes?.phones()
+    for (const i of [0, 1]) pivot(i ? 136 : 56, 41, lift * (i ? 1 : -1), () => {
+      const s = i ? 1 : -1
+      fill(art.ears[i])
+      pen(art.ears[i], fur, 1.4)
+      within(art.ears[i], () => fill(i ? 'M154 35q-3 3-6 2q-2 3-5 2q-3 3-7 2L140 50H154Z' : 'M38 35q3 3 6 2q2 3 5 2q3 3 7 2L52 50H38Z', dark))
+      pen(art.earInk[i], ink, 3)
+      strokes(fan(96 + s * 46, 14, 2.8))
+      strokes(hairs(96 + s * 41.5, 37.5, s * .9, .7))
+    })
+    if (back) return clothes?.crown()
+    strokes((outfit?.[0] ? '' : hairs(96, 45, -.3)) + hairs(34, 71, .9) + hairs(160, 85, -.9))
+    fill(art.face, skin)
+    pen(art.faceInk, ink, line)
+    pen('M81.5 137.2Q96 138.6 110 137.2', ink, 2.5)
+    looks([[74, 96.3], [118, 96.3]])
+    clothes?.crown()
+    clothes?.head()
+  }
+  function looks(eyes) {
+    const smile = frame === 3 || frame === 11, open = talk || frame === 3
+    for (const [x, y] of eyes) {
+      if (rest > .5) pen('M' + (x - 7) + ' ' + y + 'q7 6.5 14 0', ink, 3.2)
+      else if (frame === 5) pen('M' + (x - 6.5) + ' ' + (y + 1) + 'h13', ink, 3.4)
+      else if (smile) pen('M' + (x - 7) + ' ' + (y + 3.4) + 'q7 -11 14 0', ink, 3.4)
+      else {
+        // Round and black, with a large light above and a thin one below.
+        oval(x, y, side ? 6 : 7.8, 7.8)
+        oval(x + (side ? 1.6 : .3), y - 2.2, side ? 1.9 : 3.5, side ? 2.7 : 3.1, '#fff')
+        pen('M' + f(x - (side ? 1.4 : 2.6)) + ' ' + f(y + 3.3) + 'q' + (side ? 1.5 : 2.6) + ' 1.5 ' + (side ? 3 : 5.2) + ' 0', '#fff', 1.25)
       }
-      for (const [x, y] of side ? [[114, 92]] : [[60, 95], [132, 95]]) {
-        // Cheeks like two drops of jam, with the three lines of the design.
-        c.beginPath()
-        c.ellipse(x, y, side ? 8.6 : 10.4, 6.4, side ? 0 : x < 96 ? .22 : -.22, 0, TAU)
-        c.fillStyle = pink
-        c.fill()
-        pen([-1, 0, 1].map(i => 'M' + f(x + i * 4.1 + 1) + ' ' + f(y - 2.6) + 'l-2 5.2').join(''), '#d9706c', 2)
-      }
-      if (side) {
-        if (talk || frame === 3) {
-          fill('M147 91Q153 92 156 91Q155 101 149 101Q145 99 147 91Z', '#f08a80')
-          pen('M147 91Q153 92 156 91Q155 101 149 101Q145 99 147 91Z', ink, 2.6)
-        } else pen('M146 90q4 5 10 1', ink, 3)
-        oval(157.4, 82, 2.6, 2.2, ink)
-        return
-      }
-      oval(96, 86.5, 3.3, 2.3, ink)
-      pen('M96 88Q95 97 85 92.5M96 88Q97 97 107 92.5', ink, 3)
-      if (talk || frame === 3) {
-        fill('M89.5 95.5Q96 98 102.5 95.5Q102 106 96 106Q90 106 89.5 95.5Z', '#f08a80')
-        pen('M89.5 95.5Q96 98 102.5 95.5Q102 106 96 106Q90 106 89.5 95.5Z', ink, 2.5)
-      } else pen('M93 101.5q3 1.8 6 0', ink, 2.2)
-    },
+      const brow = side ? x : x + (x < 96 ? 3.3 : -3.3)
+      pen('M' + f(brow - 1) + ' ' + f(y - 16) + 'h2', ink, 2.5)
+    }
+    if (side) {
+      if (outfit?.[6] !== 1) oval(127, 109, 13.2, 12, cheek)
+      if (open) {
+        fill('M151.5 106.5Q157 109 162 106.5Q161 116 156 116Q152 115 151.5 106.5Z', '#f08a80')
+        pen('M151.5 106.5Q157 109 162 106.5Q161 116 156 116Q152 115 151.5 106.5Z', ink, 2.4)
+      } else pen('M152 107Q156.5 113 162 107.4', ink, 2.9)
+      return
+    }
+    if (outfit?.[6] !== 1) for (const x of [56, 136]) {
+      oval(x, 108, 11.7, 8.4, cheek)
+      pen([-1, 0, 1].map(i => 'M' + f(x + i * 6.6 + 1.5) + ' 105.2L' + f(x + i * 6.6 - 1.4) + ' 111').join(''), ink, 2.5)
+    }
+    pen('M96 106.6V110.2M96 110.2Q92.4 115 88.6 112.4Q86.8 111 86.6 109M96 110.2Q99.6 115 103.4 112.4Q105.2 111 105.4 109', ink, 2.9)
+    if (open) {
+      const mouth = 'M90.4 115.4Q96 113.4 101.6 115.4Q101.6 124.6 96 124.6Q90.4 124.6 90.4 115.4Z'
+      fill(mouth, '#f08a80')
+      pen(mouth, ink, 2.4)
+    } else pen('M93 118.8q3 1.7 6 0', ink, 2.4)
   }
 }

@@ -20,7 +20,7 @@ import { details } from './details.js'
 import { loungeSurface } from './recline.js'
 import { dress } from './outfit.js'
 import { outfitArt } from './outfit-art.js'
-import { keeperLayers, keeperLook, lookOf } from './keeper-look.js'
+import { drawKeeper, keeperLook, lookOf, suitPose, wornAt } from './keeper-look.js'
 const frames = new Map()
 // A small library of keyed ink drawings. Local right is the direction of travel.
 // Limbs are drawn twice so the inner stroke flows into the body without a seam.
@@ -37,15 +37,14 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   const scale = c.canvas.width / 192
   c.setTransform(scale, 0, 0, scale, 0, 0)
   c.clearRect(0, 0, 192, 224)
-  // The suit of the keeper covers everything, so nothing is worn over it.
   const robe = type === 'keeper'
-  if (robe) outfit = undefined
-  const character = robe ? keeperLook : dress(characters[type], outfit),
+  if (robe) outfit = wornAt(outfit, motion?.swim)
+  const character = dress(robe ? keeperLook : characters[type], outfit),
     ink = character.ink || '#171820',
     { fur, shadow: cool } = character
   const rest = motion?.recline || 0
   const sway = (motion?.stride || 0) + (motion?.groove || 0)
-  const layers = robe ? keeperLayers(c, { pen, fill, oval }, { back, side, talk, sway, rest }) : details(c, character, { pen, fill, oval }, { back, side, frame, talk, sway, rest })
+  const layers = !robe && details(c, character, { pen, fill, oval }, { back, side, frame, talk, sway, rest })
   const clothes = outfit && outfitArt(c, character, { pen, fill, oval }, side, back, sway)
   const sit = frame === 4
   c.lineJoin = 'round'
@@ -145,21 +144,25 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     const loose = [69, 123, 6, 119, 48, 80, 121, 123, 185, 119, 144, 80, 107, 203, 84, 192]
     for (let i = 0; i < p.length; i++) p[i] += (loose[i] - p[i]) * rest
   }
-  if (robe && layers.shoulder) for (const i of [0, 6]) {
-    const out = (i ? 1 : -1) * layers.shoulder, busy = motion?.rod || motion?.keys || motion?.grip
-    p[i] += out
-    p[i + 2] += out * (busy ? .5 : .9)
-    if (!busy) p[i + 4] += out * .8
-    // Short arms, except when a hand has to be somewhere.
-    if (!busy && !gesture && !motion?.drink && !rest) for (const j of [2, 4]) for (const k of [0, 1]) p[i + j + k] += (p[i + k] - p[i + j + k]) * .16
-  }
+  if (robe) suitPose(p, motion, gesture, side, back, rest)
   const shift = motion ? 17 * motion.sitting : sit ? 22 : 0
   c.translate(96, 211)
   c.scale(character.size, character.size)
   c.translate(-96, -211 + shift)
+  if (robe) {
+    drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side, back, talk: talk && !expression, sway, rest, tilt: tiltHead,
+      frame: expression === 'smile' ? 3 : expression === 'eyes' ? 5 : frame, sit: sit || motion?.sitting > .5 })
+    if (motion?.flush && !back) {
+      c.save()
+      tiltHead()
+      flush(side ? [[127, 109]] : [[56, 108], [136, 108]])
+      c.restore()
+    }
+    return props()
+  }
   const stroke = (path, width, inside) => pen(path, inside ? fur : ink, width + (inside ? 0 : 7.1))
   if (!back) layers.tail()
-  const body = robe ? layers.trunk : 'M68 103 Q61 119 61 151 Q61 176 81 180 Q97 184 115 179 Q132 175 129 148 Q128 121 120 103 Z'
+  const body = 'M68 103 Q61 119 61 151 Q61 176 81 180 Q97 184 115 179 Q132 175 129 148 Q128 121 120 103 Z'
   const arm = (i) =>
     'M' + p[i] + ' ' + p[i + 1] + ' Q' + p[i + 2] + ' ' + p[i + 3] + ' ' + p[i + 4] + ' ' + p[i + 5]
   const leg = (i) => {
@@ -174,7 +177,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     pen(arm(6), cool, 17)
   }
   for (let i of profile ? [0] : [0, 6]) stroke(arm(i), 17, false)
-  robe ? layers.outline() : pen(body)
+  pen(body)
   for (let i of [12, 14]) stroke(leg(i), 22, false)
   fill(body)
   for (let i of [14, 12]) {
@@ -208,15 +211,14 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     }
     c.restore()
   }
-  if (robe) fill('M58 122Q96 138 134 122L128 104H64Z', cool)
-  else fill('M63 123 Q87 135 126 122 L123 108 L67 106Z', cool)
+  fill('M63 123 Q87 135 126 122 L123 108 L67 106Z', cool)
   if (!outfit?.[2] && !outfit?.[3]) layers.torso()
   clothes?.torso()
   if (character.key === 'fox' && outfit?.[3] && !outfit[2]) layers.torso()
   for (let i of profile ? [0] : [0, 6]) {
     stroke(arm(i), 17, true)
     if (
-      profile || (robe && !back) ||
+      profile ||
       (!back &&
         (!motion || gesture || motion.rod || motion.dancing > 0 || motion.sitting > 0) &&
         ((i === 0 && p[4] > 58) || (i === 6 && p[10] < 130)))
@@ -240,25 +242,34 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   }
   // The head is drawn last except when the wrists rise in front of the cheeks.
   c.save()
-  if (gesture) {
-    c.translate(96 + gesture.dx, 111 + gesture.dy)
-    c.rotate(gesture.tilt)
-    if (gesture.id === 'bow') c.scale(1, 1 - gesture.dy * .009)
-    c.translate(-96, -111)
-  }
-  c.translate((side ? 4 : 0) + (motion?.stride || 0) * 1.6, frame === 8 ? 7 : frame === 11 ? 3 : 0)
-  c.translate(96, 111)
-  c.rotate(sway * 0.056 - rest * 0.06 - (motion?.watching && side ? .2 : 0))
-  c.translate(-96, -111)
+  tiltHead()
   c.save()
   drawHead()
   c.restore()
   if (motion?.flush && !back) {
-    // Drink shows in the cheeks.
+    flush(side ? [[128, 86]] : [[57, 86], [137, 86]])
+  }
+  clothes?.head()
+  c.restore()
+  props()
+  function tiltHead() {
+    if (gesture) {
+      c.translate(96 + gesture.dx, 111 + gesture.dy)
+      c.rotate(gesture.tilt)
+      if (gesture.id === 'bow') c.scale(1, 1 - gesture.dy * .009)
+      c.translate(-96, -111)
+    }
+    c.translate((side && !robe ? 4 : 0) + (motion?.stride || 0) * 1.6, frame === 8 ? 7 : frame === 11 ? 3 : 0)
+    c.translate(96, 111)
+    c.rotate(sway * 0.056 - rest * 0.06 - (motion?.watching && side ? .2 : 0))
+    c.translate(-96, -111)
+  }
+  // Drink shows in the cheeks.
+  function flush(cheeks) {
     c.save()
     c.globalAlpha = .26 + .15 * motion.flush
-    for (const s of [-1, 1]) if (!side || s > 0) {
-      const x = robe ? (side ? 114 : 96 + 36 * s) : side ? 128 : 97 + 40 * s, y = robe ? 94 : 86, g = c.createRadialGradient(x, y, 0, x, y, 17)
+    for (const [x, y] of cheeks) {
+      const g = c.createRadialGradient(x, y, 0, x, y, 17)
       g.addColorStop(0, '#ff4a4a')
       g.addColorStop(.45, '#ff5c5cb0')
       g.addColorStop(1, '#ff6a6a00')
@@ -267,73 +278,73 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     }
     c.restore()
   }
-  clothes?.head()
-  c.restore()
-  if (motion?.grip) {
-    const { x, y, sign } = motion.grip
-    oval(x, y, 13, 12, ink)
-    oval(x, y, 9.6, 8.6, fur)
-    oval(x + 3 * sign, y + 4, 4.5, 2.5, cool)
-  }
-  if (motion?.swim===2){
-    if(!back){
+  // What is held or worn over everything else.
+  function props() {
+    if (motion?.grip) {
+      const { x, y, sign } = motion.grip
+      oval(x, y, 13, 12, ink)
+      oval(x, y, 9.6, 8.6, fur)
+      oval(x + 3 * sign, y + 4, 4.5, 2.5, cool)
+    }
+    if (motion?.swim===2){
+      if(!back){
+        c.save()
+        if(robe&&side){c.translate(78,20);c.scale(.57,1)}
+        else if(robe)c.translate(-4,21)
+        const mask=character.key==='frog'?'M28 41Q35 22 61 28H135Q165 22 166 45L155 65H37Z':
+          'M42 61Q49 54 148 57Q162 59 155 82Q153 95 115 86L98 80L82 87Q39 94 42 61Z'
+        fill(mask,'#78f4ff44');pen(mask,'#1c384e',4)
+        pen('M99 94Q130 128 149 96L159 48','#26485f',6)
+        oval(99,94,9,8,'#3d5261')
+        c.restore()
+      }
+      for(let i of [12,14]){
+        const x=p[i],y=Math.min(196,p[i+1])
+        const fin='M'+(x-9)+' '+y+'h18l8 22h-33Z'
+        fill(fin,'#4ac1d2');pen(fin,'#16374a',3)
+      }
+    }
+    if (motion?.bag) {
       c.save()
-      if(robe&&side){c.translate(74,0);c.scale(.58,1)}
-      else if(robe)c.translate(-4,5)
-      const mask=character.key==='frog'?'M28 41Q35 22 61 28H135Q165 22 166 45L155 65H37Z':
-        'M42 61Q49 54 148 57Q162 59 155 82Q153 95 115 86L98 80L82 87Q39 94 42 61Z'
-      fill(mask,'#78f4ff44');pen(mask,'#1c384e',4)
-      pen('M99 94Q130 128 149 96L159 48','#26485f',6)
-      oval(99,94,9,8,'#3d5261')
+      c.translate(p[4],p[5])
+      c.rotate(-.1*motion.stride)
+      pen('M-8 10Q0 -10 8 10',ink,2.6)
+      const tote='M-13 9H13L16 32H-16Z'
+      fill(tote,'#ffd999')
+      pen(tote,ink,2.7)
+      fill('M-6 19Q0 12 6 19L0 26Z','#cb5550')
       c.restore()
     }
-    for(let i of [12,14]){
-      const x=p[i],y=Math.min(196,p[i+1])
-      const fin='M'+(x-9)+' '+y+'h18l8 22h-33Z'
-      fill(fin,'#4ac1d2');pen(fin,'#16374a',3)
+    if(motion?.drink && motion.meal)drawServing(c,motion.meal,p[4],p[5],motion.sip)
+    else if (motion?.drink) drawCan(c,motion.drink,p[4],p[5],motion.sip * (side ? -.6 : .6))
+    if (motion?.hic) {
+      c.save()
+      c.globalAlpha = Math.min(1, motion.hic * 2)
+      c.font = '900 25px sans-serif'
+      c.fillStyle = '#ffd16c'
+      c.strokeStyle = '#552749'
+      c.lineWidth = 5
+      // Written backwards for a figure that is shown mirrored.
+      if (motion.turned) { c.translate(76, 0); c.scale(-1, 1) }
+      c.strokeText('ヒック', 2, 30)
+      c.fillText('ヒック', 2, 30)
+      c.restore()
     }
-  }
-  if (motion?.bag) {
-    c.save()
-    c.translate(p[4],p[5])
-    c.rotate(-.1*motion.stride)
-    pen('M-8 10Q0 -10 8 10',ink,2.6)
-    const tote='M-13 9H13L16 32H-16Z'
-    fill(tote,'#ffd999')
-    pen(tote,ink,2.7)
-    fill('M-6 19Q0 12 6 19L0 26Z','#cb5550')
-    c.restore()
-  }
-  if(motion?.drink && motion.meal)drawServing(c,motion.meal,p[4],p[5],motion.sip)
-  else if (motion?.drink) drawCan(c,motion.drink,p[4],p[5],motion.sip * (side ? -.6 : .6))
-  if (motion?.hic) {
-    c.save()
-    c.globalAlpha = Math.min(1, motion.hic * 2)
-    c.font = '900 25px sans-serif'
-    c.fillStyle = '#ffd16c'
-    c.strokeStyle = '#552749'
-    c.lineWidth = 5
-    // Written backwards for a figure that is shown mirrored.
-    if (motion.turned) { c.translate(76, 0); c.scale(-1, 1) }
-    c.strokeText('ヒック', 2, 30)
-    c.fillText('ヒック', 2, 30)
-    c.restore()
-  }
-  if (gesture?.mark) {
-    c.save()
-    c.globalAlpha = gesture.weight
-    c.font = '900 34px "Segoe UI Emoji",sans-serif'
-    c.fillStyle = gesture.id === 'heart' ? '#ff527a' : '#ffd16c'
-    c.strokeStyle = '#552749'
-    c.lineWidth = 4
-    if (gesture.id !== 'good') c.strokeText(gesture.mark, 4, 52)
-    c.fillText(gesture.mark, 4, 52)
-    c.restore()
+    if (gesture?.mark) {
+      c.save()
+      c.globalAlpha = gesture.weight
+      c.font = '900 34px "Segoe UI Emoji",sans-serif'
+      c.fillStyle = gesture.id === 'heart' ? '#ff527a' : '#ffd16c'
+      c.strokeStyle = '#552749'
+      c.lineWidth = 4
+      if (gesture.id !== 'good') c.strokeText(gesture.mark, 4, 52)
+      c.fillText(gesture.mark, 4, 52)
+      c.restore()
+    }
   }
   function drawHead() {
     const face = expression === 'smile' ? 3 : expression === 'eyes' ? 5 : frame
     if (expression) talk = false
-    if (robe) return layers.head(face, talk)
     if (type >= 4) {
       if (character.group !== 'animals')
         aaHead(c, character, { pen, fill, oval }, { side, back, frame: face, talk, rest, sway })
@@ -709,7 +720,7 @@ export function makeVisual(person, scene, visibility) {
       const bubbleAlpha = me ? 1 : fadeRange(bubbleRange, distance, range.bubble * visibility.scale, dt) * alpha
       if (person.stand || (camera.scope && me) || !playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.34 || (!me && alpha<.22)) return
       const type = lookOf(person)
-      const row = Math.min(person.outfit?.[0] && !person.robe ? 3 : 224, headRow(type, portrait(type, false, false).image)) +
+      const row = Math.min(person.outfit?.[0] ? 3 : 224, headRow(type, portrait(type, false, false).image)) +
         (person.robe ? keeperLook : characters[type]).size * (17 * motion.sitting + (frame === 8 ? 7 : frame === 11 ? 3 : 0))
       if (rest) {
         // The reclined drawing follows a curved, rotated surface.

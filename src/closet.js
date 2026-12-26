@@ -1,5 +1,6 @@
 import { drawFigure } from './avatar.js'
 import { characters } from './characters.js'
+import { keeperLook, lookOf } from './keeper-look.js'
 import { plain, wardrobe, outfitKey, restoreOutfit } from './outfit.js'
 
 export function closet(player, panel, refresh, toast) {
@@ -18,15 +19,15 @@ export function closet(player, panel, refresh, toast) {
         <button id="lookRight" aria-label="右に回す">▶</button>
         <strong id="lookName"></strong>
       </div>
-      ${player.robe ? '<p class="keeperNote">いまは管理人の姿です。着せ替えは、おさいふで「ふだんの姿に戻る」を押すと見えます。</p>' : ''}<div id="garments"></div>
+      <div id="garments"></div>
       <div class="tailor"><button id="outfitReset">リセット</button><button id="outfitRandom">ランダム</button>
         <button id="outfitSave">保存</button></div></div>`)
     const look = $('look')
     function update(delta = 0) {
       turn = (turn + delta + 4) % 4
-      drawFigure(look.getContext('2d'), player.avatar, 0, turn % 2 !== 0, false, turn === 2, null, draft.some(Boolean) ? draft : undefined)
+      drawFigure(look.getContext('2d'), lookOf(player), 0, turn % 2 !== 0, false, turn === 2, null, draft.some(Boolean) ? draft : undefined)
       look.style.transform = turn === 3 ? 'scaleX(-1)' : ''
-      $('lookName').textContent = characters[player.avatar].name + '　' + ['正面','右向き','後ろ','左向き'][turn]
+      $('lookName').textContent = (player.robe ? keeperLook : characters[player.avatar]).name + '　' + ['正面','右向き','後ろ','左向き'][turn]
       for (const b of $('garments').querySelectorAll('button'))
         b.setAttribute('aria-pressed', String(draft[b.dataset.slot] === Number(b.value)))
     }

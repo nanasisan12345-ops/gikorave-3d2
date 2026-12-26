@@ -1,5 +1,7 @@
 // In the same 192 × 224 space as drawFigure. Crown width, brim baseline,
 // headphone span, eye line, half eye spacing, collar height, torso width.
+// The suit of the keeper has a lower face and a wide hood, and is not one of the characters.
+export const suitFitting = [.7,48,1.03,96.3,22,148,1.12]
 export const fittings = {
   white:   [.76,49,1,70,32,117,.98],
   blush:   [.78,50,1,70,32,118,.96],

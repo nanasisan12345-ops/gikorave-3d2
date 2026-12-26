@@ -5,10 +5,11 @@ import { Bank, sealOf } from '../worker/bank.js'
 import { say } from '../worker/say.js'
 import { account } from '../src/account.js'
 import { characters } from '../src/characters.js'
-import { keeperLook, lookOf, robeChoice } from '../src/keeper-look.js'
+import { drawKeeper, keeperLook, lookOf, robeChoice, wornAt } from '../src/keeper-look.js'
 import { keel, outline } from '../src/keel.js'
 import { waterfrontModels } from '../tools/model.mjs'
-import { plain } from '../src/outfit.js'
+import { dress, plain, wardrobe } from '../src/outfit.js'
+import { outfitArt } from '../src/outfit-art.js'
 
 const bankWith = (rows, seal) => new Bank({ members: () => [] }, { load: id => rows[id], save() {}, note() {}, keepNote() {} }, undefined, seal)
 
@@ -42,6 +43,40 @@ test('the suit is a word beside the usual character, so that older pages go on',
   assert.equal(lookOf({ avatar: 5, robe: true }), 'keeper')
   // The longest pose still fits into what the town accepts.
   assert(JSON.stringify({ type: 'pose', x: -52.56, z: -95.52, dir: -3.14, action: 'dance', avatar: 23, move: 5, outfit: plain, seat: 123, swim: 2, robe: true, tipsy: 3, dish: 'takoyaki', left: 3, drink: 'peach', sips: 3 }).length < 256)
+})
+
+test('the suit can be dressed like everybody, from every side, and dives with the mask alone', () => {
+  // Everything that reaches the canvas, as text.
+  globalThis.Path2D = class { constructor(d = '') { this.d = String(d.d ?? d) } rect(...a) { this.d += 'r' + a } addPath(p) { this.d += p.d } }
+  const drawn = (outfit, { side = false, back = false } = {}) => {
+    const log = [], state = { canvas: { width: 192, height: 224 } }
+    const c = new Proxy(state, {
+      get: (o, k) => k in o ? o[k] : (...a) => { log.push(k + a.map(v => v?.d ?? v)); return { addColorStop() {} } },
+      set: (o, k, v) => { o[k] = v; if (k !== 'canvas') log.push(k + v); return true },
+    })
+    const tools = {
+      pen: (p, color, w) => log.push('pen' + [p.d ?? p, color, w]), fill: (p, color) => log.push('fill' + [p.d ?? p, color]),
+      oval: (...a) => log.push('oval' + a),
+    }, character = dress(keeperLook, outfit), clothes = outfit && outfitArt(c, character, tools, side, back, 0)
+    drawKeeper(c, tools, { p: [47, 146, 44, 158, 46, 166, 145, 146, 148, 158, 146, 166, 76, 204, 116, 204], character, clothes, side, back, talk: false, frame: 0, sway: 0, rest: 0, sit: false, tilt() {} })
+    return log.filter(l => /^(pen|fill|oval)/.test(l)).join('\n')
+  }
+  try {
+    const wear = (slot, n) => plain.map((_, i) => i === slot ? n : 0)
+    for (const view of [{}, { side: true }, { back: true }]) {
+      const bare = drawn(undefined, view)
+      assert.equal(drawn([...plain], view), bare)
+      for (let slot = 0; slot < 6; slot++) for (let n = 1; n < wardrobe[slot][1].length; n++) {
+        // Glasses are not seen from behind.
+        if (view.back && slot === 1 && n < 3) continue
+        assert.notEqual(drawn(wear(slot, n), view), bare, wardrobe[slot][1][n])
+      }
+    }
+    const full = [1, 2, 1, 2, 0, 0, 0, 3]
+    assert.deepEqual(wornAt(full, 2), [1, 0, 1, 2, 0, 0, 0, 3])
+    assert.equal(wornAt(full, 1), full)
+    assert.equal(wornAt(undefined, 2), undefined)
+  } finally { delete globalThis.Path2D }
 })
 
 test('the keeper may go without the suit, and the device remembers', () => {

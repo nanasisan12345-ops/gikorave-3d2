@@ -1,10 +1,11 @@
-import { fittings } from './fit.js'
+import { fittings, suitFitting } from './fit.js'
 import { wardrobe } from './outfit.js'
 
 // Draw in the figure's own torso and head spaces, before mirroring the sprite.
 export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
   const [hat, eyes, neck, shirt, , , blush, accent] = character.outfit
-  const [width, brim, span, y, spread, collar, chest] = fittings[character.key]
+  const [width, brim, span, y, spread, collar, chest] = fittings[character.key] ?? suitFitting
+  const suit = character.group === 'keeper'
   const frog = character.key === 'frog'
   const color = wardrobe[7][2][accent], ink = character.ink || '#1c2030'
   const white = '#fff9e8', gold = '#ffd367'
@@ -21,7 +22,29 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
     c.translate(side ? 99 : 96, collar)
     c.scale(chest * (side ? .86 : 1), .97)
     c.translate(-96,-118)
-    garment()
+    if (suit) {
+      // A short round body: the clothes are wider and end above the legs, and what goes round the
+      // neck lies just below the hood.
+      c.save()
+      c.translate(96, 110)
+      c.scale(1.05, .86)
+      c.translate(-96, -118)
+      garment()
+      c.restore()
+    } else {
+      garment()
+      collarPiece()
+    }
+    c.restore()
+  }
+  // The keeper wears these over the shoulders, so that the short arm does not break them.
+  function scarf() {
+    if (!neck) return
+    c.save()
+    c.translate(side ? 100 : 96, collar + 1)
+    c.scale(side ? 1.02 : 1.22, .97)
+    c.translate(-96, -118)
+    collarPiece()
     c.restore()
   }
   function garment() {
@@ -52,6 +75,8 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       }
       shape('M57 150Q95 157 133 150L132 159Q95 166 57 159Z', ink, 1)
     }
+  }
+  function collarPiece() {
     if (!neck) return
     const x = side ? 113 : 96
     if (neck === 3 || neck === 2 && !back) {
@@ -74,12 +99,28 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       c.restore()
     }
   }
-  function crown() {
+  // Over the hood; from the side there is only the one cup that shows.
+  function phones() {
+    if (eyes !== 3) return
+    if (side) {
+      pen('M84 27Q76 50 77 84', ink, 11)
+      pen('M84 27Q76 50 77 84', color, 6)
+      oval(77, 98, 17, 21, ink)
+      oval(77, 98, 13, 17, color)
+      oval(77, 98, 6.4, 9.6, gold)
+      return
+    }
+    c.save()
+    c.translate(0, 15)
+    crown(true)
+    c.restore()
+  }
+  function crown(only) {
     c.save()
     c.translate(96, 75)
     c.scale(span, 1)
     c.translate(-96,-75)
-    if (eyes === 3) {
+    if (eyes === 3 && (!suit || only === true)) {
       pen('M26 72C28 -2 163 -2 166 72', ink, 11)
       pen('M26 72C28 -2 163 -2 166 72', color, 6)
       for (const x of [28, 163]) {
@@ -89,9 +130,9 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       }
     }
     c.restore()
-    if (hat) {
+    if (hat && only !== true) {
       c.save()
-      c.translate(side ? 101 : 96, brim)
+      c.translate(side ? suit ? 109 : 101 : 96, brim)
       c.scale(width * (hat === 2 ? .89 : 1), Math.min(.93,(brim-2)/49))
       c.translate(-96,-49)
       if (back) { c.translate(192, 0); c.scale(-1, 1) }
@@ -132,8 +173,9 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
     }
   }
   function head() {
-    if (!frog) crown()
+    if (!frog && !suit) crown()
     if (back) return
+    if (suit) return suitGlasses()
     c.save()
     const basic = ['white', 'blush', 'round', 'pup'].includes(character.key)
     const animal = character.group === 'animals'
@@ -165,5 +207,29 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       pen('M' + (113 - spread) + ' ' + y + 'Q96 ' + (y - 9) + ' ' + (79 + spread) + ' ' + y, ink, 3)
     c.restore()
   }
-  return { torso, head, crown }
+  // The eyes of the keeper are close together, and from the side there is one.
+  function suitGlasses() {
+    if (eyes !== 1 && eyes !== 2) return
+    const dark = eyes === 2
+    if (side) {
+      pen('M129 91Q116 87 104 88', ink, 3)
+      if (dark) shape('M128 86Q142 82 157 87L155 100Q142 111 130 101Z', 'rgba(27,32,61,.62)', 3)
+      else pen('M129 93a13 14.5 0 1 0 26 0a13 14.5 0 1 0 -26 0Z', ink, 3.2)
+      if (dark) pen('M134 96L138 90', '#92badc', 2.4)
+      return
+    }
+    for (const s of [-1, 1]) {
+      const x = 96 + s * spread
+      pen('M' + (x + s * 17) + ' ' + (y - 2) + 'l' + s * 13 + ' -4', ink, 3)
+      if (dark) {
+        c.save()
+        c.translate(x, y - .5)
+        shape('M-18.5 -10Q0 -14.5 18.5 -10L15.5 8Q0 20 -15.5 8Z', 'rgba(27,32,61,.62)', 3)
+        pen('M-12 1L-7.4 -5.6M7 4.4L11.4 -2', '#92badc', 2.4)
+        c.restore()
+      } else pen('M' + (x - 16.4) + ' ' + y + 'a16.4 15.6 0 1 0 32.8 0a16.4 15.6 0 1 0 -32.8 0Z', ink, 3.2)
+    }
+    pen('M' + (dark ? 91 : 90) + ' ' + (y - 5) + 'Q96 ' + (y - 9) + ' ' + (dark ? 101 : 102) + ' ' + (y - 5), ink, 3)
+  }
+  return { torso, head, crown, phones, scarf }
 }
