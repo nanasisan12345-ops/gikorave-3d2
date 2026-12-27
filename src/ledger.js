@@ -48,6 +48,8 @@ export function ball(money, mark, { draw = Math.random, guard, now } = {}) {
     state = b.state
     return done({ turn: b.turn })
   }
+  // Nothing flies from an empty tray, so nothing can fall in either.
+  if (mark === 'x' && !money.balls) return null
   if (guard && !allowed(guard, state, mark, now, m)) return null
   if (mark === 'x') return money.roll(1, 0) ? {} : null
   if (mark === 'f') return money.roll(0, 1) ? {} : null

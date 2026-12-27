@@ -342,6 +342,10 @@ test('pachinko: made-up balls hardly pay, and nothing happens without a shot', (
   const m = account({ balls: 1000 }), g = m.data.guard, now = 1e12, say = (log, at = now) => act(m, { k: 'board', log }, { now: at, strict: true, random: () => .5 })
   say('s'.repeat(200)); say('l'.repeat(200)); say('g'.repeat(100)); say('G'.repeat(100)); say('f'.repeat(100))
   assert.equal(m.balls, 1000)
+  // With an empty tray there is no shot, and so no ball that could find a pocket.
+  const poor = account({ balls: 0 })
+  for (let i = 0; i < 50; i++) act(poor, { k: 'board', log: 'xsxlxr' }, { now: now + i * 6000, strict: true, random: () => .5 })
+  assert.equal(poor.balls, 0)
   // Everything at once: the handle does not work that fast.
   for (let i = 0; i < 20; i++) say('x'.repeat(300))
   assert(m.balls >= 940, m.balls)
