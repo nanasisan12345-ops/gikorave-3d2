@@ -1,9 +1,11 @@
-// The twelve pictures of ネコジャラ, engraved in colour. One clear sheet for the tiles on the table and
+// The twelve pictures of ネコジャラ and にじねこ, engraved in colour, with the colour that counts for the
+// hands in two corners. One clear sheet for the tiles on the table and
 // for those of the own hand on the page. Every picture has a shape and a colour of its own.
 import { canvas } from './art.js'
-import { motifs } from './nekojara.js'
+import { colorOf, motifs, wild } from './nekojara.js'
 
-export const across = 4, down = 3
+export const across = 4, down = 4
+export const inks = ['#dc3246', '#2478d2', '#eda50f', '#239a52']
 const W = 200, H = 264, tau = Math.PI * 2, dark = '#2b2730'
 export const tones = ['#2b2a33', '#1f6cc0', '#d9527e', '#c98a12', '#c22c2a', '#0f7f74', '#5b48b5', '#e2701a', '#3b6a94', '#4b8a35', '#cf4a63', '#2b2730']
 
@@ -119,15 +121,31 @@ const draw = [
     c.lineWidth = 7; line(c, [-16, -20], [-34, -9]); line(c, [16, -20], [34, -9])
     c.beginPath(); c.moveTo(-15, 2); c.lineTo(15, 2); c.lineTo(0, 24); c.closePath(); c.fillStyle = '#ffd9d2'; c.fill(); c.lineWidth = 6; c.stroke()
   },
+  c => { // にじねこ: a laughing cat in all colours, with sparks
+    c.translate(0, 12)
+    const g = c.createLinearGradient(-74, -40, 74, 40)
+    ;['#ff5a6e', '#ff9d3c', '#ffd93b', '#4fce74', '#3fa9f5', '#9a6bf0'].forEach((s, i) => g.addColorStop(i / 5, s))
+    c.fillStyle = g; c.strokeStyle = '#3a2350'; c.lineWidth = 9
+    head(c, 88, .36); c.fill(); c.stroke()
+    c.strokeStyle = '#2b1a3c'; c.lineWidth = 8
+    for (const x of [-34, 34]) { c.beginPath(); c.arc(x, 0, 14, Math.PI + .25, -.25); c.stroke() }
+    c.fillStyle = '#fff6ee'; c.beginPath(); c.moveTo(-20, 12); c.quadraticCurveTo(0, 18, 20, 12); c.quadraticCurveTo(16, 40, 0, 40); c.quadraticCurveTo(-16, 40, -20, 12); c.closePath(); c.fill(); c.lineWidth = 6.5; c.stroke()
+    c.fillStyle = '#ffffffb0'; dot(c, -40, -34, 15, 7)
+    c.fillStyle = '#ffb400'; for (const [x, y, r] of [[-62, 78, 17], [64, -96, 17], [6, 84, 11]]) { c.save(); c.translate(x, y); starShape(c, r, .34, 4); c.fill(); c.restore() }
+  },
 ]
 let kept
 export function sheet() {
   if (kept) return kept
   const map = canvas(W * across, H * down, c => {
     c.clearRect(0, 0, W * across, H * down)
-    motifs.forEach((_, k) => {
+    ;[...motifs, 'wild'].forEach((_, k) => {
       c.save()
       c.translate((k % across + .5) * W, (Math.floor(k / across) + .5) * H)
+      // Not quite to the edge, or it would show at the edge of the next picture.
+      const corner = (x, y, color) => { const a = x * (W / 2 - 7), b = y * (H / 2 - 7); c.fillStyle = color; c.beginPath(); c.moveTo(a, b); c.arc(a, b, 44, x < 0 ? y < 0 ? 0 : -Math.PI / 2 : y < 0 ? Math.PI / 2 : Math.PI, x < 0 ? y < 0 ? Math.PI / 2 : 0 : y < 0 ? Math.PI : Math.PI * 1.5); c.fill() }
+      if (k === wild) [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, y], i) => corner(x, y, inks[i]))
+      else for (const s of [-1, 1]) corner(s, s, inks[colorOf(k)])
       c.lineCap = c.lineJoin = 'round'
       c.scale(1.06, 1.06)
       draw[k](c)
@@ -138,3 +156,39 @@ export function sheet() {
   return kept = { map, get url() { return this.image ??= map.image.toDataURL('image/webp', .92) } }
 }
 export const place = k => `${k % across / (across - 1) * 100}% ${Math.floor(k / across) / (down - 1) * 100}%`
+
+/* ------- coins */
+const paw = (c, r) => { for (const [x, y, a, b] of [[0, .28, .44, .34], [-.56, -.10, .16, .23], [-.21, -.44, .17, .25], [.21, -.44, .17, .25], [.56, -.10, .16, .23]]) dot(c, x * r, y * r, a * r, b * r) }
+// The copper coin for the page.
+let icon
+export const coinIcon = () => icon ??= canvas(96, 96, c => {
+  c.clearRect(0, 0, 96, 96)
+  c.translate(48, 48)
+  const g = c.createLinearGradient(-30, -44, 30, 44)
+  g.addColorStop(0, '#ffd9b0'); g.addColorStop(.45, '#d9803f'); g.addColorStop(1, '#8f4a1d')
+  c.fillStyle = g; dot(c, 0, 0, 46); c.fillStyle = '#c06a30'; dot(c, 0, 0, 37)
+  c.strokeStyle = '#ffd2a0'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, 37, 0, tau); c.stroke()
+  c.fillStyle = '#7d3d15'; c.translate(0, 2); paw(c, 27); c.fillStyle = '#ffd9b0'; c.translate(0, -3); paw(c, 27)
+}).image.toDataURL()
+// What is printed on a note for ten.
+export const notePrint = () => canvas(608, 320, (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, w, h)
+  g.addColorStop(0, '#dcebd2'); g.addColorStop(.5, '#f6efcf'); g.addColorStop(1, '#cfe4dc')
+  c.fillStyle = g; c.fillRect(0, 0, w, h)
+  // Fine waves, as on any money.
+  c.lineWidth = 1.6
+  for (let i = 0; i < 26; i++) { c.strokeStyle = i % 2 ? '#2d7c5c40' : '#b0713038'; c.beginPath(); for (let x = 0; x <= w; x += 8) c.lineTo(x, i * 13 + 14 * Math.sin(x * .021 + i * .5)); c.stroke() }
+  c.strokeStyle = '#1f5d47'; c.lineWidth = 9; c.strokeRect(15, 15, w - 30, h - 30); c.lineWidth = 2.5; c.strokeRect(27, 27, w - 54, h - 54)
+  c.save(); c.translate(w / 2, h / 2)
+  c.fillStyle = '#fffbe9'; dot(c, 0, 0, 104, 116); c.strokeStyle = '#1f5d47'; c.lineWidth = 5; c.beginPath(); c.ellipse(0, 0, 104, 116, 0, 0, tau); c.stroke()
+  c.translate(0, 12); c.fillStyle = '#2d6b54'; head(c, 82, .36); c.fill()
+  c.fillStyle = '#fffbe9'; dot(c, -31, -6, 13, 15); dot(c, 31, -6, 13, 15); c.fillStyle = '#17392d'; dot(c, -31, -6, 5, 13); dot(c, 31, -6, 5, 13)
+  c.fillStyle = '#f3c1b4'; dot(c, 0, 14, 7, 5)
+  c.strokeStyle = '#fffbe9'; c.lineWidth = 3.5; for (const s of [-1, 1]) for (const y of [12, 22, 32]) line(c, [s * 30, 20 + (y - 22) * .3], [s * 66, y])
+  c.restore()
+  c.fillStyle = '#1f5d47'; c.textAlign = 'center'; c.textBaseline = 'middle'
+  c.font = '900 104px Georgia,"Times New Roman",serif'
+  for (const s of [-1, 1]) c.fillText('10', w / 2 + s * 196, h / 2 - 22)
+  c.font = '800 28px "Yu Mincho","Hiragino Mincho ProN",serif'; for (const s of [-1, 1]) c.fillText('ネココイン', w / 2 + s * 190, h / 2 + 62, 150)
+  c.fillStyle = '#b4482f'; c.save(); c.translate(w - 66, h - 62); paw(c, 20); c.restore(); c.save(); c.translate(66, 64); paw(c, 20); c.restore()
+})

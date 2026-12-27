@@ -5,7 +5,7 @@ import { NekoTable, makeTable } from '../src/neko-table.js'
 import { cardGames, regularsEach } from '../src/card-table.js'
 import { regulars } from '../src/card-cast.js'
 import { Cards, cardRoom } from '../worker/cards.js'
-import { amount, pay, works } from '../src/earnings.js'
+import { amount, medalWorks, medals, pay, payMedals, works } from '../src/earnings.js'
 import { account } from '../src/account.js'
 import { act } from '../src/ledger.js'
 
@@ -25,6 +25,51 @@ test('three sets of three equal pictures win, and nothing else', () => {
   assert.deepEqual(n.waits(tiles('0 0 0 1 1 2 2 3')), [])
   assert.deepEqual(n.waits(tiles('0 0 0 1 1'), 1), [1])
   assert.equal(n.missing(tiles(dull)), 6)
+})
+test('にじねこ stands for any picture, is never put down, and helps no ポン', () => {
+  const j = n.wild * n.copies
+  assert.equal(n.total, n.motifs.length * n.copies + n.wilds)
+  assert.equal(n.nameOf(j), 'にじねこ')
+  assert.ok(n.complete([...tiles('0 0 0 1 1 1 2 2'), j]))
+  assert.ok(n.complete([...tiles('0 0 0 1 1 2 2 2'), j]))
+  assert.ok(!n.complete([...tiles('0 0 0 1 1 1 2 3'), j]))
+  assert.deepEqual(n.waits([...tiles('0 0 0 1 1 2 2'), j]), [1, 2])
+  assert.equal(n.waits([...tiles('0 0 0 1 1 1'), j, j + 1]).length, 12, 'with two of them anything will do')
+  const g = game(['0 0 0 1 1 1 2 5', dull, dull, dull], { drew: j })
+  g.hands[0].push(j)
+  assert.equal(n.drop(g, 0, j), null)
+  assert.ok(!n.reachable(g, 0).includes(j))
+  assert.notEqual(n.forced(g, 0).c, j)
+  assert.ok(n.drop(g, 0, 5 * n.copies, true))
+  const pair = game(['9 1 2 3 4 5 6 7 8', '9 1 2 3 4 5 6', dull, dull], { drew: 1 })
+  pair.hands[1].push(j)
+  assert.equal(n.drop(pair, 0, 9 * n.copies).call, null, 'one and にじねこ are not two')
+})
+test('every hand of three sets has a name, and the best one counts', () => {
+  assert.deepEqual(n.colors.flatMap(c => c.of).sort((a, b) => a - b), n.motifs.map((_, k) => k), 'every picture has one colour')
+  const role = (text, melds) => n.roles[n.reading(tiles(text), melds).role].name
+  for (const [text, name] of [['2 2 2 4 4 4 10 10 10', '一色'], ['8 8 8 8 8 8 6 6 6', '一色'], ['8 8 8 9 9 9 10 10 10', 'なかよし三人'], ['5 5 5 6 6 6 7 7 7', '夜のお花見'], ['0 0 0 3 3 3 4 4 4', 'まねき猫'],
+    ['8 8 8 10 10 10 3 3 3', 'だいすき'], ['0 0 0 1 1 1 5 5 5', 'ごちそう'], ['9 9 9 11 11 11 1 1 1', 'お弁当'], ['2 2 2 4 4 4 1 1 1', 'いたずら'], ['0 0 0 3 3 3 1 1 1'.replaceAll('1', '6'), '二色'], ['0 0 0 6 6 6 9 9 9', '三色']]) assert.equal(role(text), name, text)
+  let all = 0
+  for (let a = 0; a < 12; a++) for (let b = a; b < 12; b++) for (let c = b; c < 12; c++) if (a !== c) { const r = n.reading(tiles([a, a, a, b, b, b, c, c, c].join(' '))); assert.ok(r.role >= 0 && r.sets.flat().length === 9); all++ }
+  assert.equal(all, 352)
+  assert.ok(n.roles.every((r, i) => r.coins % 3 === 0 && (!i || r.coins <= n.roles[i - 1].coins)), 'the strongest first, and three can share it')
+  // にじねこ is read as whatever is worth most, and tiles laid open count.
+  const j = n.wild * n.copies, two = n.reading([...tiles('8 8 8 10 10 10 9'), j, j + 1])
+  assert.equal(n.roles[two.role].name, 'なかよし三人')
+  assert.deepEqual(two.sets.map(s => s.length), [3, 3, 3])
+  const open = n.reading(tiles('6 6 6 7 7 7'), [{ cards: tiles('5 5 5'), from: 1 }])
+  assert.equal(n.roles[open.role].name, '夜のお花見')
+  assert.deepEqual(open.sets[0], tiles('5 5 5'))
+  const far = n.toward(tiles('8 8 8 10 10 1 2 3'))
+  assert.equal(far[n.roles.findIndex(r => r.name === 'だいすき')], 3)
+  assert.equal(Math.min(...far), n.missing(tiles('8 8 8 10 10 1 2 3')))
+})
+test('coins only change hands, and nobody pays more than they have', () => {
+  assert.deepEqual(n.settleCoins({ k: 'ron', s: 2, from: 0, coins: 12 }, [30, 30, 30, 30]), { gain: [-12, 0, 12, 0], coins: [18, 30, 42, 30] })
+  assert.deepEqual(n.settleCoins({ k: 'tsumo', s: 1, coins: 27 }, [30, 30, 5, 30]), { gain: [-9, 23, -5, -9], coins: [21, 53, 0, 21] })
+  assert.deepEqual(n.settleCoins({ k: 'out' }, [30, 31, 29, 30]).coins, [30, 31, 29, 30])
+  assert.deepEqual([0, 1, 2, 3].map(i => n.placeOf([28, 36, 28, 20], i)), [1, 0, 1, 3], 'as many coins, the same place')
 })
 test('a win from the wall, and the リーチ before it', () => {
   const g = game(['0 0 0 1 1 1 2 2 5', dull, dull, dull], { drew: 5 * n.copies })
@@ -83,6 +128,7 @@ test('residents play whole games, no tile is lost, and all chairs can win', () =
       if (g.call) { const s = +Object.keys(g.call.can).find(o => !g.call.said[o]); g = n.answer(g, s, n.reply(g, s, random)) }
       else { const m = n.think(g, g.turn, random); g = m.act === 'win' ? n.win(g, g.turn) : n.drop(g, g.turn, m.c, m.reach) }
       assert.ok(g, 'the move is allowed')
+      if (g.over?.role !== undefined) assert.ok(g.over.coins === n.roles[g.over.role].coins + (g.over.reach ? n.reachCoins : 0) && n.shown(g).every(l => l.length === 3 && new Set(l.filter(c => !n.isWild(c)).map(n.kindOf)).size < 2))
       const all = [...g.wall, ...g.hands.flat(), ...g.melds.flat().flatMap(m => m.cards), ...g.rivers.flat().map(r => r.c)]
       assert.equal(new Set(all).size, n.total)
       assert.equal(all.length, n.total)
@@ -95,11 +141,12 @@ test('residents play whole games, no tile is lost, and all chairs can win', () =
   assert.ok(out < 30)
 })
 
-function hall(seed = 1, people = 1) {
+function hall(seed = 1, people = 1, rounds = 1) {
   const told = [], seen = [], prizes = [], h = { now: 1000, told, seen, prizes, here: new Set() }
   h.table = makeTable(2, { now: () => h.now, random: seeded(seed), name: id => id.toUpperCase(), tell: (id, e) => told.push({ id, ...e }),
     room: of => { for (const id of h.here) seen.push({ to: id, ...JSON.parse(JSON.stringify(of(id))) }) }, prize: (id, work, place, size, more) => { prizes.push({ id, work, place, n: size, ...more }); return { poi: 8, left: 2 } }, keep() {} })
   for (let i = 0; i < people; i++) { h.here.add('p' + i); h.table.act('p' + i, { act: 'sit' }) }
+  h.table.act('p0', { act: 'setup', rounds })
   h.play = id => {
     const { s } = h.table, seat = h.table.seatOf(id), g = s.game, random = seeded(h.now)
     if (s.phase !== 'play' || seat < 0) return
@@ -124,11 +171,81 @@ test('one to four people, residents on the other chairs, the fifth waits', () =>
     assert.ok(table.s.seats.every(p => p.id || p.npc >= 14 && p.npc < 21))
     h.run(() => table.s.phase === 'over')
     const { over } = table.s.game, winner = over.k === 'out' ? null : table.s.seats[over.s].id
-    assert.deepEqual(h.prizes, winner ? [{ id: winner, work: 'nekojara', place: 0, n: 4, reach: over.reach }] : [])
+    assert.deepEqual(h.prizes.filter(p => p.work === 'nekojara'), winner ? [{ id: winner, work: 'nekojara', place: 0, n: 4, reach: over.reach }] : [])
+    const { coins } = table.s
+    assert.equal(coins.reduce((a, b) => a + b), 4 * n.startCoins)
+    assert.deepEqual(h.prizes.filter(p => p.work === 'nekomatch'), table.s.seats.flatMap((p, i) => p.id ? [{ id: p.id, work: 'nekomatch', place: n.placeOf(coins, i), n: 4, rounds: 1 }] : []))
     for (let i = 0; i < seated; i++) table.act('p' + i, { act: 'again' })
     assert.ok(table.playing)
     if (over.k !== 'out') assert.equal(table.s.game.first, over.s, 'the winner begins')
   }
+})
+test('a match goes over the rounds that were chosen, with the coins kept, and medals only at its end', () => {
+  for (const rounds of [2, 4]) for (let seed = 0; seed < 14; seed++) {
+    const h = hall(seed + rounds * 100, 2, rounds), { table } = h
+    assert.equal(table.view('p0').rounds, rounds)
+    table.act('p1', { act: 'setup', rounds: 1 })
+    table.act('p0', { act: 'setup', rounds: 3 })
+    assert.equal(table.rounds, rounds, 'only the first one chooses, and only what there is')
+    table.act('p0', { act: 'start' })
+    for (let r = 0; ; r++) {
+      const before = [...table.s.coins]
+      h.run(() => table.s.phase === 'over')
+      const view = table.view('p1')
+      assert.equal(view.round, r)
+      assert.deepEqual(view.coins, before.map((c, i) => c + view.gain[i]))
+      assert.equal(view.coins.reduce((a, b) => a + b), 4 * n.startCoins)
+      assert.equal(view.final, r + 1 === rounds || view.coins.includes(0))
+      if (view.final) break
+      assert.equal(h.prizes.filter(p => p.work === 'nekomatch').length, 0)
+      table.act('p0', { act: 'setup', rounds: 1 })
+      assert.equal(table.s.phase, 'over', 'the rules stay as they are')
+      const { over } = table.s.game
+      // Whoever does not answer stays all the same; it goes on by itself.
+      if (r % 2) { table.act('p0', { act: 'again' }); table.act('p1', { act: 'again' }) } else h.run(() => table.playing, [])
+      assert.ok(table.playing && table.people.length === 2)
+      if (over.k !== 'out') assert.equal(table.s.game.first, over.s)
+    }
+    assert.ok(h.prizes.filter(p => p.work === 'nekomatch').every(p => p.rounds === rounds), 'an early end takes no medals away')
+    for (const id of ['p0', 'p1']) table.act(id, { act: 'again' })
+    assert.deepEqual([table.s.round, table.s.coins.join()], [0, Array(4).fill(n.startCoins).join()], 'a new match')
+  }
+  // Without coins it is over at once, and for full medals.
+  const h = hall(3, 2, 4), { table } = h
+  table.act('p0', { act: 'start' })
+  table.s.coins = [1, 1, 1, 117]
+  h.run(() => table.s.phase === 'over')
+  assert.notEqual(table.s.game.over.k, 'out')
+  assert.ok(table.s.coins.includes(0) && table.s.final && table.s.round === 0)
+  assert.deepEqual(h.prizes.filter(p => p.work === 'nekomatch').map(p => p.rounds), [4, 4])
+})
+test('who comes in the middle takes the chair and the coins of a resident at the next round, for the medals of what is left', () => {
+  const h = hall(5, 1, 4), { table } = h
+  table.act('p0', { act: 'start' })
+  h.here.add('late')
+  table.act('late', { act: 'sit' })
+  assert.equal(table.seatOf('late'), -1)
+  h.run(() => table.s.phase === 'over')
+  const { coins } = table.s
+  h.run(() => table.playing, [])
+  const seat = table.seatOf('late')
+  assert.ok(seat >= 0 && table.s.round === 1)
+  assert.deepEqual(table.s.coins, coins)
+  h.run(() => table.s.final)
+  const got = Object.fromEntries(h.prizes.filter(p => p.work === 'nekomatch').map(p => [p.id, p.rounds]))
+  assert.deepEqual(got, { p0: 4, late: 3 })
+})
+test('medals by the place, more for more rounds, three times a day, and never from a page', () => {
+  assert.deepEqual([0, 1, 2, 3].map(place => medals.nekomatch({ place, n: 4, rounds: 2 })), [80, 40, 20, 10])
+  assert.equal(medals.nekomatch({ place: 0, n: 4, rounds: 40 }), 0)
+  const m = account({}), poi = m.data.poi, before = m.data.medals, day = Date.UTC(2026, 11, 27, 3)
+  const got = Array.from({ length: 5 }, () => payMedals(m, 'nekomatch', { place: 0, n: 4, rounds: 4 }, day))
+  assert.deepEqual(got.map(g => g.medals), [160, 160, 160, 0, 0])
+  assert.ok(got[4].full)
+  assert.equal(m.data.medals - before, 480)
+  assert.equal(m.data.poi, poi, 'coins never become ポイ')
+  assert.equal(payMedals(m, 'nekomatch', { place: 3, n: 4, rounds: 1 }, day + 86400000).medals, medalWorks.nekomatch.each[3])
+  assert.deepEqual(act(account({}), { k: 'work', w: 'nekomatch', r: { place: 0, n: 4, rounds: 4 } }, { now: 5000, strict: true }), { poi: 0, left: 0, off: true })
 })
 test('nobody learns the tiles of the others, nor who could take a tile', () => {
   const h = hall(9, 3), { table } = h
@@ -172,7 +289,7 @@ test('a resident takes over; who sleeps still wins, and is not in the way', () =
   t.go(n.drop(game(['9 1 2 3 4 5 6 7 8', '0 0 0 1 1 1 9 9', dull, dull], { drew: 1 }), 0, 9 * n.copies), { k: 'drop', s: 0, c: 54 })
   assert.deepEqual(one.seen.at(-1).own.can, ['ron', 'pon'])
   one.run(() => t.s.phase === 'over', [])
-  assert.deepEqual(one.prizes, [{ id: 'p0', work: 'nekojara', place: 0, n: 4, reach: false }])
+  assert.deepEqual(one.prizes, [{ id: 'p0', work: 'nekojara', place: 0, n: 4, reach: false }, { id: 'p0', work: 'nekomatch', place: 0, n: 4, rounds: 1 }])
 })
 test('moves that are not allowed change nothing', () => {
   const h = hall(21, 2), { table } = h
@@ -196,6 +313,10 @@ test('the town keeps this table too, one chair for everybody, and pays only what
   const hands = JSON.stringify(cards.tables[2].s.game.hands)
   cards = make()
   assert.equal(JSON.stringify(cards.load()[2].s.game.hands), hands, 'after the server has slept')
+  assert.deepEqual(cards.load()[2].s.coins, Array(4).fill(n.startCoins))
+  // A game that was saved before there were coins goes on as a single round.
+  const { coins, rounds, round, ...old } = structuredClone(cards.load()[2].s), revived = makeTable(2, { now: () => 5000, random: seeded(4), name: () => 'a', tell() {}, room() {}, prize: () => null, keep() {} }, old)
+  assert.deepEqual([revived.rounds, revived.s.coins.length], [1, 4])
   assert.equal(act(account({}), { k: 'work', w: 'nekojara', r: { place: 0, n: 4, reach: true } }, { now: 5000, strict: true }).poi, 0)
   const m = account({}), before = m.data.poi
   for (let i = 0; i < 5; i++) pay(m, 'nekojara', { place: 0, n: 4, reach: i === 0 }, Date.UTC(2026, 11, 26, 3))

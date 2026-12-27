@@ -1,18 +1,82 @@
 // ネコジャラ: eight tiles in the hand, one drawn and one put down each time. Three sets of three equal
-// pictures win; there are no other hands and no points. Plain data in, plain data out: the same
-// rules run in the town server, in the page and in the tests.
+// pictures win. Every finished hand has a name (`roles`), which says how many coins it brings, and a
+// few tiles stand for any picture. Plain data in, plain data out: the same rules run in the town
+// server, in the page and in the tests.
 export const motifs = ['ねこ', '魚', '肉球', '鈴', '毛糸玉', '星', '月', '花', 'ギコ', 'モナー', 'しぃ', 'おにぎり']
 export const copies = 6, seats = 4, held = 8, sets = 3
-export const total = motifs.length * copies
-export const kindOf = c => Math.floor(c / copies)
+// にじねこ, the tile for every picture: the numbers after those of the pictures.
+export const wilds = 2, wildName = 'にじねこ', wild = motifs.length
+export const total = motifs.length * copies + wilds
+export const kindOf = c => Math.min(wild, Math.floor(c / copies))
+export const isWild = c => c >= wild * copies
+export const nameOf = c => motifs[kindOf(c)] ?? wildName
 export const sorted = hand => [...hand].sort((a, b) => a - b)
-const count = hand => { const n = Array(motifs.length).fill(0); for (const c of hand) n[kindOf(c)]++; return n }
+const count = hand => { const n = Array(motifs.length).fill(0); for (const c of hand) if (!isWild(c)) n[kindOf(c)]++; return n }
+const free = hand => hand.filter(isWild).length
+
+/* ------- the names of the hands */
+export const colors = [{ name: '赤', of: [2, 4, 10] }, { name: '青', of: [1, 6, 8] }, { name: '黄', of: [0, 3, 7] }, { name: '緑', of: [5, 9, 11] }]
+export const colorOf = k => colors.findIndex(c => c.of.includes(k))
+const shades = l => new Set(l.map(colorOf)).size, has = (...k) => l => k.every(o => l.includes(o))
+// The highest first; only the highest one counts. `of`: pictures that have to be there.
+export const roles = [
+  { name: '一色', coins: 24, about: '3組とも同じ色', fits: l => shades(l) === 1 },
+  { name: 'なかよし三人', coins: 18, of: [8, 9, 10] },
+  { name: '夜のお花見', coins: 18, of: [5, 6, 7] },
+  { name: 'まねき猫', coins: 18, of: [0, 3, 4] },
+  { name: 'だいすき', coins: 9, of: [8, 10] },
+  { name: 'ごちそう', coins: 9, of: [0, 1] },
+  { name: 'お弁当', coins: 9, of: [9, 11] },
+  { name: 'いたずら', coins: 9, of: [2, 4] },
+  { name: '二色', coins: 6, about: '2組が同じ色、1組は別の色', fits: l => shades(l) === 2 },
+  { name: '三色', coins: 3, about: '3組とも別の色', fits: l => shades(l) === 3 },
+].map(r => ({ ...r, fits: r.fits ?? has(...r.of), about: r.about ?? r.of.map(k => motifs[k]).join('・') + (r.of.length < 3 ? '＋好きな1組' : '') }))
+export const reachCoins = 3, startCoins = 30, lengths = [1, 2, 4]
+// Every three sets there can be, and the hands they make.
+const triples = []
+for (let a = 0; a < wild; a++) for (let b = a; b < wild; b++) for (let c = b; c < wild; c++) if (a !== c) {
+  const l = [a, b, c], fits = roles.map((r, i) => r.fits(l) ? i : -1).filter(i => i >= 0)
+  triples.push({ l, fits, need: [...new Set(l)].map(k => [k, l.filter(o => o === k).length * 3]) })
+}
+const inHand = (hand, melds) => count([...hand, ...melds.flatMap(m => m.cards ?? m)])
+const lacks = (t, n) => t.need.reduce((sum, [k, many]) => sum + Math.max(0, many - n[k]), 0)
+const holds = (t, melds) => { const l = [...t.l]; return melds.every(m => { const i = l.indexOf(kindOf((m.cards ?? m)[0])); if (i >= 0) l.splice(i, 1); return i >= 0 }) }
+// How many tiles are missing for each of the named hands, with what is already laid open.
+export function toward(hand, melds = []) {
+  const n = inHand(hand, melds), w = free(hand), best = roles.map(() => Infinity)
+  for (const t of triples) if (holds(t, melds)) { const far = Math.max(0, lacks(t, n) - w); for (const i of t.fits) if (far < best[i]) best[i] = far }
+  return best
+}
+// The best reading of a finished hand: which role, and its tiles as three sets.
+export function reading(hand, melds = []) {
+  const n = inHand(hand, melds), w = free(hand)
+  let best = null
+  for (const t of triples) if ((!best || t.fits[0] < best.fits[0]) && lacks(t, n) === w && holds(t, melds)) best = t
+  if (!best) return null
+  const rest = [...best.l], sets = melds.map(m => { const cards = m.cards ?? m; rest.splice(rest.indexOf(kindOf(cards[0])), 1); return [...cards] }), jokers = hand.filter(isWild), left = sorted(hand)
+  for (const k of rest) { const own = left.filter(c => kindOf(c) === k).slice(0, 3); own.forEach(c => left.splice(left.indexOf(c), 1)); while (own.length < 3) own.push(jokers.pop()); sets.push(own) }
+  return { role: best.fits[0], kinds: [...melds.map(m => kindOf((m.cards ?? m)[0])), ...rest], sets }
+}
+// Coins from hand to hand: whoever put the tile down pays all, or each of the others a third.
+// Nobody pays more than they have. `gain`: what everybody has won or lost.
+export function settleCoins(over, coins) {
+  const gain = coins.map(() => 0)
+  if (over.k !== 'out') coins.forEach((n, i) => {
+    if (i === over.s || over.k === 'ron' && i !== over.from) return
+    const due = Math.min(n, over.k === 'ron' ? over.coins : over.coins / 3)
+    gain[i] -= due
+    gain[over.s] += due
+  })
+  return { gain, coins: coins.map((n, i) => n + gain[i]) }
+}
+// Whoever has as many as another has the same place.
+export const placeOf = (coins, i) => coins.filter(n => n > coins[i]).length
 
 // How many tiles are missing for `many` more sets.
 export function missing(hand, many = sets) {
   const cost = []
   for (const n of count(hand)) for (let j = 1; j * 3 <= copies; j++) cost.push(Math.max(0, 3 * j - n) - Math.max(0, 3 * (j - 1) - n))
-  return cost.sort((a, b) => a - b).slice(0, many).reduce((a, b) => a + b, 0)
+  return Math.max(0, cost.sort((a, b) => a - b).slice(0, many).reduce((a, b) => a + b, 0) - free(hand))
 }
 const need = (g, s) => sets - g.melds[s].length
 export const complete = (hand, melds = 0) => missing(hand, sets - melds) === 0
@@ -22,8 +86,10 @@ const without = (hand, ...cards) => hand.filter(c => !cards.includes(c))
 // Tiles that may be put down with a リーチ.
 export function reachable(g, s) {
   if (g.over || g.call || g.turn !== s || g.reach[s] || !g.wall.length) return []
-  return g.hands[s].filter(c => waits(without(g.hands[s], c), g.melds[s].length).length)
+  return g.hands[s].filter(c => loose(g.hands[s], c) && waits(without(g.hands[s], c), g.melds[s].length).length)
 }
+// にじねこ is never put down, as long as there is anything else.
+const loose = (hand, c) => !isWild(c) || hand.every(isWild)
 export const canWin = (g, s) => !g.over && !g.call && g.turn === s && g.drew !== null && complete(g.hands[s], g.melds[s].length)
 
 export function deal(random, first = Math.floor(random() * seats)) {
@@ -41,14 +107,14 @@ function draw(g) {
 const next = g => draw({ ...g, call: null, turn: (g.call.s + 1) % seats })
 
 export function drop(g, s, c, reach = false) {
-  if (g.over || g.call || g.turn !== s || !g.hands[s].includes(c)) return null
+  if (g.over || g.call || g.turn !== s || !g.hands[s].includes(c) || !loose(g.hands[s], c)) return null
   if (g.reach[s] && c !== g.drew) return null
   if (reach && !reachable(g, s).includes(c)) return null
   const hands = g.hands.map((h, i) => i === s ? sorted(without(h, c)) : h), can = {}
   for (let i = 1; i < seats; i++) {
     const o = (s + i) % seats, own = []
     if (complete([...hands[o], c], g.melds[o].length)) own.push('ron')
-    if (!g.reach[o] && hands[o].filter(x => kindOf(x) === kindOf(c)).length > 1) own.push('pon')
+    if (!g.reach[o] && !isWild(c) && hands[o].filter(x => kindOf(x) === kindOf(c)).length > 1) own.push('pon')
     if (own.length) can[o] = own
   }
   const now = {
@@ -77,29 +143,40 @@ function settle(g) {
   return next({ ...g, ply: g.ply + 1, tags: [] })
 }
 export const win = (g, s) => canWin(g, s) ? finish({ ...g, ply: g.ply + 1 }, s, 'tsumo', g.drew) : null
-const finish = (g, s, k, c, from) => ({ ...g, turn: -1, drew: null, tags: [k === 'ron' ? 'ロン' : 'ツモ'], over: { k, s, c, from, reach: g.reach[s] } })
-// The nine tiles of the winner as three sets.
-export function shown(g) {
-  const { s } = g.over, by = new Map()
-  for (const c of g.hands[s]) by.set(kindOf(c), [...by.get(kindOf(c)) ?? [], c])
-  return [...g.melds[s].map(m => m.cards), ...[...by.values()].flatMap(l => l.length > 5 ? [l.slice(0, 3), l.slice(3)] : [l])]
+const finish = (g, s, k, c, from) => {
+  const { role } = reading(g.hands[s], g.melds[s])
+  return { ...g, turn: -1, drew: null, tags: [k === 'ron' ? 'ロン' : 'ツモ'], over: { k, s, c, from, reach: g.reach[s], role, coins: roles[role].coins + (g.reach[s] ? reachCoins : 0) } }
 }
+// The nine tiles of the winner as three sets.
+export const shown = g => reading(g.hands[g.over.s], g.melds[g.over.s]).sets
 
 /* ------- residents */
 // Tiles of each picture that this seat cannot see.
 function unseen(g, s) {
   const left = Array(motifs.length).fill(copies)
-  for (const c of [...g.hands[s], ...g.melds.flat().flatMap(m => m.cards), ...g.rivers.flat().map(r => r.c)]) left[kindOf(c)]--
+  for (const c of [...g.hands[s], ...g.melds.flat().flatMap(m => m.cards), ...g.rivers.flat().map(r => r.c)]) if (!isWild(c)) left[kindOf(c)]--
   return left
+}
+// The most coins that are no further away than any other end of this hand.
+function hope(hand, melds) {
+  const n = inHand(hand, melds)
+  let far = Infinity, top = 0
+  for (const t of triples) {
+    const d = lacks(t, n)
+    if (d > far || !holds(t, melds)) continue
+    const { coins } = roles[t.fits[0]]
+    if (d < far) { far = d; top = coins } else if (coins > top) top = coins
+  }
+  return top
 }
 function best(g, s, hand, random) {
   const left = unseen(g, s), many = need(g, s), n = count(hand)
   let pick = null
-  for (const c of new Map(hand.map(c => [kindOf(c), c])).values()) {
+  for (const c of new Map(hand.filter(c => loose(hand, c)).map(c => [kindOf(c), c])).values()) {
     const rest = without(hand, c), far = missing(rest, many)
     // What could still help the hand that remains.
     const help = motifs.reduce((sum, _, k) => sum + (missing([...rest, k * copies], many) < far ? left[k] : 0), 0)
-    const score = -far * 100 + help - n[kindOf(c)] * 2 + random() * 3
+    const score = -far * 100 + help - (n[kindOf(c)] ?? 0) * 2 + hope(rest, g.melds[s]) * .3 + random() * 3
     if (!pick || score > pick.score) pick = { c, far, help, score }
   }
   return pick
@@ -117,4 +194,4 @@ export function reply(g, s, random) {
   return missing(rest, many - 1) < missing(g.hands[s], many) && random() < .6 ? 'pon' : 'pass'
 }
 // What is done for somebody who lets the time pass: never against them.
-export const forced = (g, s) => canWin(g, s) ? { act: 'win' } : { act: 'drop', c: g.drew ?? g.hands[s].at(-1) }
+export const forced = (g, s) => canWin(g, s) ? { act: 'win' } : { act: 'drop', c: g.drew !== null && loose(g.hands[s], g.drew) ? g.drew : g.hands[s].findLast(c => loose(g.hands[s], c)) }

@@ -122,7 +122,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
     face.onclick = () => { choice.hidden = !choice.hidden; face.setAttribute('aria-expanded', String(!choice.hidden)) }
     reactions.forEach((r, i) => { const b = el('button', '', r); b.onclick = () => { send(t, 'react', { i }); choice.hidden = true; face.setAttribute('aria-expanded', 'false') }; choice.append(b) })
     side.append(choice, face)
-    let t = 0, stage = null, open = false, m = null, chosen = [], wild = null, custom = false, home = null, chair = -1, prize = null, sure = 0, time = 0, tags = [], drawn = null, seen = -1, told = '', handKey = ''
+    let t = 0, stage = null, open = false, m = null, chosen = [], wild = null, custom = false, home = null, chair = -1, prize = null, sure = 0, time = 0, tags = [], drawn = null, seen = -1, told = '', handKey = '', medals = null
     const seat = () => m?.seats.findIndex(p => p?.id === me()) ?? -1
     const send_ = (act, more) => { if (!send(t, act, more)) toast('街につながっていないため、送れませんでした') }
 
@@ -132,6 +132,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       if (e.t !== t) return
       if (e.text) { toast(e.text); if (e.out) return leave() }
       if (e.prize) { prize = e.prize; draw() }
+      if (e.medals) { medals = e.medals; draw() }
       if (e.talk) bubble(e.s, e.talk)
       if (e.phase) update(e)
     }
@@ -183,18 +184,18 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         if (turned && a) [76, 83].forEach((n, i) => a.vibes(n, now + .35 + i * .09, .10, .6))
         if (next.own?.drew != null) chosen = [next.own.drew]
       }
-      if (next.phase === 'over' && was?.phase !== 'over' && t === 2) shownAt = time + (g.sets ? 3 : 2.2)
+      if (next.phase === 'over' && was?.phase !== 'over' && t === 2) shownAt = time + (g.sets ? 5.3 : 2.4)
       else if (next.phase === 'over' && was?.phase !== 'over') {
         const place_ = next.order.indexOf(mine)
         if (mine >= 0) { ui.sound?.win(place_ ? place_ === next.order.length - 1 ? 0 : 1 : 2); if (place_ === next.order.length - 1) ui.sound?.miss() }
         shownAt = time + 1.9
       }
-      if (next.phase !== 'over') prize = null
+      if (next.phase !== 'over') prize = medals = null
       if (next.phase === 'wait' && was?.phase !== 'wait') custom = next.t === 0 && dai.setOf(bitsToRules(next.rules)) < 0
       draw()
     }
     let shownAt = 0
-    const neko = nekoPage({ ui, hand, send: send_, toast, seat, state: () => m, draw: () => draw(), name: (s, i) => name(s, i), button: (...args) => button(...args) })
+    const neko = nekoPage({ ui, hand, send: send_, toast, seat, state: () => m, draw: () => draw(), name: (s, i) => name(s, i), button: (...args) => button(...args), open: (...args) => panel(...args), portrait: p => portrait(p) })
     const name = (s, i) => { const p = s.seats[i]; return !p ? 'だれか' : p.npc !== undefined ? regulars[p.npc].name : p.id === me() ? 'あなた' : p.name }
 
     // On the chair the town has given.
@@ -237,7 +238,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       const g = m.game, mine = seat(), playing = m.phase === 'play', turn = playing && g.turn === mine && mine >= 0 && !g.call
       title.innerHTML = '<b></b><small></small>'
       title.firstChild.textContent = names[t]
-      title.lastChild.textContent = t === 2 ? 'おなじ絵を3枚ずつ3組' : t ? m.size + '人' : (dai.sets[dai.setOf(bitsToRules(m.rules))]?.name ?? 'カスタム') + '・' + m.size + '人'
+      title.lastChild.textContent = t === 2 ? m.game && m.rounds > 1 ? '第' + (m.round + 1) + '回戦／全' + m.rounds + '回' : 'おなじ絵を3枚ずつ3組' : t ? m.size + '人' : (dai.sets[dai.setOf(bitsToRules(m.rules))]?.name ?? 'カスタム') + '・' + m.size + '人'
       side.hidden = mine < 0
       drawTags()
       if (t === 2) neko.hand()
@@ -302,7 +303,8 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         const tag = tags[i], on = m.phase === 'play' && g && (g.call ? g.call.s === i : g.turn === i)
         if (t === 2) {
           tag.who.textContent = !p ? '空席' : p.npc !== undefined ? regulars[p.npc].name : p.name
-          tag.count.textContent = ''
+          tag.count.textContent = g && m.coins ? (m.gain ? stage.purse : m.coins)[i] + '枚' : ''
+          tag.count.className = 'nkHas'
           tag.info.textContent = neko.tag(i)
           tag.root.className = 'cdTag' + (m.phase === 'play' && g && (g.call ? g.call.s === i : g.turn === i) ? ' on' : '') + (p ? '' : ' free') + (i === seat() ? ' self' : '') + (tag.info.textContent ? ' one' : '')
           return
@@ -412,7 +414,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       sheetBox.hidden = !show
       ui.side.hidden = show || m.phase === 'idle'
       if (!show) return
-      const host = m.host === me(), key = JSON.stringify([m.phase, m.seats, m.queue, m.rules, m.size, m.host, m.again, m.order, custom, prize])
+      const host = m.host === me(), key = JSON.stringify([m.phase, m.seats, m.queue, m.rules, m.size, m.host, m.again, m.order, custom, prize, medals, m.rounds, m.round, m.final])
       if (sheetBox.dataset.key === key) return
       sheetBox.dataset.key = key
       const at = sheetBox.scrollTop
@@ -441,7 +443,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         b.disabled = !host || n < people
       }
       if (t < 2) box.append(size)
-      if (t === 2) box.append(el('p', 'cdHint', 'おなじ絵を3枚そろえた組を、3つ先に作った人の勝ち。上がると8ポイ、リーチして上がると10ポイ（1日3回まで）'))
+      if (t === 2) neko.lobby(box, host)
       else if (t) box.append(el('p', 'cdHint', m.size > 4 ? 'カードは2組、216枚を使います' : 'カードは108枚。最初に7枚ずつ配ります'))
       else {
         const rules = bitsToRules(m.rules), now = custom ? 2 : dai.setOf(rules), row = el('div', 'cdSets')
@@ -466,25 +468,13 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       box.append(row)
       if (host) button('はじめる', () => send_('start'), 'gtMain', row)
       else box.append(el('p', 'cdHint', (m.seats.find(p => p?.id === m.host)?.name ?? '最初に座った人') + (t === 2 ? 'が「はじめる」を押すと始まります' : 'がルールを決めて、はじめます')))
-      if (!served) box.append(el('p', 'cdHint', 'いまは街につながっていないので、NPCだけの練習です。ポイはもらえません'))
+      if (!served) box.append(el('p', 'cdHint', 'いまは街につながっていないので、NPCだけの練習です。' + (t === 2 ? 'メダルとポイ' : 'ポイ') + 'はもらえません'))
     }
     function result(host) {
       const box = sheetBox, mine = seat(), n = m.size
       if (t === 2) {
-        const won = neko.result(box)
-        if (won) {
-          const list = el('ul', 'cdSeats nkWho')
-          m.seats.forEach((p, i) => {
-            const li = el('li', i === m.game.over.s ? 'self' : ''), img = el('img')
-            img.alt = ''
-            img.src = portrait(p)
-            li.append(img, el('b', '', p.npc !== undefined ? regulars[p.npc].name : p.name), el('small', '', m.again.includes(p.id) ? 'もう一度' : neko.tag(i)))
-            list.append(li)
-          })
-          box.append(list)
-        }
-        if (mine >= 0) box.append(el('p', 'cdPrize', prize?.poi ? '賞金　' + prize.poi + 'ポイ！（きょうはあと' + prize.left + '回）' : prize?.full ? 'きょうの賞金は、もう3回もらいました' : ''))
-        return replies(box, mine, false)
+        neko.result(box, { prize, medals, off: !served })
+        return replies(box, mine, host && m.final)
       }
       const place_ = m.order.indexOf(mine)
       box.append(el('h2', '', mine < 0 ? '対戦終了' : t ? place_ ? place_ + 1 + '位' : '1位！' : dai.titleOf(place_, n) + (place_ ? '' : '！')))
@@ -508,12 +498,12 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       box.append(row)
       if (mine >= 0) {
         const wait = m.again.includes(me())
-        button(wait ? 'みんなの返事を待っています' : 'もう一度', () => send_('again'), 'gtMain', row).disabled = wait
-        if (host) button('ルールを変える', () => send_('setup'), '', row)
+        button(wait ? 'みんなの返事を待っています' : t === 2 && !m.final ? '次の対戦へ' : 'もう一度', () => send_('again'), 'gtMain', row).disabled = wait
+        if (host) button(t === 2 ? '回数を変える' : 'ルールを変える', () => send_('setup'), '', row)
       }
     }
     function rules() {
-      if (t === 2) return panel('ネコジャラの遊び方', neko.about + '<p>上がった人の賞金は8ポイ。1日3回までもらえます。順番がきて25秒たつと自動で進みます。2回続くと、NPCに代わります。</p>')
+      if (t === 2) return panel('ネコジャラの遊び方', neko.about() + '<h3>賞金</h3><p>上がるたびに8ポイ、リーチして上がると10ポイ。1日3回までもらえます。</p><p>順番がきて25秒たつと自動で進みます。2回続くと、NPCに代わります。</p>')
       panel(names[t] + 'の遊び方', t ? `<p>手札を先になくした人の勝ちです。順番に、場のカードと<b>同じ色</b>か<b>同じ数字・記号</b>のカードを1枚出します。出せないときは山から1枚引きます。引いたカードが出せるなら、すぐ出せます。</p>
         <table class="gtTable"><tr><td>スキップ</td><td>次の人の番を飛ばす</td></tr><tr><td>リバース</td><td>順番が逆まわりになる</td></tr><tr><td>ドロー2</td><td>次の人は2枚引いて、番もお休み</td></tr><tr><td>ワイルド</td><td>いつでも出せて、色を決められる</td></tr><tr><td>ワイルドドロー4</td><td>色を決めて、次の人は4枚引いてお休み。場の色のカードを持っているときは出せない</td></tr></table>
         <h3>UNO！</h3><p>残り1枚になったら、出てくる「UNO！」を3秒以内に押します。押し忘れると、自動で2枚引きます。NPCもたまに忘れます。</p>`
@@ -542,7 +532,10 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         // Beside the far corners of the table, where no tiles lie.
         if (t === 2 && shot) { const side = c.x * Math.cos(shot.yaw) - c.z * Math.sin(shot.yaw), far = Math.abs(side) > .1 ? .50 : .56; v.set(Math.cos(shot.yaw) * side * .56 - Math.sin(shot.yaw) * far, .82, -Math.sin(shot.yaw) * side * .56 - Math.cos(shot.yaw) * far) }
         stage.group.localToWorld(v).project(ui.camera)
-        const x = Math.max(46, Math.min(innerWidth - 46, (v.x + 1) / 2 * innerWidth)), y = Math.max(74, (1 - v.y) / 2 * innerHeight)
+        // Measured only when the words change, so that a long one stays on the screen too.
+        const said = tag.who.textContent + tag.count.textContent + tag.info.textContent + (tag.talk.hidden ? '' : tag.talk.textContent) + innerWidth
+        if (tag.said !== said) { tag.said = said; tag.half = Math.max(46, Math.max(tag.root.offsetWidth, tag.talk.hidden ? 0 : tag.talk.offsetWidth) / 2 + 5) }
+        const x = Math.max(tag.half, Math.min(innerWidth - tag.half, (v.x + 1) / 2 * innerWidth)), y = Math.max(74, (1 - v.y) / 2 * innerHeight)
         tag.root.style.transform = `translate(-50%,-50%) translate(${x}px,${y}px)`
       })
     }
@@ -558,7 +551,7 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
         m = null
         Object.assign(ui.root.dataset, { game: cardGames[t].id })
         neko.reset()
-        chosen = []; wild = null; prize = null; chair = -1; sure = 0; handKey = ''; sheetBox.dataset.key = ''; shot = null
+        chosen = []; wild = null; prize = null; medals = null; chair = -1; sure = 0; handKey = ''; sheetBox.dataset.key = ''; shot = null
         home = { x: player.x, z: player.z, dir: player.dir }
         ui.open(stage.group, 0)
         ui.sound?.play('off')
@@ -581,13 +574,16 @@ export function cardTables({ player, scene, view, online, toast, faceOf }) {
       frame(now, dt) {
         time = now
         if (!m) return
+        neko.tick(now)
+        // The numbers follow the coins on the table.
+        if (t === 2 && m.gain) tags.forEach((tag, i) => { const n = stage.purse[i] + '枚'; if (tag.count.textContent !== n) tag.count.textContent = n })
         const size = innerWidth + 'x' + innerHeight
         if (size !== looked) { looked = size; draw() }
         aim()
         if (m.phase === 'over' && sheetBox.hidden && time >= shownAt) drawPanel()
         const left = m.limit && m.left ? Math.max(0, m.left - (performance.now() - m.at)) : 0
         clockBar.style.transform = `scaleX(${left ? left / m.limit : 0})`
-        const s = m.phase === 'wait' && left ? 'あと' + Math.ceil(left / 1000) + '秒ではじまります' : m.phase === 'over' && left ? '返事は、あと' + Math.ceil(left / 1000) + '秒' : ''
+        const s = m.phase === 'wait' && left ? 'あと' + Math.ceil(left / 1000) + '秒ではじまります' : m.phase === 'over' && left ? (t === 2 && !m.final ? '次の対戦まで、あと' : '返事は、あと') + Math.ceil(left / 1000) + '秒' : ''
         if (s !== told && (m.phase === 'wait' || m.phase === 'over')) { told = s; text.textContent = s; say.hidden = !s }
         ui.frame(now, dt, { x: 0, y: shot.y, z: shot.z, w: shot.w, d: shot.d, h: shot.h, rise: shot.rise, yaw: shot.yaw, clear: inRoom(ui.camera.position) ? innerHeight <= 500 ? 1.3 : 1.75 : shot.clear, pace: 5 })
         label()

@@ -365,6 +365,8 @@
 - 卓は街の人の大きさに合わせて約1m角、牌は読みやすさのため実物より大きい。牌の絵と名前は自作で、市販品の絵柄・ロゴ・商品名は使っていない。
 - 編集用ファイルは assets/neko-table.blend と assets/game-corner.blend。再生成には tools/blender/neko.py と corner.py を使う（corner.py はメダル落としのモデルも書き出すので、その分は元に戻す）。
 
+役の種類の参考（2026-12-27、利用者の参考画像）：https://boku-boardgame.net/wp-content/uploads/2023/11/donjara-role-1.webp 。色のそろい方と決まった絵の組み合わせで強さが変わる、という考え方だけを参考にし、名前・絵・組み合わせは街のものにした。コインとお札の絵も街のオリジナル。
+
 ## 海の向こうの街（2026-12-27）
 どれも検索結果の要約で確かめたもので、ページ全体は読んでいない。
 - [神戸新聞の明石海峡大橋の記事](https://www.kobe-np.co.jp/rentoku/akashibridge/201803/0011126577.shtml)、[ニッポン旅マガジン](https://tabi-mag.jp/hg0227/)、[ANAの旅行記事](https://www.ana.co.jp/travelandlife/article/002083/)　2本の主塔とケーブルの形、中央が長く両端が短い割合、ケーブルの照明が曜日や季節で色を変えること。

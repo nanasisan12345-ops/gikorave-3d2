@@ -1,6 +1,6 @@
 """The table of ネコジャラ in the game corner: a square table with a padded rail and a drum for the dice
 in the middle like those of a mahjong parlour, a swivel chair, a paper lamp, the tile, the foxtail
-that is laid down for a リーチ, and the shelf on the wall. What is printed on tiles and cloth is drawn
+that is laid down for a リーチ, the shelf on the wall, and the coins with the trays they lie in. What is printed on tiles and cloth is drawn
 in the page (src/neko-tiles.js, src/neko-stage.js). y up, metres. Run:
 blender -b --factory-startup --python tools/blender/neko.py"""
 from pathlib import Path
@@ -11,6 +11,7 @@ finishes.update({
     'brass': ('d8ac52',1,.24,0), 'chrome': ('c3c9d2',1,.2,0), 'under': ('150d0c',0,.7,0), 'rubber': ('17161a',0,.6,0), 'smoke': ('1a1c26',0,.12,0),
     'die': ('fbf4e4',0,.3,0), 'pip': ('b3202c',0,.4,0), 'teal': ('1c6f6c',0,.46,0), 'tealdark': ('0f4644',0,.5,0),
     'ivory': ('fbf3df',0,.22,0), 'amber': ('e08a1e',0,.2,0), 'stalk': ('8fa548',0,.6,0), 'tail': ('d9c26a',0,.8,0), 'taildark': ('b0933e',0,.8,0),
+    'copper': ('c9743f',1,.30,0), 'copperlight': ('eda56c',1,.22,0), 'silver': ('d5dce6',1,.24,0), 'silverlight': ('f4f7fb',1,.16,0), 'note': ('efe6cc',0,.72,0), 'tray': ('2a1210',0,.55,0),
     'paper': ('ffe6b4',0,.6,.35), 'frame': ('2a1712',0,.4,0), 'vase': ('27508a',0,.18,0),
 })
 W, R = 1.02, .13
@@ -53,6 +54,13 @@ for x,z,a in ((-.015,.008,.4),(.017,-.010,1.1)):
         for u in (-1,1): ball('Pip',u*.0050,.0105+u*.0050,.0106,.0022,'smoke',.0022,.0006,8,4)
 for q in range(4):
     with at(0,0,0,0,q*half): rbox('Lamp seat',0,.7775,.0655,.070,.0025,.011,'smoke',.001,1)
+# a tray for the coins at the right hand of every place
+for q in range(4):
+    with at(0,0,0,0,q*half):
+        with at(.352,.7635,.352):
+            rbox('Tray',0,.0012,0,.112,.0036,.112,'tray',.0016,2)
+            loop=rounded(.114,.114,.014,n=5)
+            pipe('Tray rim',[(x,.0042,z) for x,z in loop],.0034,'cherrylight',True,8); pipe('Tray line',[(x*.945,.0036,z*.945) for x,z in loop],.0011,'brass',True,5)
 pack('neko-table')
 
 # --- swivel chair with a low round back; the seat looks towards +z
@@ -100,6 +108,39 @@ pack('neko-lamp')
 begin('neko-tile')
 rbox('Back',0,-.0100,0,.0500,.0160,.0660,'amber',.0045,3); rbox('Front',0,.0055,0,.0500,.0250,.0660,'ivory',.0048,3)
 pack('neko-tile')
+
+# --- coins, lying: copper with a paw for one, silver with the head of a cat for five; .0030 and .0034 thick
+def coin(r, h, base, light):
+    b=r-.0019
+    lathe('Coin',[(0,0),(r-.0006,0),(r,.0006),(r,h-.0006),(r-.0005,h),(b+.0004,h),(b,h-.0007),(0,h-.0007)],base,24,angle=.5)
+    lathe('Rim',[(r-.0003,h-.0002),(r-.0009,h+.0003),(b+.0002,h-.0001)],light,24,angle=1.4,cap=False)
+begin('neko-coin1')
+coin(.0150,.0030,'copper','copperlight')
+with at(0,.0022,.0004,-half):
+    for l in paw_loops(0,0,.0178,0,1,8): cushion('Paw',l,0,.0013,'copperlight',2)
+pack('neko-coin1')
+begin('neko-coin5')
+coin(.0172,.0034,'silver','silverlight')
+with at(0,.0026,0,-half):
+    cushion('Face',[(x*.0208,y*.0208-.0004) for x,y in spline(catface,2)],0,.0013,'silverlight',3)
+    for s in (-1,1):
+        ball('Eye',s*.0046,-.0004,.0009,.0013,'silver',.0019,.0007,8,5)
+        for k in (-1,1): pipe('Whisker',[(s*.0078,-.0042+k*.0004,.0010),(s*.0124,-.0044+k*.0014,.0006)],.00030,'silver',n=4)
+    ball('Nose',0,-.0036,.0013,.0010,'silver',.0007,.0005,6,4)
+pack('neko-coin5')
+# a note of .076 by .040 that has been folded once; what is printed on it lies .0003 above (src/neko-stage.js)
+begin('neko-note')
+n=10; v=[]
+for side in (0,1):
+    for i in range(n+1):
+        u=i/n*2-1; y=.0004+.0011*u*u-.0004*side
+        v+=[(u*.038,y,-.020),(u*.038,y,.020)]
+f=[(2*i,2*i+1,2*i+3,2*i+2) for i in range(n)]+[(2*(n+1)+2*i,2*(n+1)+2*i+2,2*(n+1)+2*i+3,2*(n+1)+2*i+1) for i in range(n)]
+for i in range(n):
+    for e in (0,1): a,b=2*i+e,2*i+2+e; c=2*(n+1); f.append((a,b,b+c,a+c) if e else (b,a,a+c,b+c))
+for i,o in ((0,1),(2*n,0)): c=2*(n+1); f.append((i,i+1,i+1+c,i+c)[::1 if o else -1])
+mesh('Note',v,f,'note',.9)
+pack('neko-note')
 
 # --- the foxtail that a リーチ lays on the cloth, along x with its tail on the right
 begin('neko-wand')

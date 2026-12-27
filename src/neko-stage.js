@@ -1,11 +1,11 @@
 // The table of ネコジャラ in the room (tools/blender/neko.py): the wall of tiles, what everybody has put
-// down and the open sets. Tiles in the hands stand with their backs to the others; which ones they
+// down, the open sets, and the coins of everybody in the tray at their right hand. Tiles in the hands stand with their backs to the others; which ones they
 // are is never known here.
 import { T, half, flat, canvas } from './art.js'
 import { rich, richGeometry } from './rich.js'
 import { felt } from './chips.js'
-import { across, down, sheet } from './neko-tiles.js'
-import { copies, kindOf } from './nekojara.js'
+import { across, down, notePrint, sheet } from './neko-tiles.js'
+import { copies, held, kindOf, seats, startCoins, total } from './nekojara.js'
 
 export const place = { x: -4.0, z: 7.55 }
 export const top = .764, wide = 1.02
@@ -26,12 +26,10 @@ const print = (size, cloth) => {
     c.strokeStyle = '#eccb86'; c.lineWidth = .003 * k
     c.beginPath(); c.roundRect(.018 * k, .018 * k, S - .036 * k, S - .036 * k, .05 * k); c.stroke()
     c.translate(S / 2, S / 2)
-    // A place for the tiles of every side, and paws in the corners.
+    // A place for the tiles of every side. The trays stand in the corners.
     for (let i = 0; i < 4; i++) {
       c.save(); c.rotate(i * half)
       c.globalAlpha = .34; c.lineWidth = .0016 * k; c.beginPath(); c.roundRect((field.u - .003) * k, (field.z - .003) * k, (rw * field.across + .006) * k, (rd * 2 + .006) * k, .008 * k); c.stroke()
-      c.globalAlpha = .6; c.fillStyle = '#eccb86'; c.translate(.352 * k, .352 * k); c.rotate(-half / 2)
-      for (const [x, y, a, b] of [[0, .012, .017, .013], [-.022, -.004, .006, .009], [-.008, -.017, .0065, .0095], [.008, -.017, .0065, .0095], [.022, -.004, .006, .009]]) { c.beginPath(); c.ellipse(x * k, y * k, a * k, b * k, 0, 0, 7); c.fill() }
       c.restore()
     }
   }, cloth)
@@ -48,7 +46,15 @@ vMapUv=vec2((mod(face,${across}.)+uv.x)/${across}.,1.-(floor(face/${across}.)+1.
   m.customProgramCacheKey = () => 'neko-ink'
   return m
 }
-const most = 80, m4 = new T.Matrix4(), v = new T.Vector3(), s1 = new T.Vector3(1, 1, 1), q = new T.Quaternion(), e = new T.Euler()
+const most = 80, whole = total - seats * held, tray = { u: .352, z: .352, y: .0027 }, money = [1, 5, 10]
+// What a number of coins looks like: small ones to pay with, notes for the rest.
+export function pieces(n) {
+  const notes = Math.max(0, Math.floor((n - 5) / 10)), rest = n - notes * 10, five = rest > 7 ? 1 : 0
+  return [rest - five * 5, five, notes]
+}
+// The fewest pieces that make it, for what goes from hand to hand.
+export const change = n => [n % 5, Math.floor(n % 10 / 5), Math.floor(n / 10)]
+const m4 = new T.Matrix4(), v = new T.Vector3(), s1 = new T.Vector3(1, 1, 1), q = new T.Quaternion(), e = new T.Euler()
 
 export class NekoStage {
   group = new T.Group()
@@ -65,7 +71,11 @@ export class NekoStage {
     ink.setAttribute('face', this.face)
     this.faces = new T.InstancedMesh(ink, inkMaterial(), most)
     this.faces.renderOrder = 1
-    for (const m of [this.chairs, this.tiles, this.wands, this.faces]) m.boundingSphere = round
+    // Coins of one, of five, notes for ten and what is printed on these.
+    const paper = new T.PlaneGeometry(.0745, .0385, 10, 1).rotateX(-half), at = paper.attributes.position
+    for (let i = 0; i < at.count; i++) at.setY(i, .0007 + .0011 * (at.getX(i) / .038) ** 2)
+    this.money = [...['neko-coin1', 'neko-coin5', 'neko-note'].map((n, i) => new T.InstancedMesh(richGeometry(n), metal, [64, 32, 60][i])), new T.InstancedMesh(paper, new T.MeshBasicMaterial({ map: notePrint(), fog: false, color: '#e9e4d8' }), 60)]
+    for (const m of [this.chairs, this.tiles, this.wands, this.faces, ...this.money]) m.boundingSphere = round
     this.wands.count = 0
     this.lamp = rich('neko-lamp')
     this.lamp.position.y = 2.12
@@ -79,8 +89,8 @@ export class NekoStage {
     for (const [m, y] of [[this.turn, .003], [this.bar, .0147], [this.mark, .004], [this.burst, .06]]) { m.position.y = top + y; m.visible = false }
     this.mark.renderOrder = 2
     this.burst.renderOrder = 3
-    this.group.add(this.body, this.cloth, this.chairs, this.tiles, this.faces, this.wands, this.lamp, this.turn, this.bar, this.mark, this.burst)
-    Object.assign(this, { seats: chairs, open: new Map(), state: null, yaw: 0, own: -1, playing: false, last: 0, dirty: true, shine: 0, wait: 0 })
+    this.group.add(this.body, this.cloth, this.chairs, this.tiles, this.faces, this.wands, ...this.money, this.lamp, this.turn, this.bar, this.mark, this.burst)
+    Object.assign(this, { seats: chairs, open: new Map(), state: null, yaw: 0, own: -1, playing: false, last: 0, dirty: true, shine: 0, wait: 0, purse: Array(seats).fill(startCoins), flights: [], counted: false })
     this.setChairs()
   }
   // Whoever sits between the camera and the table, for those who only watch.
@@ -143,12 +153,61 @@ export class NekoStage {
     const last = g && !g.over && state.last?.k === 'drop' ? g.call?.c ?? state.last.c : null
     this.marked = last !== null && this.open.has(last) ? last : null
     if (g?.over && !still && g.over.k !== 'out') this.shine = 2.8
+    const { coins, gain } = state ?? {}
+    if (gain && !still && !before.over) this.pay(coins, gain, g.over.s)
+    else if (!gain || still) { this.flights = []; this.purse = [...coins ?? Array(seats).fill(startCoins)]; this.counted = false }
     let n = 0
     g?.reach.forEach((on, s) => { if (on) { const p = this.spot(s, 0, .476, .0385); this.wands.setMatrixAt(n++, m4.compose(v.set(p.x, p.y, p.z), q.setFromEuler(e.set(0, p.yaw, 0)), s1.setScalar(1.3))) } })
     this.wands.count = n
     this.wands.instanceMatrix.needsUpdate = true
     // The drawn tile comes a moment after the last one was put down.
     if (g && !still && g.ply !== before.ply) this.wait = .3
+  }
+  // Coins on their way from those who pay to the winner, piece after piece, after the first big word.
+  pay(coins, gain, winner) {
+    this.purse = coins.map((n, i) => n - gain[i])
+    this.counted = false
+    let t = -2.1
+    gain.forEach((n, from) => {
+      if (n >= 0) return
+      change(-n).forEach((many, kind) => { for (let i = 0; i < many; i++) { this.flights.push({ from, to: winner, kind, t, gone: false }); t -= .11 } })
+    })
+  }
+  drawCoins() {
+    const n = [0, 0, 0], limit = this.money.map(m => m.instanceMatrix.count)
+    const lay = (kind, at, turn) => {
+      if (n[kind] >= limit[kind]) return
+      this.money[kind].setMatrixAt(n[kind], m4.compose(at, turn, s1.setScalar(1)))
+      if (kind === 2) this.money[3].setMatrixAt(n[2], m4)
+      n[kind]++
+    }
+    this.purse.forEach((sum, s) => pieces(sum).forEach((many, kind) => {
+      for (let i = 0; i < many; i++) {
+        // Nobody stacks them perfectly.
+        const a = i * 2.4 + s, off = kind === 2 ? .0011 : .0007, p = this.spot(s, tray.u + [.024, -.024, 0][kind] + off * Math.cos(a), tray.z + [.024, .024, -.026][kind] + off * Math.sin(a), tray.y + i * [.0030, .0034, .0011][kind], kind === 2 ? .05 * Math.sin(a * 1.7) : a)
+        lay(kind, v.set(p.x, p.y, p.z), q.setFromEuler(e.set(0, p.yaw, 0)))
+      }
+    }))
+    for (const f of this.flights) {
+      if (f.t <= 0) continue
+      const a = this.spot(f.from, tray.u, tray.z, tray.y + .01), b = this.spot(f.to, tray.u, tray.z, tray.y + .02), k = f.t * f.t * (3 - 2 * f.t)
+      lay(f.kind, v.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k + .15 * Math.sin(Math.PI * f.t), a.z + (b.z - a.z) * k), q.setFromEuler(e.set(f.kind === 2 ? .5 * Math.sin(Math.PI * f.t) : Math.PI * 4 * k, a.yaw + k * 3, 0, 'YXZ')))
+    }
+    this.money.forEach((m, i) => { m.count = n[Math.min(i, 2)]; m.instanceMatrix.needsUpdate = true })
+  }
+  tickCoins(dt) {
+    if (this.flights.length) {
+      for (const f of this.flights) {
+        f.t += f.t < 0 ? dt : dt * 1.7
+        if (f.t > 0 && !f.gone) { f.gone = true; this.purse[f.from] -= money[f.kind] }
+        if (f.t >= 1) this.purse[f.to] += money[f.kind]
+      }
+      this.flights = this.flights.filter(f => f.t < 1)
+      this.counted = false
+    }
+    if (this.counted) return
+    this.counted = true
+    this.drawCoins()
   }
   // A hand and its open sets, side by side in the middle.
   row(count, melds) {
@@ -162,6 +221,7 @@ export class NekoStage {
   tick(time) {
     const dt = Math.min(.1, Math.max(0, time - this.last)), g = this.state?.game, on = !!g && this.state.phase === 'play' && g.turn >= 0
     this.last = time
+    this.tickCoins(dt)
     const at = on ? g.call ? g.call.s : g.turn : -1
     this.turn.visible = this.bar.visible = at >= 0
     if (at >= 0) {
@@ -206,10 +266,10 @@ export class NekoStage {
       mid.lerpVectors(o.from.at, o.to.at, f).y += .07 * Math.sin(Math.PI * o.t)
       body(mid, q.copy(o.from.q).slerp(o.to.q, f), kindOf(c), o.from.size + (o.to.size - o.from.size) * f)
     }
-    // Four sides of the wall, two high; it is taken from the first one round, and goes once somebody
-    // has won: the tiles laid open behind it are to be seen.
-    const wall = g?.over ? 0 : g ? g.wall + (this.wait > 0 && g.drew ? 1 : 0) : 40
-    for (let i = 40 - wall; i < 40; i++) lay(this.spot(Math.floor(i / 10), (Math.floor(i % 10 / 2) - 2) * w, .3225, thick + (i % 2 ? 0 : .0365), 0, 0, true))
+    // Four sides of the wall, two high, the first a little longer; it is taken from there round, and goes
+    // once somebody has won: the tiles laid open behind it are to be seen.
+    const wall = g?.over ? 0 : g ? g.wall + (this.wait > 0 && g.drew ? 1 : 0) : whole, more = whole - 40
+    for (let i = whole - wall; i < whole; i++) lay(this.spot(Math.max(0, Math.floor((i - more) / 10)), i < 10 + more ? (Math.floor(i / 2) - (8 + more) / 4) * w : (Math.floor((i - more) % 10 / 2) - 2) * w, .3225, thick + (i % 2 ? 0 : .0365), 0, 0, true))
     // Hands, the drawn tile a little apart.
     g?.count.forEach((count, s) => {
       if (this.playing && s === this.own || g.over?.s === s && g.sets) return
@@ -227,6 +287,7 @@ export class NekoStage {
     for (const m of [this.chairs, this.tiles, this.wands]) m.dispose()
     for (const m of [this.cloth, this.turn, this.mark, this.burst]) { m.geometry.dispose(); m.material.map.dispose(); m.material.dispose() }
     this.bar.geometry.dispose(); this.bar.material.dispose()
+    this.money.forEach(m => m.dispose()); this.money[3].geometry.dispose(); this.money[3].material.map.dispose(); this.money[3].material.dispose()
     this.faces.geometry.dispose(); this.faces.material.dispose(); this.faces.dispose()
   }
 }

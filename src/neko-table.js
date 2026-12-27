@@ -1,35 +1,69 @@
 // The table of ネコジャラ: four chairs, and more to wait for than a turn. After a tile is put down,
 // whoever can use it is asked; only they learn that they are asked. Seats, waiting, leaving and
 // the residents are those of every table (card-table.js).
+// A match has one, two or four rounds. Everybody begins it with the same number of coins, which exist
+// only on this table; at its end the town gives medals by the number of coins.
 import { CardTable, turnTime } from './card-table.js'
 import * as neko from './nekojara.js'
 
-export const askTime = 8000
+export const askTime = 8000, betweenTime = 14000
 const grace = 700
 
 export class NekoTable extends CardTable {
+  constructor(t, io, saved) {
+    super(t, io, saved)
+    // A game that began before there were coins.
+    if (saved?.game && !saved.coins) Object.assign(this.s, { round: 0, rounds: 1, coins: Array(neko.seats).fill(neko.startCoins) })
+  }
   get most() { return neko.seats }
-  begin(prev) {
+  get rounds() { return this.s.rounds ?? 2 }
+  // Between two rounds nobody is asked whether to stay.
+  get between() { return this.s.phase === 'over' && !this.s.final }
+  setup(id, msg) {
+    const { s } = this
+    if (this.between) return
+    if (s.phase === 'wait' && s.host === id && neko.lengths.includes(msg.rounds)) s.rounds = msg.rounds
+    super.setup(id, msg)
+  }
+  // A new match.
+  begin() {
+    const { s } = this
+    Object.assign(s, { round: 0, coins: Array(neko.seats).fill(neko.startCoins) })
+    s.seats.forEach(p => { if (p) delete p.since })
+    this.round()
+  }
+  round() {
     const { s } = this
     this.fill()
     // The winner begins the next one.
-    s.game = neko.deal(this.io.random, prev?.[0])
-    Object.assign(s, { phase: 'play', order: null, again: [], last: { k: 'deal' }, asked: -1 })
+    s.game = neko.deal(this.io.random, s.first)
+    Object.assign(s, { phase: 'play', order: null, again: [], last: { k: 'deal' }, asked: -1, final: false, gain: null })
     this.schedule(1900)
     this.push()
   }
   over() {
-    const { s } = this, { over } = s.game
-    s.phase = 'over'
-    s.again = []
-    s.order = over.k === 'out' ? null : [0, 1, 2, 3].map(i => (over.s + i) % neko.seats)
+    const { s } = this, { over } = s.game, paid = neko.settleCoins(over, s.coins)
+    Object.assign(s, { phase: 'over', again: [], order: null, ...paid, first: over.k === 'out' ? undefined : over.s })
+    s.final = s.round + 1 >= this.rounds || s.coins.some(n => n < 1)
     s.seats.forEach(p => delete p.after)
-    this.limit(this.againTime + 3000)
+    this.limit(s.final ? this.againTime + 6000 : betweenTime)
     this.push()
-    const winner = over.k !== 'out' && s.seats[over.s].id
-    if (!winner) return
-    const got = this.io.prize(winner, this.work, 0, neko.seats, { reach: over.reach })
-    if (got) this.io.tell(winner, { t: this.t, prize: got })
+    const pay = (id, work, place, more, as) => { const got = this.io.prize(id, work, place, neko.seats, more); if (got) this.io.tell(id, { t: this.t, [as]: got }) }
+    if (over.k !== 'out' && s.seats[over.s].id) pay(s.seats[over.s].id, this.work, 0, { reach: over.reach }, 'prize')
+    if (!s.final) return
+    // Who has come later is paid for the rounds since then.
+    s.seats.forEach((p, i) => { if (p.id) pay(p.id, 'nekomatch', neko.placeOf(s.coins, i), { rounds: this.rounds - (p.since ?? 0) }, 'medals') })
+  }
+  next() {
+    const { s } = this
+    if (s.final) return super.next()
+    s.round++
+    for (const q of s.queue.splice(0)) if (this.place(q)) s.seats[this.seatOf(q.id)].since = s.round; else s.queue.push(q)
+    this.round()
+  }
+  tick(now = this.io.now()) {
+    if (this.between && this.s.due && now >= this.s.due) return this.next()
+    super.tick(now)
   }
   move(id, seat, msg) {
     const g = this.s.game
@@ -91,6 +125,10 @@ export class NekoTable extends CardTable {
   }
   own(g, seat) {
     return { hand: g.hands[seat], drew: g.turn === seat ? g.drew : null, can: g.call && !g.call.said[seat] ? g.call.can[seat] ?? null : null }
+  }
+  open() {
+    const { s } = this
+    return { ...super.open(), rounds: this.rounds, round: s.round ?? 0, coins: s.game ? s.coins : null, gain: s.phase === 'over' ? s.gain : null, final: s.phase === 'over' && s.final }
   }
   // Tiles in the hands and in the wall are only ever counted here; the winner's are shown.
   table(g) {

@@ -20,6 +20,9 @@ export const works = {
   // Paid by its own action, which also hands out a file.
   crack: { name: 'アジトのハッキング', pay: '4〜12', most: 12, times: 3, town: true },
 }
+// What brings medals for the game hall instead, given by the town at the end of a match.
+export const medalWorks = { nekomatch: { name: 'ネコジャラの順位', each: [40, 20, 10, 5], times: 3 } }
+export const medals = { nekomatch: ({ place, n, rounds }) => n === 4 && [1, 2, 3, 4].includes(rounds) ? (medalWorks.nekomatch.each[place] ?? 0) * rounds : 0 }
 // More for the winner the more there were at the table.
 const cards = ({ place, n }) => n >= 4 && n <= 8 ? [n + 4, 4][place] ?? 0 : 0
 export const today = (now = Date.now()) => new Date(now + 9 * 3600000).toISOString().slice(0, 10)
@@ -49,7 +52,7 @@ const counts = (wallet, now) => {
 }
 export function left(wallet, work, now) {
   const n = counts(wallet, now)[work]
-  return Math.max(0, works[work].times - (Number.isSafeInteger(n) && n > 0 ? n : 0))
+  return Math.max(0, (works[work] ?? medalWorks[work]).times - (Number.isSafeInteger(n) && n > 0 ? n : 0))
 }
 // Pays for one result. Nothing earned does not use up a turn of the day.
 export function pay(wallet, work, result, now) {
@@ -58,5 +61,13 @@ export function pay(wallet, work, result, now) {
   if (!rest) return { poi: 0, left: 0, full: true }
   wallet.keep('days', { date: today(now), done: { ...counts(wallet, now), [work]: works[work].times - rest + 1 } })
   return { poi: wallet.earn(poi), left: rest - 1 }
+}
+export function payMedals(wallet, work, result, now) {
+  const many = medals[work](result), rest = left(wallet, work, now)
+  if (!many) return { medals: 0, left: rest }
+  if (!rest) return { medals: 0, left: 0, full: true }
+  wallet.keep('days', { date: today(now), done: { ...counts(wallet, now), [work]: medalWorks[work].times - rest + 1 } })
+  wallet.play(0, many)
+  return { medals: many, left: rest - 1 }
 }
 export const words = r => r.off ? 'つながっていないので、ポイはもらえませんでした' : r.poi ? 'お礼に ' + r.poi + 'ポイもらった' + (r.left ? '（きょうはあと' + r.left + '回）' : '（きょうの分はここまで）') : r.full ? 'きょうの分のポイは、もうもらいました' : ''
