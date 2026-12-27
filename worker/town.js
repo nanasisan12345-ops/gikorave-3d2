@@ -1,5 +1,6 @@
 import { wetPose } from '../src/swimming.js'
 import { canFish, readRod } from '../src/fish.js'
+import { readBike } from '../src/bicycle-plan.js'
 import { inPassage,stationGate } from '../src/station-steps.js'
 import { boundsFor } from '../src/room-list.js'
 import { balcony, onBalcony } from '../src/balcony.js'
@@ -314,6 +315,7 @@ export class Town extends DurableObject {
       }
       if ([1,2,3].includes(msg.tipsy)) pose.tipsy=msg.tipsy
       if (readRod(msg.rod) && !pose.swim && !pose.gallery && canFish(pose)) pose.rod = msg.rod
+      if (msg.bike !== undefined) Object.assign(pose, readBike(msg, pose))
       // Only the town says who its keeper is. The suit is an extra word, never the number of a
       // character: a page that was opened before there was one goes on showing the usual figure.
       // Without the suit the keeper goes about like everybody, and nothing here tells the others.

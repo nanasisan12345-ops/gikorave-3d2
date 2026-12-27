@@ -15,6 +15,8 @@ import { craftRoom } from './craft-room.js'
 import { benchRoom } from './crafts.js'
 import { studioOrders } from './studio-orders.js'
 import { tackleStand } from './tackle-stand.js'
+import { bikeRacks } from './bicycle-model.js'
+import { cycling } from './bicycle.js'
 import { buyers } from './market.js'
 import { arcade } from './arcade-ui.js'
 import { cardTables } from './cards-game.js'
@@ -207,6 +209,7 @@ floors.push(...arena.floors,...barRoof(kit,world,outside,()=>{
   if(inside?.plan?.i===12)climb({x:-5.75,z:-84.65,dir:half})
 }).floors,...(southern=southStreet(kit,world,outside)).floors)
 const angling=tackleStand(kit,world,outside)
+const bikes=bikeRacks(kit,world,outside)
 kit.finish()
 const climate = localClimate(outside, kit, sky)
 const forecast = weatherFeed(climate)
@@ -553,6 +556,7 @@ const picker = avatarPicker(player, robe, worn), openCloset = closet(player, pan
 const barAudio=()=>{if(music.volume)music.unlock();return music.ctx},barLevel=()=>music.mutedByUser?0:music.volume
 const barman=()=>keepers.people.find(p=>p.indoor&&!p.hidden)
 const glasses=barDrinks({player,sound:barAudio,volume:barLevel,keeper:barman})
+const cycle=cycling({player,world,toast,audio:barAudio,volume:barLevel,halt(){path=[];keyboard.clear();ring.visible=false}})
 const tipsy=tipsyView({player,panel,modal,toast,sound:()=>glasses.sound})
 const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom,hidden,{left:()=>worksLeft(ownPurse,'helping',ownPurse.now()),paid:right=>paidFor('helping',right),plates:()=>ownPurse.kobans,sell:()=>ownPurse.sell()},{
   busy:glasses.busy,clear:glasses.clear,enough:()=>tipsy.state.enough,sober:()=>!tipsy.state.stage,keeper:()=>barman()?.name??'店員',
@@ -1053,6 +1057,7 @@ $('help').onclick = () =>
       ['話しかける', '海辺では名前、街ではNPCか名前をクリック'],
       ['建物を出入り', '扉の前で E'],
       ['早歩き', 'Shift ＋ 移動'],
+      ['自転車', '駐輪場で E またはボタン。B でベル、X で降りる'],
       ['視点を回す', 'ドラッグ / Q・R'],
       ['ズーム', 'ホイール'],
       ['発言 / 閉じる', 'Enter / Esc'],
@@ -1472,6 +1477,8 @@ function dryLand(){
   moveDoor(a.x,a.z,-half,'sea')
 }
 $('dry').onclick=dryLand
+$('bikeBell').onclick=()=>cycle.bell()
+$('bikeOff').onclick=()=>{if(!player.bike)return;path=[];cycle.off('自転車を駐輪場へ戻しました')}
 $('gearReturn').onclick=()=>{
   if(player.swim || player.gear===2)return
   const name=player.gear===3?'浮き輪':'ボード'
@@ -1600,13 +1607,14 @@ function locateDoor() {
   const poseHere=player.room==='sea' && player.x<30 && Math.hypot(player.x-28,player.z+18.96)<2.36
   const bath=inside && entrance?.name==='日和湯' && (player.seat?.slot.kind==='湯船' || nearbySeat(ground,player,seatNeighbors()).slot?.kind==='湯船')
   const d = bath?(player.seat?outOfBath:intoBath):hill?telescope:poseHere?poseSpot:swim || (inside ? link || (ground.stair ? ascend : inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : hideout.context() || hidden.context() || cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
-    || matches.nearby() || shogi.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby())
+    || matches.nearby() || shogi.nearby() || cycle.context() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby())
   const status=inside?'':cruise.status() || (player.room==='sea'&&player.gear&&!player.ticket&&!player.activity?
     (player.gear===3?'浮き輪':'サーフボード')+' 貸出中'+(player.swim?' ・ 浜に戻って返却':''):'')
   const ret=$('gearReturn')
   ret.hidden=!player.gear||!!player.swim||player.room!=='sea'||!!player.ticket||!!player.activity
   const gearLabel=player.gear===3?'浮き輪を返す':'ボードを返す'
   if(!ret.hidden&&ret.textContent!==gearLabel)ret.textContent=gearLabel
+  $('bikeBell').hidden=$('bikeOff').hidden=!player.bike
   const playingShop=shopsUI.update(inside?shopKey(entrance.name):'',!!inside?.plan || !!link)
   const found = inside && buyers.find(b => b.room === place), buys = found?.kind === 'craft' && !ownPurse?.crafts.length ? null : found, shoots = place === 'door4', makes = !!inside && place === benchRoom, stop = inside && street.favor.here() !== undefined, asks = !metro && !player.swim && !player.activity && street.asks(inside && entrance?.name), waits = stop || asks && asks !== d
   const waiting = stop ? '頼まれものを受け取る' : asks?.label
@@ -1616,7 +1624,7 @@ function locateDoor() {
   if (craftHere.hidden === makes) craftHere.hidden = !makes
   if (sellHere.hidden === !!buys) sellHere.hidden = !buys
   if (buys) { const text = { fish: '魚を売る', drift: '拾ったものを売る', craft: '小物を売る' }[buys.kind]; if (sellHere.textContent !== text) sellHere.textContent = text }
-  $('facility').hidden=!d && !status && $('pianoStatus').hidden && ret.hidden && !playingShop && !(inside?.stars && stars.dark()) && !rod.near() && !buys && !waits && !shoots && !fire.near()
+  $('facility').hidden=!d && !status && $('pianoStatus').hidden && ret.hidden && !playingShop && !(inside?.stars && stars.dark()) && !rod.near() && !buys && !waits && !shoots && !fire.near() && !player.bike
   if ($('voyageStatus').textContent!==status) $('voyageStatus').textContent=status
   $('voyageStatus').hidden=!status
   $('returnNow').hidden=player.room!=='island' || !d || d.label==='すぐ港へ戻る'
@@ -1782,7 +1790,7 @@ const clap = clapButton({ unit: () => sing.clapping(), clock: () => time, busy: 
 arena.onFinish = race => { const t = paidFor('hurdles', race); return t && '　' + t }
 // After the signal the runner keeps to the lane; the visitor only has to leap.
 arena.onStart = lane => { path = [{ x: finishLine - 1.6, z: laneAt(lane) }] }
-const actions = { KeyE: 'door', KeyG: 'gesture', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help', KeyP: 'photo' }
+const actions = { KeyE: 'door', KeyG: 'gesture', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help', KeyP: 'photo', KeyB: 'bikeBell', KeyX: 'bikeOff' }
 window.addEventListener('keydown', (e) => {
   if (e.isComposing || modal.open) return
   if (photo.active()) return photo.key(e)
@@ -1982,6 +1990,12 @@ function clickWalk(x, y) {
       else toast('自販機にもう少し近づいてください')
       return
     }
+  }
+  const stand = !inside && !player.swim && cycle.tap(ray.ray, camera.position)
+  if (stand && Math.hypot(camera.position.x - stand.x, camera.position.z - stand.z) < (seat?.distance ?? radioDistance) + 2) {
+    if (stand.near) return stand.use()
+    const route = world.route(player, { x: stand.x, z: stand.z })
+    if (route.length) { route.at(-1).link = stand; return setPath(route) }
   }
   if (seat && seat.distance < radioDistance) {
     path = []
@@ -2191,7 +2205,8 @@ function walk(dt) {
   while (path.length) {
     x = path[0].x - player.x
     z = path[0].z - player.z
-    if (Math.hypot(x, z) > 0.126) break
+    // Wheels need room to turn: a corner of the way counts as reached a little earlier.
+    if (Math.hypot(x, z) > (player.bike ? path.length > 1 ? .6 : .26 : 0.126)) break
     const arrival = path.shift()
     if (arrival.sit) sit(arrival.sit)
     if (arrival.keys && pianoNear(player))return seaside.context()?.use()
@@ -2207,7 +2222,8 @@ function walk(dt) {
   const onStairs=stairLevel(flight,player.x,player.z)!=null || balconyLevel(ground.balcony,player.x,player.z)<2.7 || stairs && stepY(stairs,player.x,player.z)!=null
   let sober=1
   if((x||z)&&!onStairs)({x,z,pace:sober}=tipsy.walk(time,x,z,path.length?Math.hypot(x,z):1))
-  stride(player,onStairs?step*.79:player.swim?step*(player.swim===2?.72:.88):step*sober,player.swim?lagoon:ground,x,z,fast)
+  if(player.bike)cycle.step(dt,x||z?{x,z}:null,fast,path.length===1?Math.hypot(x,z):Infinity)
+  else stride(player,onStairs?step*.79:player.swim?step*(player.swim===2?.72:.88):step*sober,player.swim?lagoon:ground,x,z,fast)
   if(player.swim && (x||z) && player.action!=='walk' && time>(player.stopHint||0)){
     player.stopHint=time+3;toast(atIslandShore(player)?'「灯台に上陸する」で桟橋へ':'ブイ・岸・桟橋を避けて泳ごう',true)
   }
@@ -2232,7 +2248,7 @@ function walk(dt) {
 const eye = new T.Vector3(),
   look = new T.Vector3()
 const resolveCamera = createOrbit()
-let peek=0
+let peek=0,behind=0
 function follow(dt) {
   if (film.frame(camera, dt) || sing.frame(camera, dt)) return
   if (player.activity?.kind==='wheel' && player.seat?.slot.ride) {
@@ -2288,7 +2304,9 @@ function follow(dt) {
   // Keep the player under the canopy in frame while preserving manual orbit and zoom.
   // Ease toward the beacon on approach. Manual orbit and zoom remain additive.
   const approach = player.ticket ? 1 - T.MathUtils.smoothstep(z, -10, 7) : 0
-  const viewZoom = zoom + (Math.max(3.6, zoom * 0.57) - zoom) * rest + 3.9 * approach
+  // A little further back the faster one rides, so that more of the way ahead is seen.
+  behind += ((player.bike ? .4 + cycle.speed * .17 : 0) - behind) * (1 - Math.exp(-dt * 1.7))
+  const viewZoom = zoom + behind + (Math.max(3.6, zoom * 0.57) - zoom) * rest + 3.9 * approach
   const viewPitch = pitch + (0.31 - 0.3 * pitch) * rest - .2 * approach
   // Orbit relative to the bow. The tall aft cabin would otherwise hide
   // passengers halfway through the turn. Manual orbit remains additive.
@@ -2539,6 +2557,7 @@ function loop(now) {
   else jukeShot.stop()
   if (playing) {
     glasses.tick(time)
+    cycle.tick(time, inside ? [] : onlineChat.nearby())
     tipsy.tick(time, elapsed, !busyTable() && !photo.active() && !scope && !player.gallery)
   }
   if (player.action === 'walk' || modal.open) glasses.lookAway()
@@ -2574,6 +2593,7 @@ function loop(now) {
   corners.tick(time)
   combing.tick(time, !!inside || !playing)
   if (!inside) angling.tick(time)
+  if (!inside) bikes.tick(lens.position, sky.night)
   rod.tick(time, elapsed, { playing, inside: !!inside, camera: camera.position, night: sky.night, others: playing && !inside ? onlineChat.nearby() : [] })
   if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, person, { ...towerTime, night: sky.night })
   if (!inside) hallFront.tick(time, lens.position, sky.lamps)

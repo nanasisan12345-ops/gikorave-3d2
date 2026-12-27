@@ -5,6 +5,7 @@ import { inTheWay } from './in-the-way.js'
 import { seated } from './seating.js'
 import { areaOf } from './chat-area.js'
 import { fromWire, galleryPoint, inTunnel, roomOf, toWire } from './town.js'
+import { ahead } from './bicycle-plan.js'
 
 const round = (n) => Math.round(n * 100) / 100
 export function visitors(scene, player, peers, muted, send, view, cruise, seaside) {
@@ -32,6 +33,8 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     }
     if (m.action === 'walk' || m.action === 'dance' || m.room !== other.target?.room)
       other.person.gesture = null
+    // When it came: a bicycle goes on between two messages.
+    m.seen = performance.now()
     other.target = m
   }
   function sync(now, ground, force = false) {
@@ -63,6 +66,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     if (player.swim) pose.swim = player.swim
     if (player.gear && room==='sea' && !seat) pose.gear=player.gear
     if (player.rod) pose.rod = player.rod
+    if (player.bike) Object.assign(pose, { bike: player.bike, pace: player.pace || 0, bell: player.bell || 0 })
     if (player.robe) pose.robe = true
     if(player.tipsy)pose.tipsy=player.tipsy
     if(player.meal)Object.assign(pose,{dish:player.meal.kind,left:player.meal.left})
@@ -127,13 +131,16 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
       for (const { target: t, person: p, visual } of others.values()) {
         p.hidden =
           muted.has(t.id) || (watching ? t.room.startsWith('door') : room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
-        const dist = Math.hypot(t.x - p.x, t.z - p.z)
+        const lead = t.bike ? ahead(t, (now - t.seen) / 1000) : t, dist = Math.hypot(lead.x - p.x, lead.z - p.z)
         // The two floors at one place are never blended into each other.
-        const mix = dist > 4 || !!p.under !== !!t.under && inTunnel(p.x, p.z) && roomOf(p) !== 'sea' || p.hidden || p.seat?.slot.deck || p.seat?.slot.ride || !!p.gallery !== !!t.gallery ?
-          1 : Math.min(1, dt * Math.min(14, 6 / Math.max(dist, 0.01)))
+        const mix = dist > (t.bike ? 6 : 4) || !!p.under !== !!t.under && inTunnel(p.x, p.z) && roomOf(p) !== 'sea' || p.hidden || p.seat?.slot.deck || p.seat?.slot.ride || !!p.gallery !== !!t.gallery ?
+          1 : Math.min(1, dt * (t.bike ? 7 : Math.min(14, 6 / Math.max(dist, 0.01))))
         p.swim=t.swim
         p.gear=t.gear
         p.tipsy=t.tipsy
+        p.bike=t.bike
+        p.bell=t.bell
+        p.pedals=t.pace>.4
         p.rod=t.rod
         p.roast=t.roast
         p.under = !!t.under
@@ -143,9 +150,10 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
           const delta = t.dir - p.dir
           Object.assign(p, galleryPoint(p.dir + mix * Math.atan2(Math.sin(delta), Math.cos(delta))))
         } else {
-          p.x += (t.x - p.x) * mix
-          p.z += (t.z - p.z) * mix
-          p.dir = t.dir
+          p.x += (lead.x - p.x) * mix
+          p.z += (lead.z - p.z) * mix
+          const turn = t.dir - p.dir
+          p.dir = t.bike ? p.dir + Math.atan2(Math.sin(turn), Math.cos(turn)) * mix : t.dir
         }
         p.room = t.room.startsWith('door') ? 'inside' : t.room
         p.action = t.action

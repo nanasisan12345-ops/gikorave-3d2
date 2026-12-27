@@ -265,7 +265,7 @@ main small {
 #pianoStatus { white-space:pre-line; text-align:center; line-height:1.55; color:#caeee6; pointer-events:none }
 #pianoStatus::first-line { font-size:14px; font-weight:bold; color:#ffebc3 }
 #nearActions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:end }
-#dry,#returnNow,#gearReturn { min-height:44px; padding-inline:10px; color:#cce4ec; font-size:12px }
+#dry,#returnNow,#gearReturn,#bikeBell,#bikeOff { min-height:44px; padding-inline:10px; color:#cce4ec; font-size:12px }
 #door {
   color: var(--gold);
   background: #161f34;

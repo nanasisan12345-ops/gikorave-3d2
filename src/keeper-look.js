@@ -152,7 +152,7 @@ export function suitPose(p, motion, gesture, side, back, rest) {
   const moving = Math.min(1, (motion?.walking || 0) + (motion?.dancing || 0) + (motion?.sitting || 0) + (motion?.swim || motion?.balance ? 1 : 0))
   const lively = gesture || motion?.wave || motion?.swim || motion?.balance ? 1 : motion?.dancing || (motion ? 0 : 1) * 0
   for (const i of [0, 6]) {
-    const s = i ? 1 : -1, x = side ? 95 + s * 2 : 96 + s * 48.5, y = 147, holds = motion?.rod || motion?.keys || motion?.grip && (i === 6) === (motion.grip.x > 96) || motion?.drink && !i
+    const s = i ? 1 : -1, x = side ? 95 + s * 2 : 96 + s * 48.5, y = 147, holds = motion?.ride || motion?.rod || motion?.keys || motion?.grip && (i === 6) === (motion.grip.x > 96) || motion?.drink && !i
     const k = mix(.42, .78, lively)
     if (holds) {
       p[i + 2] = (x + p[i + 4]) / 2 + (side ? 0 : s * 6)
@@ -166,7 +166,8 @@ export function suitPose(p, motion, gesture, side, back, rest) {
     p[i] = x
     p[i + 1] = y
   }
-  for (const i of [12, 14]) {
+  // On the pedals the feet stay where they are.
+  if (!motion?.ride) for (const i of [12, 14]) {
     const s = i === 12 ? -1 : 1
     p[i] = side ? mix(96 + s * 3.5, 96 + (p[i] - 96) * mix(.52, .8, motion?.sitting || 0), rest ? 1 : moving) : 96 + (p[i] - 96) * .84
     p[i + 1] = Math.min(201, p[i + 1] + 2)
@@ -179,7 +180,7 @@ export function suitPose(p, motion, gesture, side, back, rest) {
 // Under water the diving mask takes the place of what is worn on the face.
 export const wornAt = (outfit, swim) => swim === 2 && outfit?.[1] ? outfit.map((n, i) => i === 1 ? 0 : n) : outfit
 
-export function drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side, back, talk, frame, sway, rest, sit, tilt }) {
+export function drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side, back, talk, frame, sway, rest, sit, tilt, part }) {
   if (!read) prepare()
   const { fur, shadow, outfit } = character, ink = character.ink, line = 3.3, dark = outfit?.[4] ? shadow : tan
   const cheek = wardrobe[6][2][outfit?.[6]] || pink, bare = !outfit?.[2] && !outfit?.[3]
@@ -240,13 +241,20 @@ export function drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side
     strokes('M' + f(x - 2) + ' ' + f(y - 8) + 'l-.8 3.8M' + f(x + 1.6) + ' ' + f(y - 7.4) + 'l-.7 3')
   }
 
+  // Beside a bicycle the far arm and leg are drawn alone, behind its frame.
+  if (part === 'far') {
+    arm(6, true)
+    return leg(14)
+  }
   if (side) {
     pivot(64, 172, sway * .16, () => {
       furry(art.tail, art.tailInk, art.tailRim)
       oval(49, 182, 8, 2.6, dark)
     })
-    if (!raised(6)) arm(6, true)
-    leg(14)
+    if (!part) {
+      if (!raised(6)) arm(6, true)
+      leg(14)
+    }
     furry(art.trunkSide, art.trunkSideInk, art.trunkSideRim)
     leg(12)
     clothes?.torso()

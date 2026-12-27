@@ -416,5 +416,9 @@
 - どれも検索結果の要約だけで確かめたもので、ページ全体は読んでいない。どの店も写していない。建物は南通りの区画に合わせて考えた。
 - 編集用ファイルは assets/bowling.blend（店内）と assets/bowlfront.blend（建物）。再生成は tools/blender/bowling.py と bowlfront.py。
 
-## 自転車とタンデム（2026-12-27、調査だけ。まだ作っていない）
-- タンデムの全長と、前後の車輪の間の長さの出典は [docs/BICYCLE_PLAN.md](docs/BICYCLE_PLAN.md) の「調べたもの」。どれも検索結果の要約だけで確かめた。かご・荷台・チェーンケース・駐輪場の枠は、作り始めるときに写真で調べ直す。
+## 自転車とタンデム（2026-12-27、普通の自転車を試作。タンデムは調査だけ）
+- タンデムの全長と、前後の車輪の間の長さの出典は [docs/BICYCLE_PLAN.md](docs/BICYCLE_PLAN.md) の「調べたもの」。どれも検索結果の要約だけで確かめた。チェーンケースと両立スタンドの寸法は見つからず、全体の釣り合いで決めた。
+- 26型の全長と幅　[警察庁の型式認定の資料](https://www.npa.go.jp/bureau/traffic/bicycle/katashiki/pdf/R8.7.13.pdf)（1850×590mm、1680×600mm）。サドルの高さと前かご　[ビックカメラ](https://www.biccamera.com/bc/item/13426390)（最低765mm、かご 370×300×225mm）。
+- 26インチ・36本スポーク、泥よけ、後ろの荷台　[Pure Cycles](https://www.purecycles.com/products/city-step-through-26-8-speed-21260)、[sixthreezero](https://www.sixthreezero.com/products/sixthreezero-easy-boarding-mens-7-speed-bicycle-matte-black-2)。
+- 前輪を差し込む駐輪ラック　[シーディアイ DIC-Z（イプロス）](https://www.ipros.com/product/detail/2000586496)。駐輪場の広さ　[国土交通省のガイドライン](https://www.mlit.go.jp/toshi/content/001880113.pdf)。
+- どの製品も写していない。編集用ファイルは assets/bicycle.blend、再生成は tools/blender/bicycle.py。

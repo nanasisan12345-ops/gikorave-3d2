@@ -23,6 +23,9 @@ import { outfitArt } from './outfit-art.js'
 import { regularLook } from './regular-look.js'
 import { bowlingOf, swingArms } from './bowling-swing.js'
 import { drawKeeper, keeperLook, lookOf, suitPose, wornAt } from './keeper-look.js'
+import { balance, parts } from './bicycle-plan.js'
+import { nod, onPaper, paper, pedalAt, pedalling, ridePose, rows, sitAt } from './bicycle-rider.js'
+import { bicycle, dusk } from './bicycle-model.js'
 const frames = new Map(), figure = type => type === 'keeper' ? keeperLook : type === 'regular' ? regularLook : characters[type]
 // A small library of keyed ink drawings. Local right is the direction of travel.
 // Limbs are drawn twice so the inner stroke flows into the body without a seam.
@@ -38,7 +41,7 @@ function portrait(type, side = false, back = false, size = 1) {
 export function drawFigure(c, type, frame = 0, side = false, talk = false, back = false, motion, outfit, expression) {
   const scale = c.canvas.width / 192
   c.setTransform(scale, 0, 0, scale, 0, 0)
-  c.clearRect(0, 0, 192, 224)
+  c.clearRect(0, 0, 192, c.canvas.height / scale)
   const robe = type === 'keeper'
   if (robe) outfit = wornAt(outfit, motion?.swim)
   const character = dress(figure(type), outfit),
@@ -147,6 +150,10 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     const loose = [69, 123, 6, 119, 48, 80, 121, 123, 185, 119, 144, 80, 107, 203, 84, 192]
     for (let i = 0; i < p.length; i++) p[i] += (loose[i] - p[i]) * rest
   }
+  // On a bicycle the hands hold the grips and the feet stand on the pedals. From the side the far arm
+  // and leg are a drawing of their own, behind the frame.
+  const ride = motion?.ride, limbs = ride?.part === 'far'
+  if (ride) ridePose(p, projected?.legs, ride, side, back)
   if (robe) suitPose(p, motion, gesture, side, back, rest)
   const shift = motion ? 17 * motion.sitting : sit ? 22 : 0
   c.translate(96, 211)
@@ -154,7 +161,8 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   c.translate(-96, -211 + shift)
   if (robe) {
     drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side, back, talk: talk && !expression, sway, rest, tilt: tiltHead,
-      frame: expression === 'smile' ? 3 : expression === 'eyes' ? 5 : frame, sit: sit || motion?.sitting > .5 })
+      frame: expression === 'smile' ? 3 : expression === 'eyes' ? 5 : frame, sit: sit || motion?.sitting > .5, part: ride?.part })
+    if (limbs) return
     if (motion?.flush && !back) {
       c.save()
       tiltHead()
@@ -164,7 +172,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     return props()
   }
   const stroke = (path, width, inside) => pen(path, inside ? cloth : ink, width + (inside ? 0 : 7.1))
-  if (!back) layers.tail()
+  if (!back && !limbs) layers.tail()
   const body = 'M68 103 Q61 119 61 151 Q61 176 81 180 Q97 184 115 179 Q132 175 129 148 Q128 121 120 103 Z'
   const arm = (i) =>
     'M' + p[i] + ' ' + p[i + 1] + ' Q' + p[i + 2] + ' ' + p[i + 3] + ' ' + p[i + 4] + ' ' + p[i + 5]
@@ -172,24 +180,32 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     const joint = projected?.legs[i === 12 ? 0 : 1]
     const hip = joint?.hip ?? (i === 12 ? 78 : 112)
     const knee = joint?.knee ?? (i === 12 ? 77 : 113)
-    return 'M' + hip + ' 162 Q' + knee + ' ' + (sit ? 175 : 183) + ' ' + p[i] + ' ' + p[i + 1]
+    return 'M' + hip + ' 162 Q' + knee + ' ' + (joint?.low ?? (sit ? 175 : 183)) + ' ' + p[i] + ' ' + p[i + 1]
   }
   const profile = side && !motion?.dancing
-  if (profile) {
+  if (profile && ride?.part !== 'near') {
     stroke(arm(6), 17, false)
     pen(arm(6), clothShade, 17)
   }
-  for (let i of profile ? [0] : [0, 6]) stroke(arm(i), 17, false)
-  pen(body)
-  for (let i of [12, 14]) stroke(leg(i), 22, false)
-  fill(body, cloth)
-  for (let i of [14, 12]) {
+  if (limbs) {
+    oval(p[10], p[11], 10.6, 10.2)
+    oval(p[10], p[11], 7.2, 6.8, cool)
+  }
+  if (!limbs) {
+    for (let i of profile ? [0] : [0, 6]) stroke(arm(i), 17, false)
+    pen(body)
+  }
+  const shown = !ride?.part ? [14, 12] : limbs ? [14] : [12]
+  for (let i of [...shown].reverse()) stroke(leg(i), 22, false)
+  if (!limbs) fill(body, cloth)
+  for (let i of shown) {
     const far = profile && i === 14
     if (far) pen(leg(i), clothShade, 22)
     else stroke(leg(i), 22, true)
     oval(p[i], p[i + 1] + 3, 9.6, 6.8, cool)
     oval(p[i] + 1, p[i + 1], 9.9, 7, far ? cool : fur)
   }
+  if (limbs) return
   if (rest > 0.48 && !back) {
     // The near ankle crosses in front of the far one.
     const path = 'M75 174Q82 190 ' + p[12] + ' ' + p[13]
@@ -224,7 +240,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     if (
       profile ||
       (!back &&
-        (!motion || gesture || motion.rod || motion.bowl || motion.dancing > 0 || motion.sitting > 0) &&
+        (!motion || gesture || ride || motion.rod || motion.bowl || motion.dancing > 0 || motion.sitting > 0) &&
         ((i === 0 && p[4] > 58) || (i === 6 && p[10] < 130)))
     ) {
       pen(arm(i))
@@ -431,7 +447,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
 }
 // One reusable texture per moving resident. Only static standing poses use
 // the shared cache. Never cache a texture for every possible step or angle.
-function animatedPortrait(person, distant = false) {
+function animatedPortrait(person, distant = false, high = 224) {
   const size = distant ? 0.5 : person.npc ? 1 : 2
   let tex,
     last = -Infinity,
@@ -444,11 +460,11 @@ function animatedPortrait(person, distant = false) {
         : motion.sitting === 1
           ? 'sit'
           : null
-    const id = [lookOf(person), frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.rod, motion.grip?.arm, motion.flush, Math.round((motion.hic || 0) * 6), motion.hic && motion.turned, person.outfit, person.photo?.face].join('-')
+    const id = [lookOf(person), frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.rod, motion.grip?.arm, motion.flush, Math.round((motion.hic || 0) * 6), motion.hic && motion.turned, person.outfit, person.photo?.face, motion.ride && motion.still && motion.ride.key].join('-')
     // Breathing is handled by the mesh. Reuse the still pose between expressions.
     if (!motion.keys && !motion.balance && motion.rod !== 2 && (resting || motion.still) && view === id) return tex
     if (!tex) {
-      tex = canvas(192 * size, 224 * size, () => {})
+      tex = canvas(192 * size, high * size, () => {})
       tex.generateMipmaps = false
       tex.minFilter = T.LinearFilter
     }
@@ -481,6 +497,59 @@ export function makeVisual(person, scene, visibility) {
   // Change only the last few rows of the figure, leaving normal poses flat.
   const upright = mesh.geometry
   let reclined,board,tube,submerged=0
+  // The bicycle, the far arm and leg beside it, and the taller drawings of somebody who rides.
+  let machine, limbs, sheet, wheels, rolling, drawings
+  const hold = new T.Vector3()
+  function ride(camera, { time, dt, x, y, z, yaw, facing, side, back, frame, speech, motion, distance }) {
+    const type = lookOf(person), { size } = figure(type), simple = distance > (machine?.simple ? 10.5 : 11.5)
+    if (machine?.color !== person.bike) {
+      machine?.dispose()
+      scene.add((machine = bicycle(person.bike)).root)
+      wheels = {}
+    }
+    machine.simple = simple
+    if (dt > 0) balance(wheels, { x, z, dir: person.dir }, y, dt, footHeight)
+    const turn = pedalling(wheels, person.pedals, dt), effort = Math.min(1, wheels.speed / 6)
+    machine.root.visible = mat.opacity > .4
+    machine.set(wheels, simple, dusk.night)
+    machine.root.localToWorld(hold.set(...parts.saddle))
+    mesh.position.set(hold.x, hold.y - parts.saddle[1] + .71 + sitAt(size, type === 'keeper') + nod(turn, person.pedals ? effort : 0), hold.z)
+    mesh.rotation.z = -wheels.lean * facing + (person.pedals ? .012 * effort * Math.sin(turn) : 0)
+    mesh.updateMatrixWorld(true)
+    const at = (o, s, a) => onPaper(o.localToWorld(hold.set(s * a[0], a[1], a[2])), mesh, camera, size)
+    const [gx, gy, gz] = parts.grip, [, hy, hz] = parts.head
+    const near = (camera.position.x - x) * Math.cos(person.dir) - (camera.position.z - z) * Math.sin(person.dir) > 0 ? 1 : -1
+    let sides = [1, -1].map(s => { const [px, py, pz] = pedalAt(turn, s); return { s, hand: at(machine.steer, s, [gx, gy - hy, gz - hz]), foot: at(machine.root, 1, [px, py + .058, pz]) } })
+    sides.sort(side ? (a, b) => (b.s - a.s) * near : (a, b) => a.hand[0] - b.hand[0])
+    const hands = sides.map(a => a.hand), feet = sides.map(a => a.foot), key = [...hands, ...feet].flat().map(Math.round).join()
+    motion.stride = person.pedals ? .22 * effort * Math.sin(turn) : 0
+    motion.still = wheels.speed < .02 && !speech && !person.tipsy
+    drawings ??= {}
+    const draw = (name, part) => {
+      motion.ride = { hands, feet, part, key: key + part }
+      return (drawings[name] ??= animatedPortrait(person, name === 'small', rows))(time, frame, side, speech, back, motion)
+    }
+    const split = side && !simple
+    mat.map = simple ? draw('small') : draw('near', split ? 'near' : undefined)
+    if (split) {
+      if (!limbs) scene.add(limbs = new T.Mesh(sheet, new T.MeshBasicMaterial({ transparent: true, alphaTest: .1, side: T.DoubleSide })))
+      const map = draw('far', 'far')
+      if (!limbs.material.map) limbs.material.needsUpdate = true
+      Object.assign(limbs.material, { map, opacity: mat.opacity, depthWrite: mat.depthWrite })
+      limbs.visible = true
+      limbs.position.copy(mesh.position)
+      limbs.quaternion.copy(mesh.quaternion)
+      limbs.scale.copy(mesh.scale)
+      set(limbs, -.13)
+    }
+    // The paper stands before the frame, or behind the basket, without changing its place on the screen.
+    set(mesh, side ? .27 : back ? .07 : .37)
+    function set(o, by) {
+      const bias = Math.min(.3, by / distance)
+      o.position.lerp(camera.position, bias)
+      o.scale.multiplyScalar(1 - bias)
+    }
+  }
   const vertices = mesh.geometry.attributes.position
   let previousDepth = 0
   function bendKnees(depth) {
@@ -514,6 +583,11 @@ export function makeVisual(person, scene, visibility) {
       for(const o of [board,tube])if(o){o.removeFromParent();o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
       upright.dispose()
       umbrella?.material.dispose()
+      machine?.dispose()
+      sheet?.dispose()
+      limbs?.removeFromParent()
+      limbs?.material.dispose()
+      for (const d of Object.values(drawings ?? {})) d.dispose()
       farMesh?.dispose()
       reclined?.(0, 0, 0, false).dispose()
       shade.geometry.dispose()
@@ -553,7 +627,11 @@ export function makeVisual(person, scene, visibility) {
       tag.hidden = true
       if(board)board.visible=false
       if(tube)tube.visible=false
+      if (machine) machine.root.visible = false
+      if (limbs) limbs.visible = false
       if (!mesh.visible) return
+      rolling = !!person.bike && !seat && !person.swim && !shot?.visitor && !camera.table && person.room !== 'inside'
+      if (!rolling && wheels) wheels.x = undefined
       if(gear){
         if(gear===3&&!tube)scene.add(tube=floatModel(true))
         if(gear!==3&&!board)scene.add(board=floatModel(false))
@@ -602,6 +680,7 @@ export function makeVisual(person, scene, visibility) {
         else if (!shot && !camera.table) mat.opacity *= T.MathUtils.smoothstep(distance,2.2,3.9)
         mat.depthWrite = mat.opacity > 0.95
       }
+      if (rolling) Object.assign(motion, { gesture: false, drink: null, meal: null, walking: 0, amplitude: 0, sitting: 0, dancing: 0, lift: 0, wave: 0 })
       const dance = action === 'dance'
       if (dance) lastDance = pose(person.move, beat, person.phase * 0.04)
       const move = motion.dancing ? lastDance : null
@@ -622,7 +701,8 @@ export function makeVisual(person, scene, visibility) {
         mesh.geometry = reclined(rest, time, view, behind)
         motion.sitting = 0
         motion.recline = rest
-      } else if (distant) mesh.geometry = farMesh ??= new T.PlaneGeometry(1.364, 1.59)
+      } else if (rolling) mesh.geometry = sheet ??= paper()
+      else if (distant) mesh.geometry = farMesh ??= new T.PlaneGeometry(1.364, 1.59)
       else mesh.geometry = upright
       motion.groove = motion.dancing * Math.sin(beat * 2 * Math.PI + person.phase) * 0.88
       const back = rest ? behind : move ? turn < 0 : playing && facing < -0.62
@@ -633,7 +713,7 @@ export function makeVisual(person, scene, visibility) {
         pet.dx = pet.direction * pet.dy * .82
         pet.tilt *= pet.direction
       }
-      const carrying = person.umbrella && !isUnder(person) && !person.applause && !rest && !dance && !distant && !camera.table
+      const carrying = person.umbrella && !isUnder(person) && !person.applause && !rest && !dance && !distant && !camera.table && !rolling
       if (umbrella) umbrella.visible = !!carrying
       if (carrying) {
         if (!umbrella) mesh.add(umbrella = rainModel())
@@ -668,7 +748,7 @@ export function makeVisual(person, scene, visibility) {
       motion.tug=time
       motion.balance=afloat;motion.paddle=stroke
       if(person.swim){motion.still=false;motion.walking=motion.lift=motion.stride=0}
-      mat.map = motion.watching || motion.bag || motion.rod || person.swim || active || motion.grip || person.outfit || shot?.face
+      if (!rolling) mat.map = motion.watching || motion.bag || motion.rod || person.swim || active || motion.grip || person.outfit || shot?.face
         || person.tipsy ? (distant ? farPortrait : animated)(time, frame, side, speech, back, motion)
         : portrait(lookOf(person), side, back, person.npc || distant ? 1 : 2)
       const lean = (move?.lean || 0) * motion.dancing + 0.028 * motion.stride + (motion.gesture?.lean || 0) +
@@ -698,6 +778,7 @@ export function makeVisual(person, scene, visibility) {
           0,
         )
       mesh.scale.set(side && Math.sin(dir - yaw) < 0 ? -1 : 1, 1, 1)
+      if (rolling) ride(camera, { time, dt, x, y, z, yaw, facing, side, back, frame, speech, motion, distance })
       if (person.swim) {
         const roll=Math.sin(dir-yaw)
         if(!afloat&&gear!==3){
@@ -727,6 +808,14 @@ export function makeVisual(person, scene, visibility) {
       shade.position.set(onSteps ? 5 + (Math.floor((x - 5) / 0.375) + 0.5) * 0.375 : x, y + 0.038, z)
       if (x > 10 && x < 14 && !onSteps) shade.rotation.set(-Math.PI / 2, 0, -0.149, 'ZXY')
       else shade.rotation.set(-Math.PI / 2, 0, 0)
+      shade.scale.y = 1
+      if (rolling) {
+        // A long narrow shadow below the wheels.
+        const { dir: a, climb } = wheels
+        shade.scale.set(.36, 1.55, 1)
+        shade.position.set(x + .235 * Math.sin(a), wheels.y + .03 + .235 * Math.tan(climb), z + .235 * Math.cos(a))
+        shade.rotation.set(-Math.PI / 2 - climb, a, 0, 'YXZ')
+      } else shade.rotation.order = shade.rotation.order === 'YXZ' ? 'XYZ' : shade.rotation.order
       const labelDistance = nameDistance(camera.position, person, player, distance)
       const nameAlpha = me ? 1 : fadeRange(nameRange, labelDistance, range.name * visibility.scale, dt) * alpha
       const bubbleAlpha = me ? 1 : fadeRange(bubbleRange, distance, range.bubble * visibility.scale, dt) * alpha

@@ -145,14 +145,17 @@ export function nightfall(amount) {
 }
 
 const lambert = T.ShaderLib.lambert
-Object.assign(lambert.uniforms, { townNight: { value: night }, townFrame: { value: frame }, townLamps: { value: map }, moonKey: { value: moonlight.key }, moonFill: { value: moonlight.fill }, townGlare: { value: sparkle } })
-lambert.vertexShader = lambert.vertexShader.replace('varying vec3 vViewPosition;', 'varying vec3 vViewPosition;\nvarying vec3 vTown;').replace('#include <fog_vertex>', `#include <fog_vertex>
+const uniforms = () => ({ townNight: { value: night }, townFrame: { value: frame }, townLamps: { value: map }, moonKey: { value: moonlight.key }, moonFill: { value: moonlight.fill }, townGlare: { value: sparkle } })
+Object.assign(lambert.uniforms, uniforms())
+const placed = s => s.replace('varying vec3 vViewPosition;', 'varying vec3 vViewPosition;\nvarying vec3 vTown;').replace('#include <fog_vertex>', `#include <fog_vertex>
 	vec4 townAt=vec4(transformed,1.);
 	#ifdef USE_INSTANCING
 		townAt=instanceMatrix*townAt;
 	#endif
 	vTown=(modelMatrix*townAt).xyz;`)
-lambert.fragmentShader = lambert.fragmentShader.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform vec4 townNight,townFrame;uniform vec3 moonKey,moonFill,townGlare;uniform sampler2D townLamps;varying vec3 vTown;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+lambert.vertexShader = placed(lambert.vertexShader)
+// `color` is what the surface throws back of the lamps, `more` what else changes after dark.
+const lit = (s, color, more = '') => s.replace('uniform vec3 diffuse;', 'uniform vec3 diffuse;\nuniform vec4 townNight,townFrame;uniform vec3 moonKey,moonFill,townGlare;uniform sampler2D townLamps;varying vec3 vTown;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 	if(townNight.x>0.){
 		vec2 off=max(vec2(${f(clubBounds.x0)},${f(clubBounds.z0)})-vTown.xz,vTown.xz-vec2(${f(clubBounds.x1)},${f(clubBounds.z1)}));
 		float open=townNight.x*smoothstep(0.,1.1,max(off.x,off.y));
@@ -162,6 +165,22 @@ lambert.fragmentShader = lambert.fragmentShader.replace('uniform vec3 diffuse;',
 		float up=inverseTransformDirection(normal,viewMatrix).y;
 		reflectedLight.directDiffuse*=mix(vec3(1.),moonKey,open);
 		reflectedLight.indirectDiffuse*=mix(vec3(1.),moonFill,open);
-		reflectedLight.directDiffuse+=diffuseColor.rgb*lamp.rgb*lamp.rgb*(${f(PEAK)}*open*reach*(.56+.44*up));
-		reflectedLight.directDiffuse+=diffuseColor.rgb*townGlare*(.085*open*(.5+.5*up));
+		reflectedLight.directDiffuse+=${color}*lamp.rgb*lamp.rgb*(${f(PEAK)}*open*reach*(.56+.44*up));
+		reflectedLight.directDiffuse+=${color}*townGlare*(.085*open*(.5+.5*up));${more}
 	}`)
+lambert.fragmentShader = lit(lambert.fragmentShader, 'diffuseColor.rgb')
+// Metal and lacquer out in the streets: the same moon and lamps, and the mirrored sky goes dark with the rest.
+export function townLit(material) {
+  const prepare = material.onBeforeCompile.bind(material), key = material.customProgramCacheKey()
+  material.customProgramCacheKey = () => key + '-town'
+  material.onBeforeCompile = (shader, renderer) => {
+    prepare(shader, renderer)
+    Object.assign(shader.uniforms, uniforms())
+    shader.vertexShader = placed(shader.vertexShader)
+    shader.fragmentShader = lit(shader.fragmentShader, 'material.diffuseColor', `
+		reflectedLight.directSpecular*=mix(vec3(1.),moonKey,open);
+		reflectedLight.indirectSpecular*=mix(vec3(1.),moonFill*.55,open);
+		reflectedLight.indirectSpecular+=material.specularColor*(lamp.rgb*lamp.rgb*reach+townGlare*.05)*(${f(PEAK)}*.3*open);`)
+  }
+  return material
+}
