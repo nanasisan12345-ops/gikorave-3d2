@@ -116,6 +116,12 @@ export function karaokeRoom({ player, box, online, now, sound, volume, voiceGain
       drawn = ''
       return fill()
     }
+    // The answer to a pasted address stands in its own row.
+    if (asked?.wait && (m.no === 'film' || m.no === 'busy')) {
+      asked = m.no === 'film' ? { film: asked.film, title: 'この動画は予約できません', singer: '見つからないか、ほかのページでは流せない設定です', none: true } : { film: asked.film, title: 'YouTubeの動画', singer: '' }
+      drawn = ''
+      return fill()
+    }
     if (m.no) toast(refusals[m.no] ?? '予約できませんでした')
     if (!m.queue) return
     const old = state.now
@@ -174,8 +180,9 @@ export function karaokeRoom({ player, box, online, now, sound, volume, voiceGain
   const all = [...songs.map((s, own) => ({ own, title: s.title, singer: '街の歌（キーを変えられます）', reading: s.reading, long: ownLong[own], genre: 'own', lang: s.lang ?? 'ja' })), ...library]
   function row(song, extra) {
     const name = make('b', { textContent: song.title, lang: song.lang ?? '' }), info = make('small', { textContent: [song.singer, song.long ? spell(song.long) : '', extra].filter(Boolean).join('　') })
+    if (song.none) return make('div', { className: 'songRow' }, make('span', { className: 'no', textContent: '×' }), make('span', {}, name, info))
     const star = button(notes.liked(song) ? '★' : '☆', () => { notes.like(song, now()); const on = notes.liked(song); star.textContent = on ? '★' : '☆'; star.classList.toggle('on', on); star.ariaPressed = on; if (tab === 'fav') fill(true) }, { className: 'star' + (notes.liked(song) ? ' on' : ''), ariaLabel: 'お気に入り　' + song.title, ariaPressed: notes.liked(song) })
-    return make('div', { className: 'songRow' }, star, make('span', {}, name, info), button('予約', () => tell(song.film ? { op: 'add', film: song.film } : { op: 'add', own: song.own }), { className: 'book', ariaLabel: '予約　' + song.title }))
+    return make('div', { className: 'songRow' }, star, make('span', {}, name, info), button('予約', () => tell(song.film ? { op: 'add', film: song.film } : { op: 'add', own: song.own }), { className: 'book', ariaLabel: '予約　' + song.title, disabled: !!(song.none || song.wait) }))
   }
   function more(found) {
     list.replaceChildren(...found.slice(0, count).map(s => row(s)))
