@@ -5,8 +5,8 @@ import { T, canvas } from './art.js'
 import { drawFigure } from './avatar.js'
 import { halo, lacquer } from './beat-cabinet.js'
 import { rich, richGeometry } from './rich.js'
-import { Lamps, cover, drawList, drawScreen, gear, hotInks, mixerAt, mm, point, prints, screenSize, spots, table } from './dj-gear.js'
-import { at, songs, switches } from './dj-mix.js'
+import { Lamps, cover, drawList, drawScreen, gear, hotInks, inputs, mixerAt, mm, point, prints, screenSize, spots, table } from './dj-gear.js'
+import { at, chan, msOf, songs, switches } from './dj-mix.js'
 import { amount, effects } from './dj-fx.js'
 import { faderOf } from './dj-moves.js'
 import neon from '../assets/dj/neon.json' with { type: 'json' }
@@ -14,9 +14,9 @@ import neon from '../assets/dj/neon.json' with { type: 'json' }
 const { sin, cos, abs, exp, PI, min, max } = Math
 const { player, mixer } = gear, onMixer = (x, z) => ({ x: mixerAt[0] + x * mm, z: mixerAt[1] + z * mm }), high = y => table + y * mm
 export { table }
-// What the hands reach while all of it is in the picture: the wheels of the first two players and the crossfader.
+// What the hands reach while all of it is in the picture: the wheels of the players and the crossfader.
 export const reach = player.jog[2] * mm
-export const discs = spots.slice(0, 2).map(([x, z]) => ({ x, y: high(player.jog[3]), z: z + player.jog[1] * mm }))
+export const discs = spots.map(([x, z]) => ({ x, y: high(player.jog[3]), z: z + player.jog[1] * mm }))
 export const crossAt = { ...onMixer(...mixer.faders.cross), y: high(mixer.face + 10), half: mixer.faders.cross[2] * mm }
 // One turn of the wheel, in ms of the song: 33 1/3 rounds a minute.
 export const round = 1800
@@ -90,15 +90,18 @@ export class DjUnit {
     // What only the DJ sees: keys under a finger, and what is set.
     this.held = new Map(); this.panel = null
     /* the screens, and the round displays that stand still in the wheels */
-    const [sx, sz, sw, sh, sy] = player.screen, disc = new T.CircleGeometry(player.jog[4] * mm, 48).rotateX(-PI / 2), hand = new T.PlaneGeometry(2.6 * mm, 13 * mm).rotateX(-PI / 2).translate(0, 0, -26.5 * mm), pane = new T.PlaneGeometry(sw * mm, sh * mm).rotateX(-PI / 2 + player.tilt[2])
-    this.flat = [disc, hand, pane]
+    const [sx, sz, sw, sh, sy] = player.screen, disc = new T.CircleGeometry(player.jog[4] * mm, 48).rotateX(-PI / 2), hand = new T.PlaneGeometry(2.6 * mm, 13 * mm).rotateX(-PI / 2).translate(0, 0, -26.5 * mm), pane = new T.PlaneGeometry(sw * mm, sh * mm).rotateX(-PI / 2 + player.tilt[2]), sheet = disc.clone()
+    this.flat = [disc, hand, pane, sheet]
     this.decks = spots.map((o, i) => {
       const map = canvas(...screenSize, () => {}, true), screen = new T.Mesh(pane, new T.MeshBasicMaterial({ map, fog: false })), art = put(new T.Mesh(disc, new T.MeshBasicMaterial({ fog: false, color: '#10131b' })), o[0], high(player.jog[3] - .5), o[1] + player.jog[1] * mm), mark = put(new T.Mesh(hand, new T.MeshBasicMaterial({ fog: false, color: '#ffffff' })), o[0], high(player.jog[3] - .1), o[1] + player.jog[1] * mm)
       map.generateMipmaps = false; map.minFilter = T.LinearFilter
       screen.position.copy(point('player', o, sx, sz, sy, 1)); this.group.add(screen)
       mark.visible = false
+      // What is written over the picture in the wheel: only the DJ is close enough to read it.
+      const signs = canvas(192, 192, () => {}, true), tags = put(new T.Mesh(sheet, new T.MeshBasicMaterial({ map: signs, transparent: true, depthWrite: false, fog: false })), o[0], high(player.jog[3] - .3), o[1] + player.jog[1] * mm)
+      tags.visible = false; tags.renderOrder = 1
       drawScreen(map.image.getContext('2d'), i + 1)
-      return { map, screen, art, mark, song: -1, angle: 0, pos: 0, drawn: -9 }
+      return { map, screen, art, mark, signs, tags, told: '', song: -1, angle: 0, pos: 0, drawn: -9 }
     })
     this.shown = ''
     this.small = canvas(270, 202, () => {}, true)
@@ -170,6 +173,20 @@ export class DjUnit {
     this.lie(this.dials, i, spots[i][0] + x * mm, high(player.face), spots[i][1] + z * mm, this.dialAt[i])
   }
   wheel(i) { this.lie(this.jogs, i, spots[i][0], high(player.jog[3]), spots[i][1] + player.jog[1] * mm, this.decks[i].angle) }
+  // SLIP, VINYL, SYNC and MASTER round the picture in the wheel, and where the cue point lies.
+  sign(d, v, p, leads) {
+    d.tags.visible = !!(this.near && p && v?.song >= 0)
+    if (!d.tags.visible) return
+    const turn = v.grid ? Math.round(msOf(v.grid, p.cue) / round * 360) % 360 : -1, key = [p.slip, p.vinyl, v.sync, leads, turn].join()
+    if (d.told === key) return
+    d.told = key
+    const c = d.signs.image.getContext('2d')
+    c.clearRect(0, 0, 192, 192)
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 15px Arial,sans-serif'
+    for (const [text, x, y, on, ink] of [['SLIP', 62, 34, p.slip, '#ff5a44'], ['VINYL', 128, 34, p.vinyl, '#6cd6ff'], ['SYNC', 59, 160, v.sync, '#ffffff'], ['MASTER', 127, 160, leads, '#ff9a2e']]) if (on) { const w = c.measureText(text).width + 8; c.fillStyle = '#05070cd8'; c.fillRect(x - w / 2, y - 11, w, 22); c.fillStyle = ink; c.fillText(text, x, y + 1) }
+    if (turn >= 0) { c.save(); c.translate(96, 96); c.rotate(turn / 180 * PI); c.fillStyle = '#ffb02e'; c.beginPath(); c.moveTo(-8, -95); c.lineTo(8, -95); c.lineTo(0, -80); c.fill(); c.restore() }
+    d.signs.needsUpdate = true
+  }
   // A key is under a finger, or no longer. It stays lit for a moment, however short the touch was.
   hold(name, on) { this.held.set(name, on ? Infinity : this.time + .12) }
   // The display of BEAT FX: tempo, effect, beats and the place on the X-PAD.
@@ -236,9 +253,10 @@ export class DjUnit {
       if (c.m.material.map !== map) { c.m.material.map = map; c.m.material.needsUpdate = true }
     })
   }
-  // The gear as the DJ has it. The first two players are at work; the outer two stand ready.
+  // The gear as the DJ has it.
   show(view, time, near, live, part) {
     const L = view.mix, { fx } = view, e = effects[fx.kind], l = this.light, blink = time % 1 < .5, beat = exp(-part * 3)
+    const first = view.decks[view.lead], main = first?.runs ? { number: view.lead + 1, bar: first.bar } : null
     this.decks.forEach((d, i) => {
       const v = view.decks[i], song = v ? v.song : -1
       if (d.song !== song) { d.song = song; d.mark.visible = song >= 0; d.art.material.map = song >= 0 ? cover(song) : null; d.art.material.color.set(song >= 0 ? '#e4e6ee' : '#10131b'); d.art.material.needsUpdate = true; d.drawn = -9 }
@@ -260,8 +278,8 @@ export class DjUnit {
       for (const n of ['delete', 'memory']) l.set(i + n, red, p?.memory.length ? .6 : .12)
       l.set(i + 'sync', white, v?.sync || v?.back && p?.synced ? .4 : 0)
       this.slide('direction' + i, p?.lever ?? 1)
-      if (p) this.push('tempo' + i, v ? faderOf(v.rate, p.range) : this.own.get('tempo' + i) ?? .5)
-      l.set(i + 'master', orange, on && view.on === i ? .5 : 0)
+      if (p) this.push('tempo' + i, v ? faderOf(v.rate, p.range) : .5)
+      l.set(i + 'master', orange, on && view.lead === i ? .5 : 0); this.sign(d, v, p, view.lead === i)
       for (const n of ['in', 'out']) l.set(i + n, orange, v?.loop ? blink === (!p?.adjust || p.adjust.which === n) ? 1 : p?.adjust ? .1 : .3 : .5)
       l.set(i + 'reloop', orange, v?.loop ? 1 : .25)
       for (const n of [4, 8]) l.set(i + 'beat' + n, orange, v?.ring && abs(v.ring[1] - n) < .1 ? 1 : .2)
@@ -271,23 +289,25 @@ export class DjUnit {
       d.mark.rotation.y = -v.pos / round * 2 * PI
       if (!p) this.push('tempo' + i, faderOf(v.rate, 1))
       // Only the DJ can read the screens closely.
-      if (time - d.drawn > (this.near ? v.runs || v.held || v.pos !== d.pos ? .03 : p ? .12 : .4 : 1)) { d.drawn = time; const c = d.map.image.getContext('2d'); p?.browse ? drawList(c, i + 1, this.panel.rows, p.browse.sel, this.panel.top(p.browse.sel), song) : drawScreen(c, i + 1, v, v.sync ? view.bpm : undefined, p?.song === song ? p : null); d.map.needsUpdate = true }
+      if (time - d.drawn > (this.near ? v.runs || v.held || v.pos !== d.pos ? .03 : p ? .12 : .4 : 1)) { d.drawn = time; const c = d.map.image.getContext('2d'); p?.browse ? drawList(c, i + 1, this.panel.rows, p.browse.sel, this.panel.top(p.browse.sel), song) : drawScreen(c, i + 1, v, v.sync ? view.bpm : undefined, p?.song === song ? p : null, main); d.map.needsUpdate = true }
       d.pos = v.pos
       const n = i + 1
-      this.turn('high' + n, L[at.highA + i]); this.turn('mid' + n, L[at.midA + i]); this.turn('low' + n, L[at.lowA + i]); this.turn('color' + n, L[at.filterA + i]); this.turn('trim' + n, L[at.trimA + i])
-      this.push('vol' + n, L[at.volA + i])
+      for (const [k, name] of [['high'], ['mid'], ['low'], ['color', 'filter'], ['trim']]) this.turn(k + n, L[chan(name ?? k, i)])
+      this.push('vol' + n, L[chan('vol', i)])
+      this.turn('input' + n, inputs[view.sw[8 + i]][1])
       for (const c of 'AB') l.set('cue' + c + n, orange, v.cue ? .6 : .14)
     })
-    this.push('vol3', 0); this.push('vol4', 0); this.push('cross', L[0]); this.turn('master', L[at.master])
+    this.push('cross', L[0]); this.turn('master', L[at.master])
     switches.forEach((n, i) => this.slide(n, view.sw[i]))
-    for (const n of [3, 4, 5]) for (const c of 'AB') l.set('cue' + c + n, orange, this.lit('cue' + c + n) ? .6 : .14)
-    this.levels ??= [0, 0]
+    for (const c of 'AB') l.set('cue' + c + 5, orange, view.master ? .6 : .14)
+    this.levels ??= [0, 0, 0, 0]
     const all = view.decks.map((v, i) => {
       const loud = v.runs ? min(1, (v.level ?? .34 + .3 * beat) * 1.35) : 0
       return this.levels[i] = loud > this.levels[i] ? loud : near(this.levels[i], loud, 7)
     })
     const meter = (n, v) => { for (let k = 0; k < 15; k++) l.set('m' + n + k, k > 13 ? red : k > 9 ? orange : green, v * 15 > k + .3 ? 1 : .07) }
-    meter('1', all[0]); meter('2', all[1]); meter('3', 0); meter('4', 0); // The master as it goes out, after everything.
+    all.forEach((v, i) => meter(String(i + 1), v))
+    // The master as it goes out, after everything.
     const out = this.out = view.power === undefined ? max(...all) * L[at.master] / .72 : max(min(1, view.power * 2.3), near(this.out ?? 0, 0, 7))
     meter('L', out * .98); meter('R', out * .94)
     /* effects */
@@ -300,9 +320,8 @@ export class DjUnit {
     l.set('fxon', blue, flash)
     l.set('tap', white, .2)
     ;['fxlow', 'fxmid', 'fxhigh'].forEach((n, i) => l.set(n, blue, fx.bands >> i & 1 ? .5 : .08))
-    ;['to1', 'to2', 'toMaster'].forEach((n, i) => l.set(n, orange, fx.to === i ? flash * .4 + .15 : .06))
-    for (const i of [0, 1]) l.set('fxlamp' + (i + 1), orange, fx.to === i ? flash + .3 : .05)
-    l.set('fxlampMaster', orange, fx.to === 2 ? flash + .3 : .05)
+    ;['to1', 'to2', 'toMaster', 'to3', 'to4', 'toA', 'toB', 'toMic'].forEach((n, i) => l.set(n, orange, fx.to === i ? flash * .4 + .15 : .06))
+    ;['1', '2', 'Master', '3', '4', '', '', 'Mic'].forEach((n, i) => { if (n) l.set('fxlamp' + n, orange, fx.to === i ? flash + .3 : .05) })
     l.set('lock', orange, (this.own.get('centerlock') ?? 2) === 2 ? .8 : .05); l.set('clip', red, view.over > .02 ? 1 : 0)
     for (let k = 0; k < 8; k++) l.set('pad' + k, blue, k === pad ? fx.on ? .6 + .4 * beat : .5 : .10)
     // Of the colour effects the filter is at work.
@@ -323,7 +342,7 @@ export class DjUnit {
     this.screen.geometry.dispose(); this.screen.material.dispose(); this.small.dispose()
     for (const g of this.flat) g.dispose()
     for (const o of [...this.printed, this.light.mesh]) { o.geometry.dispose(); o.material.dispose() }
-    for (const d of this.decks) { d.map.dispose(); for (const o of [d.screen, d.art, d.mark]) o.material.dispose() }
+    for (const d of this.decks) { d.map.dispose(); d.signs.dispose(); for (const o of [d.screen, d.art, d.mark, d.tags]) o.material.dispose() }
     this.group.traverse(o => { if (o.isInstancedMesh) o.dispose() })
     for (const c of this.cats ?? []) { c.maps?.flat().forEach(t => t.dispose()); c.m.material.dispose() }
     this.mat.dispose()

@@ -105,7 +105,7 @@ test('a hot cue in step lands on its beat, QUANTIZE knows parts of a beat', () =
 test('knobs and switches that came later: old states get them, the assign switch leads past the crossfader', () => {
   const old = fresh(); old.mix.length = 12; delete old.sw; delete old.fx
   const s = new Timeline(old).s
-  assert.deepEqual([s.mix.length, s.sw], [15, [0, 1, 1, 0, 2, 1]])
+  assert.deepEqual([s.mix.length, s.sw], [27, [0, 1, 1, 0, 2, 1, 0, 2, 3, 3, 3, 3, 0]])
   const r = playing(2, bar), t = t0 + 100
   go(r, knob(t, 0, 1), t)
   near(loud(r, 0, t), 0, 1e-9)
@@ -116,7 +116,7 @@ test('knobs and switches that came later: old states get them, the assign switch
   go(r, knob(t, 14, 0), t); for (const e of letGo(r, t)) go(r, e, t); near(level(r, 14, t + 700), .72)
   // Pages that are still open know neither kind of event and pass over them.
   assert.equal(knob(t, 12, .5)[0], 'n'); assert.equal(knob(t, 3, .5)[0], 'm')
-  for (const e of [['m', t, 12, .5, 0], ['n', t, 3, .5, 0], ['n', t, 15, .5, 0], ['s', t, 6, 0], ['s', t, 0, 3], ['d', t, 0, song, 2, 0, 0, -3, 0, 0], ['d', t, 0, song, 0, 0, 0, 1, 0, 0, 9e4], ['d', t, 0, song, 0, 0, 0, 1, 0, 0, .5]]) assert(!valid(e, t), JSON.stringify(e))
+  for (const e of [['m', t, 12, .5, 0], ['n', t, 3, .5, 0], ['n', t, 27, .5, 0], ['s', t, 13, 0], ['s', t, 0, 3], ['d', t, 0, song, 2, 0, 0, -3, 0, 0], ['d', t, 0, song, 0, 0, 0, 1, 0, 0, 9e4], ['d', t, 0, song, 0, 0, 0, 1, 0, 0, .5]]) assert(!valid(e, t), JSON.stringify(e))
 })
 
 test('stopped and started again the tempo stays where the fader stands', () => {

@@ -23,7 +23,7 @@ const added = new WeakMap()
 export class DjSound {
   // now: time of the town in ms.
   constructor(ctx, now) {
-    Object.assign(this, { ctx, now, levels: [0, 0, 0], have: new Map(), late: 0, wait: Promise.resolve(), closed: false })
+    Object.assign(this, { ctx, now, levels: [0, 0, 0, 0, 0, 0], have: new Map(), late: 0, wait: Promise.resolve(), closed: false })
     this.clock = new SongClock(ctx)
     this.out = ctx.createGain()
     this.out.gain.value = 0
@@ -75,10 +75,10 @@ export class DjSound {
   reset(state) { this.tell({ state }) }
   events(events) { this.tell({ events }) }
   // The headphones as the mixer has them: MIX between cue and hall, LEVEL, MONO SPLIT.
-  phones({ mix, level, split }) { this.phone = { mix, level, split }; this.listen(this.cue ?? [0, 0]) }
+  phones({ mix, level, split }) { this.phone = { mix, level, split }; this.listen(this.cue ?? []) }
   listen(cue) {
     this.cue = cue
-    const on = cue[0] || cue[1], t = this.ctx.currentTime, { mix, level, split } = this.phone ?? { mix: 0, level: .6, split: true }, loud = level / .6, own = Math.cos(mix * Math.PI / 2), hall = Math.sin(mix * Math.PI / 2)
+    const on = cue.some(Boolean), t = this.ctx.currentTime, { mix, level, split } = this.phone ?? { mix: 0, level: .6, split: true }, loud = level / .6, own = Math.cos(mix * Math.PI / 2), hall = Math.sin(mix * Math.PI / 2)
     this.tell({ cue })
     const [l, r, el, er] = !on ? [1, 1, 0, 0] : split ? [0, loud, .85 * loud, 0] : [hall * loud, hall * loud, .85 * own * loud, .85 * own * loud]
     for (const [g, v] of [[this.roomL, l], [this.roomR, r], [this.ear, el], [this.earR, er]]) g.gain.setTargetAtTime(v, t, .02)

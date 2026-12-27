@@ -22,7 +22,7 @@ registerProcessor('giko-decks', class extends AudioWorkletProcessor {
   }
   process(_, [main, ears]) {
     if (main[0]) this.decks.run(currentFrame, main[0], main[1] ?? main[0], ears[0], ears[1] ?? ears[0])
-    if (++this.n % 12 === 0) this.port.postMessage([this.decks.d[0].peak, this.decks.d[1].peak, this.decks.power, this.decks.over])
+    if (++this.n % 12 === 0) this.port.postMessage([...this.decks.d.map(d => d.peak), this.decks.power, this.decks.over])
     return this.on
   }
 })

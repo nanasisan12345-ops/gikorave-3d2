@@ -1,6 +1,6 @@
-// The sound of two records and a mixer, block by block. It runs in the sound thread of the
+// The sound of four records and a mixer, block by block. It runs in the sound thread of the
 // browser (src/dj-worklet.js), and in the tests without one.
-import { Timeline, at, band, beatAt, beatOf, bpmAt, cut, faderGain, heard, level, masterGain, place, songs, tempoNow, trimGain } from './dj-mix.js'
+import { Timeline, at, band, beatAt, beatOf, bpmAt, chan, chosen, cut, faderGain, heard, level, masterGain, open, place, songs, tempoNow, trimGain } from './dj-mix.js'
 import { BeatFx } from './dj-fx.js'
 
 const { PI, sin, cos, tan, abs, min, max, floor, exp, random } = Math
@@ -69,8 +69,9 @@ export class Decks {
     this.gap = this.goal = null
     // A hand is followed this much later (ms), so that there is always a next place to go to.
     this.lag = 30
-    this.cue = [0, 0]
-    this.d = [0, 1].map(() => ({ at: null, step: 0, old: 0, oldStep: 0, fade: 1, bands: [new Bands(rate), new Bands(rate)], sweep: [new Sweep(rate), new Sweep(rate)], g: { vol: 0, trim: 1, low: 1, mid: 1, high: 1 }, peak: 0 }))
+    // The last one is MASTER.
+    this.cue = [0, 0, 0, 0, 0]
+    this.d = [0, 1, 2, 3].map(() => ({ at: null, step: 0, old: 0, oldStep: 0, fade: 1, bands: [new Bands(rate), new Bands(rate)], sweep: [new Sweep(rate), new Sweep(rate)], g: { vol: 0, trim: 1, low: 1, mid: 1, high: 1 }, peak: 0 }))
     this.fx = new BeatFx(rate, Bands)
     this.clap = clapping(rate)
     this.shots = []
@@ -93,7 +94,7 @@ export class Decks {
   }
   // The beat the effect goes by: that of the record it lies on, else of the one that is heard.
   beat(s, to, t) {
-    const i = to < 2 ? to : heard(s, t), d = s.decks[i], song = d && this.songs.get(d.song)
+    const one = to === 2 ? [] : chosen(s, to), i = one.length === 1 ? one[0] : heard(s, t), d = s.decks[i], song = d && this.songs.get(d.song)
     if (!song || d.m !== 2 || d.r < .3) return { t, beat: beatAt(s.clock, t), bpm: bpmAt(s.clock, t) }
     const b = beatOf(song.grid, place(s, i, t, song.grid))
     return { t, beat: b - songs[d.song].bar, bpm: tempoNow(song.grid, b) * d.r }
@@ -107,11 +108,11 @@ export class Decks {
     const s = this.line.to(t0, e => { if (e[0] === 'f' && !e[2]) this.shots.push({ d: this.clap, i: 0 }) })
     const { sw } = s, out = this.one ??= [0, 0], old = this.two ??= [0, 0]
     let sum = 0
-    const sides = this.sides ??= [0, 1, 2, 3].map(() => new Float32Array(n))
+    const sides = this.sides ??= Array.from({ length: 10 }, () => new Float32Array(n))
     for (const b of sides) b.fill(0)
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 4; i++) {
       const sl = sides[i * 2], sr = sides[i * 2 + 1], q = this.d[i], D = s.decks[i], song = this.songs.get(D.song), G = q.g
-      const lv = level(s, 1 + i, t1), goal = { vol: faderGain(lv, sw[1]) * cut(s, i, t1) * 1.15, trim: trimGain(level(s, at.trimA + i, t1)), low: band(level(s, at.lowA + i, t1), sw[0]), mid: band(level(s, at.midA + i, t1), sw[0]), high: band(level(s, at.highA + i, t1), sw[0]) }
+      const L = n => level(s, chan(n, i), t1), goal = { vol: faderGain(L('vol'), sw[1]) * cut(s, i, t1) * 1.15, trim: open(s, i) ? trimGain(L('trim')) : 0, low: band(L('low'), sw[0]), mid: band(L('mid'), sw[0]), high: band(L('high'), sw[0]) }
       if (!song) { q.at = null; q.peak *= .9; Object.assign(G, goal); continue }
       const back = D.hand ? this.lag : 0, normal = 1000 / this.rate
       let p0 = place(s, i, t0 - back, song.grid), p1 = place(s, i, t1 - back, song.grid), step = (p1 - p0) / n
@@ -125,7 +126,7 @@ export class Decks {
       } else step = (p0 + step * n - q.at) / n
       q.song = D.song
       const speed = min(1, abs(step) / normal * 7), was = q.speed ?? 0, fast = 1 / 330
-      for (const w of q.sweep) w.aim(sw[5] ? level(s, at.filterA + i, t1) : .5)
+      for (const w of q.sweep) w.aim(sw[5] ? L('filter') : .5)
       const kn = 1 / n, dv = (goal.vol - G.vol) * kn, dt = (goal.trim - G.trim) * kn, dl = (goal.low - G.low) * kn, dm = (goal.mid - G.mid) * kn, dh = (goal.high - G.high) * kn, cue = this.cue[i]
       let peak = 0
       for (let j = 0; j < n; j++) {
@@ -152,10 +153,12 @@ export class Decks {
       q.step = step
       q.peak = max(peak, q.peak * .93)
     }
-    // To one side alone the effect comes behind its fader: with that closed it still rings on.
-    const { to } = s.fx, beat = this.beat(s, to, t0)
-    if (to < 2) this.fx.run(sides[to * 2], sides[to * 2 + 1], s.fx, beat)
-    for (let j = 0; j < n; j++) { l[j] = sides[0][j] + sides[2][j]; r[j] = sides[1][j] + sides[3][j] }
+    // To one channel or one side alone the effect comes behind the faders: with those closed it still rings on.
+    const { to } = s.fx, beat = this.beat(s, to, t0), mine = to === 2 ? [] : chosen(s, to), [ml, mr] = [sides[8], sides[9]]
+    for (const i of mine) for (let j = 0; j < n; j++) { ml[j] += sides[i * 2][j]; mr[j] += sides[i * 2 + 1][j] }
+    if (to !== 2) this.fx.run(ml, mr, s.fx, beat)
+    for (let j = 0; j < n; j++) { l[j] = ml[j]; r[j] = mr[j] }
+    for (let i = 0; i < 4; i++) if (!mine.includes(i)) for (let j = 0; j < n; j++) { l[j] += sides[i * 2][j]; r[j] += sides[i * 2 + 1][j] }
     if (to === 2) this.fx.run(l, r, s.fx, beat)
     for (const shot of this.shots) for (let j = 0; j < n && shot.i < shot.d.length; j++) { const v = shot.d[shot.i++] * .6; l[j] += v; r[j] += v }
     this.shots = this.shots.filter(q => q.i < q.d.length)
@@ -164,6 +167,7 @@ export class Decks {
     for (let j = 0; j < n; j++) { this.main += dm; l[j] *= this.main; r[j] *= this.main; top = max(top, abs(l[j]), abs(r[j])) }
     this.over = max(top - 1, this.over * .99, 0)
     for (let j = 0; j < n; j++) { l[j] = soft(l[j]); r[j] = soft(r[j]); sum += l[j] * l[j] }
+    if (this.cue[4]) for (let j = 0; j < n; j++) { hl[j] += l[j]; hr[j] += r[j] }
     this.power = max(Math.sqrt(sum / n), this.power * .97)
   }
 }
