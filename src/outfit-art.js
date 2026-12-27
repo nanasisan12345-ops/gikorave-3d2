@@ -1,6 +1,6 @@
 import { fittings, suitFitting } from './fit.js'
 import { wardrobe } from './outfit.js'
-import { glasses, strawHat, wear } from './wear-art.js'
+import { drawHat, glasses, hats, headphones, wear } from './wear-art.js'
 
 // Draw in the figure's own torso and head spaces, before mirroring the sprite.
 export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
@@ -103,6 +103,7 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
   // Over the hood; from the side there is only the one cup that shows.
   function phones() {
     if (eyes !== 3) return
+    if (side && wear.ready) return headphones(c, { side, x: 77, y: 98, ink, color })
     if (side) {
       pen('M84 27Q76 50 77 84', ink, 11)
       pen('M84 27Q76 50 77 84', color, 6)
@@ -121,7 +122,8 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
     c.translate(96, 75)
     c.scale(span, 1)
     c.translate(-96,-75)
-    if (eyes === 3 && (!suit || only === true)) {
+    if (eyes === 3 && (!suit || only === true) && wear.ready) headphones(c, { x: 95.7, y: 76, ink, color })
+    else if (eyes === 3 && (!suit || only === true)) {
       pen('M26 72C28 -2 163 -2 166 72', ink, 11)
       pen('M26 72C28 -2 163 -2 166 72', color, 6)
       for (const x of [28, 163]) {
@@ -131,8 +133,8 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       }
     }
     c.restore()
-    if (hat === 2 && only !== true && wear.ready)
-      return strawHat(c, { view: back ? 'back' : side ? 'side' : 'front', x: side ? suit ? 109 : 101 : 96, brim, wide: width * .89, size: character.size, ink, color })
+    if (hats[hat] && only !== true && wear.ready)
+      return drawHat(c, { kind: hat, sway, view: back ? 'back' : side ? 'side' : 'front', x: side ? suit ? 109 : 101 : 96, brim, width, size: character.size, ink, color })
     if (hat && only !== true) {
       c.save()
       c.translate(side ? suit ? 109 : 101 : 96, brim)
@@ -190,7 +192,7 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       c.translate(animal ? 41 : 45, 0)
       c.scale(animal ? .74 : .72, 1)
     }
-    const real = eyes === 1 && wear.ready
+    const real = (eyes === 1 || eyes === 2) && wear.ready
     for (const s of [-1, 1]) {
       if (blush > 1) for (let j = -1; j <= 1; j++)
         pen('M' + (96 + s * 41 + j * 5) + ' ' + (frog ? 77 : y + 14) + 'l-2 5', wardrobe[6][2][blush], 3.2)
@@ -207,7 +209,13 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
         c.restore()
       }
     }
-    if (real) glasses(c, {
+    if (real && eyes === 2) glasses(c, {
+      kind: 'shades', ink,
+      rims: [-1, 1].map(s => ({ x: 96 + s * spread, y, rx: 22, ry: 15, flip: s < 0 })),
+      bridge: [96 - Math.max(5, spread - 19), 96 + Math.max(5, spread - 19), y - 6],
+      temples: [-1, 1].map(s => [96 + s * (spread + 22), y - 7, 96 + s * (spread + 32), y - 10]),
+    })
+    else if (real) glasses(c, {
       ink,
       rims: [-1, 1].map(s => ({ x: 96 + s * spread, y, rx: 18, ry: 16, flip: s < 0 })),
       bridge: [113 - spread, 79 + spread, y - 3],
@@ -221,6 +229,12 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
   function suitGlasses() {
     if (eyes !== 1 && eyes !== 2) return
     const dark = eyes === 2
+    if (dark && wear.ready) return glasses(c, side ? { kind: 'shades', ink, rims: [{ x: 142.5, y: 95, rx: 14.5, ry: 13.5, flip: true }], temples: [[129, 89, 104, 88]] } : {
+      kind: 'shades', ink,
+      rims: [-1, 1].map(s => ({ x: 96 + s * spread, y: y - .5, rx: 18.5, ry: 14, flip: s < 0 })),
+      bridge: [96 - (spread - 15.5), 96 + (spread - 15.5), y - 6],
+      temples: [-1, 1].map(s => [96 + s * (spread + 18.5), y - 7, 96 + s * (spread + 30), y - 10]),
+    })
     if (!dark && wear.ready) return glasses(c, side ? { ink, rims: [{ x: 142, y: 93, rx: 13, ry: 14.5, flip: true }], temples: [[129, 91, 104, 88]] } : {
       ink,
       rims: [-1, 1].map(s => ({ x: 96 + s * spread, y, rx: 16.4, ry: 15.6, flip: s < 0 })),
