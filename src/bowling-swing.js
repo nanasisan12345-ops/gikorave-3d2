@@ -20,6 +20,8 @@ export function inHand({ x, z, dir, y = 0 }, s) {
   return { x: x + Math.sin(dir) * ahead - Math.cos(dir) * r, y: y + Math.max(.13, shoulder + s.low - Math.cos(s.a) * (s.reach + .08)), z: z + Math.cos(dir) * ahead + Math.sin(dir) * r }
 }
 export const bowlingOf = (p, time) => p.bowl ? p.bowl.at === null ? swing(0) : swing(time - p.bowl.at) : null
+// Is the ball in the hand of `p`? One that is on its way belongs to nobody, whoever stands ready for the next.
+export const holds = (p, time, stage) => stage !== 'roll' && !!bowlingOf(p, time) && (p.bowl.at === null ? stage !== 'walk' : time - p.bowl.at < letGoAt)
 // The arms of the drawing, in its own points; 141 of them are a metre.
 export function swingArms(p, s, side, back) {
   const dx = Math.sin(s.a) * s.reach * 141, dy = Math.cos(s.a) * s.reach * 141

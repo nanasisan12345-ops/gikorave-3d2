@@ -6,7 +6,7 @@ import { litMaterial, lit } from './lit.js'
 import { ballSize, lane, rack as fullRack, rate, roll } from './bowling-physics.js'
 import { cheers, current, marks, split, totals } from './bowling-score.js'
 import { clearing, lanes, residents } from './bowling-table.js'
-import { bowlingOf, inHand, letGoAt } from './bowling-swing.js'
+import { bowlingOf, holds, inHand, letGoAt } from './bowling-swing.js'
 import * as plan from './bowling-plan.js'
 import { moonWait } from './bowling-show.js'
 
@@ -388,7 +388,7 @@ export class LaneView {
   // The ball in the hand of `p`; called every frame for whoever stands on the lane.
   carry(p, time, ball) {
     const s = p && bowlingOf(p, time)
-    this.held = !!s && (p.bowl.at === null || time - p.bowl.at < letGoAt)
+    this.held = !!s && holds(p, time, this.stage())
     if (!this.held) return
     const h = inHand(p, s)
     this.ball.visible = this.below.visible = true

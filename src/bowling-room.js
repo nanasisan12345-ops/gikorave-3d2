@@ -134,8 +134,8 @@ export function alleyRoom({ player, scene, view, online, toast, faceOf, now, aud
     const p = bodyOf(v.seats[act.last.s]), near = Math.max(.12, 1 - Math.abs(l.x - player.x) / 13) * (alley.focus < 0 ? .5 : alley.focus === l.t ? 1 : .22)
     if (!act.rolled) {
       act.rolled = true
-      // Everybody but oneself takes the steps from here.
-      if (p && p !== player && l.since < letGoAt) { p.bowl = { at: act.start, ball: act.last.shot.ball }; p.gesture = null }
+      // Everybody but oneself takes the steps from here, and oneself too when the ball went by itself.
+      if (p && (p !== player || p.bowl?.at === null) && l.since < letGoAt) { p.bowl = { at: act.start, ball: act.last.shot.ball, x: act.last.shot.x / 1000 }; p.gesture = null }
     }
     if (!act.rang && l.since >= letGoAt) { act.rang = true; if (l.since < letGoAt + .4) sound?.throw_(act, near) }
     if (!act.told && l.after > .12) {
@@ -197,10 +197,10 @@ export function alleyRoom({ player, scene, view, online, toast, faceOf, now, aud
           carrying = p
         } else if (c.up <= 0) { p.bowl = null; Object.assign(p, { action: 'sit', x: slot.x, z: slot.z, dir: slot.dir, seat: seated(slot, 1) }); c.out = null }
         else {
-          const away = !up && c.out ? c.out : goal, k = c.up, gate = { x: plan.pairs[l.t >> 1] + (l.t & 1 ? .72 : -.72), z: 8.85 + mid }, [a, b, m] = k < .5 ? [slot, gate, k * 2] : [gate, away, k * 2 - 1]
-          const x = a.x + (b.x - a.x) * m, z = a.z + (b.z - a.z) * m, moving = k < 1
+          const rolling = l.stage() === 'roll', away = (!up || rolling) && c.out ? c.out : goal, k = c.up, gate = { x: plan.pairs[l.t >> 1] + (l.t & 1 ? .72 : -.72), z: 8.85 + mid }, [a, b, m] = k < .5 ? [slot, gate, k * 2] : [gate, away, k * 2 - 1]
+          const x = a.x + (b.x - a.x) * m, z = a.z + (b.z - a.z) * m, moving = k < 1 && !(up && rolling)
           Object.assign(p, { seat: null, x, z, action: moving ? 'walk' : 'idle', dir: moving ? Math.atan2((b.x - a.x) * (up ? 1 : -1), (b.z - a.z) * (up ? 1 : -1)) : Math.PI })
-          p.bowl = up && k > .5 ? { at: null, ball: residents[seat.npc].ball } : null
+          p.bowl = up && k > .5 && !rolling && l.stage() !== 'walk' ? { at: null, ball: residents[seat.npc].ball } : null
           if (p.bowl) carrying = p
         }
         p.unseen = !!args[0].hides?.(p)

@@ -5,6 +5,7 @@ import { best, current, fresh, frameDone, marks, split, streak, totals } from '.
 import { aimAt, approach, clearing, Lane, lanes, letGo, misses, residents, residentsEach, residentThrow, validHand } from '../src/bowling-table.js'
 import { Bowling, bowlingRoom } from '../worker/bowling.js'
 import { amount, works } from '../src/earnings.js'
+import { holds, letGoAt } from '../src/bowling-swing.js'
 import { readFile } from 'node:fs/promises'
 
 const luck = (seed = 1) => () => { seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x6d2b79f5 | 0; return ((seed ^ seed >>> 13) >>> 0) / 4294967296 }
@@ -256,4 +257,14 @@ test('bowling pays for a good game, less for a short one and never more than is 
   assert.equal(pay({ score: 20, length: 10 }), 0)
   assert.equal(works.bowling.town, true)
   assert.ok(balls.every((b, i) => !i || b.mass > balls[i - 1].mass))
+})
+test('a rolling ball is never taken back into a hand', () => {
+  // Somebody who stands ready for the next throw, and somebody who has just thrown.
+  const ready = { bowl: { at: null } }, thrown = { bowl: { at: 10 } }
+  for (const stage of ['walk', 'roll']) assert.equal(holds(ready, 12, stage), false)
+  for (const stage of ['ready', 'clear']) assert.equal(holds(ready, 12, stage), true)
+  assert.equal(holds(thrown, 10 + letGoAt - .1, 'walk'), true)
+  assert.equal(holds(thrown, 10 + letGoAt + .1, 'ready'), false)
+  for (const t of [10, 10.5, 12, 13]) assert.equal(holds(thrown, t, 'roll'), false)
+  assert.equal(holds({}, 12, 'ready'), false)
 })

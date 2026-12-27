@@ -112,6 +112,8 @@ export function bowlingGame({ wallet, panel, toast, sound: audio, volume, leave,
       if (player.bowl?.at == null) { player.bowl = { at: null, ball }; Object.assign(player, { x: plan.laneX(t) + x - .06, z: plan.stand + mid, dir: Math.PI, action: 'idle' }) }
       return
     }
+    // The time was up and the ball went by itself: nothing is left in the hand.
+    if (player.bowl?.at === null && l?.stage() === 'roll') player.bowl = null
     // After the throw one stays to see what falls.
     if (player.bowl || l?.act?.last.s === seat() && l.after < 1.1) return
     if (pose === 'sit') return
