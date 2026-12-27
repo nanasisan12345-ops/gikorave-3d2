@@ -27,6 +27,7 @@ import { Matches, shogiRules } from './matches.js'
 import { Cards } from './cards.js'
 import { Bowling } from './bowling.js'
 import { Easel } from './easel.js'
+import { Desk } from './desk.js'
 import { Dome } from './dome.js'
 import { Hideout } from './hideout.js'
 import { Karaoke } from './karaoke.js'
@@ -55,6 +56,7 @@ export class Town extends DurableObject {
   cards = new Cards(this)
   bowling = new Bowling(this, this.ctx.storage.kv)
   easel = new Easel(this, this.ctx.storage.kv)
+  desk = new Desk(this, this.ctx.storage.kv)
   dome = new Dome(this, this.ctx.storage.kv)
   hideout = new Hideout(this)
   karaoke = new Karaoke(this, this.ctx.storage.kv)
@@ -217,6 +219,12 @@ export class Town extends DurableObject {
       ws.serializeAttachment(state)
       if (state.tableActions > 40) return
       return this.easel.handle(ws, state, msg, now)
+    }
+    if (state.id && msg?.type === 'desk') {
+      state.tableActions = (state.tableActions || 0) + 1
+      ws.serializeAttachment(state)
+      if (raw.length > 1024 || state.tableActions > 24) return
+      return this.desk.handle(ws, state, msg, now)
     }
     if (state.id && msg?.type === 'dome') {
       state.tableActions = (state.tableActions || 0) + 1
@@ -399,7 +407,7 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, bowling: true, easel: true, dome: true, hideout: true, karaoke: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, bowling: true, easel: true, desk: true, dome: true, hideout: true, karaoke: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
         match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose

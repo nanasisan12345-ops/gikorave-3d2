@@ -40,7 +40,7 @@ export function wallModels(k,ground) {
   }
 }
 
-export function noticeBoard(player, panel, send) {
+export function noticeBoard(player, panel, send, desk) {
   let items = [], offset = 0, self = null, selected, alert = '', writer = crypto.randomUUID?.()
   let hidden = new Set(), mine = new Set()
   try {
@@ -98,15 +98,17 @@ export function noticeBoard(player, panel, send) {
   }
   function open(id) {
     selected = id
-    panel('街の伝言板','<div id="wallTabs"></div><div id="noteCount"></div>'+
+    const keeper = id === 'keeper'
+    panel('街の伝言板','<div id="wallTabs"></div>'+(keeper ? desk.html : '<div id="noteCount"></div>'+
       '<form id="noteForm"><select aria-label="伝言の種類" id="noteKind"></select>'+
       '<input id="noteText" maxlength="80" aria-label="伝言" placeholder="伝言を書く（80文字まで）" required><button>貼る</button></form>'+
       '<small>24時間で消えます。1人3枚、投稿間隔は1分。URL・連絡先・個人情報は書かないでください。</small>'+
-      '<div id="noteFeedback" role="status"></div><section id="noteList"></section>')
-    for (const w of [{name:'予定・募集'},...walls]) {
+      '<div id="noteFeedback" role="status"></div><section id="noteList"></section>'))
+    for (const w of [{name:'予定・募集'},...walls,...desk && !desk.hidden ? [{id:'keeper',name:'管理人へ'}] : []]) {
       const b = add($('wallTabs'),'button',w.name,()=>open(w.id))
       b.setAttribute('aria-pressed',String(w.id===id))
     }
+    if (keeper) return desk.open()
     for (const kind of categories) $('noteKind').add(new Option(kind,kind))
     $('noteForm').onsubmit = e=>{
       e.preventDefault()

@@ -105,6 +105,7 @@ import { boardView } from './board-view.js'
 import { matchUI } from './match-ui.js'
 import { shogiUI } from './shogi-ui.js'
 import { wallModels, noticeBoard } from './notice-board.js'
+import { keeperDesk } from './keeper-desk.js'
 import { coast } from './coast.js'
 import { upperStreet, stalls } from './harborland.js'
 import { club, moves, toggleDance } from './dance.js'
@@ -402,7 +403,8 @@ const seaside = seasideVisit(player,{
     }
   }
 })
-const notices = noticeBoard(player, panel, data=>onlineChat.note(data))
+const desk = keeperDesk(data=>onlineChat.desk(data))
+const notices = noticeBoard(player, panel, data=>onlineChat.note(data), desk)
 const bank = bankLine({ toast, hand: m => fire.message(m) || giving.message(m), opened(made) {
   const mine = ownPurse, say = made?.gift ? 'ようこそ！ はじめての方に' + made.gift + 'ポイをプレゼント。左上の「ポイ」でおさいふが見られます' : made?.moved ? 'これまでの' + made.moved + 'ポイを、街のおさいふに移しました' : ''
   if (say) setTimeout(() => { if (playing && ownPurse === mine) toast(say) }, 1400)
@@ -416,6 +418,7 @@ const film = cinema({ player, hall: () => inside?.film, volume: () => music.mute
 const onlineChat = townChat(player, scene, returnToArrival, {
   bank,
   easel: mona,
+  desk,
   dome: { connect: ok => stars.connect(ok), disconnect: () => stars.disconnect(), receive: m => stars.receive(m) },
   karaoke: { connect: (...args) => sing.connect(...args), disconnect: () => sing.disconnect(), receive: m => sing.receive(m) },
   hideout: { connect: ok => hideout.connect(ok), disconnect: () => hideout.disconnect(), receive: m => hideout.receive(m) },

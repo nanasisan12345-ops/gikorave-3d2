@@ -126,6 +126,26 @@
 #noteList strong { font-size:13px; color:#ffdcaa; }
 #noteList article div { display:flex; justify-content:flex-end; gap:6px; margin-top:4px; }
 #noteList button { font-size:12px; }
+#deskForm { display:grid; gap:7px; margin:9px 0 7px; }
+#deskForm[hidden], #deskStop[hidden] { display:none; }
+#deskForm select { justify-self:start; min-width:132px; min-height:44px; padding:7px 10px; font:inherit; font-size:16px;
+  color:#f4f7fb; background:#1a2334; border:1px solid #ffffff38; border-radius:9px; }
+#deskText { box-sizing:border-box; width:100%; min-height:84px; padding:10px; resize:vertical; font:inherit; font-size:16px; line-height:1.5;
+  color:#f4f7fb; background:#1a2334; border:1px solid #ffffff38; border-radius:9px; }
+#deskText::placeholder { color:#a9b6c6; }
+#deskText:focus-visible { outline:2px solid #b9efdb; outline-offset:1px; }
+#deskForm > div { display:flex; align-items:center; gap:6px; }
+#deskLeft { flex:1; font-size:12px; color:#c0cdd7; }
+#deskForm button, #deskList button { min-height:44px; padding:7px 16px; background:#33425a; }
+#deskForm #deskSend { background:#b9efdb; color:#143534; }
+#deskSaid { min-height:20px; font-size:13px; color:#ffdaa1; padding:9px 0 2px; }
+#deskList article { padding:13px 15px; margin:8px 0; border-radius:10px; background:#28354b; border-left:4px solid #ff9d8f; overflow-wrap:anywhere; }
+#deskList article[data-report='1'] { border-color:#92ecc9; }
+#deskList article.editing { background:#33476a; }
+#deskList article p { white-space:pre-line; }
+#deskList strong { font-size:13px; color:#ffdcaa; }
+#deskList article div { display:flex; justify-content:flex-end; gap:6px; margin-top:4px; }
+#deskList button { font-size:12px; }
 @media(max-width:480px) { #noteForm select { width:100%; } #wallTabs button { font-size:13px; flex:1; padding:5px; } }
 .streetActions { display:flex; gap:6px; margin-bottom:8px; }
 .streetChoice { width:100%; min-height:44px; border-radius:12px; margin:4px 0; padding:9px 5px;

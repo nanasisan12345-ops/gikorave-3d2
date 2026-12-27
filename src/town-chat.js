@@ -170,6 +170,7 @@ export function townChat(player, scene, onExit, options) {
     options.cards?.disconnect()
     options.bowling?.disconnect()
     options.easel?.disconnect()
+    options.desk?.disconnect()
     options.dome?.disconnect()
     options.hideout?.disconnect()
     options.karaoke?.disconnect()
@@ -249,6 +250,7 @@ export function townChat(player, scene, onExit, options) {
         options.cards?.connect(self.id, !!m.cards)
         options.bowling?.connect(self.id, !!m.bowling)
         options.easel?.connect(self.id, !!m.easel)
+        options.desk?.connect(!!m.desk)
         options.dome?.connect(!!m.dome)
         options.hideout?.connect(!!m.hideout)
         options.karaoke?.connect(self.id, !!m.karaoke)
@@ -282,6 +284,8 @@ export function townChat(player, scene, onExit, options) {
         options.bowling?.receive(m)
       } else if (m.type === 'easel') {
         options.easel?.receive(m)
+      } else if (m.type === 'desk') {
+        options.desk?.receive(m)
       } else if (m.type === 'dome') {
         options.dome?.receive(m)
       } else if (m.type === 'hideout') {
@@ -303,7 +307,7 @@ export function townChat(player, scene, onExit, options) {
       } else if (m.type === 'bank') {
         if (m.act !== 'offer' || !muted.has(m.id)) options.bank?.receive({ ...m, name: peers.get(m.id) })
         // From now on the server knows whose purse is open.
-        if (m.act === 'open' || m.act === 'keeper') guests.again()
+        if (m.act === 'open' || m.act === 'keeper') { guests.again(); options.desk?.again() }
       } else if (m.type === 'gesture') {
         guests.gesture(m.id, m.kind)
       } else if (m.type === 'pose' || m.type === 'gone') {
@@ -423,6 +427,11 @@ export function townChat(player, scene, onExit, options) {
     // Behind the monitors: people of the streets are shown although one sits in a room.
     watch: guests.watch,
     muted: (id) => muted.has(id),
+    desk(payload) {
+      if (!self || socket?.readyState!==1) return false
+      send({type:'desk',...payload})
+      return true
+    },
     note(payload) {
       if (!self || socket?.readyState!==1) return false
       send({type:'notes',...payload})
