@@ -98,7 +98,7 @@ export function bicycle(color) {
 // The night tells every lamp of a bicycle at once.
 export const dusk = { night: 0 }
 
-// The bicycles on their stands, turned a little each in their own way, as one piece for all racks.
+// The bicycles on their stands, turned a little each in their own way, as one piece.
 const stands = [.11, -.13, 0, .09, -.10]
 function row(low) {
   const at = (x, y, z, turn = 0) => new T.Matrix4().makeRotationX(turn).setPosition(x, y, z), list = []
@@ -146,7 +146,7 @@ export function bikeRacks(k, world, outside) {
     k.group(r.x, y, r.z, r.yaw, () => {
       const px = -(1.5 + .3 * S)
       k.plane(px, 1.585 * S, .0735 * S, .43 * S, .2 * S, label('駐輪場', '#1d3f6b', '#f7f2e4'))
-      k.plane(px, 1.4 * S, .0735 * S, .43 * S, .086 * S, label('どこでも返せます', '#4d5a68', '#f7f2e4'))
+      k.plane(px, 1.4 * S, .0735 * S, .43 * S, .086 * S, label('どこで降りてもOK', '#4d5a68', '#f7f2e4'))
       k.glow(px, 2.3 * S, .28 * S, .9, 0xffd9a0, .5)
       k.light(px + .9, .03, .75, 4.4, 3.2, 0xffd2a0, .5)
       for (let i = 0; i < parked.length; i++) if (parked[i]) k.shade((i - 2) * pitch, .004, .31 * S + (isLong(parked[i]) ? .82 : .3), .62, isLong(parked[i]) ? 2.9 : 1.85)

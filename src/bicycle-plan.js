@@ -25,12 +25,9 @@ export const behind = p => ({ x: p.x - gap * sin(p.dir), z: p.z - gap * cos(p.di
 export const parked = [1, 3, 5, 2, 4], pitch = .6
 
 // yaw is the side from which one takes a bicycle. Measured against the walls, doors, seats and the walks of the residents.
+// One place for the whole town, by the wish of its keeper (2026-12-28).
 export const racks = [
-  { name: '開発局通り', x: -9.8, z: 20.5, yaw: 0 },
   { name: '噴水広場', x: -10.1, z: -23, yaw: PI / 2 },
-  { name: '西の商店街', x: -27.2, z: -20.8, yaw: 0 },
-  { name: '南通り', x: -26.5, z: 52, yaw: PI / 2 },
-  { name: 'ギコシーサイド', x: 37, z: 4.5, yaw: 0 },
 ]
 // From the frame of a rack to the town: `along` the row, `out` to the open side.
 export const rackPoint = (r, along, out) => ({ x: r.x + along * cos(r.yaw) + out * sin(r.yaw), z: r.z - along * sin(r.yaw) + out * cos(r.yaw) })
