@@ -1,5 +1,6 @@
 import { fittings, suitFitting } from './fit.js'
 import { wardrobe } from './outfit.js'
+import { glasses, strawHat, wear } from './wear-art.js'
 
 // Draw in the figure's own torso and head spaces, before mirroring the sprite.
 export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
@@ -130,6 +131,8 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       }
     }
     c.restore()
+    if (hat === 2 && only !== true && wear.ready)
+      return strawHat(c, { view: back ? 'back' : side ? 'side' : 'front', x: side ? suit ? 109 : 101 : 96, brim, wide: width * .89, size: character.size, ink, color })
     if (hat && only !== true) {
       c.save()
       c.translate(side ? suit ? 109 : 101 : 96, brim)
@@ -187,10 +190,11 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
       c.translate(animal ? 41 : 45, 0)
       c.scale(animal ? .74 : .72, 1)
     }
+    const real = eyes === 1 && wear.ready
     for (const s of [-1, 1]) {
       if (blush > 1) for (let j = -1; j <= 1; j++)
         pen('M' + (96 + s * 41 + j * 5) + ' ' + (frog ? 77 : y + 14) + 'l-2 5', wardrobe[6][2][blush], 3.2)
-      if (eyes !== 1 && eyes !== 2) continue
+      if (eyes !== 1 && eyes !== 2 || real) continue
       const x = 96 + s * spread
       pen('M' + (x + s * 18) + ' ' + y + 'l' + s * 12 + ' -6', ink, 3.2)
       if (eyes === 1) {
@@ -203,7 +207,13 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
         c.restore()
       }
     }
-    if (eyes === 1 || eyes === 2)
+    if (real) glasses(c, {
+      ink,
+      rims: [-1, 1].map(s => ({ x: 96 + s * spread, y, rx: 18, ry: 16, flip: s < 0 })),
+      bridge: [113 - spread, 79 + spread, y - 3],
+      temples: [-1, 1].map(s => [96 + s * (spread + 18), y - 1, 96 + s * (spread + 30), y - 6]),
+    })
+    else if (eyes === 1 || eyes === 2)
       pen('M' + (113 - spread) + ' ' + y + 'Q96 ' + (y - 9) + ' ' + (79 + spread) + ' ' + y, ink, 3)
     c.restore()
   }
@@ -211,6 +221,12 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
   function suitGlasses() {
     if (eyes !== 1 && eyes !== 2) return
     const dark = eyes === 2
+    if (!dark && wear.ready) return glasses(c, side ? { ink, rims: [{ x: 142, y: 93, rx: 13, ry: 14.5, flip: true }], temples: [[129, 91, 104, 88]] } : {
+      ink,
+      rims: [-1, 1].map(s => ({ x: 96 + s * spread, y, rx: 16.4, ry: 15.6, flip: s < 0 })),
+      bridge: [113 - spread, 79 + spread, y - 4],
+      temples: [-1, 1].map(s => [96 + s * (spread + 16.4), y - 2, 96 + s * (spread + 30), y - 6]),
+    })
     if (side) {
       pen('M129 91Q116 87 104 88', ink, 3)
       if (dark) shape('M128 86Q142 82 157 87L155 100Q142 111 130 101Z', 'rgba(27,32,61,.62)', 3)

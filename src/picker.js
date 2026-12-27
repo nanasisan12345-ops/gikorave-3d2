@@ -1,6 +1,7 @@
 import { characters, restoreAvatar, rememberAvatar } from './characters.js'
 import { drawFigure } from './avatar.js'
 import { keeperLook, lookOf } from './keeper-look.js'
+import { whenWorn } from './wear-art.js'
 
 export function avatarPicker(player, robe, worn) {
   const $ = (id) => document.getElementById(id)
@@ -80,5 +81,7 @@ export function avatarPicker(player, robe, worn) {
     show((characters[chosen()] ?? keeperLook).group)
   }
   arrive()
+  // The pictures of the hat and the glasses are unpacked a moment after the page has opened.
+  whenWorn(() => rotate(0))
   return { redraw: () => rotate(0), arrive }
 }

@@ -77,6 +77,10 @@ export const moneyPictures = async () => Object.fromEntries(await Promise.all(mo
 export const emaPictures = async () => Object.fromEntries(await Promise.all((await readdir(new URL('../assets/ema/', import.meta.url))).filter((n) => n.endsWith('.webp'))
   .map(async (n) => [n.slice(0, -5), 'data:image/webp;base64,' + (await readFile(new URL('../assets/ema/' + n, import.meta.url))).toString('base64')])))
 
+// The layers of what visitors wear (tools/blender/wear.py): the page puts them together (src/wear-art.js).
+export const wearPictures = async () => Object.fromEntries(await Promise.all((await readdir(new URL('../assets/wear/', import.meta.url))).filter((n) => n.endsWith('.webp'))
+  .map(async (n) => [n.slice(0, -5), 'data:image/webp;base64,' + (await readFile(new URL('../assets/wear/' + n, import.meta.url))).toString('base64')])))
+
 // Fittings and goods for the rooms rebuilt after the original floor plans.
 export async function originModels() {
   const names = (await readdir(new URL('../assets/', import.meta.url)))

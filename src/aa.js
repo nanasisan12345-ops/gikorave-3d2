@@ -1,3 +1,4 @@
+import { hatted } from './outfit.js'
 // Line art for the eight additional monochrome residents. The distinctive
 // contours stay readable at street scale. Expressions use paths, not fonts.
 const heads = {
@@ -9,6 +10,13 @@ const heads = {
   stripe: 'M31 71L54 9L85 37H108L131 9L162 72L152 81L162 91L128 112H63L30 91L41 81Z',
   breeze: 'M25 78L34 13L76 42L123 37L152 22L166 87Q165 111 127 113H62Q22 111 25 78Z',
   moon: 'M37 80C36 18 155 18 155 79C155 126 36 126 37 80Z',
+}
+// The same heads with the ears tucked under a hat.
+const tucked = {
+  hook: 'M34 79C34 46 62 38 96 38C132 38 160 48 159 84Q161 110 130 112L57 112Q26 109 34 79Z',
+  stripe: 'M31 71C36 44 62 37 96 37C130 37 157 44 162 72L152 81L162 91L128 112H63L30 91L41 81Z',
+  breeze: 'M25 78C26 46 60 38 96 38C132 38 164 48 166 87Q165 111 127 113H62Q22 111 25 78Z',
+  apple: 'M34 81C34 52 62 43 96 43C130 43 155 52 154 84Q152 116 96 114Q35 115 34 81Z',
 }
 export function aaHead(
   c,
@@ -22,7 +30,8 @@ export function aaHead(
     fill(path, color)
     line(path, w)
   }
-  if (key === 'moon')
+  const hat = hatted(outfit)
+  if (key === 'moon' && !hat)
     for (const x of [44, 148]) {
       oval(x, 42, 26, 27)
       oval(x, 42, 23, 24, fur)
@@ -38,10 +47,10 @@ export function aaHead(
     c.restore()
   }
   const design = { noel: 'hook', snow: 'doze', holly: 'lens' }[key] ?? key
-  const d =
-    key === 'apple'
+  const d = hat && tucked[design] ||
+    (key === 'apple'
       ? 'M34 81L30 31L68 47Q97 42 125 47L158 30L154 84Q152 116 96 114Q35 115 34 81Z'
-      : heads[design]
+      : heads[design])
   fill(d)
   c.save()
   c.clip(new Path2D(d))
@@ -51,13 +60,13 @@ export function aaHead(
       'M34 61L69 66L30 74Z M158 61L123 66L162 74Z M73 29L81 52L89 31L96 56L104 31L111 52L121 29Z',
       '#9baaba',
     )
-    if (!back) fill('M47 49L56 24L70 41Z M145 49L130 24L121 41Z', soft)
+    if (!back && !hat) fill('M47 49L56 24L70 41Z M145 49L130 24L121 41Z', soft)
   }
-  if (key === 'breeze' && !back) fill('M41 27L61 42L41 50Z M129 42L147 31L151 52Z', shadow)
-  if (key === 'hook' && !back) fill('M148 25L127 40L150 49Z', soft)
+  if (key === 'breeze' && !back && !hat) fill('M41 27L61 42L41 50Z M129 42L147 31L151 52Z', shadow)
+  if (key === 'hook' && !back && !hat) fill('M148 25L127 40L150 49Z', soft)
   c.restore()
   line(d, 3.15)
-  if (key === 'hook') shape('M60 19L33 33L33 54L65 36Z', shadow, 2.8)
+  if (key === 'hook' && !hat) shape('M60 19L33 33L33 54L65 36Z', shadow, 2.8)
   if (key === 'apple' && !outfit?.[0]) {
     c.save()
     c.translate(96, 45)

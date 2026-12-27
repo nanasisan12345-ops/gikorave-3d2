@@ -50,6 +50,8 @@ export function outfits() {
   }
 }
 
+// Under a hat the ears that stand up are tucked away. The headband of the festival staff is not a hat.
+export const hatted = outfit => !!outfit?.[0] && outfit[0] !== 5
 export function dress(base, outfit) {
   if (!outfit) return base
   const [, , , , body, line] = outfit

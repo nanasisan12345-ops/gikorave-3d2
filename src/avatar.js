@@ -18,8 +18,9 @@ import { characters } from './characters.js'
 import { aaHead } from './aa.js'
 import { details } from './details.js'
 import { loungeSurface } from './recline.js'
-import { dress } from './outfit.js'
+import { dress, hatted } from './outfit.js'
 import { outfitArt } from './outfit-art.js'
+import { wear } from './wear-art.js'
 import { regularLook } from './regular-look.js'
 import { bowlingOf, swingArms } from './bowling-swing.js'
 import { drawKeeper, keeperLook, lookOf, suitPose, wornAt } from './keeper-look.js'
@@ -378,7 +379,11 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
       else layers.head(face, talk, clothes?.crown)
       return
     }
-    const head = [
+    const hat = hatted(outfit)
+    const head = hat && [
+      'M28 80C30 45 62 36 96 36C130 36 162 45 164 80 Q169 105 136 111 Q98 117 54 111 Q23 107 28 80Z',
+      'M26 79C28 44 60 35 96 35C132 35 164 44 166 80 C172 129 14 128 26 79Z',
+    ][type] || [
       'M28 80 L47 12 L79 38 Q96 35 116 38 L148 12 L164 80 Q169 105 136 111 Q98 117 54 111 Q23 107 28 80Z',
       'M26 79 L38 18 Q40 10 46 15 L76 37 Q93 33 114 36 L147 14 Q153 10 154 19 L166 80 C172 129 14 128 26 79Z',
       'M26 74 C26 12 164 12 165 74 C166 128 24 128 26 74Z',
@@ -388,7 +393,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     c.save()
     c.clip(new Path2D(head))
     fill('M18 63 Q32 109 80 107 Q144 114 174 84 L170 126 H19Z', cool)
-    if (type < 2 && !back)
+    if (type < 2 && !back && !hat)
       fill(
         type === 0
           ? 'M42 49 L49 24 L62 38Z M130 39 L146 24 L151 49Z'
@@ -461,7 +466,7 @@ function animatedPortrait(person, distant = false, high = 224) {
         : motion.sitting === 1
           ? 'sit'
           : null
-    const id = [lookOf(person), frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.rod, motion.grip?.arm, motion.flush, Math.round((motion.hic || 0) * 6), motion.hic && motion.turned, person.outfit, person.photo?.face, motion.ride && motion.still && motion.ride.key].join('-')
+    const id = [lookOf(person), frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.rod, motion.grip?.arm, motion.flush, Math.round((motion.hic || 0) * 6), motion.hic && motion.turned, person.outfit, person.outfit && wear.ready, person.photo?.face, motion.ride && motion.still && motion.ride.key].join('-')
     // Breathing is handled by the mesh. Reuse the still pose between expressions.
     if (!motion.keys && !motion.balance && motion.rod !== 2 && (resting || motion.still) && view === id) return tex
     if (!tex) {

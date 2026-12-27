@@ -1,3 +1,4 @@
+import { hatted } from './outfit.js'
 // Additional layers for the AA figures. All coordinates use the same 192 × 224
 // drawing space as the arm and leg joints, including in the entry preview.
 const paper = '#fff9ed',
@@ -139,14 +140,16 @@ export function details(c, character, { pen, fill, oval }, { back, side, frame, 
       frog = key === 'frog',
       penguin = key === 'penguin',
       dj = key === 'dj'
-    if (bear || tanuki) {
+    // Under a hat no ears stand up.
+    const hat = hatted(outfit)
+    if ((bear || tanuki) && !hat) {
       for (const s of both) {
         const x = 96 + s * 47
         spot(x, bear ? 41 : 45, bear ? 24 : 21, bear ? 24 : 22, fur)
         if (!back) oval(x, 43, 13, 13, bear ? '#a56443' : '#53383a')
       }
     }
-    if (rabbit) {
+    if (rabbit && !hat) {
       for (const s of both)
         pivot(96 + s * 24, 61, sway * 0.07, () => {
           const d =
@@ -160,9 +163,9 @@ export function details(c, character, { pen, fill, oval }, { back, side, frame, 
     const outline = rabbit
       ? 'M34 82 C35 39 74 43 96 43 C126 42 159 51 158 84 C157 128 32 127 34 82Z'
       : fox
-        ? 'M42 70 L35 10 Q61 17 79 39 Q96 36 114 39 Q138 14 157 10 L151 67 L174 85 L149 88 L156 96 L114 112 Q96 118 76 112 L34 96 L44 89 L17 86Z'
+        ? hat ? 'M42 70C46 44 70 37 96 37C122 37 146 44 151 67L174 85 L149 88 L156 96 L114 112 Q96 118 76 112 L34 96 L44 89 L17 86Z' : 'M42 70 L35 10 Q61 17 79 39 Q96 36 114 39 Q138 14 157 10 L151 67 L174 85 L149 88 L156 96 L114 112 Q96 118 76 112 L34 96 L44 89 L17 86Z'
         : dj
-          ? 'M28 78L40 14L78 38Q95 35 115 38L152 14L164 78 C174 128 16 128 28 78Z'
+          ? hat ? 'M28 78C30 46 62 36 96 36C130 36 162 46 164 78 C174 128 16 128 28 78Z' : 'M28 78L40 14L78 38Q95 35 115 38L152 14L164 78 C174 128 16 128 28 78Z'
           : frog
             ? 'M24 79 Q27 58 47 52 Q95 29 149 52 Q169 65 168 84 C168 126 20 127 24 79Z'
             : penguin
@@ -182,11 +185,11 @@ export function details(c, character, { pen, fill, oval }, { back, side, frame, 
       }
       if (fox) {
         fill('M26 5H171V67L141 53L113 39Q96 49 81 40L44 59L37 72Z', '#ffa349')
-        if (!back) fill('M44 22L67 42L47 53Z M148 22L125 42L145 53Z', '#b5443e')
+        if (!back && !hat) fill('M44 22L67 42L47 53Z M148 22L125 42L145 53Z', '#b5443e')
       }
       if (tanuki && !back)
         fill('M22 67Q54 34 96 63Q140 34 170 68L175 91Q124 106 96 80Q70 107 17 90Z', '#55383b')
-      if (dj && !back) fill('M46 28L65 43L45 55Z M146 28L127 43L147 55Z', '#ed93ba')
+      if (dj && !back && !hat) fill('M46 28L65 43L45 55Z M146 28L127 43L147 55Z', '#ed93ba')
       if (bear || rabbit) fill('M21 81 Q72 129 169 86 L157 130H24Z', shadow)
       else {
         c.save()

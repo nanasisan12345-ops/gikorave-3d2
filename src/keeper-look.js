@@ -1,4 +1,4 @@
-import { wardrobe } from './outfit.js'
+import { hatted, wardrobe } from './outfit.js'
 // The keeper of the town: a cream-coloured furry suit with the hood up, drawn from the keeper's own
 // design. Only the keeper's purse opens it (worker/town.js), so it is not in the list of characters.
 export const keeperLook = { key: 'keeper', name: '管理人', fur: '#fae4bd', shadow: '#dfc297', ink: '#1f1611', size: 1, group: 'keeper' }
@@ -123,6 +123,8 @@ const art = {
   trunkRim: open(through(trunkRight, true)) + open(mirror(through(trunkRight, true))) + 'M80 194.4H112',
   trunkSideRim: open(trunkSide.slice(0, 13 * 14)), tailRim: open(rim(tailAt)),
   hood: path(hood), hoodInk: coat(below(hoodEdge), { long: 9.6 }) + coat(below(mirror(hoodEdge)), { long: 9.6, out: -1 }),
+  hoodWhole: coat(hoodOut, { long: 9.6 }) + coat(mirror(hoodOut), { long: 9.6, out: -1 }),
+  hoodSideWhole: coat(through(hoodBehind, true), { long: 9.5, out: -1 }) + coat(hoodBrow.filter(([x]) => x > 110), { long: 8, gap: 2.4 }),
   // Drawn through between the ears, except where the hair parts.
   crown: open(crownRight) + open(mirror(crownRight)),
   face: path(face), faceInk: path(through([[74.5, 136.2], [60, 132.5], [46, 121], [40.4, 102], [42, 86], [54, 69], [74, 57], [96, 53.6], [118, 57], [138, 69], [150, 86], [151.6, 102], [146, 121], [132, 132.5], [117.5, 136.2]], true), true),
@@ -290,7 +292,8 @@ export function drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side
   if (!back && !rest) for (const i of side ? [0] : [0, 6]) if (raised(i)) arm(i)
 
   function head() {
-    const lift = sway * .05
+    // Under a hat the ears are tucked away, and the fur of the hood runs on where they were.
+    const lift = sway * .05, hat = hatted(outfit)
     // Bare, the hood runs into the coat. Over clothes it ends in a line.
     if (!bare) {
       const under = new Path2D(), half = side ? 32 : outfit[2] ? 40 : 34
@@ -298,15 +301,15 @@ export function drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side
       within(under, () => pen(side ? art.hoodSide : art.hood, ink, 7.4))
     }
     if (side) {
-      pivot(107, 30, lift, () => {
+      if (!hat) pivot(107, 30, lift, () => {
         furry(art.earFar, art.earFarInk, art.earFarRim, 3, shadow)
         strokes(fan(105.5, 14.5, 2.4))
       })
-      furry(art.hoodSide, art.hoodSideInk, art.hoodSideRim)
+      furry(art.hoodSide, hat ? art.hoodSideWhole : art.hoodSideInk, art.hoodSideRim)
       within(art.hoodSide, () => fill('M28 121q3 4 7 5q1 3 6 3q2 3 6 2q3 3 7 2q3 3 7 1q3 3 7 1q3 1 5 3L70 146H20Z', dark))
       clothes?.phones()
       clothes?.crown()
-      pivot(80, 42, -lift, () => {
+      if (!hat) pivot(80, 42, -lift, () => {
         pen(art.earNearRim, ink, 2.7)
         fill(art.earNear)
         within(art.earNear, () => fill('M60 36q3 3 6 2q2 3 5 2q3 2 7 3L74 50H58Z', dark))
@@ -322,11 +325,11 @@ export function drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side
       return
     }
     if (!rest) pen(art.hoodTips, ink, 2.7)
-    furry(art.hood, art.hoodInk, art.hoodRim)
+    furry(art.hood, hat ? art.hoodWhole : art.hoodInk, art.hoodRim)
     pen(art.crown, ink, line)
     strokes(fan(96, 32.5, 3))
     clothes?.phones()
-    for (const i of [0, 1]) pivot(i ? 136 : 56, 41, lift * (i ? 1 : -1), () => {
+    if (!hat) for (const i of [0, 1]) pivot(i ? 136 : 56, 41, lift * (i ? 1 : -1), () => {
       const s = i ? 1 : -1
       pen(art.earRims[i], ink, 2.7)
       fill(art.ears[i])
