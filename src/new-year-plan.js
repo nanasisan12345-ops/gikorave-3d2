@@ -30,6 +30,16 @@ export const cakes = { x: 0, z: -8, yaw: 0, wide: 2.52, deep: 2.12, tall: 2.3 }
 // The pines on both sides of the steps to the hall of the shrine.
 export const gate = [[-56.5, -26.95], [-51.5, -26.95]].map(([x, z], i) => ({ x, z, yaw: Math.PI, turn: i ? -.22 : .22 }))
 export const pineRadius = .17
+// The great votive tablet stands at the right hand of the path of the shrine and looks at whoever comes in.
+export const tablet = { x: -57.9, z: -29.9, yaw: Math.PI - .2, wide: 2.62, deep: 1.05, tall: 1.9 }
+
+// Every New Year has a picture of its own. From December on it is the year to come.
+export const yearOf = now => { const d = new Date(now + 9 * 3600000); return d.getUTCFullYear() + (d.getUTCMonth() === 11 ? 1 : 0) }
+const digits = '〇一二三四五六七八九', numeral = n => n < 10 ? digits[n] : (n < 20 ? '' : digits[Math.floor(n / 10)]) + '十' + (n % 10 ? digits[n % 10] : '')
+export function nameOf(year) {
+  const n = year - 2018, animal = (year + 8) % 12, branch = '子丑寅卯辰巳午未申酉戌亥'[animal]
+  return { era: '令和' + (n === 1 ? '元' : numeral(n)) + '年', sign: '甲乙丙丁戊己庚辛壬癸'[(year + 6) % 10] + branch + '歳', branch, animal }
+}
 
 export function layout(doors) {
   const rings = [], pines = []
@@ -46,4 +56,4 @@ export function layout(doors) {
 }
 
 // What one cannot walk through while the dress is up.
-export const blocks = pines => [{ x: cakes.x, z: cakes.z, w: cakes.wide, d: cakes.deep, h: cakes.tall }, ...pines.map(p => ({ x: p.x, z: p.z, r: pineRadius, h: 1.15 }))]
+export const blocks = pines => [{ x: cakes.x, z: cakes.z, w: cakes.wide, d: cakes.deep, h: cakes.tall }, { x: tablet.x, z: tablet.z, w: tablet.wide, d: tablet.deep, h: tablet.tall }, ...pines.map(p => ({ x: p.x, z: p.z, r: pineRadius, h: 1.15 }))]

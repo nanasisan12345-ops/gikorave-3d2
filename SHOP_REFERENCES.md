@@ -432,4 +432,5 @@
 - しめ飾りの部材と大きさ　[玉飾り](https://item.rakuten.co.jp/okazari/w-55/)（5寸玉70〜80cm、7寸玉100×50cm）、[キナリノ](https://kinarino.jp/cat6/33550)。
 - 飾る時期　[ウェザーニュース](https://weathernews.jp/news/202512/250066/)、[お正月の飾りのQ&A](https://www.rakuten.co.jp/yushoudo/contents/shougastuqa/)（28日までに飾る。29日と31日は避ける。松の内は関東で1月7日まで）。
 - 写真は形を見るためだけに使い、写していない。店のページは検索結果の要約で確かめた。広場の鏡餅は実物よりずっと大きく（高さ約2.3m）、街の目印として考えた。
+- 大絵馬の大きさ　[丹生官省符神社の「未」の大絵馬](https://www.kanaloco.jp/news/culture/article-1326547.html)（高さ約2.1m、幅約3.2m。検索結果の要約で確認）を街の縮尺に合わせた。形と飾り方は、利用者が見せた令和六年の龍の大絵馬の写真（五角形の板、日の丸、墨の文字、朱の印、太い木の足）。絵は写しておらず、十二支の絵・筆文字・印は2026-12-27に ChatGPT で描いたもの（[プロンプト](docs/EMA_PROMPT.md)）。日の丸は外した。
 - 編集用ファイルは assets/new-year.blend、再生成は tools/blender/new_year.py。

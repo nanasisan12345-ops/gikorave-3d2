@@ -17,8 +17,11 @@ const { southStreet } = await import('../src/south-street.js')
 const { racks, rackBlocks } = await import('../src/bicycle-plan.js')
 const { npcs } = await import('../src/actors.js')
 const { waterfrontModels, richNames } = await import('../tools/model.mjs')
-const { blocks, cakes, fronts, isNewYear, layout, pineRadius } = await import('../src/new-year-plan.js')
+const { blocks, cakes, fronts, isNewYear, layout, nameOf, pineRadius, tablet, yearOf } = await import('../src/new-year-plan.js')
 const { newYear } = await import('../src/new-year.js')
+const { paintTablet, letters } = await import('../src/ema-art.js')
+const { emaPictures } = await import('../tools/model.mjs')
+const { spots } = await import('../src/shrine.js')
 
 const root = new T.Group(), g = new Ground(), k = new Kit(root)
 const core = town(k, g, root)
@@ -40,7 +43,23 @@ test('every shop on the list has its door, and the models are packed', () => {
   for (const name of Object.keys(fronts)) assert.ok(g.doors.some(d => d.name === name), name)
   assert.equal(rings.length, Object.values(fronts).filter(f => f.hang).length)
   assert.equal(pines.length, Object.values(fronts).filter(f => f.pines).length * 2 + 2)
-  for (const n of ['pine', 'pine-low', 'ring', 'ring-low', 'mochi']) assert.ok(richNames.includes('ny-' + n), n)
+  for (const n of ['pine', 'pine-low', 'ring', 'ring-low', 'mochi', 'ema']) assert.ok(richNames.includes('ny-' + n), n)
+})
+test('the tablet carries the year to come, with its own animal, and is never blank', async () => {
+  assert.deepEqual([yearOf(at('2026-12-28T00:00:00')), yearOf(at('2026-12-31T23:59:59')), yearOf(at('2027-01-01T00:00:00')), yearOf(at('2027-12-28T00:00:00'))], [2027, 2027, 2027, 2028])
+  assert.deepEqual(nameOf(2027), { era: '令和九年', sign: '丁未歳', branch: '未', animal: 7 })
+  for (const [year, era, sign] of [[2024, '令和六年', '甲辰歳'], [2026, '令和八年', '丙午歳'], [2028, '令和十年', '戊申歳'], [2029, '令和十一年', '己酉歳'], [2038, '令和二十年', '戊午歳'], [2041, '令和二十三年', '辛酉歳']]) {
+    const n = nameOf(year)
+    assert.deepEqual([n.era, n.sign], [era, sign])
+  }
+  const pictures = await emaPictures()
+  assert.deepEqual(Object.keys(pictures).sort(), [...Array(12).keys(), 'letters', 'seals'].map(String).sort())
+  for (const [n, p] of Object.entries(pictures)) assert.ok(p.length < 300000, n + ' ' + p.length)
+  // Every date of the next sixty years can be written with the letters of the sheet.
+  assert.equal(new Set(letters).size, 36)
+  for (let y = 2027; y < 2087; y++) { const name = nameOf(y); for (const s of name.era + name.sign) assert.ok(letters.includes(s), y + ' ' + s) }
+  const c = document.createElement('canvas').getContext()
+  for (let year = 2027; year < 2039; year++) paintTablet(c, nameOf(year))
 })
 test('a pair of pines leaves the door free', () => {
   for (const [name, { pines: pair }] of Object.entries(fronts)) if (pair) assert.ok(pair[0] - pineRadius > .58, name)
@@ -75,6 +94,11 @@ test('it turns solid only when nobody stands there, keeps every door open and le
   for (const name of Object.keys(fronts)) {
     const d = g.doors.find(d => d.name === name), r = g.route(start, d), end = r.at(-1)
     assert.ok(end && Math.hypot(end.x - d.x, end.z - d.z) < .4 && r.every(p => g.can(p.x, p.z, .3)), name)
+  }
+  assert.ok(!g.can(tablet.x, tablet.z))
+  for (const [name, s] of Object.entries(spots)) {
+    const end = g.route(start, s).at(-1)
+    assert.ok(end && Math.hypot(end.x - s.x, end.z - s.z) < .4, name)
   }
   tick('2027-01-08T00:00:00')
   assert.ok(!festive.up && !outside.children[0].visible)

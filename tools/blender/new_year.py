@@ -1,5 +1,6 @@
 """New Year in the town: the pair of pines beside a door (kadomatsu), the straw ring above it (shimekazari)
-and the great rice cakes of the plaza (kagami mochi). Sources of the shapes: SHOP_REFERENCES.md.
+the great rice cakes of the plaza (kagami mochi) and the board of the
+great votive tablet at the shrine (ema; its picture is painted by src/ema-art.js). Sources of the shapes: SHOP_REFERENCES.md.
 Pines and rings are written in real measures and brought to the size of the town by S; the rice cakes are a
 landmark and have measures of their own. Game coordinates: x right, y up, z to the viewer. The pine stands on
 the ground at its origin, the ring hangs around its origin with the wall at z = 0. Run:
@@ -19,6 +20,8 @@ finishes.update({
     'paper': ('fbf9f2',0,.8,0), 'redpaper': ('c9202a',0,.6,0), 'goldpaper': ('f2bd3e',.3,.36,0), 'daidai': ('f08a1a',0,.42,0), 'calyx': ('5a7a30',0,.6,0),
     'cordred': ('cf1f2b',0,.4,0), 'cordwhite': ('fdf8ee',0,.45,0), 'cordgold': ('f0bf48',.3,.32,0),
     'mochi': ('f3ecdc',0,.62,0), 'hinoki': ('e6c48c',0,.55,0), 'hinokiedge': ('c99f62',0,.6,0), 'shade': ('5b4226',0,.9,0), 'felt': ('b8141f',0,.95,0), 'dais': ('2a1713',0,.22,0),
+    'emaback': ('c99a62',0,.69,0), 'emastile': ('b57a42',0,.69,0), 'emarail': ('b57a42',0,.61,0), 'emabarge': ('a5673a',0,.73,0), 'emaroof': ('6f4428',0,.73,0), 'emasill': ('8d5a34',0,.65,0), 'emapost': ('96603a',0,.69,0),
+    'granite': ('8e8f90',0,.92,0), 'copper': ('8a5a42',.75,.42,0), 'gilt': ('e3b04c',.8,.30,0), 'giltdark': ('b98432',.8,.36,0), 'iron': ('2b2a2c',.7,.48,0), 'lampiron': ('232326',.35,.52,0), 'cable': ('1c1b1d',0,.8,0),
     'brass': ('e0ab44',.4,.32,0), 'footlight': ('fff0cc',0,.2,1),
 })
 rnd = random.Random(2027)
@@ -395,6 +398,73 @@ def mochi():
         rbox('Lamp foot', s*1.08, base+.012, .90, .10, .024, .10, 'brass', .006, 1)
 
 
+def ema():
+    """A board of five corners in a stand of heavy timber: 2.5 wide, 1.62 tall, its lower edge at .20, its picture at z = .054.
+    The roughness of each wood names the way its grain runs: .61 along x, .65 along z, .69 upright, .73 down the gable (src/new-year.js)."""
+    w, e, h, y = 1.25, 1.22, 1.62, .20; k = (h-e)/w; stud = lambda name, x, y, z, r, mat, flat, n, m: ball(name, x, y, z, r, mat, r, r*flat, n, m)
+    with at(0, y, 0): plate('Board', [[(-w, 0), (w, 0), (w, e), (0, h), (-w, e)]], .10, 'emaback', .004, 1, -.05)
+    # A moulded frame laps over the picture: a broad outer strip and a thin inner one.
+    line = lambda x, up: (x, y+h-abs(x)*k+up)
+    for s in (-1, 1):
+        rbox('Stile', s*(w-.006), y+e/2-.01, .004, .076, e-.02, .150, 'emastile', .010, 3); rbox('Stile bead', s*(w-.053), y+e/2, .062, .016, e-.05, .022, 'emastile', .006, 3)
+    rbox('Lower rail', 0, y+.012, .004, 2*w+.068, .076, .156, 'emarail', .010, 3); rbox('Lower bead', 0, y+.058, .062, 2*w-.10, .016, .022, 'emarail', .006, 3)
+    # The gable: barge boards that meet at the ridge, two boards of the roof stepped over them, and copper on top.
+    out = w+.13
+    for s in (-1, 1):
+        order = lambda pts: pts if s > 0 else pts[::-1]
+        plate('Barge', [order([line(s*.001, -.058), line(s*(out-.05), -.058), line(s*(out-.015), -.030), line(s*out, .020), line(s*.001, .020)])], .045, 'emabarge', .008, 3, .078)
+        plate('Barge back', [order([line(s*.001, -.040), line(s*out, -.040), line(s*out, .020), line(s*.001, .020)])], .040, 'emabarge', .006, 2, -.125)
+        plate('Roof', [order([line(s*.001, .018), line(s*(out+.030), .018), line(s*(out+.030), .046), line(s*.001, .046)])], .310, 'emabarge', .006, 2, -.155)
+        plate('Roof top', [order([line(s*.001, .044), line(s*(out+.055), .044), line(s*(out+.055), .068), line(s*.001, .068)])], .350, 'emaroof', .006, 2, -.175)
+        plate('Copper', [order([line(s*.001, .066), line(s*(out+.066), .066), line(s*(out+.066), .078), line(s*.001, .078)])], .372, 'copper', .003, 2, -.186)
+        # Fittings on the ends of the barge boards, each held by nails with round heads.
+        a, b = s*(out-.20), s*(out-.012)
+        plate('End fitting', [order([line(a, -.052), line(s*(out-.055), -.052), line(s*(out-.022), -.026), line(b, .014), line(a, .014), line(a-s*.022, -.004), line(a-s*.010, -.019), line(a-s*.022, -.034)])], .005, 'gilt', .0018, 2, .123)
+        for d in (.040, .095, .150): u, v = line(s*(out-.022-d), -.019); stud('Nail', u, v, .129, .0085, 'giltdark', .6, 14, 8)
+    # The ridge: a gilt plate in the shape of the gable with a flower of six leaves.
+    plate('Ridge fitting', [[line(-.17, -.052), line(0, -.066), line(.17, -.052), line(.19, -.019), line(.17, .014), line(0, .016), line(-.17, .014), line(-.19, -.019)]], .005, 'gilt', .0018, 2, .123)
+    cx, cy = 0, y+h-.022
+    for i in range(6): t = tau*i/6; stud('Leaf', cx+.026*sin(t), cy+.026*cos(t), .129, .0165, 'gilt', .45, 16, 8)
+    stud('Heart', cx, cy, .133, .0125, 'giltdark', .8, 16, 10)
+    for s in (-1, 1): u, v = line(s*.135, -.019); stud('Nail', u, v, .129, .0085, 'giltdark', .6, 14, 8)
+    # The stand rests on two long stones, high enough to clear the stepping stones that lie before it.
+    for s in (-1, 1): rbox('Footing', s*.82, -.035, .0, .285, .09, 1.02, 'granite', .016, 3)
+    # The stand: two carved sills across, posts before and behind the board, and a rail through both.
+    for s in (-1, 1):
+        x = s*.82
+        side = [(-.44, 0), (-.30, 0), (-.275, .022), (-.20, .030), (.20, .030), (.275, .022), (.30, 0), (.44, 0), (.452, .055), (.440, .098), (.405, .118), (.392, .140), (.350, .172), (.285, .180), (.262, .200), (-.262, .200), (-.285, .180), (-.350, .172), (-.392, .140), (-.405, .118), (-.440, .098), (-.452, .055)]
+        profile('Sill', side, x-.095, x+.095, 'emasill', .010, 3)
+        for z, top in ((.128, .375), (-.140, 1.36)):
+            rbox('Post', x, (.16+top)/2, z, .105, top-.16, .088, 'emapost', .009, 3)
+            rbox('Post cap', x, top+.007, z, .121, .018, .104, 'copper', .006, 3)
+        # A brace from the back of the sill to the post.
+        with at(x, .20, -.385, .42): rbox('Brace', 0, .24, .0, .062, .56, .058, 'emapost', .008, 3)
+        for z, yy in ((.174, .262), (.174, .330)):
+            stud('Bolt', x, yy, z, .0125, 'iron', .7, 14, 8)
+            with at(x, yy, z-.002, half): lathe('Washer', [(0, 0), (.021, 0), (.021, .004), (.017, .006), (0, .006)], 'iron', 20)
+        # The rail comes out beside the sill and is held by a wedge.
+        rbox('Wedge', s*.962, .105, -.235, .030, .120, .024, 'emastile', .005, 2)
+    rbox('Through rail', 0, .105, -.235, 2.02, .075, .046, 'emarail', .008, 3)
+    for v in (.42, .98): rbox('Batten', 0, y+v, -.072, 2*w-.10, .085, .046, 'emarail', .008, 2)
+    # Two lamps of black iron on the ground light the picture from below: ribs behind, a hood, a bow and a plate.
+    for s in (-1, 1):
+        # The one to the right stands on a stepping stone.
+        x, z, u = s*.50, .58, -.005 if s > 0 else -.08
+        with at(x, .135+u, z, -.62, 0):
+            lathe('Lamp', [(0, -.092), (.030, -.092), (.036, -.086), (.036, -.074), (.058, -.070), (.066, -.060), (.068, .040), (.074, .046), (.074, .062), (.066, .064), (.062, .056)], 'lampiron', 40, cap=False)
+            for i in range(4): lathe('Rib', [(.060, -.054+.018*i), (.076, -.054+.018*i), (.076, -.047+.018*i), (.060, -.047+.018*i)], 'lampiron', 40, cap=False)
+            lathe('Reflector', [(.063, .057), (.052, .040), (.046, .034)], 'gilt', 40, cap=False); lathe('Lens', [(.060, .050), (.030, .056), (0, .058)], 'footlight', 32, cap=False)
+            n = 18; b = Bulk('lampiron'); m = [(-1.25+2.5*i/(n-1)) for i in range(n)]
+            v = [(r*sin(t), yy, -r*cos(t)) for r in (.074, .078) for yy in (.050, .115) for t in m]
+            f = []
+            for i in range(n-1): f += [(i, i+1, n+i+1, n+i), (2*n+i, 3*n+i, 3*n+i+1, 2*n+i+1), (n+i, n+i+1, 3*n+i+1, 3*n+i)]
+            b.add(v, f); b.emit('Hood', .6)
+        pipe('Bow', spline([(x+a, b+u, z) for a, b in ((-.082, .135), (-.084, .070), (-.070, .034), (0, .028), (.070, .034), (.084, .070), (.082, .135))], 5, False), .0065, 'lampiron', n=8)
+        for d in (-1, 1): stud('Screw', x+d*.084, .135+u, z, .013, 'iron', 1, 14, 8)
+        lathe('Foot plate', [(0, .001), (.085, .001), (.085, .009), (.078, .014), (.022, .016), (.020, .030), (0, .032)], 'lampiron', 36, x, u, z)
+        pipe('Cable', spline([(x, .080+u, z-.055), (x+s*.03, .020+u, z-.11), (x+s*.08, -.070, z-.20), (s*.655, -.071, z-.34), (s*.664, -.071, -.10), (s*.664, -.073, -.44), (s*.69, -.095, -.56)], 7, False), .0055, 'cable', n=7)
+
+
 def part(name, make, s=S, low=False):
     global fine
     fine = not low; begin(name)
@@ -403,6 +473,7 @@ def part(name, make, s=S, low=False):
 part('ny-pine', kadomatsu); part('ny-pine-low', kadomatsu, low=True)
 part('ny-ring', shimekazari); part('ny-ring-low', shimekazari, low=True)
 part('ny-mochi', mochi, 1)
+part('ny-ema', ema, 1)
 save('new-year')
 
 
