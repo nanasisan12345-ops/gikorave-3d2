@@ -31,7 +31,12 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify local music and game logic
-        run: pnpm test
+        shell: bash
+        run: pnpm test 2>&1 | tee test.log
+      # The log can only be read after signing in; the names of failed tests are shown to everybody.
+      - name: Name the failed tests
+        if: failure()
+        run: grep -E '✖|not ok|Error' test.log | head -9 | while read -r line; do echo "::error::$line"; done
       - name: Build
         run: pnpm build
       - name: Configure Pages

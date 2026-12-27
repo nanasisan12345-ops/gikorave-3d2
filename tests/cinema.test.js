@@ -169,7 +169,13 @@ test('the little film about manners: half a minute, from the clock alone, over b
     const a = new Manners(h), b = new Manners(h)
     // Somebody who comes in late sees what the others see.
     for (let t = 0; t < mannersLong; t += .25) { a.play(t, 'つぎの作品'); assert(pose(a).every(Number.isFinite), houses[h].name + ' ' + t) }
-    for (const t of [4, 12.3, 19, 25.1, 27.4, 29.5]) { a.play(t, ''); b.play(t, ''); assert.deepEqual(pose(a), pose(b), houses[h].name + ' ' + t) }
+    for (const t of [4, 12.3, 19, 25.1, 27.4, 29.5]) {
+      a.play(t, ''); b.play(t, '')
+      // The last bit of a power may differ between code that has just begun and code that has run for a while.
+      const x = pose(a), y = pose(b)
+      assert.equal(x.length, y.length, houses[h].name + ' ' + t)
+      x.forEach((v, i) => assert(Math.abs(v - y[i]) < 1e-9, houses[h].name + ' ' + t + ': ' + v + ' ' + y[i]))
+    }
     a.dispose(); b.dispose()
   }
 })
