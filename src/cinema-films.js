@@ -158,16 +158,16 @@ const tables = new Map()
 export function slots(day, h = 0) {
   const key = day * houses.length + h
   if (tables.has(key)) return tables.get(key)
-  const today = bill(day, h), list = []
-  for (let m = 0, k = 0; m < 60;) {
-    // The round begins with the first one again, so it is not the last one, too, if another fits.
-    const fit = [0, 1, 2].map(j => (k + j) % 3).filter(j => m * 60 + today[j].long + 30 <= 3600), after = j => Math.ceil((m * 60 + today[j].long + 30) / 300) * 5
-    const next = fit.find(j => j || after(j) < 60) ?? fit[0]
-    if (next == null) break
-    list.push({ m, k: next })
-    m = Math.ceil((m * 60 + today[next].long + 30) / 300) * 5
-    k = (next + 1) % 3
+  const today = bill(day, h), after = (m, j) => Math.ceil((m * 60 + today[j].long + 30) / 300) * 5
+  // One after the other as far as it goes. The round begins with the first one again, so another way is
+  // looked for when that one would be the last one, too; `strict` false: any end is good.
+  const fill = (list, m, strict) => {
+    const prev = list.at(-1)?.k ?? 2, fit = [1, 2, 3].map(j => (prev + j) % 3).filter(j => (list.length || !j) && (!strict || j !== prev) && m * 60 + today[j].long + 30 <= 3600)
+    if (m >= 60 || !fit.length) return !strict || prev && [0, 1, 2].every(k => list.some(s => s.k === k)) && m > 45 ? list : null
+    for (const k of fit) { const whole = fill([...list, { m, k }], after(m, k), strict); if (whole) return whole }
+    return null
   }
+  const list = fill([], 0, true) ?? fill([], 0, false)
   tables.set(key, list)
   return list
 }
