@@ -76,3 +76,11 @@
 - XDJ-AZ のデッキの切り替え　[販売店などの紹介](https://www.bhphotovideo.com/c/product/1852923-REG/alphatheta_xdj_az_professional_4_channel_all_in_one.html)（検索結果の抜粋で確認）。
 - DJM-A9 の説明書　[配布の写し](https://cdn01.4wall.com/cms/rentals/files/f6835eb526b3d2.pdf)　9、24〜26、31〜32、34、38〜41、45〜56、89ページ。図は写さず、並びと名前だけを参考にする。
 - CDJ-3000X の操作の一覧　[VirtualDJ の説明](https://virtualdj.com/manuals/hardware/alphatheta/cdj3000x/controls.html)。ステムやサンプラーはソフト側の機能なので入れない。
+
+## 2段目の試作（2026-12-28）
+- ふだんは4台とミキサーの全体。機材を押すと、その1台が画面いっぱいに映る。下の並び（全体・3・1・ミキサー・2・4・−・＋）で行き来する。ホイールか2本指でも大きさを変えられ、何もない所を動かすと位置がずれる。スマホの横向きは、はじめから1.7倍。
+- 全部のボタン・つまみ・フェーダー・スイッチ・画面・円盤が反応する。小さいつまみは、近くを押してもいちばん近い物を取る（`src/dj-touch.js`）。
+- 今の音のしくみで動く物　PLAY、CUE（押している間だけ鳴る）、HOT CUE 8つと消し方、LOOP IN/OUT と端の直し、4/8 BEAT LOOP の半分と2倍、RELOOP/EXIT、BEAT JUMP と拍の数、SEARCH、TRACK SEARCH、MEMORY・CALL・DELETE、QUANTIZE、SLIP（こする・輪）、JOG MODE、円盤の外側、TEMPO の4つの幅と RESET、画面の曲の一覧と全体の波形、2チャンネルの HI・MID・LOW・COLOR（フィルター）・フェーダー、クロスフェーダー、BEAT FX、ヘッドホンの CUE・MIX・LEVEL・MONO SPLIT、CENTER LOCK。
+- 動くだけで、画面に「音はこれから」と出る物　TRIM、MASTER LEVEL、EQ CURVE、フェーダーの曲がり方、CROSSFADER ASSIGN、逆再生のレバー、VINYL SPEED ADJUST、JOG FEEL、PAUSE の落ち方、GATE CUE など。記録の形を増やすので、サーバーの再配置と一緒に入れる。3・4番のチャンネルと外側の2台は3段目。
+- 決めてもらうこと　大きく映したときの大きさ。下の操作パネルを残すか。「おまかせ」「つなぐ」を残すか。
+- 画像　`docs/preview/dj-near-*.jpg`

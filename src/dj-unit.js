@@ -5,24 +5,22 @@ import { T, canvas } from './art.js'
 import { drawFigure } from './avatar.js'
 import { halo, lacquer } from './beat-cabinet.js'
 import { rich, richGeometry } from './rich.js'
-import { Lamps, cover, drawScreen, gear, mixerAt, mm, point, prints, screenSize, spots, table } from './dj-gear.js'
+import { Lamps, cover, drawList, drawScreen, gear, hotInks, mixerAt, mm, point, prints, screenSize, spots, table } from './dj-gear.js'
 import { at } from './dj-mix.js'
 import { amount, effects } from './dj-fx.js'
+import { faderOf } from './dj-moves.js'
 import neon from '../assets/dj/neon.json' with { type: 'json' }
 
 const { sin, cos, abs, exp, PI, min, max } = Math
 const { player, mixer } = gear, onMixer = (x, z) => ({ x: mixerAt[0] + x * mm, z: mixerAt[1] + z * mm }), high = y => table + y * mm
 export { table }
-// What the hands reach in the picture: the wheels of the first two players, crossfader, X-PAD and the key of BEAT FX.
+// What the hands reach while all of it is in the picture: the wheels of the first two players and the crossfader.
 export const reach = player.jog[2] * mm
 export const discs = spots.slice(0, 2).map(([x, z]) => ({ x, y: high(player.jog[3]), z: z + player.jog[1] * mm }))
 export const crossAt = { ...onMixer(...mixer.faders.cross), y: high(mixer.face + 10), half: mixer.faders.cross[2] * mm }
-export const fxKey = { ...onMixer(...mixer.rounds.fxon), y: high(mixer.rounds.fxon[3]), r: mixer.rounds.fxon[5] * mm }, fxPad = { ...onMixer(...mixer.xpad), y: high(mixer.xpad[4]), half: mixer.xpad[2] / 2 * mm }
 // One turn of the wheel, in ms of the song: 33 1/3 rounds a minute.
 export const round = 1800
-const orange = 0xff9a2e, green = 0x3dff7a, blue = 0x3f9dff, white = 0xeaf2ff, red = 0xff3b30, amber = 0xffc04a, 
-  // The letters on the keys stay readable: deep colours, not bright ones.
-  hot = [0xd98a00, 0x0cb24e, 0x2a62ff, 0xf04a12]
+const orange = 0xff9a2e, green = 0x3dff7a, blue = 0x3f9dff, white = 0xeaf2ff, red = 0xff3b30, hot = hotInks.map(c => new T.Color(c).getHex()), letters = [...'ABCDEFGH']
 const knobTurn = 5.2
 const kinds = [1, 8, 4, 5, 11, 16, 9, 12]
 // The middle stays free: the DJ is to be seen from the floor.
@@ -56,6 +54,8 @@ export class DjUnit {
     this.printed = [prints('player', spots), prints('mixer', [mixerAt])]
     this.group.add(...this.printed)
     /* knobs, faders and switches, by the names of assets/dj/gear.json */
+    // Where knobs and switches stand that the sound does not know yet; only the DJ sees them.
+    this.own = new Map()
     this.knobs = Object.keys(mixer.knobs).map(n => ['mixer', mixerAt, n, mixer.knobs[n]]).concat(spots.flatMap((o, i) => Object.keys(player.knobs).map(n => ['player', o, i + n, player.knobs[n]])))
     this.knobMesh = many('dj-knob', this.knobs.length)
     this.knobAt = new Map(this.knobs.map(([device, o, n, k], i) => [n, { i, k, p: point(device, o, k[0], k[1], gear[device].face), v: null }]))
@@ -64,20 +64,31 @@ export class DjUnit {
     this.faderMesh = many('dj-fader', faders.length)
     this.faderAt = new Map(faders.map(([device, o, n, k], i) => [n, { i, k, o, y: gear[device].face + (device === 'player' ? 1.4 : .2), v: null }]))
     for (const n of this.faderAt.keys()) this.push(n, .5)
-    const switches = Object.values(mixer.switches), switchMesh = many('dj-switch', switches.length)
-    switches.forEach(([x, z, go, on, upright], i) => { const p = onMixer(x + (upright ? 0 : (on - 1) * go), z + (upright ? (on - 1) * go : 0)); this.lie(switchMesh, i, p.x, high(mixer.face + .8), p.z, upright ? PI / 2 : 0, mm) })
+    const switches = Object.entries(mixer.switches)
+    // The levers for the direction are switches as well, only larger.
+    this.switchMesh = many('dj-switch', switches.length + 4)
+    this.switchAt = new Map(switches.map(([n, [x, z, go, , upright]], i) => [n, { i, x: mixerAt[0] + x * mm, z: mixerAt[1] + z * mm, y: high(mixer.face + .8), go: go * mm, upright, size: [mm], v: null }]))
+    spots.forEach((o, i) => { const [x, z, go] = player.levers.direction; this.switchAt.set('direction' + i, { i: switches.length + i, x: o[0] + x * mm, z: o[1] + z * mm, y: high(player.face + 1), go: go * mm, upright: 1, size: [1.7 * mm, 2 * mm, 2.4 * mm], v: null }) })
+    for (const [n, [, , , on]] of switches) this.slide(n, n === 'centerlock' ? 2 : on)
+    this.dials = many('dj-dial', 4)
+    this.dialAt = spots.map(() => 0)
+    spots.forEach((_, i) => this.spin(i, 0))
     /* lamps */
     const l = this.light = new Lamps(), key = (device, o, n, name) => { const [x, z, w, d, y, lean] = gear[device].keys[n]; l.rect(name, device, o, x, z, w - .8, d - .8, y + .15, lean) }, ring = (device, o, n, name) => { const [x, z, , , a, b] = gear[device].rounds[n]; l.ring(name, device, o, x, z, a, b, gear[device].face + 1.75) }
     spots.forEach((o, i) => {
-      for (const n of ['cueA', 'cueB', 'cueC', 'cueD', 'quantize', 'slip', 'sync', 'master', 'keysync']) key('player', o, n, i + n)
-      for (const n of ['cue', 'play', 'in', 'out', 'reloop', 'beat4', 'beat8']) ring('player', o, n, i + n)
+      for (const n of Object.keys(player.keys)) key('player', o, n, i + n)
+      for (const [n, [x, z, r, y, a, b]] of Object.entries(player.rounds)) a || b ? ring('player', o, n, i + n) : l.ring(i + n, 'player', o, x, z, .2, r - .8, y + .2, 20)
+      for (const [n, z] of [['vinyl', -17.4], ['cdj', -11.8]]) l.rect(i + n, 'player', o, 135.4, z, 16, 5, player.face + 1.7)
       l.ring(i + 'jog', 'player', o, player.jog[0], player.jog[1], 105.2, 109.6, player.face + 4.1, 96)
     })
     for (const n of Object.keys(mixer.keys)) key('mixer', mixerAt, n, n)
-    for (const n of ['fxon', 'tap']) ring('mixer', mixerAt, n, n)
+    for (const n of Object.keys(mixer.rounds)) ring('mixer', mixerAt, n, n)
+    for (const [n, a] of Object.entries(mixer.lamps)) l.rect(n, 'mixer', mixerAt, ...a)
     for (const [n, [x, z, pitch, count, w, d, y]] of Object.entries(mixer.meters)) for (let k = 0; k < count; k++) l.rect('m' + n + k, 'mixer', mixerAt, x, z + k * pitch, w, d, y + .1)
     for (let k = 0; k < 8; k++) l.rect('pad' + k, 'mixer', mixerAt, mixer.xpad[0] + (k - 3.5) * mixer.xpad[2] / 8, mixer.xpad[1], mixer.xpad[2] / 8 - .8, mixer.xpad[3], mixer.xpad[4] + .1)
     this.group.add(l.build())
+    // What only the DJ sees: keys under a finger, and what is set.
+    this.held = new Map(); this.panel = null
     /* the screens, and the round displays that stand still in the wheels */
     const [sx, sz, sw, sh, sy] = player.screen, disc = new T.CircleGeometry(player.jog[4] * mm, 48).rotateX(-PI / 2), hand = new T.PlaneGeometry(2.6 * mm, 13 * mm).rotateX(-PI / 2).translate(0, 0, -26.5 * mm), pane = new T.PlaneGeometry(sw * mm, sh * mm).rotateX(-PI / 2 + player.tilt[2])
     this.flat = [disc, hand, pane]
@@ -142,6 +153,25 @@ export class DjUnit {
     const [x, z, go, upright, w, d] = a.k, by = (v * 2 - 1) * go
     this.lie(this.faderMesh, a.i, a.o[0] + (x + (upright ? 0 : by)) * mm, high(a.y), a.o[1] + (z - (upright ? by : 0)) * mm, upright ? 0 : PI / 2, w * mm, 15 * mm, d * mm)
   }
+  // Places of a switch: 0, 1, 2 from the left or from above.
+  slide(name, v) {
+    const a = this.switchAt.get(name)
+    if (!a || a.v === v) return
+    a.v = v
+    const by = (v - 1) * a.go
+    this.lie(this.switchMesh, a.i, a.x + (a.upright ? 0 : by), a.y, a.z + (a.upright ? by : 0), a.upright ? PI / 2 : 0, ...a.size)
+  }
+  // The selector and the wheel of a player turn by some angle.
+  spin(i, dial, jog = 0) {
+    if (jog) { const d = this.decks[i]; d.angle -= jog; this.wheel(i) }
+    if (jog && !dial) return
+    const [x, z] = player.dial
+    this.dialAt[i] -= dial
+    this.lie(this.dials, i, spots[i][0] + x * mm, high(player.face), spots[i][1] + z * mm, this.dialAt[i])
+  }
+  wheel(i) { this.lie(this.jogs, i, spots[i][0], high(player.jog[3]), spots[i][1] + player.jog[1] * mm, this.decks[i].angle) }
+  // A key is under a finger, or no longer. It stays lit for a moment, however short the touch was.
+  hold(name, on) { this.held.set(name, on ? Infinity : this.time + .12) }
   // The display of BEAT FX: tempo, effect, beats and the place on the X-PAD.
   text(line, e, fx) {
     const beats = amount(fx.kind, fx.v), at = e.pad.indexOf(fx.v), key = line + e.name + beats + fx.on + at
@@ -216,27 +246,37 @@ export class DjUnit {
       l.set(i + 'jog', runs ? white : 0x9fc4ff, runs ? .55 + .45 * beat : on ? .5 : .22)
       l.set(i + 'play', green, runs ? 1 : on && blink ? .8 : .12)
       l.set(i + 'cue', orange, on ? runs || !blink ? 1 : .35 : .25)
-      hot.forEach((c, k) => l.set(i + 'cue' + 'ABCD'[k], c, on ? .62 : 0))
-      l.set(i + 'quantize', red, .5)
+      const p = this.panel?.decks[i], away = .02
+      letters.forEach((c, k) => { const m = p ? p.hot[k] : k < 4 && on; l.set(i + 'cue' + c, m?.[1] ? orange : hot[k], m ? .56 : 0) })
+      l.set(i + 'quantize', red, p && !p.quantize ? away : .5)
+      l.set(i + 'slip', red, p?.slip ? blink ? .6 : .25 : away)
+      l.set(i + 'call', white, p?.call ? .35 : 0)
+      l.set(i + 'vinyl', 0x3fb4ff, !p || p.vinyl ? .8 : 0); l.set(i + 'cdj', 0x3fb4ff, p && !p.vinyl ? .8 : 0)
+      l.set(i + 'mastertempo', red, p?.keylock ? .8 : .1); l.set(i + 'keysync', white, p?.keysync ? .4 : 0)
+      l.set(i + 'reset', green, !v || abs(v.rate - 1) < .0001 ? .8 : .1)
+      for (const n of ['delete', 'memory']) l.set(i + n, red, p?.memory.length ? .6 : .12)
       l.set(i + 'sync', white, v?.sync ? .4 : 0)
+      this.slide('direction' + i, p?.lever ?? 1)
+      if (p) this.push('tempo' + i, v ? faderOf(v.rate, p.range) : this.own.get('tempo' + i) ?? .5)
       l.set(i + 'master', orange, on && view.on === i ? .5 : 0)
-      for (const n of ['in', 'out']) l.set(i + n, orange, v?.loop ? blink ? 1 : .3 : .5)
+      for (const n of ['in', 'out']) l.set(i + n, orange, v?.loop ? blink === (!p?.adjust || p.adjust.which === n) ? 1 : p?.adjust ? .1 : .3 : .5)
       l.set(i + 'reloop', orange, v?.loop ? 1 : .25)
-      for (const n of [4, 8]) l.set(i + 'beat' + n, orange, v?.loop === n ? 1 : .2)
+      for (const n of [4, 8]) l.set(i + 'beat' + n, orange, v?.ring && abs(v.ring[1] - n) < .1 ? 1 : .2)
       if (!v) return
       // The wheel turns only under a hand; what runs is the mark in its display.
-      if (v.held && abs(v.pos - d.pos) < 4000) { d.angle -= (v.pos - d.pos) / round * 2 * PI; this.lie(this.jogs, i, spots[i][0], high(player.jog[3]), spots[i][1] + player.jog[1] * mm, d.angle) }
+      if (v.held && abs(v.pos - d.pos) < 4000) { d.angle -= (v.pos - d.pos) / round * 2 * PI; this.wheel(i) }
       d.mark.rotation.y = -v.pos / round * 2 * PI
-      this.push('tempo' + i, .5 - max(-1, min(1, (v.rate - 1) / .12)) / 2)
+      if (!p) this.push('tempo' + i, faderOf(v.rate, 1))
       // Only the DJ can read the screens closely.
-      if (time - d.drawn > (this.near ? v.runs || v.held || v.pos !== d.pos ? .03 : .4 : 1)) { d.drawn = time; drawScreen(d.map.image.getContext('2d'), i + 1, v, v.sync ? view.bpm : undefined); d.map.needsUpdate = true }
+      if (time - d.drawn > (this.near ? v.runs || v.held || v.pos !== d.pos ? .03 : p ? .12 : .4 : 1)) { d.drawn = time; const c = d.map.image.getContext('2d'); p?.browse ? drawList(c, i + 1, this.panel.rows, p.browse.sel, this.panel.top(p.browse.sel), song) : drawScreen(c, i + 1, v, v.sync ? view.bpm : undefined, p?.song === song ? p : null); d.map.needsUpdate = true }
       d.pos = v.pos
       const n = i + 1
       this.turn('high' + n, L[at.highA + i]); this.turn('mid' + n, L[at.midA + i]); this.turn('low' + n, L[at.lowA + i]); this.turn('color' + n, L[at.filterA + i])
       this.push('vol' + n, L[at.volA + i])
-      l.set('cueA' + n, orange, v.cue ? .6 : .14)
+      for (const c of 'AB') l.set('cue' + c + n, orange, v.cue ? .6 : .14)
     })
     this.push('vol3', 0); this.push('vol4', 0); this.push('cross', L[0])
+    for (const n of [3, 4, 5]) for (const c of 'AB') l.set('cue' + c + n, orange, this.lit('cue' + c + n) ? .6 : .14)
     this.levels ??= [0, 0]
     const all = view.decks.map((v, i) => {
       const loud = v.runs ? min(1, (v.level ?? L[at.volA + i] * (.34 + .3 * beat)) * 1.5) : 0
@@ -256,12 +296,20 @@ export class DjUnit {
     ;['fxlow', 'fxmid', 'fxhigh'].forEach((n, i) => l.set(n, blue, fx.bands >> i & 1 ? .5 : .08))
     ;['to1', 'to2', 'toMaster'].forEach((n, i) => l.set(n, orange, fx.to === i ? flash * .4 + .15 : .06))
     for (const i of [0, 1]) l.set('fxlamp' + (i + 1), orange, fx.to === i ? flash + .3 : .05)
+    l.set('fxlampMaster', orange, fx.to === 2 ? flash + .3 : .05)
+    l.set('lock', orange, (this.own.get('centerlock') ?? 2) === 2 ? .8 : .05); l.set('clip', red, max(...all) > .97 ? 1 : 0)
     for (let k = 0; k < 8; k++) l.set('pad' + k, blue, k === pad ? fx.on ? .6 + .4 * beat : .5 : .10)
     // Of the colour effects the filter is at work.
     for (const n of ['space', 'dubecho', 'crush', 'sweep', 'noise']) l.set(n, blue, .10)
     l.set('filter', blue, blink ? .55 : .3)
-    for (const n of ['beatless', 'beatmore', 'linkA', 'linkB', 'micecho', 'micpitch', 'megaphone', 'micreverb']) l.set(n, blue, .07)
+    for (const n of ['beatless', 'beatmore']) l.set(n, blue, .07)
+    for (const n of ['linkA', 'linkB', 'splitA', 'splitB', 'micecho', 'micpitch', 'megaphone', 'micreverb', 'midi', 'midistart', 'bluetooth', 'insert', 'autotap']) l.set(n, blue, this.lit(n) ? .55 : .07)
+    for (const n of ['micon', 'talkover', 'phantom', 'fxquantize']) l.set(n, red, this.lit(n) ? .7 : .07)
+    /* what only the hands of the DJ know */
+    for (const [n, v] of this.own) { this.knobAt.has(n) ? this.turn(n, v) : this.faderAt.has(n) ? this.push(n, v) : this.slide(n, v) }
+    for (const [n, until] of this.held) { if (time < until) l.set(n, white, .5); else { this.held.delete(n); l.set(n, white, 0) } }
   }
+  lit(n) { return !!this.panel?.lit.has(n) }
   dispose() {
     for (const g of this.glow) { g.geometry.dispose(); g.material.dispose() }
     for (const { b, s } of this.beams) { b.material.dispose(); s.material.dispose() }

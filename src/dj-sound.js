@@ -37,6 +37,11 @@ export class DjSound {
     ear.channelCount = 1; ear.channelCountMode = 'explicit'
     ear.gain.value = 0
     ear.connect(split, 0, 0)
+    // Without MONO SPLIT both ears hear the same.
+    const earR = this.earR = ctx.createGain()
+    earR.channelCount = 1; earR.channelCountMode = 'explicit'
+    earR.gain.value = 0
+    earR.connect(split, 0, 1)
     split.connect(this.out).connect(ctx.destination)
     this.start = this.open()
     this.start.catch(() => {})
@@ -52,6 +57,7 @@ export class DjSound {
     node.onprocessorerror = () => this.failed?.(-1)
     node.connect(this.master, 0)
     node.connect(this.ear, 1)
+    node.connect(this.earR, 1)
     this.tick(true)
     for (const m of this.first ?? []) node.port.postMessage(...m)
     this.first = null
@@ -68,11 +74,14 @@ export class DjSound {
   }
   reset(state) { this.tell({ state }) }
   events(events) { this.tell({ events }) }
+  // The headphones as the mixer has them: MIX between cue and hall, LEVEL, MONO SPLIT.
+  phones({ mix, level, split }) { this.phone = { mix, level, split }; this.listen(this.cue ?? [0, 0]) }
   listen(cue) {
-    const on = cue[0] || cue[1], t = this.ctx.currentTime
+    this.cue = cue
+    const on = cue[0] || cue[1], t = this.ctx.currentTime, { mix, level, split } = this.phone ?? { mix: 0, level: .6, split: true }, loud = level / .6, own = Math.cos(mix * Math.PI / 2), hall = Math.sin(mix * Math.PI / 2)
     this.tell({ cue })
-    this.roomL.gain.setTargetAtTime(on ? 0 : 1, t, .02)
-    this.ear.gain.setTargetAtTime(on ? .85 : 0, t, .02)
+    const [l, r, el, er] = !on ? [1, 1, 0, 0] : split ? [0, loud, .85 * loud, 0] : [hall * loud, hall * loud, .85 * own * loud, .85 * own * loud]
+    for (const [g, v] of [[this.roomL, l], [this.roomR, r], [this.ear, el], [this.earR, er]]) g.gain.setTargetAtTime(v, t, .02)
   }
   volume(v) { if (this.level === v) return; this.level = v; this.out.gain.setTargetAtTime(v, this.ctx.currentTime, .06) }
   // wanted: the songs that lie on the decks or soon will. One after the other is unpacked.

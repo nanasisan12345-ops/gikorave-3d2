@@ -2,6 +2,7 @@
 // the song on it. The one at the booth hears every move at once, the others half a second later.
 import { Booth, boothRoom } from './dj-stage.js'
 import { Timeline, at, beatAt, beatOf, blend, bpmAt, heard, level, lockedBeat, loud, place, runs, songs } from './dj-mix.js'
+import { ringOf } from './dj-moves.js'
 import { DjSound, chartOf } from './dj-sound.js'
 import { discs } from './dj-unit.js'
 
@@ -211,6 +212,7 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
         engine.late = mine() ? 0 : behind
         engine.failed = i => { if (i < 0) toast('DJブースの音が止まりました。部屋に入り直すと戻ります'); else if (mine()) toast('「' + songs[i].label + '」を読み込めませんでした。通信を確かめてください') }
         engine.start.catch(() => { broken = true; engine = null })
+        if (api.phone) engine.phones(api.phone)
         engine.reset(s)
         engine.events(line.next)
         if (mine()) engine.listen(api.cue)
@@ -241,7 +243,7 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
   function picture(t) {
     const { s } = line, i = heard(s, t)
     return {
-      decks: s.decks.map((d, k) => { const g = grid(d.song), on = runs(s, k, t); const chart = d.song >= 0 ? chartOf(d.song) : null; return { song: d.song, pos: g || d.m !== 1 ? place(s, k, t, g) : 0, runs: on, near: d.p > 0, sync: d.m === 1, loop: d.m === 1 ? d.len : d.len ? -1 : 0, held: !!d.hand, grid: g, wave: chart?.ready ? chart.wave : null, cue: mine() && !!api.cue[k], level: engine?.levels[k], rate: d.m === 2 ? d.r : d.m && d.song >= 0 ? bpmAt(s.clock, t) / songs[d.song].tempo : 1 } }),
+      decks: s.decks.map((d, k) => { const g = grid(d.song), on = runs(s, k, t); const chart = d.song >= 0 ? chartOf(d.song) : null; return { song: d.song, pos: g || d.m !== 1 ? place(s, k, t, g) : 0, runs: on, near: d.p > 0, sync: d.m === 1, loop: !!d.len, ring: ringOf(s, k, g), held: !!d.hand, grid: g, wave: chart?.ready ? chart.wave : null, cue: mine() && !!api.cue[k], level: engine?.levels[k], rate: d.m === 2 ? d.r : d.m && d.song >= 0 ? bpmAt(s.clock, t) / songs[d.song].tempo : 1 } }),
       mix: s.mix.map((_, k) => level(s, k, t)), beat: beat(t) ?? 0, bpm: bpmAt(s.clock, t), heat: warmth(i), bass: i < 0 ? 0 : .35 + .65 * Math.min(1, level(s, at.lowA + i, t) * 2),
       fx: s.fx, on: i,
       people: near().filter(p => p.room === undefined || p.room === where()).map(local3),
@@ -265,6 +267,7 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
     get silent() { return !volume() }, louder, speaker,
     ready: i => broken || !volume() || !!engine?.ready(i),
     listen(cue) { api.cue = cue; engine?.listen(cue) },
+    phones(p) { api.phone = p; engine?.phones(p) },
     cheer: () => tell({ op: 'cheer' }),
     quit() { asked = performance.now(); flush(); if (mine()) tell({ op: 'quit' }) },
     connect(id, ok) {

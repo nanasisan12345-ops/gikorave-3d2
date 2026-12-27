@@ -17,7 +17,7 @@ mm = S/1000
 class Panel:
     """One device: collects what is printed on it and where its parts are."""
     def __init__(self, name, box, face):
-        self.d = gear[name] = {'box': box, 'face': face, 'print': [], 'keys': {}, 'rounds': {}, 'knobs': {}, 'faders': {}, 'switches': {}, 'meters': {}}
+        self.d = gear[name] = {'box': box, 'face': face, 'print': [], 'keys': {}, 'rounds': {}, 'knobs': {}, 'faders': {}, 'switches': {}, 'meters': {}, 'lamps': {}}
         self.y = face; self.lean = 0
     def text(self, t, x, z, size=3, color='w', align='c', bold=1): self.d['print'].append(['t',t,x,z,size,color,align,bold])
     def line(self, *points, w=.5, color='g'): self.d['print'].append(['l',[round(v,2) for v in points],w,color])
@@ -88,10 +88,10 @@ with at(s=mm):
     for i, z in enumerate((-155.5,-108.5)):
         rbox('Socket rim',-154.5,F+.4,z,24,1.6,24,'keyrim',.6,1); rbox('Socket well',-154.5,F+.9,z,20.6,1.0,20.6,'well',.2,1); rbox('Socket',-154.5,F+1.6,z-3.2,13 if not i else 9,1.2,5.4 if not i else 3.2,'port',.4,1); rbox('Tongue',-154.5,F+2.0,z-3.2,10 if not i else 6.4,.8,2.2 if not i else 1.0,'seam',0)
         rbox('Shutter',-154.5,F+1.5,z+6.6,20,1.6,4.6,'body',.4,1)
-        P.text('USB %d'%(i+1),-154.5,z-15.2,2.8); P.text('– STOP',-154.5,z+14.0,2.2); rbox('Stop',-154.5,F+.9,z+18,9,1.8,3.4,'key',.5,1)
+        P.text('USB %d'%(i+1),-154.5,z-15.2,2.8); P.text('– STOP',-154.5,z+14.0,2.2); rbox('Stop',-154.5,F+.9,z+18,9,1.8,3.4,'key',.5,1); P.d['keys']['usb%d'%(i+1)] = [-154.5,z+18,9,3.4,F+1.8,0]
     P.key('quantize',-154.5,-73.5,15,7,'QUANTIZE',2.3); P.key('slip',-154.5,-59.6,15,7,'SLIP',2.8)
     # hot cues in one row under the screen
-    rbox('Call rim',-154.5,F+.3,-40.5,23,1.2,11.5,'keyrim',.5,1); rbox('Call',-154.5,F+1.6,-40.5,9,3,7.4,'key',.8,2); P.text('CALL / DELETE',-154.5,-49.4,2.2)
+    rbox('Call rim',-154.5,F+.3,-40.5,23,1.2,11.5,'keyrim',.5,1); rbox('Call',-154.5,F+1.6,-40.5,9,3,7.4,'key',.8,2); P.text('CALL / DELETE',-154.5,-49.4,2.2); P.d['keys']['call'] = [-154.5,-40.5,9,7.4,F+3.1,0]
     P.line(-137,-40,-120,-40); P.line(-115.5,-50,-9,-50); P.line(20,-50,116,-50); P.text('HOT CUE',5.5,-50,2.9)
     for i in range(8):
         x = -104.6+i*29.95; P.key('cue'+'ABCDEFGH'[i],round(x,1),-40,21.4,11.4,h=3.6); P.text('ABCDEFGH'[i],round(x-8,1),-42.6,3.4)
@@ -103,7 +103,7 @@ with at(s=mm):
     P.patch(-154,21.6,8,3.2); P.text('1/2X',-154,21.6,2.2,'k'); P.patch(-128.6,21.6,8,3.2); P.text('2X',-128.6,21.6,2.2,'k')
     P.key('jumpback',-154,35.6,13.6,11.6,'◀',4); P.key('jumpon',-128.6,35.6,13.6,11.6,'▶',4); P.text('BEAT',-141.3,33.8,2.3); P.text('JUMP',-141.3,37.4,2.3)
     # direction
-    rbox('Direction rim',-143.6,F+.4,69.6,39,1.6,23.4,'keyrim',.7,2); rbox('Direction well',-152.6,F+.9,69.6,17,1.2,20,'well',.3,1); rbox('Direction plate',-133.6,F+.9,69.6,16.6,1.2,20,'face',.3,1); rbox('Lever',-152.6,F+4,69.6,14.5,6.4,7.6,'darkalu',1.4,2); P.d['levers'] = {'direction':[-152.6,69.6,6]}
+    rbox('Direction rim',-143.6,F+.4,69.6,39,1.6,23.4,'keyrim',.7,2); rbox('Direction well',-152.6,F+.9,69.6,17,1.2,20,'well',.3,1); rbox('Direction plate',-133.6,F+.9,69.6,16.6,1.2,20,'face',.3,1); P.d['levers'] = {'direction':[-152.6,69.6,6]}
     for t,z in (('SLIP REV',63.6),('FWD',69.8),('REV',75.8)): P.text(t,-133.6,z,2.4)
     P.d['raised'] = [[-133.6,69.6,16.6,20,F+1.5]]
     # track search, search
@@ -129,10 +129,7 @@ with at(s=mm):
     for n,x,z,l in (('back',133.4,-148.6,'BACK'),('tagtrack',150.6,-148.6,'TAG TRACK\n/ REMOVE'),('filter',133.4,-89.4,'TRACK\nFILTER'),('shortcut',150.6,-89.4,'SHORT\nCUT')): P.key(n,x,z,14.6,13.0,l,2.1,h=2.0)
     P.y = y0
     lathe('Selector ring',[(18.6,F+6),(18.6,F+8.4),(17.0,F+9.4),(12.6,F+9.4),(12.0,F+7)],'darkalu',44,142,0,-119,cap=False)
-    lathe('Selector',[(10.6,F+7),(10.6,F+20),(9.4,F+22),(7.6,F+22),(7.0,F+21.2),(0,F+21.2)],'jogside',40,142,0,-119)
-    for i in range(20):
-        a = tau*i/20
-        with at(142+10.6*sin(a),F+14.5,-119+10.6*cos(a),0,a): rbox('Rib',0,0,0,1.6,11.5,.9,'darkalu',.3,1)
+    P.d['dial'] = [142,-119,10.6,F+22]
     P.text('VINYL SPEED',145,-55.4,2.4); P.text('ADJUST',145,-52.0,2.4); P.knob('vinyl',145.2,-40,6.4,.35,dots=11)
     rbox('Mode rim',144,F+.4,-14.6,38,1.5,14,'keyrim',.6,1); rbox('Mode glass',135.4,F+.9,-14.6,17.4,1.2,11.6,'glass',.3,1); P.text('VINYL',135.4,-17.4,2.8,'c'); P.text('CDJ',135.4,-11.8,2.8,'g'); P.d['raised'].append([135.4,-14.6,17.4,11.6,F+1.5])
     P.key('jogmode',154,-14.6,14.6,10.6,'JOG\nMODE',2.4)
@@ -196,10 +193,10 @@ with at(s=mm):
     M.text('TALKOVER',-176.6,-46.6,2.8); M.round('talkover',-176.6,-37.7,3.0,ring=(3.4,4.6)); M.text('MIC FX',-176.6,-23.6,3.1); M.line(-176.6,-8,-176.6,2); M.line(-176.6,12,-176.6,22); M.line(-176.6,33,-176.6,40)
     for n,z,l in (('micecho',-13.7,'ECHO'),('micpitch',7,'PITCH'),('megaphone',27.5,'MEGA-\nPHONE')): M.key(n,-176.6,z,12.4,7.6,l,2.3)
     M.knob('micfx',-176.6,56,6.8,.5,'LOW','HI','PARAMETER',2.7,arc=True); M.text('MIC REVERB',-176.6,79.6,2.9); M.key('micreverb',-176.6,89.6,12.4,7.6,'ON',2.6); M.knob('reverb',-176.6,114.6,6.8,.12,'MIN','MAX','PARAMETER',2.7,arc=True)
-    M.text('BEAT FX',-176.6,139.4,2.3); rbox('Lamp',-176.6,G+.3,146,4.4,.9,2.8,'well',.3,1); M.text('MIC',-176.6,156.6,3.0); M.text('– PUSH TO TALK',-176.6,161.4,2.2); M.round('micon',-176.6,172,5.0,'ON',2.8,ring=(5.4,6.6))
+    M.text('BEAT FX',-176.6,139.4,2.3); rbox('Lamp',-176.6,G+.3,146,4.4,.9,2.8,'well',.3,1); M.d['lamps']['fxlampMic'] = [-176.6,146,3.4,1.9,G+.8]; M.text('MIC',-176.6,156.6,3.0); M.text('– PUSH TO TALK',-176.6,161.4,2.2); M.round('micon',-176.6,172,5.0,'ON',2.8,ring=(5.4,6.6))
     # second column: colour effects and headphones
     for n,z,t,l in (('phantom',-140,'– ON / OFF','+48V'),('bluetooth',-115,'BLUETOOTH','ᛒ'),('midi',-88.5,'MIDI  ON / OFF','▬'),('midistart',-68,'START / STOP','▶/■')): M.key(n,-128.8,z,12.4,7.6,l,2.5); M.text(t,-128.8,z-8.4,2.4)
-    M.text('SOUND COLOR FX',-128.8,-54.4,3.0); M.text('CENTER LOCK',-133,-46,2.5); rbox('Lock lamp',-114,G+.3,-46,5,.9,3.2,'well',.3,1); M.text('OFF • • ON',-128.8,-40.6,2.2); M.switch('centerlock',-128.8,-34,14,8.4,1,2)
+    M.text('SOUND COLOR FX',-128.8,-54.4,3.0); M.text('CENTER LOCK',-133,-46,2.5); rbox('Lock lamp',-114,G+.3,-46,5,.9,3.2,'well',.3,1); M.d['lamps']['lock'] = [-114,-46,4,2.2,G+.8]; M.text('OFF • • ON',-128.8,-40.6,2.2); M.switch('centerlock',-128.8,-34,14,8.4,1,2)
     for n,x,z,l in (('space',-139.4,-13.7,'SPACE'),('dubecho',-118.4,-13.7,'DUB\nECHO'),('crush',-139.4,7,'CRUSH'),('sweep',-118.4,7,'SWEEP'),('noise',-139.4,27.5,'NOISE'),('filter',-118.4,27.5,'FILTER')): M.key(n,x,z,12.4,7.6,l,2.4)
     M.knob('parameter',-128.8,56,6.8,.5,'MIN','MAX','PARAMETER',2.7)
     for s,x,z0 in (('A',-128.8,79.6),('B',96,60)):
@@ -233,11 +230,11 @@ with at(s=mm):
     for k in range(11): x = -38.1+k*4.5; M.line(x,176.6,x,186.4,w=.4); M.line(x,190.8,x,200.6,w=.4)
     M.text('❮ A',-56.4,188.6,4.4); M.text('B ❯',25.6,188.6,4.4)
     # master, booth, second headphones, curves
-    M.text('MASTER',96,-198,3.8); M.knob('master',96,-180,7.0,.72,'-∞','+5dB','LEVEL',2.6); M.patch(96,-162.6,12,3.4,'r'); M.text('CLIP',96,-162.6,2.4)
+    M.text('MASTER',96,-198,3.8); M.knob('master',96,-180,7.0,.72,'-∞','+5dB','LEVEL',2.6); M.d['lamps']['clip'] = [96,-162.6,12,3.4,G+.4]; M.patch(96,-162.6,12,3.4,'r'); M.text('CLIP',96,-162.6,2.4)
     for n,x in (('L',86.6),('R',105.4)): rbox('Meter',x,G+.3,-103.6,3.8,1.2,99.4,'glass',.4,1); M.d['meters'][n] = [x,-56.6,-6.7,15,2.2,5.0,round(G+.95,2)]
     for k,v in enumerate(('9','6','3','0','-3','-6','-9','-12','-15','-18','-21','-24','-27','-30','-33')): M.text(v,96,round(-148.2+k*6.5,1),2.0,'g')
     M.text('BOOTH EQ',96,-47.4,2.9); M.knob('boothhi',96,-36,4.8,.5,'-12','+6'); M.text('HI',82.6,-36,2.3); M.knob('boothlow',96,-16,4.8,.5,'-12','+6'); M.text('LOW',82.0,-16,2.3); M.knob('booth',96,8.4,6.8,.6,'-∞','0','BOOTH LEVEL',2.6)
-    M.key('cueA5',88,33,16.6,7.4,'CUE',3.0); M.key('cueB5',107,33,10.4,7.4,'CUE',2.6); rbox('Lamp',88,G+.3,48,4.4,.9,2.8,'well',.3,1); M.text('BEAT FX',99.4,48,2.3)
+    M.key('cueA5',88,33,16.6,7.4,'CUE',3.0); M.key('cueB5',107,33,10.4,7.4,'CUE',2.6); rbox('Lamp',88,G+.3,48,4.4,.9,2.8,'well',.3,1); M.d['lamps']['fxlampMaster'] = [88,48,3.4,1.9,G+.8]; M.text('BEAT FX',99.4,48,2.3)
     M.text('EQ CURVE',96,130.6,2.5); M.switch('eqcurve',96,138.4,15,9.6,2,2); M.text('ISO',84.6,138.4,2.4); M.text('EQ',107,138.4,2.4); M.text('CH FADER',96,150.4,2.5); M.switch('fadercurve',96,158.4,15,9.6,1); M.text('CROSSFADER',96,167.4,2.5); M.switch('crosscurve',96,178.6,15,9.6,1)
     # right: external loop, then BEAT FX from the display to the large button
     M.text('MULTI I/O',158.5,-198,3.6); M.text('SEND CH',131.6,-190.6,2.6); M.knob('sendch',131.6,-176,5.8,.4,dots=7); M.text('INSERT SOURCE',158.5,-190.6,2.2); M.text('RETURN',158.5,-186.6,2.0,'g'); M.switch('insertsource',158.5,-176,8,14,0,2,True); M.text('USB',158.5,-166,2.0,'g'); M.text('USB',182.6,-190.6,2.8)
@@ -290,4 +287,12 @@ begin('dj-switch')
 rbox('Slide',0,1.9,0,5.0,3.4,6.0,'darkalu',.7,2)
 for k in (-1,0,1): rbox('Rib',k*1.3,3.65,0,.5,.5,5.0,'capblack',.1,1)
 pack('dj-switch')
+begin('dj-dial')
+# The selector of the player, which turns for ever; its foot is the face.
+with at(s=mm):
+    lathe('Selector',[(10.6,7),(10.6,20),(9.4,22),(7.6,22),(7.0,21.2),(0,21.2)],'jogside',40)
+    for i in range(20):
+        a = tau*i/20
+        with at(10.6*sin(a),14.5,10.6*cos(a),0,a): rbox('Rib',0,0,0,1.6,11.5,.9,'darkalu',.3,1)
+pack('dj-dial')
 (assets/'dj'/'gear.json').write_text(json.dumps(gear,separators=(',',':'),ensure_ascii=False)+'\n',encoding='utf-8')

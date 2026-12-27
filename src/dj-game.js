@@ -1,8 +1,11 @@
 // Standing at the DJ booth: two records, a mixer, the waves of both songs above one another, and
-// for whoever has never done it one button that makes the next mix.
+// for whoever has never done it one button that makes the next mix. A touch on a player or on the
+// mixer brings it close; there every key and knob of the gear itself is in reach (src/dj-hands.js).
 import { at, beatOf, blend, bpmAt, fxEvent, heard, jump, level, load, loop, msOf, nextSong, place, rate, rest, runs, songs, start, stop, sync, tempo, tempoNow } from './dj-mix.js'
 import { amount, effects } from './dj-fx.js'
-import { crossAt, discs, fxKey, fxPad, reach, round, table } from './dj-unit.js'
+import { djHands, listTop } from './dj-hands.js'
+import { controls, pick as under, places } from './dj-touch.js'
+import { crossAt, discs, reach, round, table } from './dj-unit.js'
 import { tableFrame, tallScreen } from './table-frame.js'
 
 const h = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text })
@@ -164,7 +167,64 @@ export function djGame({ booth, toast, leave, panel, player }) {
   }
   mixer.append(channels, box, crossRow, acts)
   desk.append(decks[0].e, mixer, decks[1].e)
-  ui.bar.append(note, wave, desk)
+  /* ------- close to one device */
+  const nearBar = h('div', 'djNear'), tabs = [[2, '3', 'プレーヤー3'], [0, '1', 'プレーヤー1'], ['mix', 'ミキサー', 'ミキサー'], [1, '2', 'プレーヤー2'], [3, '4', 'プレーヤー4']].map(([k, text, title]) => { const b = press(h('button', k === 'mix' ? 'wide' : '', text), () => near(k)); b.ariaLabel = b.title = title; b.k = k; return b })
+  const far = press(h('button', 'djFar', '全体'), () => near(null)), smaller = press(h('button', '', '−'), () => scale(1 / 1.35)), larger = press(h('button', '', '＋'), () => scale(1.35))
+  far.title = '機材の全体に戻る'; smaller.ariaLabel = '小さく映す'; larger.ariaLabel = '大きく映す'
+  nearBar.append(far, ...tabs, smaller, larger)
+  let focus = null, zoom = 1, pan = [0, 0], kept = 1
+  const fingers = new Map()
+  const say = text => { hint = clockNow + 3; put(note, text) }
+  const hands = djHands({
+    booth: { get s() { return booth.s }, now: () => booth.now(), grid: i => booth.grid(i), act: e => booth.act(e), phones: p => booth.phones(p), camera }, unit: () => unit, hand, turnTo, toggle, locked, listen, lay, fx, fxSet, stepFx, toast, say, want: i => want[i],
+    fxOn: () => fxOn.onclick(), padTouch: touch, padLift: lift, depth: { get: () => turned ?? fx().depth, set: v => { turned = Math.round(v * 100) / 100 } },
+  })
+  // k: which device; at: the point of the table that was touched, [x, z].
+  function near(k, at) {
+    hands.drop()
+    focus = k
+    fingers.clear()
+    ui.root.classList.toggle('near', k !== null)
+    if (k === null) return
+    close()
+    // On a low screen a whole player would be too small for a finger.
+    zoom = innerHeight <= 500 ? Math.max(1.7, kept) : kept
+    pan = at ? [at.x - places[k].x, at.z - places[k].z] : [0, 0]
+    within()
+    tabs.forEach(b => b.classList.toggle('on', b.k === k))
+    if (k > 1 && k !== 'mix') say('外側の2台は、まだ曲を入れられません（3段目で動きます）')
+  }
+  function within() { const p = places[focus], room = zoom <= 1 ? 0 : 1 - 1 / zoom; pan = [Math.max(-p.w / 2 * room, Math.min(p.w / 2 * room, pan[0])), Math.max(-p.d / 2 * room, Math.min(p.d / 2 * room, pan[1]))] }
+  function scale(by) { zoom = kept = Math.max(1, Math.min(4, zoom * by)); within() }
+  // The device under a point of the screen, seen from far.
+  function deviceAt(e) { const p = spot(e, table + .11); return p ? Object.keys(places).map(k => k === 'mix' ? k : +k).find(k => Math.abs(p.x - places[k].x) < places[k].w / 2 && Math.abs(p.z - places[k].z) < places[k].d / 2) : undefined }
+  function nearDown(e) {
+    const k = under(focus, e.clientX, e.clientY, unit.group, camera, e.pointerType === 'touch' ? 15 : 5)
+    e.preventDefault()
+    if (k) return hands.down(k, e)
+    fingers.set(e.pointerId, [e.clientX, e.clientY])
+  }
+  // Beside the keys: one finger moves the picture, two make it larger.
+  function nearMove(e) {
+    if (hands.move(e)) return
+    const f = fingers.get(e.pointerId)
+    if (!f) { if (e.pointerType === 'mouse' && !e.buttons && e.target.tagName === 'CANVAS') { const k = under(focus, e.clientX, e.clientY, unit.group, camera, 3); document.body.style.cursor = k ? 'pointer' : zoom > 1 ? 'grab' : ''; } return }
+    const two = [...fingers.values()], wide = two.length > 1 ? Math.hypot(two[0][0] - two[1][0], two[0][1] - two[1][1]) : 0, a = spot({ clientX: f[0], clientY: f[1] }, table + .11), b = spot(e, table + .11)
+    f[0] = e.clientX; f[1] = e.clientY
+    if (wide > 20) scale(Math.hypot(two[0][0] - two[1][0], two[0][1] - two[1][1]) / wide)
+    else if (a && b) { pan = [pan[0] + a.x - b.x, pan[1] + a.z - b.z]; within() }
+  }
+  function wheel(e) {
+    if (focus === null || !unit || e.target.tagName !== 'CANVAS') return
+    e.preventDefault()
+    const k = under(focus, e.clientX, e.clientY, unit.group, camera, 3), by = -Math.sign(e.deltaY)
+    if (k && hands.wheel(k, by)) return
+    const p = spot(e, table + .11), was = zoom
+    scale(by > 0 ? 1.15 : 1 / 1.15)
+    // What is under the mouse stays there.
+    if (p) { const x = p.x - places[focus].x, z = p.z - places[focus].z; pan = [x - (x - pan[0]) * was / zoom, z - (z - pan[1]) * was / zoom]; within() }
+  }
+  ui.bar.append(note, wave, desk, nearBar)
   ui.root.append(shelf)
   wave.onpointerdown = ev => { const i = ev.offsetY < wave.clientHeight / 2 ? 0 : 1; if (grid(i)) grab(i, ev, 'wave') }
 
@@ -288,6 +348,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
       <tr><th>拍を手で合わせる</th><td>SYNCを切ると、テンポ±と◁▷で自分で合わせられます。上の2本の波の線をそろえましょう</td></tr>
       <tr><th>ABCD・ループ</th><td>聴きどころへ飛ぶ・同じ所をくり返す。どちらも拍からずれません</td></tr>
       <tr><th>BEAT FX</th><td>曲の拍に合わせて効果をかけます。光る帯（X-PAD）は、さわっている間だけ。<b>ON</b>はかけっぱなし。名前を押すと14種類から選べます</td></tr>
+      <tr><th>機材をさわる</th><td>上の機材を押すと、その1台が大きく映ります。実機と同じ場所のボタン、つまみ、画面を全部さわれます。「全体」で元に戻ります</td></tr>
       <tr><th>つまみ</th><td>上下になぞる。2回続けてたたくと元に戻ります</td></tr></table>
       <p><small>キーボード：Z・M 左右の再生 ／ X・N SYNC ／ C・B ループ ／ 1〜4・7〜0 聴きどころ ／ ← → クロスフェーダー ／ スペース つなぐ ／ F BEAT FX（押している間） ／ G BEAT FXの入・切</small></p>
       <p><small>ほかの人が並ぶと、10分ほどで交代です。降りても曲は最後まで流れます。おまかせのまま降りると、そのまま演奏が続きます。</small></p>`)
@@ -304,22 +365,26 @@ export function djGame({ booth, toast, leave, panel, player }) {
   }
   const spot = (e, level) => ui.onTable(e.clientX, e.clientY, level, unit.group.rotation.y)
   function down(e) {
-    if (e.target.tagName !== 'CANVAS' || e.target === wave || e.target.closest('.gameTable') || e.button || !unit || drag) return
-    const f = spot(e, fxPad.y)
-    if (f && Math.hypot(f.x - fxKey.x, f.z - fxKey.z) < fxKey.r) return fxOn.onclick()
-    if (f && Math.abs(f.z - fxPad.z) < .010 && Math.abs(f.x - fxPad.x) < fxPad.half) { drag = { how: 'fx', id: e.pointerId }; return move(e) }
+    if (e.target.tagName !== 'CANVAS' || e.target === wave || e.target.closest('.gameTable') || e.button || !unit) return
+    if (focus !== null) return nearDown(e)
+    if (drag) return
     const c = spot(e, crossAt.y)
-    if (c && Math.abs(c.z - crossAt.z) < .022 && Math.abs(c.x - crossAt.x) < crossAt.half + .02) { drag = { how: 'cross', id: e.pointerId }; return move(e) }
+    if (c && Math.abs(c.z - crossAt.z) < .022 && Math.abs(c.x - crossAt.x) < crossAt.half + .02) { drag = { how: 'cross', id: e.pointerId, x: e.clientX, y: e.clientY, still: true }; return }
     const p = spot(e, discs[0].y)
+    drag = { how: 'tap', id: e.pointerId, x: e.clientX, y: e.clientY, still: true }
     if (!p) return
     const i = discs.findIndex(d => Math.hypot(p.x - d.x, p.z - d.z) < reach + (e.pointerType === 'touch' ? .035 : .010))
-    if (i < 0) return
-    if (s().decks[i].song < 0) return choose(i)
-    grab(i, e, 'disc', { x: p.x - discs[i].x, z: p.z - discs[i].z })
+    // The song goes on until the finger really turns the wheel: a tap only brings the player close.
+    if (i >= 0 && s().decks[i].song >= 0) drag.disc = i
   }
   function move(e) {
+    if (focus !== null && unit) return nearMove(e)
     if (!drag || e.pointerId !== drag.id) return
-    if (drag.how === 'fx') { const f = spot(e, fxPad.y); if (f) touch(Math.max(0, Math.min(7, Math.floor(((f.x - fxPad.x) / fxPad.half / 2 + .5) * 8)))); return }
+    if (drag.still && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) {
+      drag.still = false
+      if (drag.disc !== undefined) { const i = drag.disc, p = spot(e, discs[0].y); drag = null; return p && grab(i, e, 'disc', { x: p.x - discs[i].x, z: p.z - discs[i].z }) }
+    }
+    if (drag.still || drag.how === 'tap') return
     if (drag.how === 'cross') { const c = spot(e, crossAt.y); if (c) { const v = Math.max(0, Math.min(1, (c.x - crossAt.x) / crossAt.half / 2 + .5)); turnTo(0, Math.abs(v - .5) < .04 ? .5 : v) } return }
     if (drag.how === 'wave') { drag.pos += (drag.x - e.clientX) / perBeat() * 60000 / (speed(drag.i) || 126); drag.x = e.clientX }
     else {
@@ -337,16 +402,17 @@ export function djGame({ booth, toast, leave, panel, player }) {
     booth.act([['h', Math.round(now()), drag.i, Math.round(drag.pos * 10) / 10]])
   }
   function up(e) {
+    if (focus !== null && unit) { hands.up(e); fingers.delete(e.pointerId); return }
     if (!drag || e.pointerId !== drag.id) return
-    const { i, how, pos } = drag
+    const { i, how, pos, still } = drag
     drag = null
-    if (how === 'fx') return lift()
-    if (how === 'cross') return
+    if (still && how !== 'wave' && how !== 'disc') { const k = e.type === 'pointerup' ? deviceAt(e) : undefined; if (k !== undefined) near(k, spot(e, table + .11)); return }
+    if (how === 'cross' || how === 'tap') return
     const d = s().decks[i], t = Math.round(now())
     // A running song is where it would have been; a standing record stays where the hand left it.
     booth.act(d.m ? [['h', t, i, null]] : [['d', t, i, d.song, 0, pos, d.k, d.r, 0, 0]])
   }
-  const hear = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up]]
+  const hear = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['wheel', wheel]]
 
   /* ------- drawing */
   const perBeat = () => Math.max(34, Math.min(74, wave.clientWidth / 12))
@@ -461,11 +527,12 @@ export function djGame({ booth, toast, leave, panel, player }) {
     // What has been heard counts as used, whoever put it on.
     for (const i of [0, 1]) if (runs(s(), i, t)) used[i] = true
     if (turned !== null && performance.now() - (fxDepth.sent ?? 0) > 45) { fxDepth.sent = performance.now(); fxSet({}) }
+    hands.tick()
     labels(t)
     fxLabels()
-    waves(t)
-    overview(0, t); overview(1, t)
+    if (focus === null) { waves(t); overview(0, t); overview(1, t) }
     const tall = tallScreen(), low = innerHeight <= 500 && !tall
+    if (focus !== null) { const p = places[focus]; return ui.frame(time, dt, { x: p.x + pan[0], y: table + .11, z: p.z + pan[1], w: p.w / zoom, d: p.d / zoom, h: .02, rise: 1.24, below: true, air: 1.02, yaw: unit.group.rotation.y, clear: 1.2, pace: 9 }) }
     ui.frame(time, dt, tall ? { x: 0, y: table, z: .02, w: 2.1, d: .5, h: .2, rise: .72, over: innerHeight * .17, air: 1.0, yaw: unit.group.rotation.y, clear: 1.35, pace: 5 }
       : { x: 0, y: table + .05, z: -.02, w: low ? 2.6 : 2.1, d: .52, h: .2, rise: low ? .55 : .64, over: innerHeight * (low ? .02 : .12), below: true, air: 1.0, yaw: unit.group.rotation.y, clear: 1.6, pace: 5 })
   }
@@ -481,10 +548,14 @@ export function djGame({ booth, toast, leave, panel, player }) {
       cue = [0, 0]
       booth.listen([0, 0])
       booth.onmixed = () => { hint = clockNow + 4; note.textContent = 'きれいにつながりました！'; note.classList.add('good'); ui.banner('NICE MIX!', '', 1.5, 'low won') }
-      for (const [n, f] of hear) addEventListener(n, f)
+      for (const [n, f] of hear) addEventListener(n, f, { passive: false })
+      unit.panel = Object.assign(hands.panel, { rows: hands.rows(), top: listTop })
+      near(null)
     },
     close() {
       for (const [n, f] of hear) removeEventListener(n, f)
+      near(null)
+      document.body.style.cursor = ''
       busy = null
       drag = null
       pending.clear()
@@ -495,14 +566,14 @@ export function djGame({ booth, toast, leave, panel, player }) {
       booth.onmixed = null
       const at = unit?.group.getWorldPosition(camera.position.clone())
       ui.close()
-      if (unit) unit.near = false
+      if (unit) { unit.near = false; unit.panel = null; unit.own.clear() }
       unit = null
       booth.quit()
       // Down from the platform, in front of the booth.
       if (at) Object.assign(player, { x: at.x - .95, z: at.z, dir: Math.PI / 2, action: 'idle' })
     },
     key(e) {
-      if (e.code === 'Escape') return choosing >= 0 ? close() : leave()
+      if (e.code === 'Escape') return choosing >= 0 ? close() : focus !== null ? near(null) : leave()
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return
       if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return
       const k = { KeyZ: () => toggle(0), KeyM: () => toggle(1), KeyX: () => locked(0), KeyN: () => locked(1), KeyC: () => round2(0), KeyB: () => round2(1), Space: () => connect(), Digit1: () => goto(0, 0), Digit2: () => goto(0, 1), Digit3: () => goto(0, 2), Digit4: () => goto(0, 3), Digit7: () => goto(1, 0), Digit8: () => goto(1, 1), Digit9: () => goto(1, 2), Digit0: () => goto(1, 3), KeyG: () => fxOn.onclick() }[e.code]
@@ -512,7 +583,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
       e.preventDefault()
       if (!e.repeat) k()
     },
-    look: () => ({ used, want, busy, drag, unit }),
+    look: () => ({ used, want, busy, drag, unit, focus, zoom, pan, hands, controls, near, under }),
     set(v) { if (v.lay) lay(...v.lay); if (v.play !== undefined) toggle(v.play); if (v.auto) machineDoes(); if (v.connect) connect(); if (v.knob) turnTo(...v.knob); if (v.fx) fxSet(v.fx); if (v.show !== undefined) showFx(v.show) },
   }
 }

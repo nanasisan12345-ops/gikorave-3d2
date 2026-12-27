@@ -26,7 +26,7 @@ export const songs = table
 export const knobs = ['cross', 'volA', 'volB', 'highA', 'highB', 'midA', 'midB', 'lowA', 'lowB', 'filterA', 'filterB', 'spare']
 export const at = Object.fromEntries(knobs.map((n, i) => [n, i]))
 export const rest = knobs.map((_, i) => i === 1 || i === 2 ? .85 : i === 11 ? 0 : .5)
-export const slowest = 60, fastest = 200, pitch = .12
+export const slowest = 60, fastest = 200
 const { min, max, floor, round, abs, cos, PI } = Math
 const clamp = (v, a, b) => max(a, min(b, v))
 
@@ -165,7 +165,7 @@ export function tempo(s, i, t, v, grid) {
   if (d.m === 1) return ['c', round(t), beatAt(s.clock, t), clamp(v, slowest, fastest), clamp(v, slowest, fastest), 0]
   return rate(s, i, t, v / tempoNow(grid, beatOf(grid, place(s, i, t, grid))), grid)
 }
-export const rate = (s, i, t, r, grid) => deckEvent(t, i, { ...s.decks[i], p: place(s, i, t, grid), r: clamp(r, 1 - pitch, 1 + pitch) })
+export const rate = (s, i, t, r, grid) => deckEvent(t, i, { ...s.decks[i], p: place(s, i, t, grid), r: clamp(r, .5, 2) })
 export function loop(s, i, t, beats, grid) {
   const d = s.decks[i]
   if (!d.m) return null

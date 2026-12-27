@@ -132,6 +132,14 @@
 #dj .djXpad i.on { color:#fff; text-shadow:0 0 8px #fff; background:radial-gradient(ellipse at 50% 60%,#bfe0ff,#3d93ff 45%,#1140a0) } #dj .djXpad.held i.on { background:radial-gradient(ellipse at 50% 60%,#fff,#7cc0ff 45%,#1c62e0) }
 .djShelf.fx { --ink:#ff9a2e } .djEffects { grid-template-columns:1fr 1fr } #dj .djShelf .djEffects .djSong { min-height:48px; padding-left:12px } .djEffects .djSong small { white-space:normal; line-height:1.35 } #dj .djShelf .djSong.now { background:#ff9a2e33; box-shadow:inset 0 0 0 1px #ff9a2e }
 
+/* close to one device: the gear fills the screen, one row of keys leads from one to the next */
+.djNear { display:none; pointer-events:auto; justify-self:center; gap:9px; padding:8px 12px; border-radius:7px; background:var(--plate); box-shadow:inset 0 1px 0 #ffffff4d,0 0 0 1px #050506,0 6px 16px #000a }
+#dj.near .djNear { display:flex } #dj.near :is(.djWave,.djDesk) { display:none!important }
+#dj .djNear button { min-width:42px; min-height:38px; padding:0 10px } #dj .djNear .on { color:#fff; background:radial-gradient(circle at 50% 0,#4fd8ff99,#25272f 78%); text-shadow:0 0 8px #4fd8ff }
+.djNear .djFar { margin-right:8px } .djNear .wide + button + button { margin-right:8px }
+@media (max-width:420px) { .djNear { gap:7px; padding:7px 9px } #dj .djNear button { min-width:33px; padding:0 6px; font-size:12px } .djNear .djFar, .djNear .wide + button + button { margin-right:2px } }
+@media (max-height:500px) { .djNear { padding:4px 9px } #dj .djNear button { min-height:30px } }
+
 /* the box of records */
 .djShelf { pointer-events:auto; position:absolute; z-index:2; left:50%; top:62px; bottom:12px; width:min(460px,calc(100% - 16px)); transform:translateX(-50%); display:flex; flex-direction:column; border-radius:7px; background:#14151bfa; box-shadow:inset 0 0 0 1px #ffffff26,0 10px 34px #000c; border-top:3px solid var(--ink); box-sizing:border-box }
 .djHead { display:flex; justify-content:space-between; align-items:center; padding:9px 12px } .djHead button { min-height:34px; padding:0 13px }

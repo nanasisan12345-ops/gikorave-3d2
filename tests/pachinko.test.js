@@ -21,6 +21,46 @@ test('pachinko: balls run down the board, none is lost and none gets stuck', () 
   assert(!ways.great, 'the great pocket is shut')
 })
 
+test('pachinko: a shot that is too weak rolls back down the rail before the eyes of the player', () => {
+  for (const power of [0, .08, .15, .25]) {
+    const random = seeded(8), f = new Field(random), last = new Map()
+    let fouls = 0
+    for (let i = 0; i < 200 * 36; i++) {
+      if (i % 36 === 0) f.shoot(power)
+      const e = f.tick()
+      fouls += e.filter(x => x.type === 'foul').length
+      // Whatever goes has reached the lower end of the rail, a pocket or the way out.
+      for (const [b, [x, y]] of last) if (!f.balls.includes(b)) { assert(y < 100, 'gone at ' + [x, y].map(Math.round)); last.delete(b) }
+      // And none leaps: no more than its speed allows in a sixtieth of a second.
+      for (const b of f.balls) { const l = last.get(b); if (l && !b.stage && !l[2]) assert(Math.hypot(b.x - l[0], b.y - l[1]) < 45, 'leaps at ' + [b.x, b.y].map(Math.round)); last.set(b, [b.x, b.y, b.stage]) }
+    }
+    if (!power) assert(fouls > 20, 'the weakest come back: ' + fouls)
+  }
+})
+
+test('pachinko: on no machine a ball vanishes or leaps on its way', () => {
+  for (const no of [0, 1, 2]) for (const open of [{}, { wing: true }, { great: true }]) {
+    const random = seeded(17 + no), f = Object.assign(new Field(random, nailsOf(20815, no)), open), last = new Map(), { pockets } = plans[no]
+    let inside = 0
+    for (let i = 0; i < 250 * 36; i++) {
+      if (i % 36 === 0) f.shoot(random())
+      f.tick()
+      for (const [b, l] of last) if (!f.balls.includes(b)) {
+        const pocket = Object.values(pockets).some(q => Math.abs(l.x - q.x) < Math.max(q.w, q.tulip ?? 0, q.open ?? 0) / 2 + 14 && l.y > q.y - 16 && l.y < q.y + 30)
+        assert(l.rail > 215 || pocket || l.y < -170 && Math.abs(l.x) < 60 || l.y < -185, models[no].id + ' vanishes at ' + [l.x, l.y].map(Math.round))
+        last.delete(b)
+      }
+      for (const b of f.balls) {
+        const l = last.get(b), v = Math.max(Math.hypot(b.vx, b.vy), Math.abs(b.v ?? 0))
+        if (l) assert(Math.hypot(b.x - l.x, b.y - l.y) < Math.max(v, l.v) / 60 + 11, models[no].id + ' leaps at ' + [b.x, b.y].map(Math.round))
+        if (b.stage && !l?.stage) inside++
+        last.set(b, { x: b.x, y: b.y, v, rail: b.rail, stage: b.stage })
+      }
+    }
+    assert(inside > 0, 'some take the way inside')
+  }
+})
+
 test('pachinko: balls keep moving, also in the lower half and with a door open', () => {
   for (const no of [0, 1, 2]) for (const open of [{}, { wing: true }, { great: true }]) {
     const random = seeded(21), f = Object.assign(new Field(random, nailsOf(20814, no)), open), seen = new WeakMap()

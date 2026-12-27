@@ -4,6 +4,7 @@
 // above by the DJ (x right, z towards the DJ), and heights above the table.
 import { T, canvas } from './art.js'
 import { beatOf, msOf, songs } from './dj-mix.js'
+import { ranges } from './dj-moves.js'
 import gear from '../assets/dj/gear.json' with { type: 'json' }
 
 const { sin, cos, min, max, floor, ceil, round, PI } = Math
@@ -145,7 +146,7 @@ export function cover(i) {
   return map
 }
 const map_image = new Map()
-const marks = ['#ffd25e', '#7dffa8', '#8fb4ff', '#ff9d6a'], face = 'Arial,"Yu Gothic",Meiryo,sans-serif'
+const face = 'Arial,"Yu Gothic",Meiryo,sans-serif'
 const clock = ms => { const t = max(0, ms), m = floor(t / 60000); return String(m).padStart(2, '0') + ':' + (t % 60000 / 1000).toFixed(1).padStart(4, '0') }
 const strips = new Map()
 // The whole song as a narrow strip, drawn once.
@@ -162,8 +163,27 @@ function strip(i, wave) {
   return o
 }
 export const screenSize = [512, 320]
+export const hotInks = ['#ffb21e', '#2be070', '#4f86ff', '#ff6a2e', '#c45cff', '#22d3e6', '#ff5fa8', '#d7e34a']
+// The list of songs on the screen: rows [{song}], the chosen one, the first that is shown.
+export function drawList(c, number, rows, sel, top, on) {
+  const [w, h] = screenSize
+  c.setTransform(1, 0, 0, 1, 0, 0)
+  c.fillStyle = '#05070c'; c.fillRect(0, 0, w, h); c.fillStyle = '#12161f'; c.fillRect(0, 0, w, 44)
+  c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 20px ' + face; c.fillText('USB 1　TRACK', 16, 22)
+  c.textAlign = 'right'; c.fillStyle = '#93a0ba'; c.font = '600 15px ' + face; c.fillText('PLAYER ' + number + '　' + (sel + 1) + ' / ' + rows.length, w - 16, 22)
+  rows.slice(top, top + 8).forEach(({ i, song }, k) => {
+    const y = 48 + k * 34, me = top + k === sel
+    c.fillStyle = me ? '#1f6fe0' : k % 2 ? '#0c1019' : '#080b12'; c.fillRect(0, y, w, 33)
+    const img = map_image.get(i)
+    if (img === undefined) cover(i)
+    if (img) c.drawImage(img, 8, y + 3, 27, 27); else { c.fillStyle = `hsl(${i * 47 % 360} 62% 44%)`; c.fillRect(8, y + 3, 27, 27) }
+    c.textAlign = 'left'; c.fillStyle = i === on ? '#7dffa8' : '#fff'; c.font = '600 18px ' + face; c.fillText(song.label, 46, y + 17, 330)
+    c.textAlign = 'right'; c.fillStyle = me ? '#fff' : '#b8c2d8'; c.font = '600 17px ' + face; c.fillText(song.tempo.toFixed(1), w - 16, y + 17)
+  })
+}
 // deck: what dj-room.js tells about it; number: which player it is
-export function drawScreen(c, number, deck, bpm) {
+// panel: what the keys of this player are set to (src/dj-hands.js); only the DJ knows it.
+export function drawScreen(c, number, deck, bpm, panel) {
   const [w, h] = screenSize, song = songs[deck?.song]
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.fillStyle = '#05070c'; c.fillRect(0, 0, w, h)
@@ -178,9 +198,10 @@ export function drawScreen(c, number, deck, bpm) {
   c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 20px ' + face; c.fillText(song.label, 56, 18, 330)
   c.fillStyle = '#93a0ba'; c.font = '500 13px ' + face; c.fillText(song.genre === 'trance' ? 'Trance' : 'Disco House', 56, 38)
   c.textAlign = 'right'; c.fillStyle = '#cfd6e6'; c.font = '700 14px ' + face; c.fillText(song.tempo.toFixed(1), w - 12, 18); c.fillText(clock(song.long), w - 12, 38)
-  const { wave, grid } = deck, pos = deck.pos
+  const { wave, grid } = deck, pos = deck.pos, hot = panel?.hot ?? song.cue.map(b => [b, 0])
   if (wave && grid) {
-    const b = beatOf(grid, pos), each = 42, from = b - w / 2 / each, mid = 141, tall = 82
+    const b = beatOf(grid, pos), each = 42, from = b - w / 2 / each, mid = 141, tall = 82, ring = deck.ring
+    if (ring) { c.fillStyle = '#ff9a2e40'; c.fillRect(w / 2 + (ring[0] - b) * each, 52, ring[1] * each, 178) }
     for (let x = 0; x < w; x += 2) {
       const v = wave[floor(msOf(grid, from + x / each) / 25)]
       if (v === undefined || from + x / each < 0) continue
@@ -188,14 +209,17 @@ export function drawScreen(c, number, deck, bpm) {
       c.fillStyle = '#2a74dc'; c.fillRect(x, mid - a, 1.6, a * 2); c.fillStyle = '#ffab4c'; c.fillRect(x, mid - q * .62, 1.6, q * 1.24); c.fillStyle = '#fff6e6'; c.fillRect(x, mid - q * .24, 1.6, q * .48)
     }
     for (let m = max(0, ceil(from)); m < min(song.n, from + w / each); m++) { const x = w / 2 + (m - b) * each, one = ((m - song.bar) % 4 + 4) % 4 === 0; c.fillStyle = one ? '#ff4b3c' : '#dfe6f4'; c.fillRect(x - 1, 54, 2, one ? 12 : 7); c.fillRect(x - 1, one ? 216 : 221, 2, one ? 12 : 7) }
-    song.cue.forEach((q, j) => { const x = w / 2 + (q - b) * each; if (x > -20 && x < w) { c.fillStyle = marks[j]; c.fillRect(x - 1, 54, 2, 174); c.fillRect(x, 54, 15, 15); c.fillStyle = '#0a0c12'; c.textAlign = 'center'; c.font = '800 12px ' + face; c.fillText('ABCD'[j], x + 7.5, 62) } })
+    hot.forEach((q, j) => { if (!q) return; const x = w / 2 + (q[0] - b) * each; if (x > -20 && x < w) { c.fillStyle = q[1] ? '#ff9a2e' : hotInks[j]; c.fillRect(x - 1, 54, 2, 174); c.fillRect(x, 54, 15, 15); c.fillStyle = '#0a0c12'; c.textAlign = 'center'; c.font = '800 12px ' + face; c.fillText('ABCDEFGH'[j], x + 7.5, 62) } })
+    if (panel) { const x = w / 2 + (panel.cue - b) * each; c.fillStyle = '#ffb02e'; c.beginPath(); c.moveTo(x - 7, 230); c.lineTo(x + 7, 230); c.lineTo(x, 219); c.fill() }
     c.drawImage(strip(deck.song, wave), 20, 285)
-    song.cue.forEach((q, j) => { c.fillStyle = marks[j]; c.fillRect(20 + q / song.n * 472, 282, 3, 6) })
+    hot.forEach((q, j) => { if (!q) return; c.fillStyle = q[1] ? '#ff9a2e' : hotInks[j]; c.fillRect(20 + q[0] / song.n * 472, 280, 3, 6) })
+    for (const [q] of panel?.memory ?? []) { c.fillStyle = '#ff4b3c'; c.fillRect(20 + q / song.n * 472, 315, 3, 5) }
     c.fillStyle = '#000000a0'; c.fillRect(20, 285, pos / song.long * 472, 30); c.fillStyle = '#fff'; c.fillRect(19 + pos / song.long * 472, 282, 3, 36)
   }
   c.fillStyle = '#ff3d30'; c.fillRect(w / 2 - 1.5, 52, 3, 178)
   c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 30px ' + face; c.fillText(clock(song.long - pos), 76, 257)
-  c.textAlign = 'right'; c.font = '600 18px ' + face; c.fillStyle = '#b8c2d8'; c.fillText(((deck.rate - 1) * 100 >= 0 ? '+' : '−') + Math.abs((deck.rate - 1) * 100).toFixed(2) + '%', 356, 258)
+  c.textAlign = 'right'; c.font = '600 18px ' + face; c.fillStyle = '#b8c2d8'; c.fillText(((deck.rate - 1) * 100 >= 0 ? '+' : '−') + Math.abs((deck.rate - 1) * 100).toFixed(2) + '%', 356, 262)
+  if (panel) { c.font = '700 11px ' + face; c.fillStyle = '#8fa0c0'; c.fillText(ranges[panel.range][2], 356, 243); c.textAlign = 'left'; const word = (text, x, on, ink) => { c.fillStyle = on ? ink : '#2b3242'; c.fillText(text, x, 243) }; word('SLIP', 236, panel.slip, '#ff5a44'); word('Q', 272, panel.quantize, '#ff5a44'); word('MT', 288, panel.keylock, '#ff5a44'); c.textAlign = 'right' }
   if (deck.sync) { c.strokeStyle = '#ffa436'; c.lineWidth = 2; c.strokeRect(376, 238, 126, 37) }
   c.fillStyle = '#fff'; c.font = '700 30px ' + face; c.fillText((bpm ?? song.tempo * deck.rate).toFixed(1), 494, 257)
 }

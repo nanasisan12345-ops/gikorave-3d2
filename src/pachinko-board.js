@@ -3,6 +3,8 @@
 // stand is in pachinko-plans.js.
 import { R, ball, festival, pin, plans, rail, rubber } from './pachinko-plans.js'
 export { R, ball, plans }
+// inside, over: seconds for the way from the outer hole to the stage, and from its edge down.
+const inside = .34, over = .12
 const g = 5200, reach = ball + pin, step = 1 / 600, rad = Math.PI / 180
 
 // What lies in every square of 24 mm.
@@ -62,7 +64,9 @@ const limit = (a, b) => {
   if (a > 252 || a < rail.blend) return R
   return a > rail.exit ? rail.inner : R - (R - rail.inner) * (a - rail.blend) / (rail.exit - rail.blend)
 }
-// Speed at the end of the rail; below nothing the ball rolls back into the tray.
+// Speed at the end of the rail. Slower than `enough` a ball turns round before the end and rolls
+// back into the tray.
+const enough = 690
 export const speedOf = power => {
   return 500 + power * 560 + Math.max(0, power - .6) * 1100
 }
@@ -80,7 +84,7 @@ export class Field {
   shoot(power) {
     // No two strokes of the hammer are alike.
     const v = speedOf(power) + (this.random() + this.random() - 1) * 48
-    this.balls.push({ rail: rail.from, v: Math.sqrt(Math.max(0, 2 * g * drop * .92 + v * Math.abs(v))), x: 0, y: 0, vx: 0, vy: 0, life: 0, still: 0, atX: 0, atY: 0 })
+    this.balls.push({ rail: rail.from, off: 0, v: Math.sqrt(Math.max(0, 2 * g * drop * .92 + (v < enough ? -(6e4 + (enough - v) * 1500) : v * v))), x: Math.cos(rail.from * rad) * (R - ball), y: Math.sin(rail.from * rad) * (R - ball), vx: 0, vy: 0, life: 0, still: 0, atX: 0, atY: 0 })
   }
   // Moves everything on by a sixtieth of a second and tells what happened.
   tick(events = []) {
@@ -113,7 +117,10 @@ export class Field {
     // Along the arc the height changes with the cosine of the angle.
     b.v += g * .92 * Math.cos(a) * step
     b.rail -= b.v / (R - ball) / rad * step
-    const c = b.rail * rad, r = R - ball
+    // One that comes back lies on the inner rail first, further down on the outer one.
+    const lie = b.v < 0 && b.rail < 178 ? rail.inner + ball + 1.5 : R - ball, to = R - ball - lie
+    b.off += Math.max(-70 * step, Math.min(70 * step, to - b.off))
+    const c = b.rail * rad, r = R - ball - b.off
     b.x = Math.cos(c) * r
     b.y = Math.sin(c) * r
     b.life += step
@@ -126,10 +133,28 @@ export class Field {
       b.life = 0
     }
   }
-  // On the stage: a slow swing from side to side, then down through the middle or beside it.
+  // Through the way inside to the stage, a slow swing from side to side there, then down through the
+  // middle or beside it.
   roll(b) {
     const s = b.stage
     s.t += step
+    if (s.t < 0) {
+      const u = 1 + s.t / inside, v = u * u * (3 - 2 * u)
+      b.x = s.x + (-58 - s.x) * v
+      b.y = s.y + (-26.33 - s.y) * u * u
+      return
+    }
+    if (s.t >= s.long) {
+      const u = Math.min(1, (s.t - s.long) / over)
+      b.x = s.end
+      b.y = -31 + (s.end / 60) ** 2 * 5
+      b.y += (-53 - b.y) * u * u
+      if (u < 1) return
+      b.stage = null
+      b.vx = (this.random() - .5) * 24
+      b.vy = -300
+      return
+    }
     const u = Math.min(1, s.t / s.long), swing = (1 - u) * 58 * Math.cos(s.t * 4.4)
     b.x = -swing + s.end * u
     b.y = -31 + (b.x / 60) ** 2 * 5
@@ -210,13 +235,18 @@ export class Field {
       b.y *= most / r
       this.hit(b, -b.x / most, -b.y / most, .18, .002, events)
     }
-    if (b.fresh && a > rail.exit + 2) { b.gone = true; events.push({ type: 'foul' }); return }
+    // Too weak: it falls back into the way of the shot and rolls down there, or over the end of the
+    // inner rail onto the field.
+    if (b.fresh && a > rail.exit + 2) {
+      b.fresh = false
+      if (r > rail.inner) { const c = a * rad; b.rail = a; b.off = R - ball - Math.min(r, R - ball); b.v = Math.min(0, b.vx * Math.sin(c) - b.vy * Math.cos(c)); return }
+    }
     // Through the gate and into the pockets.
     const over = (p, w = p.w) => oldY > p.y && b.y <= p.y && Math.abs(b.x - p.x) < w / 2 - 1.5
     if (over(gate)) { events.push({ type: 'gate' }); b.gated = this.time }
     if (Math.abs(b.y - warp.y) < warp.h / 2 - 2 && b.x > warp.x - ball - .6 && b.x < warp.x && b.vx >= -30) {
       // Most drop a finger's breadth beside the pocket.
-      b.stage = { t: 0, long: 1.5 + this.random() * 1.5, end: (this.random() + this.random() - 1) * 13 }
+      b.stage = { t: -inside, x: b.x, y: b.y, long: 1.5 + this.random() * 1.5, end: (this.random() + this.random() - 1) * 13 }
       events.push({ type: 'warp' })
       return
     }
