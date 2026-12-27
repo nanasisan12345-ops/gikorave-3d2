@@ -12,7 +12,7 @@ export function dressCinema(k) {
   root.applyMatrix4(k.frame)
   k.root.add(root)
   root.add(new T.Mesh(sheetQuads([
-    { x: -1.22, y: 1.62, z: .084, w: .5, h: .72, part: 0 }, { x: 1.2, y: 1.62, z: .084, w: .44, h: .634, part: 1 }, { x: 1.78, y: 1.62, z: .084, w: .44, h: .634, part: 2 },
+    { x: -1.22, y: 1.62, z: .084, w: .5, h: .72, part: '0-0' }, { x: 1.2, y: 1.62, z: .084, w: .44, h: .634, part: '1-0' }, { x: 1.78, y: 1.62, z: .084, w: .44, h: .634, part: '3-0' },
     { x: 2.3, y: 1.07, z: .727, w: .8, h: 1.02, part: 'stand', lean: -.17 },
   ]), programmeSheet().face))
   // The carpet runs over the pavement to whoever comes along the street.

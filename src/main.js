@@ -50,8 +50,12 @@ import { balconyLevel,glimpse,hitBalcony } from './balcony.js'
 import { stairLevel,indoorLevel,stationGate,stationLength,hitFlight,hitDais,hitTiers } from './station-steps.js'
 import { cinema } from './cinema.js'
 import { cinemaHall } from './cinema-hall.js'
+import { filmTable } from './cinema-table.js'
+import { theatre, plans as filmRooms } from './cinema-rooms.js'
+import { studio as filmStudio } from './manners.js'
+import { roomSound } from './cinema-sound.js'
 import { clock as filmClock } from './cinema-films.js'
-import { rooms, streetExit, wings, unlisted } from './room-list.js'
+import { rooms, streetExit, wings, unlisted, cinemaFirst } from './room-list.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
 import { shops, shopKey } from './shop-signs.js'
@@ -145,6 +149,8 @@ try {
   throw e
 }
 renderer.shadowMap.enabled = true
+filmStudio.renderer = renderer
+filmStudio.small = matchMedia('(pointer: coarse)').matches
 renderer.shadowMap.type = T.PCFSoftShadowMap
 renderer.shadowMap.autoUpdate = false
 renderer.shadowMap.needsUpdate = true
@@ -398,6 +404,7 @@ const bank = bankLine({ toast, hand: m => fire.message(m) || giving.message(m), 
 const mona = monachat({ player, panel, modal: $('modal'), toast: (...a) => toast(...a), send: m => onlineChat.easel(m), muted: id => onlineChat.muted(id), nearby: () => onlineChat.nearby(),
   speakers: () => [player, clerk, visitor, ...keepers.people.filter(p => p.indoor)].filter(p => !p.hidden) })
 filmClock.now = () => programs.now()
+const filmSound = roomSound({ audio: () => { if (music.volume) music.unlock(); return music.ctx }, volume: () => music.mutedByUser ? 0 : music.volume })
 const film = cinema({ player, hall: () => inside?.film, volume: () => music.mutedByUser ? 0 : music.volume, toast: (...a) => toast(...a), modal: $('modal'), game: $('game'),
   sit: () => { if (nearbySeat(ground, player, seatNeighbors()).slot) $('sit').click() } })
 const onlineChat = townChat(player, scene, returnToArrival, {
@@ -1332,7 +1339,10 @@ function visitRoom(index,arrive){
   const plan=rooms[index]
   entrance={x:exit.x,z:exit.z,yaw:exit.yaw,name:plan.name}
   neighborhoodAction.label=exit.index===7||exit.index===5?'校庭に出る':exit.name==='地下街'?'地上へ戻る':'外に出る'
-  inside=memoryRoom(scene,plan)
+  const shows=index-cinemaFirst
+  inside=shows>=0?theatre(scene,shows,filmRooms[shows],plan):memoryRoom(scene,plan)
+  neighborhoodAction.use=shows>=0?()=>toLobby(shows):()=>leaveShop()
+  if(shows>=0){neighborhoodAction.label='ロビーへ戻る';inside.film.broken=film.broken}
   ground=inside.ground
   outside.visible=false
   inside.group.visible=true
@@ -1378,6 +1388,14 @@ function visitRoom(index,arrive){
   }else moveDoor(x,z,index===28?Math.PI:index===11?.2:0,'inside')
   pitch=.29
   zoom=inside.zoom?.[camera.aspect<.8?1:0]??(camera.aspect<.8?6.8:7.7)
+}
+// Out of a film room, into the lobby before its door.
+function toLobby(shows){
+  const door=world.doors.find(d=>d.name==='星空シネマ')
+  closeInterior()
+  enterShop(door)
+  const gate=inside.gates?.[shows]
+  if(gate){moveDoor(gate.x,gate.z,gate.dir,'inside');yaw=gate.dir;pitch=.27;zoom=inside.zoom[camera.aspect<.8?1:0]}
 }
 // Through the hatch of the bar and out on its roof.
 function climbOut(){
@@ -1657,9 +1675,12 @@ $('door').onclick = () => {
   if(nearest.index!=null)return visitRoom(nearest.index)
   // As in the original, the bureau's street door opens straight into its mats.
   if(wings[nearest.name]===2)return visitRoom(2)
-  entrance = nearest
+  enterShop(nearest)
+}
+function enterShop(door) {
+  entrance = door
   const kind = category(entrance.name)
-  if (shopKey(entrance.name)==='星空シネマ') { inside=cinemaHall(scene); inside.film.broken=film.broken }
+  if (shopKey(entrance.name)==='星空シネマ') inside=cinemaHall(scene,{room:i=>visitRoom(cinemaFirst+i),table:()=>filmTable(panel,film.broken,i=>visitRoom(cinemaFirst+i))})
   else if (kind!=='studio' && shops[shopKey(entrance.name)]) inside=merchant(scene,entrance.name)
   else {
     if (!interiors.has(kind)) interiors.set(kind, room(scene, kind))
@@ -1708,7 +1729,7 @@ $('door').onclick = () => {
     }
   }
   moveDoor(0, inside.start?.z ?? -86.45, 0, 'inside')
-  if(inside.film){pitch=.27;zoom=inside.zoom[camera.aspect<.8?1:0]}
+  if(inside.gates){pitch=.27;zoom=inside.zoom[camera.aspect<.8?1:0]}
   if (inside.prints) studio.hang(inside.prints)
   if(inside.shop){pitch=.34;zoom=camera.aspect<.8?8.75:6.45}
 }
@@ -2356,6 +2377,8 @@ function follow(dt) {
     // Narrow rooms: slide along the side wall, but never press into the player.
     const side=Math.max(ground.bounds.x-.1,Math.abs(x)+2.4)
     eye.x=T.MathUtils.clamp(eye.x,-side,side)
+    // Before a screen, and under the ceiling.
+    if(inside.film)eye.set(eye.x,Math.min(eye.y,inside.film.top),Math.max(eye.z,inside.film.screen.z+.55))
   }
   const aimHeight = look.y
   // Cast from below the eaves, and keep the entire figure in a short view.
@@ -2523,7 +2546,7 @@ function loop(now) {
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, person))
   cardRoom.tick(inside, [lens, time, beat, labels, ground, playing, player])
   // Seen through the player's own eyes while a machine is played.
-  if (games.active() || watching || pouring || player.photo?.away) visuals[0].mesh.visible = false
+  if (games.active() || film.active || watching || pouring || player.photo?.away) visuals[0].mesh.visible = false
   if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground, person)
   const company=playing?onlineChat.nearby():[],listener=playing?player:null
   const recital=playPiano(sharedTime,listener,company,seaside.pianoUntil)||playRoof(sharedTime,listener,company)
@@ -2568,6 +2591,7 @@ function loop(now) {
   if(playing)mona.tick(time,Math.min(.1,elapsed),camera)
   if(playing)film.tick()
   if(inside?.film){inside.film.watching=film.active;inside.film.covered=film.showing}
+  filmSound(playing&&!document.hidden?inside?.film:null,player,film.active)
   const minute = towerTime.minute
   if (playing && bells && realNow - lastDusk > 5000 && strikes(lastMinute, minute))
     music.ambience?.chime(player, mode === 0, climate.season)

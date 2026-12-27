@@ -992,7 +992,7 @@ test('38 distinct shop signs and playable interiors keep the service aisle clear
   }
 })
 test('all rooms and subway: routed seating, exits, stable indoor IDs and surface gate',async()=>{
-  const {rooms,subway,boundsFor}=await import('../src/room-list.js')
+  const {rooms:all,subway,boundsFor,cinemaFirst}=await import('../src/room-list.js'),rooms=all.slice(0,cinemaFirst) // the film rooms: cinema.test.js
   const {memoryRoom,metroGate}=await import('../src/memory-rooms.js')
   const {daisLevel}=await import('../src/station-steps.js')
   const {crews,shopStaff}=await import('../src/shop-staff.js'),keepers=shopStaff(new Ground())
@@ -1331,7 +1331,7 @@ test('all stores have a menu, an activity, the bath or the studio controls',asyn
 })
 
 test('the north street and physical wings connect the spawn to all room exits',async()=>{
-  const {rooms,streetExit,neighbors,wings}=await import('../src/room-list.js')
+  const {rooms,streetExit,neighbors,wings,cinemaFirst}=await import('../src/room-list.js')
   const {northStreet}=await import('../src/north.js')
   const root=new T.Group(),layout=new Ground(),models=new Kit(root)
   const core=town(models,layout,root)
@@ -1362,6 +1362,8 @@ test('the north street and physical wings connect the spawn to all room exits',a
   }
   for(const i of reachable)for(const next of neighbors[i]??[])reachable.add(next)
   for(const [i,list] of Object.entries(neighbors))for(const n of list)assert(neighbors[n].includes(+i)||+i===28||n===28,i+' and '+n)
+  // The five film rooms open from the lobby of 星空シネマ.
+  for(let i=cinemaFirst;i<rooms.length;i++){assert.equal(streetExit(i,layout.doors).name,'星空シネマ');reachable.add(i)}
   for(const {name,i} of rooms){
     const exit=streetExit(i,layout.doors)
     assert(reachable.has(i) && exit && layout.can(exit.x,exit.z),name)

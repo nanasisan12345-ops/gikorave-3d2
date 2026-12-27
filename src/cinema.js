@@ -16,10 +16,9 @@ export function frameIn(w, h, left = 292) {
 }
 // The camera that sees a screen of the hall (its middle and size) exactly in that place. It looks
 // straight at the wall from the height of a visitor; the picture is moved on the film (ox, oy),
-// as with the lens of a camera for buildings.
-export const eye = 3
+// as with the lens of a camera for buildings. `screen.eye`: how high it stands in that room.
 export function lensFor(rect, screen, h, w, fov) {
-  const per = screen.w / rect.w
+  const per = screen.w / rect.w, eye = screen.eye
   return {
     x: screen.x, y: eye, z: screen.z + h * per / (2 * Math.tan(fov * Math.PI / 360)),
     ox: w / 2 - (rect.x + rect.w / 2), oy: h / 2 - (screen.y - eye) / per - (rect.y + rect.h / 2),
@@ -165,7 +164,7 @@ export function cinema({ player, hall, volume, toast, modal, game, sit }) {
     else if (run.seen && !modal.open) { align(true); run.player.playVideo() }
   })
   function tick() {
-    const show = hall() && programme(clock.now(), broken)
+    const show = hall() && programme(clock.now(), broken, hall().house)
     if (button.hidden === !!(show && !watching)) button.hidden = !(show && !watching)
     if (!show) return close()
     if (!watching) {

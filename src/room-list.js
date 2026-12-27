@@ -13,7 +13,11 @@ const plans=[
  ['ラヂヲ局 舞台裏',0,6,13.5],['忘れられた開発局',8,8.4,10.4],['地下街',3,12,18],
  ['ゲームセンター',16,14,12],['カラオケボックス',9,10.4,8.8],['屋根の上',7,14,14],
  ['ゲームコーナー',32,14,16],['銀行',12],['アジトの地下室',2,8.4,7.6],
+ // The five rooms of the picture house, behind its lobby (src/cinema-plan.js).
+ ['星空シネマ 1番 星の劇場',36,14,15],['星空シネマ 2番 オービット',60,18,20],['星空シネマ 3番 ソファシアター',18,10,9],
+ ['星空シネマ 4番 名画座 ゆうなぎ',30,9,13],['星空シネマ 5番 黒猫館',22,11,12],
 ]
+export const cinemaFirst=35
 export const rooms=plans.map(([name,count,w=13,d=12],i)=>({name,count,w,d,i,id:'door'+(60+i)}))
 // Where the list of rooms says nothing.
 export const unlisted=new Set([34])
@@ -29,6 +33,7 @@ export const neighbors={
 export const wings={開発局:2,ラヂヲ局:21}
 const frontDoors=[0,1,2,7,7,5,7,7,8,28,28,28,12,13,13,15,13,17,17,19,20,21,21,21,21,21,21,2,28,29,30,0,29,33,15]
 export function streetExit(index,doors){
+  if(index>=cinemaFirst&&rooms[index])return doors.find(d=>d.name==='星空シネマ')
   const entry=frontDoors[index]
   if(entry==null)return
   if(entry===28)return subway

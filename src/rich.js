@@ -23,6 +23,7 @@ export function richGeometry(name) {
     geo.setAttribute('normal', new T.BufferAttribute(new Int8Array(bytes(model.normal)), 3, true))
     geo.setAttribute('color', new T.BufferAttribute(color, 3, true))
     geo.setAttribute('finish', new T.BufferAttribute(finish, 3, true))
+    if (model.light) geo.setAttribute('light', new T.BufferAttribute(new Uint8Array(bytes(model.light)), 4, true))
     geo.setIndex(new T.BufferAttribute(new (model.wide ? Uint32Array : Uint16Array)(bytes(model.index)), 1))
   } else for (const n of ['color', 'finish']) geo.setAttribute(n, new T.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(.5), 3))
   shapes.set(name, geo)
@@ -55,7 +56,7 @@ export function richUnion(name, parts) {
 
 // What the gold sees: a dim red hall with rows of warm lamps and one cool window.
 let hall
-const surroundings = () => {
+export const surroundings = () => {
   if (hall) return hall
   hall = canvas(512, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h)

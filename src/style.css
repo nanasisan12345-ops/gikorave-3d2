@@ -2186,6 +2186,23 @@ header #status[hidden], #status [hidden] { display:none; }
 #padList button { width:100%; min-height:44px; border:1px solid #ffffff30; border-radius:10px; color:#fff; background:#3a3f55; font-size:12px; }
 @media (max-width:560px) { #padList { grid-template-columns:repeat(2,1fr); } }
 
+/* The list of films in the lobby of 星空シネマ */
+.filmSay { margin:4px 0 12px }
+#filmList { display:grid; gap:10px }
+#filmList section { padding:10px 12px; border-radius:12px; background:#ffffff0d; border-left:6px solid var(--room) }
+#filmList .filmRoom { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+#filmList .filmRoom i { flex:none; width:26px; height:26px; border-radius:50%; background:var(--room); color:#fff; font:800 15px/26px sans-serif; text-align:center }
+#filmList .filmRoom b { font-size:16px }
+#filmList .filmRoom small { flex:1; opacity:.75 }
+#filmList .filmRoom button { flex:none; margin:0; min-height:40px; padding:6px 18px; width:auto; border:0; border-radius:10px; background:var(--room); color:#fff; font-weight:700 }
+#filmList p { margin:8px 0; font-weight:700; line-height:1.5 }
+#filmList p small { margin-left:8px; font-weight:400; opacity:.75 }
+#filmList em { display:inline-block; margin-right:8px; padding:1px 8px; border-radius:6px; background:#2c8a5a; color:#fff; font-style:normal; font-size:12px }
+#filmList em.rest { background:#4a5684 }
+#filmList ul { list-style:none; margin:0; padding:0; display:grid; gap:4px; font-size:13px }
+#filmList li { line-height:1.4 }
+#filmList li small { display:block; opacity:.65; font-size:12px }
+
 /* 星空シネマ: the official player lies on the screen of the hall, with nothing over it */
 #cinema[hidden] { display:none }
 #cinemaPlayer { position:fixed; z-index:13 }

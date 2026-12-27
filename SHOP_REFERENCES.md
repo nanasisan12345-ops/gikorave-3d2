@@ -389,10 +389,12 @@
 - 上の資料は、形を作ったあとに検索結果の要約で確かめたもので、ページ全体は読んでいない。寸法はどれも街の縮尺に合わせて変えてある。
 - 編集用ファイルは assets/hackerden.blend、assets/hacker.blend、assets/shopfronts.blend。再生成には tools/blender/hackerden.py、hacker.py、shopfronts.py を使う。
 
-## 星空シネマの5部屋の案（2026-12-27、まだ作っていない）
+## 星空シネマの5部屋（2026-12-27）
 - 部屋ごとに内装を変える作り　[アップリンク吉祥寺（るるぶ&more.）](https://rurubu.jp/andmore/article/23154)、[WWDJAPAN](https://www.wwdjapan.com/516192)。
 - 大きなスクリーンの部屋　[グランドシネマサンシャイン池袋（PHILE WEB）](https://www.phileweb.com/news/d-av/201907/18/47971.html)。
 - 昔ながらの映画館　[高田世界館（新潟県観光協会）](https://niigata-kankou.or.jp/blog/1183)、[ドラぷら](https://www.driveplaza.com/trip/michinohosomichi/ver136/02.html)。
 - 星空の天井の劇場　[Atmospheric theatre](https://en.wikipedia.org/wiki/Atmospheric_theatre)、[Movie palace](https://en.wikipedia.org/wiki/Movie_palace)。
 - 古い劇場の赤い客席　[Hackney Empire（Time Out London）](https://www.timeout.com/london/theatre/ranked-londons-11-most-beautiful-theatres)。
-- どれも検索結果の要約だけで確かめた。作るときは写真で細部を見直す。
+- どれも検索結果の要約だけで確かめたもので、ページ全体は読んでいない。どの建物も写していない。寸法は街の縮尺で決めた（src/cinema-plan.js）。
+- マナー映像のネコ・係員・ほっかむりのネコは、この街のための自作。実在の啓発映像の登場人物の姿は使っていない。
+- 編集用ファイルは assets/cinema-star.blend、cinema-orbit.blend、cinema-sofa.blend、cinema-yunagi.blend、cinema-kuroneko.blend、cinema-lobby.blend、manners.blend。再生成には tools/blender/cinema_star.py などの同じ名前のスクリプト、cinema_lobby.py、popcorn.py、manners.py、光の焼き付けの litroom.py を使う。
