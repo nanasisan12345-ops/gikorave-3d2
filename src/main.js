@@ -17,6 +17,7 @@ import { studioOrders } from './studio-orders.js'
 import { tackleStand } from './tackle-stand.js'
 import { bikeRacks } from './bicycle-model.js'
 import { cycling } from './bicycle.js'
+import { newYear } from './new-year.js'
 import { buyers } from './market.js'
 import { arcade } from './arcade-ui.js'
 import { cardTables } from './cards-game.js'
@@ -210,6 +211,7 @@ floors.push(...arena.floors,...barRoof(kit,world,outside,()=>{
 }).floors,...(southern=southStreet(kit,world,outside)).floors)
 const angling=tackleStand(kit,world,outside)
 const bikes=bikeRacks(kit,world,outside)
+const festive=newYear(world,outside)
 kit.finish()
 const climate = localClimate(outside, kit, sky)
 const forecast = weatherFeed(climate)
@@ -2616,6 +2618,7 @@ function loop(now) {
   combing.tick(time, !!inside || !playing)
   if (!inside) angling.tick(time)
   if (!inside) bikes.tick(lens.position, sky.night)
+  festive.tick(realNow, { lens, night: sky.night, player, shown: !inside })
   rod.tick(time, elapsed, { playing, inside: !!inside, camera: camera.position, night: sky.night, others: playing && !inside ? onlineChat.nearby() : [] })
   if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, person, { ...towerTime, night: sky.night })
   if (!inside) hallFront.tick(time, lens.position, sky.lamps)

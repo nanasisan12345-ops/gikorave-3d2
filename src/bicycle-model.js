@@ -8,7 +8,7 @@ import { height } from './town.js'
 import { pedalAt } from './bicycle-rider.js'
 
 let sky
-const outdoors = () => {
+export const outdoors = () => {
   if (sky) return sky
   sky = canvas(512, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, 0, h)

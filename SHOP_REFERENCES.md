@@ -424,3 +424,12 @@
 - タンデムのしくみ（左の長い鎖で前後のクランクをつなぎ、右の鎖で後輪を回す。前の軸をずらして鎖を張る）　[Sheldon Brown](https://www.sheldonbrown.com/synchain.html)、[Park Tool](https://www.parktool.com/en-int/blog/repair-help/chain-tension-for-tandem-front-end)。
 - タンデムの形（後ろが低くまたげる、泥よけ、前の人のサドルの柱から伸びる後ろのハンドル）　[Schwinn Twinn](https://www.shopabunda.com/products/schwinn-twinn)、[Sun Biscayne](https://schellers.com/product/sun-bicycles-biscayne-tandem-cb-65204-1.htm)、[KHS Aero Duo](https://khsbicycles.com/bikes/2025-khs-models/aero-duo-2025/)、[Electra Super Deluxe Tandem 7i](https://electra.trekbikes.com/us/en_US/bikes/electra-bikes/cruiser-bikes/tandem/super-deluxe-tandem-7i/p/24579)。検索結果の要約だけで確かめた。前後のサドルの間の長さは見つからず、アバターの頭が重ならない長さに決めた。
 - どの製品も写していない。編集用ファイルは assets/bicycle.blend、再生成は tools/blender/bicycle.py。
+
+## お正月の飾り（2026-12-27、門松・しめ飾り・鏡餅）
+- 門松の高さ・竹の太さ・縄の巻き方　[長岡銘竹](https://nagaokameichiku.shop-pro.jp/?pid=191549979)（5尺で約150cm、葉牡丹と南天入り）、[竹材専科](https://www.takezaisenka.jp/products/detail.php?product_id=128)（根元の直径9〜11cm、棕櫚縄は奇数巻き）、[横山竹材店](https://www.yokotake.co.jp/pages/kadomatsu001.htm)（60〜180cm）、[福岡市の作り方](https://www.city.fukuoka.lg.jp/higashiku/k-shinko/miryokuibento/higashikunomiryoku/documents/kadumatsutsukurikata.pdf)。
+- 門松の写真　[Kadomatsu-dec-2009f](https://commons.wikimedia.org/wiki/File:Kadomatsu-dec-2009f.jpg)（縄の帯、白と紫の葉牡丹、南天、こも）、[Kadomatsu 2025 at Ganko Namba](https://commons.wikimedia.org/wiki/File:Kadomatsu_2025_at_Ganko_Namba.jpg)（店先に置いた姿）。
+- 鏡餅の写真　[Kagamimochi gorgeous version](https://commons.wikimedia.org/wiki/File:Kagamimochi_gorgeous_version.jpg)（扇・橙・裏白・水引・四方紅）。三方と餅の釣り合い　[樹脂製三升の鏡餅](https://item.rakuten.co.jp/kumada/10001430/)（底幅26cm・高さ10cm、三方1尺）、飾り方　[macaroni](https://macaro-ni.jp/38459?page=2)、[All About](https://allabout.co.jp/gm/gc/404098/)。
+- しめ飾りの部材と大きさ　[玉飾り](https://item.rakuten.co.jp/okazari/w-55/)（5寸玉70〜80cm、7寸玉100×50cm）、[キナリノ](https://kinarino.jp/cat6/33550)。
+- 飾る時期　[ウェザーニュース](https://weathernews.jp/news/202512/250066/)、[お正月の飾りのQ&A](https://www.rakuten.co.jp/yushoudo/contents/shougastuqa/)（28日までに飾る。29日と31日は避ける。松の内は関東で1月7日まで）。
+- 写真は形を見るためだけに使い、写していない。店のページは検索結果の要約で確かめた。広場の鏡餅は実物よりずっと大きく（高さ約2.3m）、街の目印として考えた。
+- 編集用ファイルは assets/new-year.blend、再生成は tools/blender/new_year.py。
