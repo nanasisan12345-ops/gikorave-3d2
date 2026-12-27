@@ -1,4 +1,4 @@
-# 本格DJ機材の案（2026-12-28。Aの4台構成に決定。3段目まで試作、未公開）
+# 本格DJ機材の案（2026-12-28。Aの4台構成に決定。5段目まで作り、2026-12-28 に公開済み）
 
 利用者の希望　「AlphaTheta XDJ-AZみたいな本格DJ機材を再現したいんだけど」。続けて CDJ-3000X 4台と DJM-A9 1台の画像を送り、「こういう構成でもいいけど」。さらに「実機を再現してリアルblenderで作ってほしい」。
 
@@ -85,14 +85,14 @@
 - 決めてもらうこと　大きく映したときの大きさ。下の操作パネルを残すか。「おまかせ」「つなぐ」を残すか。
 - 画像　`docs/preview/dj-near-*.jpg`
 
-## 2段目の音のしくみ（2026-12-28、未公開）
+## 2段目の音のしくみ（2026-12-28 に公開済み）
 - 利用者の決定　大きく映す大きさは「今の大きさ（1台が画面に収まる大きさのまま）」。「実機に無い『おまかせ』『つなぐ』はいれてほしい」→ 機材を大きく映している間も、下の並びから押せる。まだ返事が無いのは、下の操作パネルを残すか。
 - 音まで動くようにした物　TRIM、MASTER LEVEL と CLIP、EQ CURVE、縦とクロスのフェーダーの曲がり方、ASSIGN、FILTER の入と切、REV と SLIP REV、PAUSE の止まり方（VINYL は音が落ち、CDJ は断続的に鳴る）、VINYL SPEED ADJUST、JOG FEEL、SLIP の一時停止と HOT CUE、GATE CUE、画面の BEAT LOOP と BEAT JUMP、SHORTCUT（拍の数、Vinyl Speed Adjust、Gate Cue）、Emergency Loop、曲の終わりの光の輪の点滅。
 - 記録の形　`src/dj-mix.js` の初めの説明。新しいつまみは `n`、切り替えは `s`、曲の記録には止まる時間 `ms` と、逆向きの速さが増えた。開いたままの古いページは、新しい記録を読み飛ばす。**公開は Worker が先。** 古いサーバーは新しい記録を受け付けない。
 - 確かめたこと　操作39項目を PC・スマホ縦・スマホ横の大きさで。手元のサーバーと2人で、聴く人の位置とつまみが同じになること。3人目が後から入っても同じになること。本物のスマホと、耳での聞こえ方はまだ。
 - 画像　`docs/preview/dj-stage2-*.jpg`
 
-## 3段目　4台を同時に（2026-12-28、未公開）
+## 3段目　4台を同時に（2026-12-28 に公開済み）
 - 利用者の決定　「3段目へ進む。プレーヤー3・4も鳴らし、4台を同時に演奏できるようにします。公開はまだしません」。
 - 動くようにした物　プレーヤー3・4の全部のボタンと画面、チャンネル3・4の TRIM・EQ・COLOR・フェーダー・ASSIGN・CUE、入力の切り替え、MASTER の受け渡し、INST. DOUBLES（SYNC の長押し）、CH SELECT の8つ、MASTER をヘッドホンで聴く CUE、画面の PHASE METER、円盤の真ん中の SLIP・VINYL・SYNC・MASTER と頭出し点の印。
 - MASTER　親のテンポを動かすと、SYNC 中の曲が全部ついてくる。親でない曲のテンポのフェーダーは、SYNC の間は効かない（説明書どおり）。親が止まると、鳴っているほかの曲へ自動で移る。
@@ -101,7 +101,7 @@
 - まだ確かめていないこと　本物のスマホ（4曲を同時に開くと、曲だけで約100MB使う見込み）、耳での聞こえ方、本番の Worker。
 - 画像　`docs/preview/dj-stage3-*.jpg`
 
-## 4段目　音色の効果・BEAT FX・キー（2026-12-28、未公開）
+## 4段目　音色の効果・BEAT FX・キー（2026-12-28 に公開済み）
 - 利用者の決定　「4段目へ進む。音色の効果6種類、BEAT FX の入れ替え、キー、MASTER TEMPO を作ります。公開はまだしません」。
 - 動くようにした物　SOUND COLOR FX の SPACE・DUB ECHO・SWEEP・NOISE・CRUSH・FILTER と PARAMETER、BEAT FX の14種類と拍の段、TIME、TAP、AUTO/TAP、QUANTIZE、X-PAD の REVERB と MOBIUS、MASTER TEMPO、KEY SYNC、KEY SHIFT、画面と曲の一覧の調（MASTER と合う調は緑）。
 - 曲の調　`tools/dj/key.mjs` で18曲を測り、`assets/dj/songs.json` の `key` に入れた。別の計算でも測り、18曲とも同じ答えになった。
@@ -112,12 +112,13 @@
 - まだ確かめていないこと　耳での聞こえ方、本物のスマホ、本番の Worker。
 - 画像　`docs/preview/dj-stage4-*.jpg`
 
-## 5段目　曲選びの画面・Touch Cue・UTILITY・BOOTH（2026-12-28、未公開）
+## 5段目　曲選びの画面・Touch Cue・UTILITY・BOOTH（2026-12-28 に公開済み）
 - 利用者の決定　「5段目へ進む。曲選びの画面、Touch Cue、UTILITY、BOOTHを作ります。公開はまだしません」。
 - 動くようにした物　SOURCE、BROWSE（並べ替え・試し聴きの波形・文字の大きさ）、TAG LIST、PLAYLIST と Bank、SEARCH、TRACK FILTER、HISTORY、INFO と星、USB の STOP、Touch Cue と Touch Preview、GRID ADJUST と拡大、UTILITY・SHORTCUT・My Settings、Play Mode の CONTINUE、画面の休み、ミキサーの UTILITY（BALANCE・MONO・ATT.・PEAK LIMITER・明るさ・BEAT FX の初めの値）、BOOTH LEVEL と EQ。パソコンのキーボードでも検索の文字を打てる。
 - 作り　`src/dj-library.js`（曲の整理と覚える物）、`src/dj-pages.js`（画面の絵とさわる場所）、`src/dj-utility.js`（設定の表）。働きは `src/dj-hands.js`。
 - 記録の形　拍の線は新しい `g`。`s` は13〜19番（ATT. ×4、MONO、全体の ATT.、PEAK LIMITER）、つまみは28番（BALANCE）を後ろに足した。**公開は Worker が先。**
 - 確かめたこと　操作68項目を PC の大きさで、66項目をスマホ縦・スマホ横の大きさで。手元のサーバーと2人で、拍の線・ATT.・MONO・BALANCE が同じになること、BOOTH と Touch Cue が聴く人に届かないこと、後から来た人も同じになること、降りると元に戻ること。前の段の確認も通し直した。全テスト754件。
 - 直した不具合　CONTINUE で次の曲が入っても走り出さないことがあった（この段で作った物の中だけの不具合。記録の時刻が1ミリ秒の端数で前後していた）。
-- まだ確かめていないこと　耳での聞こえ方、本物のスマホ、本番の Worker。機材の側面と背面、画面の細かい並びの、公式の写真との見比べ。
+- 公開　2026-12-28、利用者「公開する」。Worker（ef47e3b8）が先、ページが後。本番の Worker の点検用の部屋で、公開ページから新しい記録（4台分・効果・キー・拍の線・出力の設定）が聴く人と後から来た人に届くことを確かめた。点検用の部屋にも公開ページの住所からしか入れないので、手元のページでは試せない。
+- まだ確かめていないこと　耳での聞こえ方、本物のスマホ。機材の側面と背面、画面の細かい並びの、公式の写真との見比べ。
 - 画像　`docs/preview/dj-stage5-*.jpg`
