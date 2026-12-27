@@ -49,12 +49,11 @@
 #dj .gtBar .djEar.on { --lamp:#ff9a3a } #dj .gtBar .djLoop.on { --lamp:#ffd23a }
 #dj .gtBar :is(.djSync,.djEar,.djLoop).on::before { background:#fff; box-shadow:0 0 7px 2px var(--lamp) }
 
-/* pads: soft rubber, lit from below */
+/* A B C D: soft rubber, lit from below */
 .djCues { display:grid; grid-template-columns:repeat(4,1fr); gap:9px }
-#dj .gtBar :is(.djCues button,.djPad) { --lamp:#ff5ad0; min-height:38px; border-radius:6px; color:#fff; text-shadow:0 0 6px var(--lamp),0 1px 1px #000; background:radial-gradient(ellipse at 50% 115%,color-mix(in srgb,var(--lamp) 78%,#1b1b20),color-mix(in srgb,var(--lamp) 26%,#1b1b20) 62%,color-mix(in srgb,var(--lamp) 14%,#26272d)); box-shadow:0 0 0 2px #060607,0 0 7px 3px color-mix(in srgb,var(--lamp) 42%,#0000),0 0 0 3.5px color-mix(in srgb,var(--lamp) 55%,#000),inset 0 1px 1px #ffffff38,inset 0 -2px 4px #0006 }
-#dj .gtBar :is(.djCues button,.djPad):is(:active,.hit) { background:radial-gradient(ellipse at 50% 60%,#fff,color-mix(in srgb,var(--lamp) 88%,#fff) 45%,var(--lamp)); color:#17070f; text-shadow:none; box-shadow:0 0 0 2px #060607,0 0 18px 7px color-mix(in srgb,var(--lamp) 70%,#0000),0 0 0 3.5px var(--lamp) }
+#dj .gtBar .djCues button { --lamp:#ff5ad0; min-height:38px; border-radius:6px; color:#fff; text-shadow:0 0 6px var(--lamp),0 1px 1px #000; background:radial-gradient(ellipse at 50% 115%,color-mix(in srgb,var(--lamp) 78%,#1b1b20),color-mix(in srgb,var(--lamp) 26%,#1b1b20) 62%,color-mix(in srgb,var(--lamp) 14%,#26272d)); box-shadow:0 0 0 2px #060607,0 0 7px 3px color-mix(in srgb,var(--lamp) 42%,#0000),0 0 0 3.5px color-mix(in srgb,var(--lamp) 55%,#000),inset 0 1px 1px #ffffff38,inset 0 -2px 4px #0006 }
+#dj .gtBar .djCues button:is(:active,.hit) { background:radial-gradient(ellipse at 50% 60%,#fff,color-mix(in srgb,var(--lamp) 88%,#fff) 45%,var(--lamp)); color:#17070f; text-shadow:none; box-shadow:0 0 0 2px #060607,0 0 18px 7px color-mix(in srgb,var(--lamp) 70%,#0000),0 0 0 3.5px var(--lamp) }
 #dj .gtBar .djCues .c0 { --lamp:#ffc83a } #dj .gtBar .djCues .c1 { --lamp:#3aff86 } #dj .gtBar .djCues .c2 { --lamp:#4d8dff } #dj .gtBar .djCues .c3 { --lamp:#ff7a35 }
-#dj .gtBar .djPad.p0 { --lamp:#ff4fb4 } #dj .gtBar .djPad.p1 { --lamp:#ff4336 } #dj .gtBar .djPad.p2 { --lamp:#35e0ff } #dj .gtBar .djPad.p3 { --lamp:#a66bff }
 .djGroup { display:flex; gap:7px }
 .djGroup button { flex:1; min-height:34px; padding:0 2px!important }
 .djGroup .thin { flex:0 0 30px; font-size:15px!important }
@@ -103,12 +102,12 @@
 .djCrossRow b:first-child { color:#2fc4ff } .djCrossRow b:last-child { color:#ff6cc4 }
 
 /* おまかせ and つなぐ: large lit keys */
-.djActs { display:grid; grid-template-columns:repeat(12,1fr); gap:9px }
-.djActs button { min-height:38px; padding:0 2px; grid-column:span 3 }
-#dj .gtBar :is(.djAuto,.djMix) { grid-column:span 4; min-height:42px; font-size:15px; font-weight:800; color:#3b1800; text-shadow:0 1px 0 #ffffff80; background:radial-gradient(ellipse at 50% 45%,#fff3c4,#ffc64a 48%,#e8890f); box-shadow:0 0 0 2px #0a0806,0 0 0 3px #ffffff2a,0 0 14px 2px #ffa8264d,0 3px 4px 1px #0009,inset 0 1px 0 #fff,inset 0 -3px 4px #8a430066 }
+.djActs { display:grid; grid-template-columns:repeat(3,1fr); gap:9px }
+.djActs button { padding:0 2px }
+#dj .gtBar :is(.djAuto,.djMix) { min-height:42px; font-size:15px; font-weight:800; color:#3b1800; text-shadow:0 1px 0 #ffffff80; background:radial-gradient(ellipse at 50% 45%,#fff3c4,#ffc64a 48%,#e8890f); box-shadow:0 0 0 2px #0a0806,0 0 0 3px #ffffff2a,0 0 14px 2px #ffa8264d,0 3px 4px 1px #0009,inset 0 1px 0 #fff,inset 0 -3px 4px #8a430066 }
 #dj .gtBar .djAuto.on { color:#003317; background:radial-gradient(ellipse at 50% 45%,#f0fff5,#53ff97 48%,#0fb758); box-shadow:0 0 0 2px #06100a,0 0 0 3px #ffffff2a,0 0 20px 5px #2bff8566,inset 0 1px 0 #fff }
 #dj .gtBar .djMix.on { box-shadow:0 0 0 2px #0a0806,0 0 0 3px #ffffff2a,0 0 24px 7px #ffb02e99,inset 0 1px 0 #fff }
-#dj .gtBar .djEcho { grid-column:span 4; min-height:42px }
+#dj .gtBar .djEcho { min-height:42px }
 #dj .gtBar .djEcho.on { color:#fff; text-shadow:0 0 8px #a08bff; background:radial-gradient(ellipse at 50% 60%,#a895ff,#5a41e0); box-shadow:0 0 0 2px #08090b,0 0 18px 6px #7a62ff88,inset 0 2px 5px #0006 }
 
 /* the box of records */
@@ -149,7 +148,7 @@ body:has(#dj:not([hidden])) #toast { top:max(66px,calc(env(safe-area-inset-top) 
   .djKnobs { grid-template-columns:repeat(4,1fr); gap:1px } .djKnob { --d:27px; gap:4px; padding-top:5px } .djKnob::before { width:calc(var(--d) + 10px); height:calc(var(--d) + 10px); margin-left:calc(var(--d)/-2 - 5px) } .djKnob small { font-size:9.5px; letter-spacing:-.06em }
   .djChannels { gap:7px } .djChannel { gap:3px; min-height:72px }
   .djSlot { width:35px } .djMeter { width:5px } #dj .djVol { width:26px } #dj .djVol::-webkit-slider-thumb { width:26px; margin-left:-9.5px } #dj .djChannel.d1 .djVol { left:9px }
-  .djActs { gap:7px } .djActs button { min-height:36px } #dj .gtBar :is(.djAuto,.djMix,.djEcho) { min-height:40px; font-size:14px }
+  .djActs { gap:7px } #dj .gtBar :is(.djAuto,.djMix,.djEcho) { min-height:40px; font-size:14px }
   .free .djGroup:last-child { gap:4px } .free .djGroup:last-child .thin { flex-basis:23px } #dj .gtBar .free .djTempo { font-size:13px }
   #dj .gtTop { gap:6px; padding-left:10px } #dj .gtTop button { padding:0 7px; font-size:12px } #dj .gtTop .djLoud { width:34px; padding:0 } #dj .gtTop b { font-size:16px } #dj .gtTop b.djHeat { height:9px }
 }

@@ -1,6 +1,6 @@
 // The sound of two records and a mixer, block by block. It runs in the sound thread of the
 // browser (src/dj-worklet.js), and in the tests without one.
-import { Timeline, at, bpmAt, level, pads, place, side } from './dj-mix.js'
+import { Timeline, at, bpmAt, level, place, side } from './dj-mix.js'
 
 const { PI, sin, cos, tan, abs, min, max, floor, exp, random } = Math
 export const block = 128
@@ -52,30 +52,11 @@ class Sweep {
   }
 }
 
-/* ------- the pads, made once */
-export function padSounds(rate) {
-  const make = (long, f) => Float32Array.from({ length: Math.round(long * rate) }, (_, i) => f(i / rate, i))
-  let y = 0, a = 0, b = 0, c = 0
-  const clap = make(.42, t => { const n = random() * 2 - 1; y += (n - y) * .34; let e = 0; for (const s of [0, .011, .023]) if (t >= s) e = max(e, exp(-(t - s) * 190)); if (t >= .03) e = max(e, exp(-(t - .03) * 13) * .85); return (n - y) * e * .9 })
-  const horn = make(1.15, t => {
-    const beat = t < .13 ? t / .13 : t < .26 ? (t - .13) / .13 : -1, on = beat >= 0 ? (beat < .72 ? 1 : 0) : 1, f = 466 * (1 - .045 * exp(-(t % .13) * 40)) * (t > .26 ? 1 - .02 * max(0, t - .7) : 1)
-    a += f / rate; b += f * 1.26 / rate; c += f * 1.504 / rate
-    const saw = p => 2 * (p % 1) - 1, e = on * min(1, t * 200) * (t > .75 ? max(0, 1 - (t - .75) / .4) : 1)
-    y += ((saw(a) + saw(b) * .8 + saw(c) * .7) - y) * .32
-    return Math.tanh(y * 1.5) * e * .42
-  })
-  a = 0
-  const laser = make(.5, t => { a += (180 + 2600 * exp(-t * 11)) / rate; return (sin(2 * PI * a) + .35 * sin(4 * PI * a)) * exp(-t * 6) * min(1, t * 500) * .55 })
-  a = b = 0; y = 0
-  const cat = make(.72, t => {
-    // にゃー: the mouth opens and closes again over a falling tone.
-    const u = t / .72, f = 620 + 260 * sin(PI * min(1, u * 1.35)) - 190 * u + 9 * sin(t * 38) * u, open = sin(PI * min(1, u * 1.1)) ** 1.2
-    a += f / rate
-    let s = 0
-    for (let k = 1; k < 9; k++) { const hz = f * k, near = (m, w) => exp(-(((hz - m) / w) ** 2)); s += sin(2 * PI * a * k) * (near(700 + 500 * open, 330) + .55 * near(1500 + 900 * open, 420) + .22 * near(3300, 500) + .05 / k) }
-    return s * min(1, t * 26) * min(1, (.72 - t) * 7) * .5
-  })
-  return [clap, horn, laser, cat]
+/* ------- the clapping of the hall, made once */
+function clapping(rate) {
+  let y = 0
+  const clap = t => { const n = random() * 2 - 1; y += (n - y) * .34; let e = 0; for (const s of [0, .011, .023]) if (t >= s) e = max(e, exp(-(t - s) * 190)); if (t >= .03) e = max(e, exp(-(t - .03) * 13) * .85); return (n - y) * e * .9 }
+  return Float32Array.from({ length: Math.round(.42 * rate) }, (_, i) => clap(i / rate))
 }
 
 export class Decks {
@@ -90,7 +71,7 @@ export class Decks {
     this.cue = [0, 0]
     this.d = [0, 1].map(() => ({ at: null, step: 0, old: 0, oldStep: 0, fade: 1, bands: [new Bands(rate), new Bands(rate)], sweep: [new Sweep(rate), new Sweep(rate)], g: { vol: 0, low: 1, mid: 1, high: 1 }, peak: 0 }))
     this.echo = { l: new Float32Array(rate * 2), r: new Float32Array(rate * 2), i: 0, send: 0, len: rate / 2, tl: 0, tr: 0 }
-    this.pads = padSounds(rate)
+    this.clap = clapping(rate)
     this.shots = []
     this.power = 0
   }
@@ -112,7 +93,7 @@ export class Decks {
     if (this.gap === null) return
     this.gap += max(-1e-3, min(1e-3, (this.goal - this.gap) / 1000)) * n / this.rate * 1000
     const t0 = this.time(frame), t1 = t0 + n / this.rate * 1000
-    const s = this.line.to(t0, e => { if (e[0] === 'f') this.shots.push({ d: this.pads[e[2]] ?? this.pads[pads.length - 1], i: 0 }) })
+    const s = this.line.to(t0, e => { if (e[0] === 'f' && !e[2]) this.shots.push({ d: this.clap, i: 0 }) })
     const x = level(s, at.cross, t1), out = this.one ??= [0, 0], old = this.two ??= [0, 0]
     let sum = 0
     const bpm = bpmAt(s.clock, t0), E = this.echo, send = level(s, at.echo, t1), want = 45000 / bpm / 1000 * this.rate

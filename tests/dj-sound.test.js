@@ -58,7 +58,7 @@ test('the bass goes when it is turned down, the rest stays; the filter does it b
   }
   assert.deepEqual([0, .5, 1].map(band), [0, 1, 1.55])
 })
-test('the crossfader, the headphones, echo and pads', () => {
+test('the crossfader, the headphones, echo and the clapping of the hall', () => {
   const d = setup(200, 3000)
   d.line.add([...full, run0, ['d', 0, 1, 1, 2, 0, 0, 1, 0, 0], ['m', 0, 0, 0, 0]])
   d.cue = [0, 1]
@@ -72,7 +72,10 @@ test('the crossfader, the headphones, echo and pads', () => {
   assert(rms(play(d, 300).out) > .01, 'the echo rings on')
   play(d, 9000)
   assert(rms(play(d, 200).out) < 1e-3)
-  for (let i = 0; i < 4; i++) { d.line.add([['f', now() + 20, i]]); const p = play(d, 500).out; assert(rms(p) > .02 && p.every(v => Math.abs(v) <= 1), 'pad ' + i + ' ' + rms(p)); play(d, 1000) }
+  const after = i => { d.line.add([['f', now() + 20, i]]); const p = play(d, 500).out; play(d, 1000); assert(p.every(v => Math.abs(v) <= 1)); return rms(p) }
+  assert(after(0) > .02)
+  // Pages from before the horn, laser and cat were taken away may still send them.
+  for (const i of [1, 2, 3]) assert(after(i) < 1e-3, 'pad ' + i)
 })
 test('two different songs beat together, and a wrong clock is only led, never torn', () => {
   f = 0

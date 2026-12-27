@@ -1,6 +1,6 @@
 // Standing at the DJ booth: two records, a mixer, the waves of both songs above one another, and
 // for whoever has never done it one button that makes the next mix.
-import { at, beatOf, blend, bpmAt, heard, jump, level, load, loop, msOf, nextSong, pads, place, rate, rest, runs, songs, start, stop, sync, tempo, tempoNow } from './dj-mix.js'
+import { at, beatOf, blend, bpmAt, heard, jump, level, load, loop, msOf, nextSong, place, rate, rest, runs, songs, start, stop, sync, tempo, tempoNow } from './dj-mix.js'
 import { crossAt, discs, reach, round, table } from './dj-unit.js'
 import { tableFrame, tallScreen } from './table-frame.js'
 
@@ -97,7 +97,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
   const acts = h('div', 'djActs'), auto = press(h('button', 'djAuto', 'おまかせ'), machineDoes), mixNow = press(h('button', 'djMix', 'つなぐ'), () => connect()), echo = h('button', 'djEcho', 'エコー')
   auto.title = '選曲もつなぎも、ずっと機械にまかせる'; mixNow.title = 'もう片方の曲へ、1回だけ自動でつなぐ'; echo.title = '押している間だけ響く'
   holdable(echo, on => { hand([['m', Math.round(now()), at.echo, on ? .8 : 0, 40]], true) })
-  acts.append(auto, mixNow, echo, ...pads.map((n, i) => { const b = h('button', 'djPad p' + i, n); b.onpointerdown = e => { e.preventDefault(); pad(i) }; b.onclick = e => { if (!e.detail) pad(i) }; return b }))
+  acts.append(auto, mixNow, echo)
   mixer.append(channels, crossRow, acts)
   desk.append(decks[0].e, mixer, decks[1].e)
   ui.bar.append(note, wave, desk)
@@ -128,9 +128,8 @@ export function djGame({ booth, toast, leave, panel, player }) {
     booth.act(events)
   }
   function turnTo(which, v, ms = 0) { if (ms) { pending.delete(which); return hand([['m', Math.round(now()), which, v, ms]]) } pending.set(which, v) }
-  // A key of the keyboard lights the pad as a finger does.
+  // A key of the keyboard lights the button as a finger does.
   function light(b) { b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 130) }
-  function pad(i) { light(acts.querySelector('.p' + i)); if (booth.silent) toast('音が消えています。上のスピーカーの印を押してください'); hand([['f', Math.round(now()), i]], true) }
   const missing = i => { if (s().decks[i].song >= 0) return grid(i) ? false : (toast('レコードを読み込んでいます…'), true); choose(i); return true }
   function toggle(i) {
     if (missing(i)) return
@@ -225,7 +224,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
       <tr><th>拍を手で合わせる</th><td>SYNCを切ると、テンポ±と◁▷で自分で合わせられます。上の2本の波の線をそろえましょう</td></tr>
       <tr><th>ABCD・ループ</th><td>聴きどころへ飛ぶ・同じ所をくり返す。どちらも拍からずれません</td></tr>
       <tr><th>つまみ</th><td>上下になぞる。2回続けてたたくと元に戻ります</td></tr></table>
-      <p><small>キーボード：Z・M 左右の再生 ／ X・N SYNC ／ C・B ループ ／ 1〜4・7〜0 聴きどころ ／ ← → クロスフェーダー ／ スペース つなぐ ／ F エコー ／ G H J K 効果音</small></p>
+      <p><small>キーボード：Z・M 左右の再生 ／ X・N SYNC ／ C・B ループ ／ 1〜4・7〜0 聴きどころ ／ ← → クロスフェーダー ／ スペース つなぐ ／ F エコー</small></p>
       <p><small>ほかの人が並ぶと、10分ほどで交代です。降りても曲は最後まで流れます。おまかせのまま降りると、そのまま演奏が続きます。</small></p>`)
   }
 
@@ -432,7 +431,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
       if (e.code === 'Escape') return choosing >= 0 ? close() : leave()
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return
       if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return
-      const k = { KeyZ: () => toggle(0), KeyM: () => toggle(1), KeyX: () => locked(0), KeyN: () => locked(1), KeyC: () => round2(0), KeyB: () => round2(1), Space: () => connect(), Digit1: () => goto(0, 0), Digit2: () => goto(0, 1), Digit3: () => goto(0, 2), Digit4: () => goto(0, 3), Digit7: () => goto(1, 0), Digit8: () => goto(1, 1), Digit9: () => goto(1, 2), Digit0: () => goto(1, 3), KeyG: () => pad(0), KeyH: () => pad(1), KeyJ: () => pad(2), KeyK: () => pad(3) }[e.code]
+      const k = { KeyZ: () => toggle(0), KeyM: () => toggle(1), KeyX: () => locked(0), KeyN: () => locked(1), KeyC: () => round2(0), KeyB: () => round2(1), Space: () => connect(), Digit1: () => goto(0, 0), Digit2: () => goto(0, 1), Digit3: () => goto(0, 2), Digit4: () => goto(0, 3), Digit7: () => goto(1, 0), Digit8: () => goto(1, 1), Digit9: () => goto(1, 2), Digit0: () => goto(1, 3) }[e.code]
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); return turnTo(0, Math.max(0, Math.min(1, Math.round((level(s(), 0, now()) + (e.code === 'ArrowLeft' ? -.1 : .1)) * 10) / 10))) }
       if (e.code === 'KeyF') { if (!e.repeat) { echo.go(true); addEventListener('keyup', function off(u) { if (u.code === 'KeyF') { echo.go(false); removeEventListener('keyup', off) } }) } return }
       if (!k) return

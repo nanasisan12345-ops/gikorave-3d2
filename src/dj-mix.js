@@ -13,7 +13,7 @@
 //        a, len: a loop, in beats (m 1) or ms (m 2); len 0: none
 //   h, t, deck, p                   a hand moves the record to p; p null: it lets go
 //   m, t, which, v, ms              a knob or fader goes to v within ms
-//   f, t, pad                       a sound from the pads
+//   f, t, 0                         the hall claps (1 to 3: pads of older pages, silent now)
 //   p, t, auto, events              what the machine will do by itself; anything by hand calls it off
 import table from '../assets/dj/songs.json' with { type: 'json' }
 
@@ -21,7 +21,6 @@ export const songs = table
 export const knobs = ['cross', 'volA', 'volB', 'highA', 'highB', 'midA', 'midB', 'lowA', 'lowB', 'filterA', 'filterB', 'echo']
 export const at = Object.fromEntries(knobs.map((n, i) => [n, i]))
 export const rest = knobs.map((_, i) => i === 1 || i === 2 ? .85 : i === 11 ? 0 : .5)
-export const pads = ['拍手', 'ホーン', 'レーザー', 'ニャー']
 export const slowest = 60, fastest = 200, pitch = .12
 const { min, max, floor, round, abs, cos, PI } = Math
 const clamp = (v, a, b) => max(a, min(b, v))
@@ -240,7 +239,7 @@ export function valid(e, now, planned = false) {
   if (kind === 'd') return n === 10 && deck && Number.isInteger(b) && num(b, -1, songs.length - 1) && [0, 1, 2].includes(c) && (b >= 0 || c === 0) && num(d, -2e4, 1e6) && Number.isFinite(f) && num(f, -1e6, 1e6) && num(g, .5, 2) && num(h, -2e4, 1e6) && (l === 0 || num(l, .05, 1e5))
   if (kind === 'h') return n === 4 && deck && (b === null || num(b, -2e4, 1e6))
   if (kind === 'm') return n === 5 && Number.isInteger(a) && num(a, 0, knobs.length - 1) && num(b, 0, 1) && Number.isInteger(c) && num(c, 0, 60000)
-  if (kind === 'f') return n === 3 && Number.isInteger(a) && num(a, 0, pads.length - 1)
+  if (kind === 'f') return n === 3 && Number.isInteger(a) && num(a, 0, 3)
   if (kind === 'p') return !planned && n === 4 && (a === 0 || a === 1) && Array.isArray(b) && b.length <= 48 && b.every((x, i) => valid(x, now, true) && x[0] !== 'p' && (!i || x[1] >= b[i - 1][1]))
   return false
 }
