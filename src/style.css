@@ -507,13 +507,6 @@ input[type='range'] {
   background: var(--gold);
   color: #242036;
 }
-.tag.npc span:before {
-  content: 'NPC';
-  margin-right: 5px;
-  color: #8ee9db;
-  font-size: 10px;
-  font-weight: 700;
-}
 .tag p {
   position: absolute;
   bottom: 100%;

@@ -41,7 +41,7 @@ export function showNames(labels, width, reserved=[]) {
   for (const { tag, bubble, nam, x, y, me, talking, distance, head, nameAlpha = 1, bubbleAlpha = 1 } of labels) {
     const fade = me || talking ? 0 : Math.max(0, Math.min(1, (distance - 7) / 8))
     const scale = 1 - fade * 0.29
-    const half = Math.min(170, 24 + (tag.classList.contains('npc') ? 27 : 12) +
+    const half = Math.min(170, 24 + (tag.classList.contains('npc') ? 0 : 12) +
       Array.from(nam.textContent).length * 12) * scale / 2
     if (!talking && overlaps(x-half,x+half,y-25,y)) continue
     if (!me && nameAlpha && (x < half || x > width - half || y < 32 || overlaps(x - half, x + half, y - 27, y))) continue

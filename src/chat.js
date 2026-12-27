@@ -56,7 +56,7 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
       input.blur()
       return
     }
-    address.textContent = 'NPC・' + p.name + ' と会話中　×'
+    address.textContent = p.name + ' と会話中　×'
     if (!p.met && !ai.enabled) {
       const past = ai.interests && reunion(ai.interests.returning(p.name))
       if (past) welcomed.add(p.name)
@@ -84,7 +84,7 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
     }
     const row = document.createElement('div'),
       name = document.createElement('b')
-    name.textContent = (who.npc ? 'NPC・' : '') + who.name
+    name.textContent = who.name
     if (info?.to) {
       name.textContent += ' → ' + info.to
       row.className = 'overheard'

@@ -1017,7 +1017,7 @@ $('options').onclick = () => {
   for (const p of npcs) {
     if (((p.clerk || p.visitor) && !inside) || (p.visitor && !ai.enabled)) continue
     const l = document.createElement('label')
-    l.innerHTML = 'NPC・' + p.name + '<input type="checkbox" ' + (muted.has(p.name) ? '' : 'checked') + '>'
+    l.innerHTML = p.name + '<input type="checkbox" ' + (muted.has(p.name) ? '' : 'checked') + '>'
     l.querySelector('input').onchange = () => {
       p.hidden = muted.has(p.name)
       chat.hide(p)

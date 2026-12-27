@@ -164,7 +164,7 @@ export function photoMode({ renderer, scene, camera, player, nearby, toast, canc
     $('subject').replaceChildren()
     for (const [i, person] of people.entries()) {
       person.photo = {}
-      $('subject').add(new Option((!i ? '自分' : person.remote ? 'プレイヤー' : 'NPC') + '・' + person.name, i))
+      $('subject').add(new Option((!i ? '自分・' : person.remote ? 'プレイヤー・' : '') + person.name, i))
     }
     if (!player.gallery && !player.activity) photoFriends(people, player, ground(), initial.yaw)
     select()
