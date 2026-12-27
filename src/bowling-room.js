@@ -26,7 +26,7 @@ function shell(p, updates) {
   alley.group.position.z = mid
   k.root.add(alley.group)
   for (const [x, z, w, d] of plan.blocks) g.block(x, z + mid, w, d, x === 0 && w > 10 ? 0 : .9, 0)
-  for (const x of plan.pairs) g.round(x, plan.table.z + mid, plan.table.r, plan.table.y)
+  for (const x of plan.pairs) g.round(x + plan.table.x, plan.table.z + mid, plan.table.r, plan.table.y)
   for (const list of plan.seats) for (const s of list) g.seat({ x: s.x, z: s.z + mid, dir: s.dir, kind: 'ソファー', height: .49, forward: .78 })
   for (const q of [-.45, .45]) g.seat({ x: plan.bench.x + q, z: plan.bench.z + mid, dir: Math.PI, kind: 'ベンチ', height: .46, forward: .74 })
   alley.slots = plan.seats.map((_, t) => g.seats.slice(t * 4, t * 4 + 4))

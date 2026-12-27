@@ -242,6 +242,8 @@ test('the hall: every lane can be walked to, every seat taken, and nobody walks 
   assert.equal(g.seats.length, 4 * lanes + 2)
   for (const s of g.seats) assert.ok(g.can(s.x, s.z) && reach(s), 'seat ' + s.x.toFixed(2) + ' ' + (s.z + 90).toFixed(2))
   for (let t = 0; t < lanes; t++) for (const z of [3.4, 0, -8]) assert.ok(!g.can(plan.laneX(t), z - 90))
+  // From the door straight to the lanes, nothing stands in the way.
+  for (let z = 14.6; z > 8.9; z -= .2) assert.ok(g.can(0, z - 90, .5), 'straight on ' + z)
   // The way between two sofas and past the counter is wide enough for two.
   for (const [x, z] of [[0, 12.6], [-4.4, 12.6], [4.0, 12.4], [2.9, 14.6], [-5.2, 12.4]]) assert.ok(g.can(x, z - 90, .55), x + ' ' + z)
   room.dispose()

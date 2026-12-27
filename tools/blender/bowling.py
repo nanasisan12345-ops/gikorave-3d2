@@ -144,7 +144,7 @@ for i, p in enumerate(pairs):
             for k in range(4): u = (k-1.5)*P['sofa']['pitch']; rbox('Sofa seat', u,.40,.06, .62,.17,.62, 'leather', .05, 2); rbox('Sofa back', u,.68,-.285, .62,.44,.17, 'leather', .06, 2); pipe('Piping', [(u-.27,.482,.345),(u+.27,.482,.345)], .008, 'piping', n=5); pipe('Piping', [(u-.27,.885,-.235),(u+.27,.885,-.235)], .008, 'piping', n=5)
             rbox('Sofa shell', 0,.55,-.40, W_,.74,.06, 'leatherdark', .025, 2)
             for q in (-1,1): rbox('Sofa arm', q*(W_/2-.012),.42,-.04, .06,.50,.80, 'leatherdark', .025, 2); pipe('Arm bar', [(q*W_/2,.69,-.36),(q*W_/2,.70,.28),(q*W_/2,.62,.36)], .016, 'chrome', n=6)
-    with at(p,0,P['table']['z']):
+    with at(p+P['table']['x'],0,P['table']['z']):
         r, y = P['table']['r'], P['table']['y']
         lathe('Table', [(0,0),(.26,0),(.26,.025),(.06,.05),(.05,.40),(.09,y-.06),(r-.03,y-.045),(r,y-.03),(r,y-.008),(r-.01,y),(0,y)], 'oak', 28); lathe('Table band', [(r-.002,y-.034),(r+.006,y-.030),(r+.006,y-.010),(r-.002,y-.006)], 'chrome', 28, cap=False)
         for s in (-1,1):

@@ -10,7 +10,8 @@ export const deckEnd = foul + lane.deck, pitEnd = foul + lane.back, head = foul 
 // The ball comes back between the two lanes of a pair.
 export const rack = { z: 7.5, w: .56, long: 1.7, top: .66 }
 export const sofa = { x: 1.72, z: 10.35, long: 2.62, deep: .84, pitch: .63 }
-export const table = { z: 10.35, r: .37, y: .74 }
+// The scoring table stands at the end of the right sofa, so that the way between the sofas is free.
+export const table = { x: 1.72, z: 8.72, r: .32, y: .74 }
 export const desk = { x: 4.86, z: 14.75, w: .66, long: 3 }, shoes = { x: 6.72, z: 14.75, deep: .42, long: 3.2 }
 export const clerk = { x: 5.75, z: 14.4 }
 export const houseBalls = [{ x: -6.5, z: 13.45 }, { x: -6.5, z: 15.35 }]
