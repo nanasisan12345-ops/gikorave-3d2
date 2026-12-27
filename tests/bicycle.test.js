@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ahead, balance, colorAt, colors, drive, pace, parked, parts, pitch, rackBlocks, rackNear, rackPoint, racks, readBike, rideable, seatedElsewhere } from '../src/bicycle-plan.js'
+import { release, seatBehind, tandem } from '../worker/tandem.js'
+import { ahead, balance, behind, colorAt, colors, drive, gap, isLong, pace, parked, parts, pitch, rackBlocks, rackNear, rackPoint, racks, readBike, rideable, seatedElsewhere, second } from '../src/bicycle-plan.js'
 import { Ground, height, roomAt } from '../src/town.js'
 import { npcs } from '../src/actors.js'
 
@@ -127,4 +128,98 @@ test('leaning, steering and climbing follow the way that was ridden', () => {
   balance(s, { x: 50, z, dir: 0 }, 0, dt, () => 0)
   assert.equal(s.gone, 0)
   assert.ok(parts.front[2] - parts.rear[2] > .8)
+})
+
+test('the tandem is slow alone, the fastest of all with two, and heavy to turn', () => {
+  const long = colors.findIndex(c => c?.long), tops = [false, true].map(both => {
+    const g = new Ground(), p = start(-26, 20), ride = { speed: 0 }
+    run(p, ride, g, { x: 0, z: 1 }, 2.4, { fast: true, long: true, both })
+    return ride.speed
+  })
+  assert.ok(isLong(long) && parked.includes(long) && !isLong(1) && !isLong(undefined))
+  assert.ok(tops[0] < pace.fast && tops[0] > 6 && tops[1] > pace.fast && tops[1] <= pace.both.fast)
+  const g = new Ground(), a = start(0, 20), b = start(0, 20)
+  drive(a, { speed: 3 }, g, { x: 1, z: 0 }, 1 / 30)
+  drive(b, { speed: 3 }, g, { x: 1, z: 0 }, 1 / 30, { long: true })
+  assert.ok(b.dir > 0 && b.dir < a.dir * .7)
+  assert.equal(readBike({ bike: long, pace: 99 }, { room: 'street', action: 'walk', seat: -1 }).pace, pace.both.fast)
+})
+test('in a turn the rear wheel of the tandem follows, it does not swing out', () => {
+  const g = new Ground(), p = start(0, 20), ride = { speed: 0 }, rear = () => ({ x: p.x + second.rear[2] * Math.sin(p.dir), z: p.z + second.rear[2] * Math.cos(p.dir) })
+  run(p, ride, g, { x: 0, z: 1 }, 1, { long: true })
+  let worst = 0
+  for (let i = 0; i < 120; i++) {
+    const from = rear(), dir = p.dir
+    drive(p, ride, g, { x: 1, z: 0 }, 1 / 60, { long: true })
+    const to = rear()
+    worst = Math.max(worst, Math.abs((to.x - from.x) * Math.cos(dir) - (to.z - from.z) * Math.sin(dir)))
+  }
+  assert.ok(Math.abs(p.dir - Math.PI / 2) < .05)
+  assert.ok(worst < .012, worst + '')
+})
+test('both wheels of the tandem stay on a slope', () => {
+  const s = {}
+  balance(s, { x: 0, z: 0, dir: 0 }, 0, 1 / 60, (_, z) => z * .15, true)
+  for (const z of [parts.front[2], second.rear[2]]) assert.ok(Math.abs(s.y + z * Math.tan(s.climb) - z * .15) < 1e-6)
+  assert.ok(Math.abs(behind({ x: 1, z: 2, dir: 0 }).z - 2 + gap) < 1e-9)
+})
+test('the second saddle: only with a yes, close by, one at a time, and it ends with the ride', () => {
+  const long = colors.findIndex(c => c?.long)
+  const socket = (id, x, more) => ({
+    state: { id, room: 'street', pose: { type: 'pose', id, room: 'street', x, z: 13, dir: 0, seat: -1, action: 'idle', ...more } }, inbox: [],
+    deserializeAttachment() { return structuredClone(this.state) },
+    serializeAttachment(v) { this.state = structuredClone(v) },
+    send(data) { this.inbox.push(JSON.parse(data).act) },
+  })
+  const a = socket('a', 0, { bike: long }), b = socket('b', 1), c = socket('c', -1), all = [a, b, c], told = []
+  const send = (ws, act, id, t) => tandem(ws, ws.deserializeAttachment(), { act, id }, t, all, p => told.push(p))
+  const last = ws => ws.inbox.at(-1)
+  // Without having been asked nobody is taken along, and a no is a no.
+  send(a, 'yes', 'b', 1000)
+  assert.equal(b.state.front, undefined)
+  send(b, 'ask', 'a', 2000)
+  assert.equal(last(a), 'ask')
+  send(a, 'no', 'b', 3000)
+  assert.equal(last(b), 'no')
+  send(a, 'yes', 'b', 3500)
+  assert.equal(b.state.front, undefined)
+  // Too late, and too far away by now.
+  send(b, 'ask', 'a', 5000)
+  send(a, 'yes', 'b', 26000)
+  assert.equal(b.state.front, undefined)
+  send(b, 'ask', 'a', 27000)
+  b.state.pose.x = 30
+  send(a, 'yes', 'b', 28000)
+  assert.equal(last(a), 'gone')
+  b.state.pose.x = 1
+  send(b, 'ask', 'a', 30000)
+  send(c, 'ask', 'a', 30100)
+  send(a, 'yes', 'b', 31000)
+  assert.equal(last(b), 'ride')
+  assert.equal(last(a), 'on')
+  assert.equal(b.state.front, 'a')
+  assert.equal(told.at(-1).behind, 'a')
+  // One place only.
+  send(a, 'yes', 'c', 32000)
+  assert.equal(c.state.front, undefined)
+  send(c, 'ask', 'a', 33000)
+  assert.equal(last(c), 'no')
+  // A message from before the answer is forgiven for a moment.
+  const s = b.deserializeAttachment()
+  assert.equal(seatBehind(s, {}, all, 31500), 'a')
+  assert.equal(seatBehind(s, { behind: true }, all, 60000), 'a')
+  assert.equal(seatBehind(s, {}, all, 60000), undefined)
+  release('a', all)
+  assert.equal(b.state.front, undefined)
+  assert.equal(b.state.pose.behind, undefined)
+  // Nobody asks for a place on an ordinary bicycle, from a seat, or while tipsy.
+  for (const [who, more] of [[a, { bike: 1 }], [b, { seat: 3 }], [b, { tipsy: 1 }], [b, { bike: 2 }]]) {
+    const keep = who.state.pose
+    who.state.pose = { ...keep, ...more }
+    b.state.nextRide = 0
+    b.state.ride = undefined
+    send(b, 'ask', 'a', 70000)
+    assert.equal(b.state.ride, undefined)
+    who.state.pose = keep
+  }
 })

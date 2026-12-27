@@ -23,9 +23,10 @@ import { outfitArt } from './outfit-art.js'
 import { regularLook } from './regular-look.js'
 import { bowlingOf, swingArms } from './bowling-swing.js'
 import { drawKeeper, keeperLook, lookOf, suitPose, wornAt } from './keeper-look.js'
-import { balance, parts } from './bicycle-plan.js'
-import { nod, onPaper, paper, pedalAt, pedalling, ridePose, rows, sitAt } from './bicycle-rider.js'
-import { bicycle, dusk } from './bicycle-model.js'
+import { gap, isLong, parts, second } from './bicycle-plan.js'
+import { nod, onPaper, paper, pedalAt, ridePose, rows, sitAt } from './bicycle-rider.js'
+import { dusk } from './bicycle-model.js'
+import { hideRig, parkRig, rigOf } from './bicycle-rig.js'
 const frames = new Map(), figure = type => type === 'keeper' ? keeperLook : type === 'regular' ? regularLook : characters[type]
 // A small library of keyed ink drawings. Local right is the direction of travel.
 // Limbs are drawn twice so the inner stroke flows into the body without a seam.
@@ -497,32 +498,30 @@ export function makeVisual(person, scene, visibility) {
   // Change only the last few rows of the figure, leaving normal poses flat.
   const upright = mesh.geometry
   let reclined,board,tube,submerged=0
-  // The bicycle, the far arm and leg beside it, and the taller drawings of somebody who rides.
-  let machine, limbs, sheet, wheels, rolling, drawings
+  // On a bicycle: the far arm and leg beside it, and the taller drawings of somebody who rides.
+  let limbs, sheet, wheels, rolling, drawings, rough
   const hold = new T.Vector3()
-  function ride(camera, { time, dt, x, y, z, yaw, facing, side, back, frame, speech, motion, distance }) {
-    const type = lookOf(person), { size } = figure(type), simple = distance > (machine?.simple ? 10.5 : 11.5)
-    if (machine?.color !== person.bike) {
-      machine?.dispose()
-      scene.add((machine = bicycle(person.bike)).root)
-      wheels = {}
-    }
-    machine.simple = simple
-    if (dt > 0) balance(wheels, { x, z, dir: person.dir }, y, dt, footHeight)
-    const turn = pedalling(wheels, person.pedals, dt), effort = Math.min(1, wheels.speed / 6)
-    machine.root.visible = mat.opacity > .4
-    machine.set(wheels, simple, dusk.night)
-    machine.root.localToWorld(hold.set(...parts.saddle))
-    mesh.position.set(hold.x, hold.y - parts.saddle[1] + .71 + sitAt(size, type === 'keeper') + nod(turn, person.pedals ? effort : 0), hold.z)
-    mesh.rotation.z = -wheels.lean * facing + (person.pedals ? .012 * effort * Math.sin(turn) : 0)
+  function ride(camera, { time, x, z, facing, side, back, frame, speech, motion, distance }) {
+    const type = lookOf(person), { size } = figure(type), simple = rough = distance > (rough ? 10.5 : 11.5)
+    // The second rider of a tandem sits on the machine of the one in front.
+    const front = person.front ?? person, place = person.front ? second : parts, { machine, turn, ...rig } = rigOf(front, scene, time), pushing = front.pedals
+    wheels = rig.wheels
+    const effort = Math.min(1, wheels.speed / 6)
+    if (front === person) {
+      machine.root.visible = mat.opacity > .4
+      machine.show(wheels, simple, dusk.night)
+    } else if (mat.opacity > .4) machine.root.visible = true
+    machine.root.localToWorld(hold.set(...place.saddle))
+    mesh.position.set(hold.x, hold.y - parts.saddle[1] + .71 + sitAt(size, type === 'keeper') + nod(turn, pushing ? effort : 0), hold.z)
+    mesh.rotation.z = -wheels.lean * facing + (pushing ? .012 * effort * Math.sin(turn) : 0)
     mesh.updateMatrixWorld(true)
     const at = (o, s, a) => onPaper(o.localToWorld(hold.set(s * a[0], a[1], a[2])), mesh, camera, size)
-    const [gx, gy, gz] = parts.grip, [, hy, hz] = parts.head
+    const [gx, gy, gz] = place.grip, [, hy, hz] = front === person ? parts.head : [0, 0, 0], bar = front === person ? machine.steer : machine.root
     const near = (camera.position.x - x) * Math.cos(person.dir) - (camera.position.z - z) * Math.sin(person.dir) > 0 ? 1 : -1
-    let sides = [1, -1].map(s => { const [px, py, pz] = pedalAt(turn, s); return { s, hand: at(machine.steer, s, [gx, gy - hy, gz - hz]), foot: at(machine.root, 1, [px, py + .058, pz]) } })
+    let sides = [1, -1].map(s => { const [px, py, pz] = pedalAt(turn, s, place.crank); return { s, hand: at(bar, s, [gx, gy - hy, gz - hz]), foot: at(machine.root, 1, [px, py + .058, pz]) } })
     sides.sort(side ? (a, b) => (b.s - a.s) * near : (a, b) => a.hand[0] - b.hand[0])
     const hands = sides.map(a => a.hand), feet = sides.map(a => a.foot), key = [...hands, ...feet].flat().map(Math.round).join()
-    motion.stride = person.pedals ? .22 * effort * Math.sin(turn) : 0
+    motion.stride = pushing ? .22 * effort * Math.sin(turn) : 0
     motion.still = wheels.speed < .02 && !speech && !person.tipsy
     drawings ??= {}
     const draw = (name, part) => {
@@ -543,7 +542,7 @@ export function makeVisual(person, scene, visibility) {
       set(limbs, -.13)
     }
     // The paper stands before the frame, or behind the basket, without changing its place on the screen.
-    set(mesh, side ? .27 : back ? .07 : .37)
+    set(mesh, side ? front === person ? .27 : .24 : back ? .07 : .37)
     function set(o, by) {
       const bias = Math.min(.3, by / distance)
       o.position.lerp(camera.position, bias)
@@ -583,7 +582,7 @@ export function makeVisual(person, scene, visibility) {
       for(const o of [board,tube])if(o){o.removeFromParent();o.traverse(m=>{m.geometry?.dispose();m.material?.dispose()})}
       upright.dispose()
       umbrella?.material.dispose()
-      machine?.dispose()
+      parkRig(person, true)
       sheet?.dispose()
       limbs?.removeFromParent()
       limbs?.material.dispose()
@@ -627,11 +626,14 @@ export function makeVisual(person, scene, visibility) {
       tag.hidden = true
       if(board)board.visible=false
       if(tube)tube.visible=false
-      if (machine) machine.root.visible = false
+      hideRig(person)
       if (limbs) limbs.visible = false
       if (!mesh.visible) return
-      rolling = !!person.bike && !seat && !person.swim && !shot?.visitor && !camera.table && person.room !== 'inside'
-      if (!rolling && wheels) wheels.x = undefined
+      rolling = !!(person.bike || person.front && isLong(person.front.bike)) && !seat && !person.swim && !shot?.visitor && !camera.table && person.room !== 'inside'
+      if (!rolling && wheels) {
+        parkRig(person)
+        wheels = null
+      }
       if(gear){
         if(gear===3&&!tube)scene.add(tube=floatModel(true))
         if(gear!==3&&!board)scene.add(board=floatModel(false))
@@ -664,8 +666,11 @@ export function makeVisual(person, scene, visibility) {
           motion.lift = Math.abs(motion.stride)*.055
         }
       }
+      // Whoever shares the tandem with the visitor is never faded out before the camera.
+      const pair = person.front === player || player.front === person
       if (!me) {
         const near =
+          !pair &&
           distance <
           Math.hypot(
             player.x - camera.position.x,
@@ -778,7 +783,7 @@ export function makeVisual(person, scene, visibility) {
           0,
         )
       mesh.scale.set(side && Math.sin(dir - yaw) < 0 ? -1 : 1, 1, 1)
-      if (rolling) ride(camera, { time, dt, x, y, z, yaw, facing, side, back, frame, speech, motion, distance })
+      if (rolling) ride(camera, { time, x, z, facing, side, back, frame, speech, motion, distance })
       if (person.swim) {
         const roll=Math.sin(dir-yaw)
         if(!afloat&&gear!==3){
@@ -811,9 +816,9 @@ export function makeVisual(person, scene, visibility) {
       shade.scale.y = 1
       if (rolling) {
         // A long narrow shadow below the wheels.
-        const { dir: a, climb } = wheels
+        const { dir: a, climb } = wheels, on = person.front ? 0 : .235, back = person.front ? gap : 0
         shade.scale.set(.36, 1.55, 1)
-        shade.position.set(x + .235 * Math.sin(a), wheels.y + .03 + .235 * Math.tan(climb), z + .235 * Math.cos(a))
+        shade.position.set(x + on * Math.sin(a), wheels.y + .03 + (on - back) * Math.tan(climb), z + on * Math.cos(a))
         shade.rotation.set(-Math.PI / 2 - climb, a, 0, 'YXZ')
       } else shade.rotation.order = shade.rotation.order === 'YXZ' ? 'XYZ' : shade.rotation.order
       const labelDistance = nameDistance(camera.position, person, player, distance)

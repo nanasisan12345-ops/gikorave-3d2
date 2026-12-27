@@ -58,5 +58,5 @@ export function pedalling(state, on, dt) {
   const a = state.crank ?? 1.57, level = Math.round((a - Math.PI / 2) / Math.PI) * Math.PI + Math.PI / 2
   return state.crank = a + (level - a) * (1 - Math.exp(-dt * 4))
 }
-export const pedalAt = (turn, s) => [s * parts.pedal, parts.crank[1] - s * parts.arm * cos(turn), parts.crank[2] - s * parts.arm * sin(turn)]
+export const pedalAt = (turn, s, crank = parts.crank) => [s * parts.pedal, crank[1] - s * parts.arm * cos(turn), crank[2] - s * parts.arm * sin(turn)]
 export const nod = (turn, effort) => .010 * effort * sin(turn * 2) + min(.004, effort * .004)

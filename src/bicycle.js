@@ -1,8 +1,8 @@
 // Taking a bicycle at a rack, riding it and giving it back. It never stays behind in the street: whoever
 // gets off, goes into a shop or sits down has it back in the racks.
 import { T } from './art.js'
-import { floorOf, isUnder } from './town.js'
-import { colorAt, drive, parked, pitch, rackNear, rackPoint, racks, rideable, seatedElsewhere } from './bicycle-plan.js'
+import { floorOf, isUnder, roomOf } from './town.js'
+import { behind, colorAt, drive, gap, isLong, parked, pitch, rackNear, rackPoint, racks, rideable, seatedElsewhere } from './bicycle-plan.js'
 
 // Two strokes of a small brass dome: a clear tone and the higher ones that die away first.
 export function ring(c, out, level) {
@@ -19,29 +19,90 @@ export function ring(c, out, level) {
   }
 }
 
-export function cycling({ player, world, toast, audio, volume, halt }) {
+export function cycling({ player, world, toast, audio, volume, halt, online }) {
   const ride = { speed: 0 }, heard = new Map(), hit = new T.Vector3()
-  let edge = 0, stuck = 0, rang = -9, clock = 0, at, hint = 0
+  let edge = 0, stuck = 0, rang = -9, clock = 0, at, hint = 0, told = 0
+  // Who asked for the second saddle, whom one has asked, and who sits behind.
+  let asked, asking, partner, last, flow = 0
+  const others = () => online?.nearby() ?? []
+  // Down from the second saddle, to the side of the machine where there is room.
+  function leave(why) {
+    if (!player.behind) return
+    online.tandem('off')
+    const { dir, x, z } = player
+    Object.assign(player, { behind: undefined, front: undefined })
+    last = null
+    flow = 0
+    if (player.room !== 'inside') for (const s of [.75, -.75]) if (world.can(x + s * Math.cos(dir), z - s * Math.sin(dir), .32)) {
+      Object.assign(player, { x: x + s * Math.cos(dir), z: z - s * Math.sin(dir) })
+      break
+    }
+    if (why) toast(why, true)
+  }
   function off(why) {
+    if (player.behind) return leave(why && '後ろの席を降りました')
     if (!player.bike) return
+    asked = null
     Object.assign(player, { bike: undefined, pace: undefined, bell: undefined, pedals: undefined })
     ride.speed = edge = stuck = 0
     if (player.action === 'walk') player.action = 'idle'
     if (why) toast(why, true)
   }
-  const take = { label: '自転車に乗る', use() {
+  const mount = long => {
     const r = rackNear(player)
     if (!r) return
     if (player.tipsy) return toast('酔っているときは自転車に乗れません', true)
     if (seatedElsewhere(player)) return toast('先に、いまの遊びや道具を終えてください', true)
-    const color = colorAt(r, player), out = rackPoint(r, (2 - parked.indexOf(color)) * pitch, 1.95)
+    const color = colorAt(r, player, long)
     halt()
-    if (world.can(out.x, out.z, .32)) Object.assign(player, { x: out.x, z: out.z })
+    // The long one is pulled out further, clear of the others.
+    const out = (long ? [3.7, 3.4, 3.1, 2.8] : [1.95]).map(n => rackPoint(r, (2 - parked.indexOf(color)) * pitch, n)).find(p => world.can(p.x, p.z, .32))
+    if (out) Object.assign(player, { x: out.x, z: out.z })
     Object.assign(player, { bike: color, dir: r.yaw, action: 'idle', gesture: null, bell: 0, pace: 0 })
     ride.speed = 0
     at = null
-    if (!hint++) toast('Shift で速く　B でベル　X で降ります', true)
+    if (long && !told++) toast('後ろに1人乗れます。近くの人から頼まれたら「乗せる」で応えよう', true)
+    else if (!hint++) toast('Shift で速く　B でベル　X で降ります', true)
+  }
+  const take = { label: '自転車に乗る', use: () => mount(false) }, takeLong = { label: 'タンデムに乗る', use: () => mount(true) }
+  // A tandem close by with nobody on the second saddle.
+  function vacant() {
+    if (seatedElsewhere(player) || isUnder(player)) return
+    let best, far = 2.3
+    for (const p of others()) if (isLong(p.bike) && !p.hidden && !others().some(o => o.front === p)) {
+      const s = behind(p), d = Math.min(Math.hypot(s.x - player.x, s.z - player.z), Math.hypot(p.x - player.x, p.z - player.z))
+      if (d < far) { far = d; best = p }
+    }
+    return best
+  }
+  const hop = { label: '後ろに乗せてもらう', use() {
+    const p = vacant()
+    if (!p) return
+    halt()
+    if (asking?.until > clock) return toast('返事を待っています', true)
+    if (!online.tandem('ask', p.id)) return
+    asking = { id: p.id, until: clock + 20 }
+    toast(p.name + ' さんに、後ろに乗ってよいか聞いています', true)
   } }
+  function receive(m) {
+    if (m.act === 'ask' && isLong(player.bike)) {
+      asked = { id: m.id, name: m.name, until: clock + 20 }
+      toast(m.name + ' さんが、後ろに乗りたいそうです', true)
+    } else if (m.act === 'ride') {
+      // Too late when something else has begun meanwhile.
+      if (player.bike || seatedElsewhere(player)) return online.tandem('off')
+      asking = null
+      halt()
+      Object.assign(player, { behind: m.id, action: 'idle', gesture: null })
+      last = null
+      toast(m.name + ' さんの後ろに乗りました。「降りる」か X で降ります', true)
+    } else if (m.act === 'no') {
+      asking = null
+      toast(m.taken ? '後ろの席には、もう人が乗っています' : 'いまは後ろに乗れませんでした', true)
+    } else if (m.act === 'on') toast(m.name + ' さんが後ろに乗りました。2人だと速い！', true)
+    else if (m.act === 'off') toast(m.name + ' さんが後ろの席を降りました', true)
+    else if (m.act === 'gone') toast(m.name + ' さんは、もう近くにいません', true)
+  }
   const give = { label: '自転車を返す', use() { halt(); off('自転車を返しました') } }
   function hear(level) {
     const loud = volume() * level
@@ -51,8 +112,53 @@ export function cycling({ player, world, toast, audio, volume, halt }) {
   }
   return {
     off,
-    get speed() { return ride.speed },
-    context: () => player.bike ? rackNear(player) && give : rackNear(player) && !player.gear && !player.rod ? take : null,
+    receive,
+    get speed() { return player.behind ? flow : ride.speed },
+    get rides() { return !!(player.bike || player.behind) },
+    // From oneself to the middle between two on a tandem, along the way they face.
+    get middle() { return player.behind ? gap / 2 : partner ? -gap / 2 : 0 },
+    // The other kind at the same rack.
+    other() {
+      const r = !player.bike && !player.behind && !player.gear && !player.rod && rackNear(player)
+      return r ? isLong(colorAt(r, player)) ? take : takeLong : null
+    },
+    asked: () => asked && asked.until > clock && isLong(player.bike) ? asked : null,
+    answer(yes) {
+      if (!asked) return
+      online.tandem(yes ? 'yes' : 'no', asked.id)
+      asked = null
+    },
+    // Has the wheel come to the place that was pointed at? The long one cannot turn on the spot, so a place it has just passed counts too.
+    reached(x, z, more) {
+      const d = Math.hypot(x, z)
+      if (!isLong(player.bike)) return d <= (more ? .6 : .26)
+      return d <= (more ? 1.1 : .55) || d < 1.7 && x * Math.sin(player.dir) + z * Math.cos(player.dir) < d * .25
+    },
+    // On the second saddle: before anything else in a frame, so that the camera and the figure agree.
+    follow(now, dt) {
+      if (!player.behind) return
+      const p = online.glide(player.behind, now, dt)
+      if (!p) return leave('前の人が自転車を返しました')
+      if (seatedElsewhere(player)) return leave(player.room === 'inside' ? '' : '後ろの席を降りました')
+      // Carried off by something else, such as the map: then this is where one gets off.
+      if (last && Math.hypot(player.x - last.x, player.z - last.z) > .01) {
+        const { x, z } = player
+        leave('後ろの席を降りました')
+        return Object.assign(player, { x, z })
+      }
+      const s = behind(p), way = last ? Math.hypot(s.x - last.x, s.z - last.z) : 0
+      if (way < 3 && dt > 0) flow += (way / dt - flow) * (1 - Math.exp(-dt * 5))
+      Object.assign(player, s, { dir: p.dir, under: !!p.under, front: p, action: 'idle', gesture: null })
+      player.room = roomOf(player)
+      last = s
+    },
+    context() {
+      if (player.behind) return null
+      if (player.bike) return rackNear(player) && give
+      if (vacant()) return hop
+      const r = rackNear(player)
+      return r && !player.gear && !player.rod ? isLong(colorAt(r, player)) ? takeLong : take : null
+    },
     bell() {
       if (!player.bike || clock - rang < 1.1) return
       rang = clock
@@ -65,19 +171,23 @@ export function cycling({ player, world, toast, audio, volume, halt }) {
       for (const r of racks) {
         const y = floorOf(r), a = rackPoint(r, -1.95, -.2), b = rackPoint(r, 1.5, 1.2)
         if (Math.hypot(camera.x - r.x, camera.z - r.z) > 26) continue
-        const box = new T.Box3(new T.Vector3(Math.min(a.x, b.x), y, Math.min(a.z, b.z)), new T.Vector3(Math.max(a.x, b.x), y + .85, Math.max(a.z, b.z)))
+        const box = new T.Box3(new T.Vector3(Math.min(a.x, b.x), y, Math.min(a.z, b.z)), new T.Vector3(Math.max(a.x, b.x), y + .85, Math.max(a.z, b.z))), tail = [rackPoint(r, -.25, 1.2), rackPoint(r, .25, 2.3)]
+        box.expandByPoint(new T.Vector3(tail[0].x, y, tail[0].z)).expandByPoint(new T.Vector3(tail[1].x, y, tail[1].z))
         if (!ray.intersectBox(box, hit) || camera.distanceTo(hit) > far || world.obstruct(camera, hit.clone().lerp(camera, .06), .01) < .94) continue
         far = camera.distanceTo(hit)
-        best = r
+        best = { r, color: colorAt(r, hit) }
       }
-      return best && { ...rackPoint(best, 0, 1.95), rack: best, near: rackNear(player) === best, use: () => (player.bike ? give : take).use() }
+      if (!best) return
+      // To the bicycle that was tapped: at the end of the long one, or beside it.
+      const { r, color } = best, long = isLong(color)
+      return { ...rackPoint(r, (2 - parked.indexOf(color)) * pitch, long ? 2.8 : 1.95), rack: r, near: rackNear(player) === r, use: () => (player.bike ? give : long ? takeLong : take).use() }
     },
     // Instead of a step on foot. `left` is how far the place is that was tapped.
     step(dt, wish, fast, left) {
       // Somebody who starts to dance gets off first; riding on would end the dance.
       if (seatedElsewhere(player)) return off('自転車を駐輪場へ戻しました')
       if (at && Math.hypot(player.x - at.x, player.z - at.z) > 1.5) ride.speed = 0
-      const done = drive(player, ride, world, wish, dt, { fast, left })
+      const done = drive(player, ride, world, wish, dt, { fast, left, long: isLong(player.bike), both: !!partner })
       at = { x: player.x, z: player.z }
       player.pace = Math.round(ride.speed * 10) / 10
       player.pedals = !!wish && ride.speed > .25
@@ -89,6 +199,11 @@ export function cycling({ player, world, toast, audio, volume, halt }) {
     },
     tick(time, others) {
       clock = time
+      partner = isLong(player.bike) && online.riders().find(p => p.front === player)
+      if (asking && asking.until < time) {
+        asking = null
+        if (!player.behind) toast('返事がありませんでした', true)
+      }
       if (player.bike && (seatedElsewhere(player) || !rideable(player))) off(player.room === 'inside' ? '' : '自転車を駐輪場へ戻しました')
       const seen = new Set()
       for (const p of others) {

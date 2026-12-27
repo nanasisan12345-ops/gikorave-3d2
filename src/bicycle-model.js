@@ -3,7 +3,7 @@
 import { T, canvas, label, lampTex } from './art.js'
 import { richGeometry, richMaterial, richUnion } from './rich.js'
 import { townLit } from './night-light.js'
-import { S, colors, parked, parts, pitch, racks, rackBlocks } from './bicycle-plan.js'
+import { S, colors, isLong, parked, parts, second, pitch, racks, rackBlocks } from './bicycle-plan.js'
 import { height } from './town.js'
 import { pedalAt } from './bicycle-rider.js'
 
@@ -48,22 +48,25 @@ function inColor(name, color) {
 const axis = new T.Vector3(...parts.axis)
 // One bicycle somebody rides. The root stands on the ground below the saddle.
 export function bicycle(color) {
-  const root = new T.Group(), near = new T.Group(), steer = new T.Group(), crank = new T.Group(), m = metal()
+  const root = new T.Group(), near = new T.Group(), steer = new T.Group(), m = metal(), long = isLong(color), rear = long ? second.rear : parts.rear
   root.rotation.order = 'YXZ'
   const add = (parent, geo, at = [0, 0, 0]) => { const mesh = new T.Mesh(geo, m); mesh.position.set(...at); parent.add(mesh); return mesh }
   const minus = (a, b) => a.map((n, i) => n - b[i])
-  add(near, inColor('bike-frame', color))
+  add(near, inColor(long ? 'tandem-frame' : 'bike-frame', color))
   steer.position.set(...parts.head)
   add(steer, inColor('bike-steer', color), parts.head.map(n => -n))
-  const wheels = [add(near, richGeometry('bike-wheel'), parts.rear), add(steer, richGeometry('bike-wheel'), minus(parts.front, parts.head))]
-  crank.position.set(...parts.crank)
-  add(crank, richGeometry('bike-crank'))
-  const pedals = [1, -1].map(s => add(near, richGeometry('bike-pedal')))
-  pedals[1].rotation.y = Math.PI
+  const wheels = [add(near, richGeometry('bike-wheel'), rear), add(steer, richGeometry('bike-wheel'), minus(parts.front, parts.head))]
+  // The two cranks of a tandem hang on one chain and always turn together.
+  const cranks = (long ? [['tandem-front', parts.crank], ['tandem-back', second.crank]] : [['bike-crank', parts.crank]]).map(([name, at]) => {
+    const mesh = add(near, richGeometry(name), at), pedals = [1, -1].map(s => ({ s, mesh: add(near, richGeometry('bike-pedal')) }))
+    pedals[1].mesh.rotation.y = Math.PI
+    return { at, mesh, pedals }
+  })
   // Folded up behind the wheel while riding.
-  add(near, richGeometry('bike-stand'), parts.rear).rotation.x = 1.33
-  near.add(steer, crank)
-  const far = add(root, inColor('bike-low', color))
+  add(near, richGeometry('bike-stand'), rear).rotation.x = 1.33
+  near.add(steer)
+  const far = add(root, inColor(long ? 'tandem-low' : 'bike-low', color))
+  far.visible = false
   // After dark the lamp throws a soft patch on the road.
   const beam = new T.Mesh(new T.PlaneGeometry(1.5, 3.1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: lampTex, color: 0xffe2ad, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, fog: false }))
   beam.position.set(0, .05, 2.35)
@@ -71,19 +74,23 @@ export function bicycle(color) {
   root.traverse(o => { o.name ||= 'bicycle' })
   return {
     root, color, steer,
-    set(state, distant, night) {
-      near.visible = !distant
-      far.visible = distant
+    place(state) {
       root.position.set(state.x, state.y, state.z)
       root.rotation.set(-state.climb, state.dir, -state.lean)
       steer.quaternion.setFromAxisAngle(axis, state.steer)
       for (const w of wheels) w.rotation.x = state.wheel
-      crank.rotation.x = state.crank
-      pedals.forEach((o, i) => o.position.set(...pedalAt(state.crank, i ? -1 : 1).map((n, j) => j ? n : 0)))
+      for (const { at, mesh, pedals } of cranks) {
+        mesh.rotation.x = state.crank
+        for (const o of pedals) o.mesh.position.set(0, ...pedalAt(state.crank, o.s, at).slice(1))
+      }
+      root.updateMatrixWorld(true)
+    },
+    show(state, distant, night) {
+      near.visible = !distant
+      far.visible = distant
       beam.material.opacity = .34 * night * Math.min(1, .55 + state.speed / 6)
       beam.visible = night > .05 && !distant
       beam.rotation.y = state.steer * .7
-      root.updateMatrixWorld(true)
     },
     dispose() { root.removeFromParent(); beam.geometry.dispose(); beam.material.dispose() },
   }
@@ -91,24 +98,26 @@ export function bicycle(color) {
 // The night tells every lamp of a bicycle at once.
 export const dusk = { night: 0 }
 
-// Four bicycles on their stands, turned a little each in their own way, as one piece for all racks.
+// The bicycles on their stands, turned a little each in their own way, as one piece for all racks.
 const stands = [.11, -.13, 0, .09, -.10]
 function row(low) {
   const at = (x, y, z, turn = 0) => new T.Matrix4().makeRotationX(turn).setPosition(x, y, z), list = []
   parked.forEach((c, i) => {
     if (!c) return
-    const root = new T.Matrix4().makeTranslation((i - 2) * pitch, 0, -parts.front[2]), put = (geo, m) => list.push([geo, root.clone().multiply(m)])
-    if (low) put(inColorName('bike-low', c), at(0, 0, 0))
+    const root = new T.Matrix4().makeTranslation((i - 2) * pitch, 0, -parts.front[2]), put = (geo, m) => list.push([geo, root.clone().multiply(m)]), long = isLong(c), rear = long ? second.rear : parts.rear
+    if (low) put(inColorName(long ? 'tandem-low' : 'bike-low', c), at(0, 0, 0))
     else {
       const p = new T.Vector3(...parts.head), turn = new T.Matrix4().makeTranslation(p).multiply(new T.Matrix4().makeRotationAxis(axis, stands[i])).multiply(new T.Matrix4().makeTranslation(p.negate()))
-      put(inColorName('bike-frame', c), at(0, 0, 0))
+      put(inColorName(long ? 'tandem-frame' : 'bike-frame', c), at(0, 0, 0))
       put(inColorName('bike-steer', c), turn)
-      put('bike-wheel', at(...parts.rear, i))
+      put('bike-wheel', at(...rear, i))
       put('bike-wheel', turn.clone().multiply(at(...parts.front, i * 2)))
-      put('bike-crank', at(...parts.crank, .5 + i))
-      for (const s of [1, -1]) put('bike-pedal', new T.Matrix4().makeRotationY(s > 0 ? 0 : Math.PI).setPosition(0, ...pedalAt(.5 + i, s).slice(1)))
+      for (const [name, on] of long ? [['tandem-front', parts.crank], ['tandem-back', second.crank]] : [['bike-crank', parts.crank]]) {
+        put(name, at(...on, .5 + i))
+        for (const s of [1, -1]) put('bike-pedal', new T.Matrix4().makeRotationY(s > 0 ? 0 : Math.PI).setPosition(0, ...pedalAt(.5 + i, s, on).slice(1)))
+      }
     }
-    put('bike-stand', at(...parts.rear))
+    put('bike-stand', at(...rear))
   })
   return richUnion('bike-row' + low, list)
 }
@@ -140,7 +149,7 @@ export function bikeRacks(k, world, outside) {
       k.plane(px, 1.4 * S, .0735 * S, .43 * S, .086 * S, label('どこでも返せます', '#4d5a68', '#f7f2e4'))
       k.glow(px, 2.3 * S, .28 * S, .9, 0xffd9a0, .5)
       k.light(px + .9, .03, .75, 4.4, 3.2, 0xffd2a0, .5)
-      for (let i = 0; i < parked.length; i++) if (parked[i]) k.shade((i - 2) * pitch, .004, .31 * S + .3, .62, 1.85)
+      for (let i = 0; i < parked.length; i++) if (parked[i]) k.shade((i - 2) * pitch, .004, .31 * S + (isLong(parked[i]) ? .82 : .3), .62, isLong(parked[i]) ? 2.9 : 1.85)
     })
     const icon = new T.Mesh(richGeometry('bike-icon'), metal())
     icon.position.set(1.5 + .3 * S, 1.87 * S, -.0705 * S)

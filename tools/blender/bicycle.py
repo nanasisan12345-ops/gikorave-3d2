@@ -1,4 +1,4 @@
-"""The bicycles of the town and the rack they stand in.
+"""The bicycles of the town, the tandem and the rack they stand in.
 Written in the real measures of a 26 inch city bicycle (docs/BICYCLE_PLAN.md) and brought to the size
 of the town by S. Game coordinates: x to the rider's left, y up, z forwards; the origin lies on the
 ground below the saddle. The surface called paint gets its colour in the game (src/bicycle-model.js),
@@ -20,6 +20,7 @@ BB = (.28, .22)             # bottom bracket: y, z
 SEAT = .745                 # top of the saddle
 lean = .404                 # the steering axis goes back this much for every metre up
 axis = lambda y: .795-(y-AXLE)*lean
+GAP = 1.28                  # from the front saddle of the tandem to the rear one
 fine = True
 
 
@@ -62,13 +63,13 @@ def wheel(z, y=AXLE, spin=0, rear=False):
                 with at(.0, 0, 0, a): rbox('Wheel reflector', 0, .20, 0, .012, .028, .062, 'amberlens', .003, 1)
 
 
-def crank(turn=0, pedals=True):
-    """Chainwheel, arms and pedals around the bottom bracket; the drive is on the rider's right."""
+def crank(turn=0, pedals=True, rings=(-.047,)):
+    """Chainwheels, arms and pedals around the bottom bracket; the drive is on the rider's right."""
     y, z = BB
     with at(0, y, z, turn):
         teeth = q(40, 14); ring_ = [((.0835 if i%2 else .079)*sin(tau*i/(2*teeth)), (.0835 if i%2 else .079)*cos(tau*i/(2*teeth))) for i in range(2*teeth)] if fine else oval(0, 0, .082, n=16)
         holes = [oval(.050*sin(a), .050*cos(a), .0165, n=10) for a in (tau*i/5+.3 for i in range(5))] if fine else []
-        flat('Chainwheel', [ring_]+holes, .0035, 'steel', -.047, 0)
+        for x in rings: flat('Chainwheel', [ring_]+holes, .0035, 'steel', x, 0)
         turned('Spindle', [(.0, -.066), (.011, -.066), (.012, -.058), (.0, -.058)], 'dark', 0, 0, 0, 12, 6)
         for s in (-1, 1):
             x = s*.066
@@ -91,9 +92,9 @@ def pedal(s, level=0):
         for x in (.076, .166): rbox('Pedal end', s*x, 0, 0, .004, .019, .072, 'steel', q(.0012, 0), 1)
 
 
-def chain():
+def chain(x=-.047, end=(AXLE, REAR, .036)):
     """Two runs and two arcs of links, seen above and below the guard."""
-    x = -.047; (y0, z0), r0 = BB, .0815; y1, z1, r1 = AXLE, REAR, .036
+    (y0, z0), r0 = BB, .0815; y1, z1, r1 = end
     d = Vector((z1-z0, y1-y0)); l = d.length; base = atan2(d.y, d.x); k = pi/2-atan2(0, 1)
     off = __import__('math').acos((r0-r1)/l)
     path = []
@@ -136,29 +137,42 @@ def fender(z, a0, a1, r=.352, w=.026, mat='paint', y=AXLE):
         for s in (-1, 1): tube('Mudguard edge', [(s*w, y+(r-.0155)*cos(a), z+(r-.0155)*sin(a)) for a in (a0+(a1-a0)*i/14 for i in range(15))], .0018, mat, 5, 3, 1)
 
 
-def frame_part():
-    y, z = BB; seat = lambda h: z-.02-(h-y)*.40
+seat = lambda h: BB[1]-.02-(h-BB[0])*.40
+def front_part():
+    """Head tube and the bows behind it."""
+    y, z = BB
     # Two low bows run from the head down to the bottom bracket and the seat tube, easy to step through.
     tube('Lower bow', [(0, .655, axis(.655)-.006), (0, .56, axis(.56)-.105), (0, .40, .435), (0, .30, .31), (0, y, z+.012)], .0165, 'paint', 12, 6, 6)
     tube('Upper bow', [(0, .775, axis(.775)-.006), (0, .665, axis(.665)-.125), (0, .53, .36), (0, .465, .235), (0, .455, seat(.455))], .0135, 'paint', 12, 6, 6)
-    tube('Seat tube', [(0, y, z-.018), (0, .60, seat(.60))], .0158, 'paint', 12, 6)
-    tube('Seat clamp', [(0, .592, seat(.592)), (0, .618, seat(.618))], .0195, 'steel', 12, 6)
     tube('Head tube', [(0, .635, axis(.635)), (0, .81, axis(.81))], .0185, 'paint', 14, 6)
     for h in (.632, .806): tube('Head cup', [(0, h, axis(h)), (0, h+.013, axis(h+.013))], .0235, 'bright', 14, 6)
+    if fine:
+        # The crest of the town
+        with at(0, .725, axis(.725)+.0175, -.38): cushion('Crest', oval(0, 0, .0105, .016, 14), 0, .003, 'brass', 2)
+
+
+def seat_part():
+    """Seat tube, bottom bracket and saddle of one rider."""
+    y, z = BB
+    tube('Seat tube', [(0, y, z-.018), (0, .60, seat(.60))], .0158, 'paint', 12, 6)
+    tube('Seat clamp', [(0, .592, seat(.592)), (0, .618, seat(.618))], .0195, 'steel', 12, 6)
     turned('Bottom bracket', [(.012, -.036), (.0215, -.036), (.0215, .036), (.012, .036)], 'paint', 0, y, z, 16, 7)
+    if fine:
+        # The maker's band on the seat tube
+        for h, m in ((.47, 'board'), (.482, 'brass')): tube('Band', [(0, h, seat(h)), (0, h+.008, seat(h+.008))], .0163, m, 12)
+    p = SEAT-.075
+    tube('Seat post', [(0, .60, seat(.60)), (0, p, seat(p))], .0125, 'bright', 12, 5)
+    saddle(seat(p))
+
+
+def tail_part():
+    """Everything behind the last seat tube: stays, the parts of the rear wheel, mudguard, carrier, chain."""
+    y, z = BB
     for s in (-1, 1):
         tube('Chain stay', [(s*.017, y+.004, z-.018), (s*.030, y+.012, .10), (s*.054, AXLE-.004, REAR+.03)], (.0105, .0075), 'paint', 8, 4)
         tube('Seat stay', [(s*.013, .575, seat(.575)-.012), (s*.034, .52, .055), (s*.054, AXLE+.012, REAR+.012)], (.0085, .0065), 'paint', 8, 4)
         flat('Drop out', [[(REAR+.045, AXLE-.004), (REAR+.02, AXLE+.024), (REAR-.012, AXLE+.016), (REAR-.02, AXLE-.012), (REAR+.012, AXLE-.02)]], .006, 'steel', s*.056)
         turned('Axle nut', [(0, -.012), (.0105, -.012), (.0105, .006), (0, .006)] if s < 0 else [(0, -.006), (.0105, -.006), (.0105, .012), (0, .012)], 'steel', s*.066, AXLE, REAR, 6, 6)
-    if fine:
-        # The maker's band on the seat tube, the sticker of the town, a crest on the head tube.
-        for h, m in ((.47, 'board'), (.482, 'brass')): tube('Band', [(0, h, seat(h)), (0, h+.008, seat(h+.008))], .0163, m, 12)
-        with at(0, .725, axis(.725)+.0175, -.38): cushion('Crest', oval(0, 0, .0105, .016, 14), 0, .003, 'brass', 2)
-    # Seat post, saddle with its springs
-    p = SEAT-.075
-    tube('Seat post', [(0, .60, seat(.60)), (0, p, seat(p))], .0125, 'bright', 12, 5)
-    saddle(seat(p))
     # Rear wheel: cog, drum brake with its arm, mudguard, carrier, ring lock, reflector
     turned('Cog', [(0, -.004), (.036, -.004), (.036, .0), (0, .0)], 'dull', -.045, AXLE, REAR, 18, 8)
     turned('Brake drum', [(0, -.012), (.045, -.012), (.052, -.006), (.052, .010), (0, .012)], 'bright', .040, AXLE, REAR, 24, 8)
@@ -173,9 +187,44 @@ def frame_part():
     with at(0, AXLE+.375*cos(-1.05), REAR+.375*sin(-1.05), -.18):
         rbox('Reflector back', 0, 0, .004, .058, .038, .012, 'plastic', q(.004, 0), 1); rbox('Reflector', 0, 0, -.004, .050, .030, .008, 'redlens', q(.003, 0), 1)
     guard(); chain()
+
+
+def frame_part():
+    front_part(); seat_part(); tail_part()
     if fine:
         # Cables from the handlebar go along the lower bow to the drum.
         tube('Rear cable', [(.020, .70, axis(.70)-.03), (.020, .55, .53), (.021, .39, .41), (.024, .262, .22), (.030, .285, .05), (.044, .300, REAR+.14)], .0026, 'cable', 5, 3)
+
+
+def tandem_frame():
+    """Two riders in a row. The crank in front turns the one behind through a chain on the left, and only
+    that one drives the wheel, on the right. The second handlebar is held by the post of the front saddle."""
+    y, z = BB
+    front_part(); seat_part()
+    with at(0, 0, -GAP): seat_part(); tail_part()
+    # The boom between the brackets, a low bow for the second rider to step over and a strut below it.
+    tube('Boom', [(0, y-.002, z-.018), (0, y-.002, z-GAP+.018)], .0205, 'paint', 14, 6)
+    a, b = seat(.50), seat(.47)-GAP
+    tube('Long bow', [(0, .50, a), (0, .455, a-.20), (0, .415, (a+b)/2), (0, .425, b+.22), (0, .47, b)], .0145, 'paint', 12, 6, 6)
+    tube('Strut', [(0, .43, a-.36), (0, y+.012, z-GAP+.03)], .0115, 'paint', 10, 5)
+    # The front bracket sits off centre in a wider shell, to tighten the chain; two bolts hold it.
+    turned('Eccentric', [(.022, -.034), (.031, -.034), (.031, .034), (.022, .034)], 'paint', 0, y-.004, z, 20, 8)
+    if fine:
+        for s in (-1, 1): tube('Eccentric bolt', [(s*.018, y-.040, z-.006), (s*.018, y-.030, z-.006)], .0052, 'steel', 6)
+    chain(.047, (y, z-GAP, .0815))
+    # The second handlebar
+    h = .628
+    tube('Bar collar', [(0, h-.016, seat(h-.016)), (0, h+.016, seat(h+.016))], .0205, 'bright', 14, 6)
+    tube('Bar neck', [(0, h, seat(h)-.012), (0, h+.012, -.13), (0, .705, -.265), (0, .86, -.330), (0, .932, -.352)], .0140, 'bright', 12, 5, 5)
+    turned('Bar clamp', [(.012, -.022), (.0185, -.022), (.0185, .022), (.012, .022)], 'bright', 0, .938, -.354, 14, 6)
+    for s in (-1, 1):
+        tube('Second bar', [(0, .938, -.354), (s*.055, .938, -.354), (s*.140, .958, -.350), (s*.228, .983, -.400), (s*.262, .987, -.520), (s*.2685, .982, -.700), (s*.2690, .977, -.840)], .0111, 'bright', 9, 5, 4)
+        tube('Grip', [(s*.2688, .981, -.735), (s*.2690, .977, -.846)], .0165, 'grip', 12, 6)
+        if fine:
+            for i in range(5): tube('Grip ring', [(s*.2689, .9808-i*.0007, -.746-i*.021), (s*.2689, .9808-i*.0007, -.750-i*.021)], .0178, 'grip', 12)
+            tube('Grip end', [(s*.2690, .977, -.846), (s*.2690, .977, -.851)], .0178, 'bright', 12)
+    if fine:
+        tube('Rear cable', [(.020, .70, axis(.70)-.03), (.020, .55, .53), (.021, .39, .41), (.024, .256, .22), (.024, .254, -.40), (.024, .262, .16-GAP), (.030, .285, .05-GAP), (.044, .300, REAR+.14-GAP)], .0026, 'cable', 5, 3)
 
 
 def saddle(z):
@@ -335,6 +384,15 @@ def whole():
     frame_part(); wheel(REAR, AXLE, .2); crank(.5); steer_part(); wheel(FRONT, AXLE, .5)
     fine = True
 
+def long_whole():
+    global fine
+    fine = False
+    tandem_frame(); wheel(REAR-GAP, AXLE, .2); steer_part(); wheel(FRONT, AXLE, .5); crank(.5, True, (.047,))
+    with at(0, 0, -GAP): crank(.5)
+    fine = True
+def long_spindle(rings):
+    with at(0, -BB[0], -BB[1]): crank(0, False, rings)
+
 
 part('bike-frame', frame_part)
 part('bike-steer', steer_part)
@@ -343,6 +401,10 @@ part('bike-crank', spindle)
 part('bike-pedal', pedal, 1)
 part('bike-stand', stand)
 part('bike-low', whole)
+part('tandem-frame', tandem_frame)
+part('tandem-front', long_spindle, (.047,))
+part('tandem-back', long_spindle, (-.047, .047))
+part('tandem-low', long_whole)
 # --- The rack: two rails with a hoop for each front wheel, and a post with the board.
 # Bicycles stand every .60 m of the town along x with their front wheels at z = 0.
 begin('bike-rack')

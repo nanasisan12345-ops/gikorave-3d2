@@ -5,7 +5,7 @@ import { inTheWay } from './in-the-way.js'
 import { seated } from './seating.js'
 import { areaOf } from './chat-area.js'
 import { fromWire, galleryPoint, inTunnel, roomOf, toWire } from './town.js'
-import { ahead } from './bicycle-plan.js'
+import { ahead, behind, isLong } from './bicycle-plan.js'
 
 const round = (n) => Math.round(n * 100) / 100
 export function visitors(scene, player, peers, muted, send, view, cruise, seaside) {
@@ -67,6 +67,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     if (player.gear && room==='sea' && !seat) pose.gear=player.gear
     if (player.rod) pose.rod = player.rod
     if (player.bike) Object.assign(pose, { bike: player.bike, pace: player.pace || 0, bell: player.bell || 0 })
+    if (player.behind) pose.behind = true
     if (player.robe) pose.robe = true
     if(player.tipsy)pose.tipsy=player.tipsy
     if(player.meal)Object.assign(pose,{dish:player.meal.kind,left:player.meal.left})
@@ -76,10 +77,48 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     last = key
     send(pose)
     // Budget about 12 incoming updates/sec across the town during continuous movement.
-    next = now + Math.max(270, peers.size * 83)
+    next = now + Math.max(player.behind ? 900 : 270, peers.size * 83)
+  }
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a))
+  // Moves one of the others on to where he should be by now, at most once in a frame.
+  function advance(other, now, dt) {
+    if (other.moved === now) return
+    other.moved = now
+    const { target: t, person: p } = other
+    p.hidden =
+      muted.has(t.id) || (watching ? t.room.startsWith('door') : room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
+    // On the second saddle of a tandem there is nothing to guess: the one in front says where it is.
+    const steers = t.behind === self ? player : others.get(t.behind)?.person
+    p.front = t.behind && isLong(steers?.bike) ? steers : null
+    const lead = t.bike ? ahead(t, (now - t.seen) / 1000) : t, dist = Math.hypot(lead.x - p.x, lead.z - p.z)
+    // The two floors at one place are never blended into each other.
+    const mix = dist > (t.bike ? 6 : 4) || !!p.under !== !!t.under && inTunnel(p.x, p.z) && roomOf(p) !== 'sea' || p.hidden || p.seat?.slot.deck || p.seat?.slot.ride || !!p.gallery !== !!t.gallery ?
+      1 : Math.min(1, dt * (t.bike ? 7 : Math.min(14, 6 / Math.max(dist, 0.01))))
+    p.bike = t.bike
+    p.pedals = t.pace > .4
+    p.under = !!t.under
+    p.gallery = !!t.gallery
+    if (p.front) {
+      if (p.front !== player) advance(others.get(t.behind), now, dt)
+      Object.assign(p, behind(p.front), { dir: p.front.dir, under: !!p.front.under })
+    } else if (p.gallery) {
+      // Interpolate along the circular railing, never through the lantern.
+      Object.assign(p, galleryPoint(p.dir + mix * wrap(t.dir - p.dir)))
+    } else {
+      p.x += (lead.x - p.x) * mix
+      p.z += (lead.z - p.z) * mix
+      p.dir = t.bike ? p.dir + wrap(t.dir - p.dir) * mix : t.dir
+    }
   }
   return {
     receive, sync,
+    // For the visitor on the second saddle: the one in front, already moved for this frame.
+    glide(id, now, dt) {
+      const other = others.get(id)
+      if (!other || !isLong(other.target.bike)) return
+      advance(other, now, dt)
+      return other.person
+    },
     connect(id) {
       self = id
       last = ''
@@ -128,33 +167,14 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     frame(now, dt, camera, time, beat, occupied, ground, eyes = player) {
       clock = time
       if (!watching) sync(now, ground)
+      for (const other of others.values()) advance(other, now, dt)
       for (const { target: t, person: p, visual } of others.values()) {
-        p.hidden =
-          muted.has(t.id) || (watching ? t.room.startsWith('door') : room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
-        const lead = t.bike ? ahead(t, (now - t.seen) / 1000) : t, dist = Math.hypot(lead.x - p.x, lead.z - p.z)
-        // The two floors at one place are never blended into each other.
-        const mix = dist > (t.bike ? 6 : 4) || !!p.under !== !!t.under && inTunnel(p.x, p.z) && roomOf(p) !== 'sea' || p.hidden || p.seat?.slot.deck || p.seat?.slot.ride || !!p.gallery !== !!t.gallery ?
-          1 : Math.min(1, dt * (t.bike ? 7 : Math.min(14, 6 / Math.max(dist, 0.01))))
         p.swim=t.swim
         p.gear=t.gear
         p.tipsy=t.tipsy
-        p.bike=t.bike
         p.bell=t.bell
-        p.pedals=t.pace>.4
         p.rod=t.rod
         p.roast=t.roast
-        p.under = !!t.under
-        p.gallery = !!t.gallery
-        if (p.gallery) {
-          // Interpolate along the circular railing, never through the lantern.
-          const delta = t.dir - p.dir
-          Object.assign(p, galleryPoint(p.dir + mix * Math.atan2(Math.sin(delta), Math.cos(delta))))
-        } else {
-          p.x += (lead.x - p.x) * mix
-          p.z += (lead.z - p.z) * mix
-          const turn = t.dir - p.dir
-          p.dir = t.bike ? p.dir + Math.atan2(Math.sin(turn), Math.cos(turn)) * mix : t.dir
-        }
         p.room = t.room.startsWith('door') ? 'inside' : t.room
         p.action = t.action
         p.move = t.move

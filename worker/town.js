@@ -1,6 +1,7 @@
 import { wetPose } from '../src/swimming.js'
 import { canFish, readRod } from '../src/fish.js'
-import { readBike } from '../src/bicycle-plan.js'
+import { isLong, readBike } from '../src/bicycle-plan.js'
+import { release, seatBehind, tandem } from './tandem.js'
 import { inPassage,stationGate } from '../src/station-steps.js'
 import { boundsFor } from '../src/room-list.js'
 import { balcony, onBalcony } from '../src/balcony.js'
@@ -133,7 +134,10 @@ export class Town extends DurableObject {
     }
     this.live.close(ws, member, true)
     ws.serializeAttachment(null)
-    if (member.id) this.broadcast({ type: 'left', id: member.id })
+    if (member.id) {
+      release(member.id, this.members())
+      this.broadcast({ type: 'left', id: member.id })
+    }
     if (member.id && member.box) this.karaoke.left(Date.now())
     if (code) ws.close(code, 'ended')
   }
@@ -264,6 +268,12 @@ export class Town extends DurableObject {
       ws.serializeAttachment(state)
       return share(ws, state, msg, now, this.members(), notice)
     }
+    if (state.id && msg?.type === 'tandem' && raw.length < 128) {
+      state.tableActions = (state.tableActions || 0) + 1
+      ws.serializeAttachment(state)
+      if (state.tableActions > 40) return
+      return tandem(ws, state, msg, now, this.members(), (pose, except) => this.broadcast(pose, except))
+    }
     if (state.id && msg?.type === 'attraction' && raw.length <= 96)
       return attraction(this, ws, state, msg.op, now, msg.track)
     if (state.id && msg?.type === 'cruise' && raw.length <= 96)
@@ -316,6 +326,9 @@ export class Town extends DurableObject {
       if ([1,2,3].includes(msg.tipsy)) pose.tipsy=msg.tipsy
       if (readRod(msg.rod) && !pose.swim && !pose.gallery && canFish(pose)) pose.rod = msg.rod
       if (msg.bike !== undefined) Object.assign(pose, readBike(msg, pose))
+      const front = seatBehind(state, msg, this.members(), now)
+      if (front) pose.behind = front
+      if (isLong(state.pose?.bike) && !isLong(pose.bike)) release(state.id, this.members())
       // Only the town says who its keeper is. The suit is an extra word, never the number of a
       // character: a page that was opened before there was one goes on showing the usual figure.
       // Without the suit the keeper goes about like everybody, and nothing here tells the others.

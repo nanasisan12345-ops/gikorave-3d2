@@ -265,7 +265,7 @@ main small {
 #pianoStatus { white-space:pre-line; text-align:center; line-height:1.55; color:#caeee6; pointer-events:none }
 #pianoStatus::first-line { font-size:14px; font-weight:bold; color:#ffebc3 }
 #nearActions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; justify-content:end }
-#dry,#returnNow,#gearReturn,#bikeBell,#bikeOff { min-height:44px; padding-inline:10px; color:#cce4ec; font-size:12px }
+#dry,#returnNow,#gearReturn,#bikeBell,#bikeOff,#bikeOther,#rideYes,#rideNo { min-height:44px; padding-inline:10px; color:#cce4ec; font-size:12px }
 #door {
   color: var(--gold);
   background: #161f34;
@@ -1954,7 +1954,8 @@ header #status[hidden], #status [hidden] { display:none; }
 .pile small b { margin-left:6px; font-size:13px; color:var(--gold); font-variant-numeric:tabular-nums; }
 #errandTag { padding-left:13px!important; color:#cfeee4!important; max-width:min(300px,64vw); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* What the residents ask for. */
-#favorHere, #craftHere, #ordersHere { min-height:44px; padding:10px 16px; color:#4a2a00; border-color:#fff3cf; background:#ffd15c; font-weight:bold; }
+#rideYes { max-width:46vw; line-height:1.3; }
+#favorHere, #craftHere, #ordersHere, #rideYes { min-height:44px; padding:10px 16px; color:#4a2a00; border-color:#fff3cf; background:#ffd15c; font-weight:bold; }
 .favorTalk { margin:4px 0 12px; padding:12px; border-radius:14px; background:#ffffff12; border:1px solid #ffffff22; }
 .favorSay { display:flex; gap:12px; align-items:center; }
 .favorSay img { width:66px; height:66px; flex:none; border-radius:50%; background:radial-gradient(circle at 50% 35%,#bfe6e4,#5f9fae); }

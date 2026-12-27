@@ -298,6 +298,8 @@ export function townChat(player, scene, onExit, options) {
         options.notices?.receive(m)
       } else if (m.type === 'drink') {
         if (m.act !== 'offer' || !muted.has(m.id)) options.drink(m, peers.get(m.id) || 'ゲスト')
+      } else if (m.type === 'tandem') {
+        if (m.act !== 'ask' || !muted.has(m.id)) options.tandem?.({ ...m, name: peers.get(m.id) || 'ゲスト' })
       } else if (m.type === 'bank') {
         if (m.act !== 'offer' || !muted.has(m.id)) options.bank?.receive({ ...m, name: peers.get(m.id) })
         // From now on the server knows whose purse is open.
@@ -427,6 +429,13 @@ export function townChat(player, scene, onExit, options) {
       return true
     },
     gesture(kind) { if (self) send({ type: 'gesture', kind }) },
+    tandem(act, id) {
+      if (!self || socket?.readyState !== 1) return false
+      send({ type: 'tandem', act, id })
+      return true
+    },
+    glide: guests.glide,
+    riders: guests.outdoors,
     drink(act,id) { if (self) send({ type: 'drink', act, id }) },
     requestMusic(command) {
       if (!self || socket?.readyState !== 1) return false
