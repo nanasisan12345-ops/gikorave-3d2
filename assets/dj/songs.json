@@ -1,0 +1,20 @@
+[
+  {"id":"laser-1","label":"DISCO HOUSE 01","genre":"disco-house","src":"music/disco-house/laser-1.mp3","tempo":123.2,"bar":2,"cue":[2,82,210,274],"out":338,"n":380,"long":185120},
+  {"id":"laser-2","label":"DISCO HOUSE 02","genre":"disco-house","src":"music/disco-house/laser-2.mp3","tempo":121,"bar":0,"cue":[0,128,384,480],"out":496,"n":548,"long":271760},
+  {"id":"laser-3","label":"DISCO HOUSE 03","genre":"disco-house","src":"music/disco-house/laser-3.mp3","tempo":126,"bar":1,"cue":[1,81,177,337],"out":401,"n":453,"long":215680},
+  {"id":"laser-4","label":"DISCO HOUSE 04","genre":"disco-house","src":"music/disco-house/laser-4.mp3","tempo":126,"bar":1,"cue":[1,97,241,289],"out":353,"n":400,"long":190440},
+  {"id":"laser-5","label":"DISCO HOUSE 05","genre":"disco-house","src":"music/disco-house/laser-5.mp3","tempo":126,"bar":1,"cue":[1,81,145,273],"out":321,"n":375,"long":178560},
+  {"id":"laser-6","label":"Mirror Ball Soda","genre":"disco-house","src":"music/disco-house/laser-6.mp3","cover":"music/disco-house/laser-6.jpg","tempo":130,"bar":2,"cue":[2,98,194,354],"out":354,"n":406,"long":187632},
+  {"id":"laser-7","label":"Fountain Funk","genre":"disco-house","src":"music/disco-house/laser-7.mp3","cover":"music/disco-house/laser-7.jpg","tempo":131.4,"bar":1,"cue":[1,65,193,257],"out":417,"n":462,"long":211128},
+  {"id":"laser-8","label":"Neon Club Groove","genre":"disco-house","src":"music/disco-house/laser-8.mp3","cover":"music/disco-house/laser-8.jpg","tempo":130.1,"bar":1,"cue":[1,65,225,273],"out":385,"n":439,"long":202392},
+  {"id":"laser-9","label":"Seaside Boogie","genre":"disco-house","src":"music/disco-house/laser-9.mp3","cover":"music/disco-house/laser-9.jpg","tempo":129.6,"bar":2,"cue":[2,98,210,322],"out":386,"n":430,"long":199248},
+  {"id":"laser-10","label":"Midnight Mirror Ball","genre":"disco-house","src":"music/disco-house/laser-10.mp3","cover":"music/disco-house/laser-10.jpg","tempo":127.9,"bar":3,"cue":[3,115,307,355],"out":387,"n":432,"long":202968},
+  {"id":"forest-1","label":"TRANCE 01","genre":"trance","src":"music/trance/forest-1.mp3","tempo":138,"bar":0,"cue":[0,64,112,224],"out":288,"n":333,"long":144920},
+  {"id":"forest-2","label":"TRANCE 02","genre":"trance","src":"music/trance/forest-2.mp3","tempo":137.9,"bar":2,"cue":[2,130,178,226],"out":386,"n":431,"long":187800},
+  {"id":"forest-3","label":"TRANCE 03","genre":"trance","src":"music/trance/forest-3.mp3","tempo":133.2,"bar":3,"cue":[3,99,403,483],"out":595,"n":636,"long":286480},
+  {"id":"forest-4","label":"Neon Horizon","genre":"trance","src":"music/trance/forest-4.mp3","cover":"music/trance/forest-4.jpg","tempo":141.4,"bar":0,"cue":[0,64,224,464],"out":512,"n":559,"long":236952},
+  {"id":"forest-5","label":"Fountain Lights","genre":"trance","src":"music/trance/forest-5.mp3","cover":"music/trance/forest-5.jpg","tempo":141.7,"bar":0,"cue":[0,448,512,560],"out":608,"n":649,"long":274800},
+  {"id":"forest-6","label":"Midnight Login","genre":"trance","src":"music/trance/forest-6.mp3","cover":"music/trance/forest-6.jpg","tempo":140.5,"bar":0,"cue":[0,192,304,400],"out":512,"n":557,"long":237792},
+  {"id":"forest-7","label":"Sakura Skyline","genre":"trance","src":"music/trance/forest-7.mp3","cover":"music/trance/forest-7.jpg","tempo":142,"bar":0,"cue":[0,192,368,544],"out":560,"n":608,"long":256848},
+  {"id":"forest-8","label":"Winter Starlight","genre":"trance","src":"music/trance/forest-8.mp3","cover":"music/trance/forest-8.jpg","tempo":141.5,"bar":0,"cue":[0,64,224,528],"out":544,"n":599,"long":254088}
+]

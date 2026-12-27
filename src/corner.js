@@ -6,7 +6,8 @@ import { wallRun, ceiling, solid, beyond } from './origin-parts.js'
 import { rich } from './rich.js'
 import { PusherMachine } from './pusher-machine.js'
 import { PachinkoMachine } from './pachinko-machine.js'
-import { BeatCabinet, beatBooth } from './beat-cabinet.js'
+import { BeatCabinet } from './beat-cabinet.js'
+import { DjUnit } from './dj-unit.js'
 import { CraneMachine, PrizeLocker, stand } from './crane-machine.js'
 import { CardStage, beside, board, chairs, footprint, places } from './card-stage.js'
 import * as neko from './neko-stage.js'
@@ -18,8 +19,11 @@ const back = -2, mid = back - 90, rear = 6
 export const island = { x: -.6, z: -.35, stool: 2.32 }
 // Three pachinko machines in a row at the back wall, on the left.
 export const bank = { x: -4.97, z: -5.42, pitch: .98, stool: -4.42 }
-// GIKO BEAT at the back wall on the right, and its booth at the right wall.
+// GIKO BEAT at the back wall on the right.
 export const beat = { x: 4.15, z: -5.48, stand: 1.38 }
+// The DJ booth before the right wall; the DJ stands between the table and the wall. Seen from the room
+// its table is at `x`, and in front of it stays free floor for dancing.
+export const platform = { x: 5.7, z: -2.55, stand: .82, front: 4.8 }
 // The crane stands beside them, and the locker for its prizes in the middle of the wall.
 export const crane = { x: -2.3, z: -5.44 }, locker = { x: 0, z: -5.76 }
 export const doorway = { z: 3.9, wide: 2.1, high: 2.65 }
@@ -185,21 +189,15 @@ function fittings(p, root, updates, machines) {
     machines.push({ unit, stool: chair, seat: g.seats[seat], x })
   }
   // GIKO BEAT is played standing, like the darts.
-  const dj = new BeatCabinet(), booth = beatBooth(dj)
+  const dj = new BeatCabinet()
   dj.group.position.set(beat.x, 0, beat.z)
-  booth.group.position.set(X, 0, -2.55)
-  booth.group.rotation.y = -half
-  root.add(dj.group, booth.group)
+  root.add(dj.group)
   g.block(beat.x, beat.z + mid + .14, 1.86, 1.24, 2.7)
-  g.block(X - .35, -2.55 + mid, .74, 2.2, 1.1)
   k.shade(beat.x, .01, beat.z + .15, 2.8, 2.2)
-  k.shade(X - .4, .01, -2.55, 1.3, 2.9)
   k.light(beat.x - .55, 0, beat.z + 1.2, 2.6, 2.2, 0x18a8ff, .42)
   k.light(beat.x + .55, 0, beat.z + 1.2, 2.6, 2.2, 0xff3fb0, .36)
-  k.light(X - 1, 0, -2.55, 1.9, 3, 0xff4fc0, .30)
   k.glow(beat.x, 2.5, beat.z + .45, 3.4, 0x2aa8ff, .26)
-  k.glow(X - .3, 2.46, -2.55, 3, 0xff4fc0, .24)
-  machines.push({ unit: Object.assign(dj, { free: booth.dispose }), seat: null, stand: { x: beat.x, z: beat.z + mid + beat.stand, dir: Math.PI, side: 'x' } })
+  machines.push({ unit: dj, seat: null, stand: { x: beat.x, z: beat.z + mid + beat.stand, dir: Math.PI, side: 'x' } })
   const claw = new CraneMachine(), shelf = new PrizeLocker()
   claw.group.position.set(crane.x, 0, crane.z)
   shelf.group.position.set(locker.x, 0, locker.z)
@@ -264,6 +262,17 @@ function fittings(p, root, updates, machines) {
     k.glow(-X + .4, 2.98, at.z, 3, 0xffb0d0, .24)
     machines.push({ unit: stage, seat: null, table: 2 })
   }
+  // The DJ booth. Its table and the place behind it are closed to those who walk.
+  const booth = new DjUnit()
+  booth.group.position.set(platform.x, 0, platform.z)
+  booth.group.rotation.y = half
+  root.add(booth.group)
+  g.block((platform.x - .34 + X) / 2, platform.z + mid, X - platform.x + .34, 2.24, 1.1)
+  k.shade(platform.x, .01, platform.z, 1.5, 2.9)
+  k.light(platform.x - 1.5, 0, platform.z, 2.6, 3.4, 0x8a5cff, .30)
+  k.light(X - .55, 0, platform.z, 1.5, 3, 0xff4fc0, .30)
+  k.glow(X - .3, 2.46, platform.z, 3, 0xff4fc0, .24)
+  machines.push({ unit: booth, seat: null, at: { x: platform.x, z: platform.z + mid }, stand: { x: platform.x + platform.stand, z: platform.z + mid, dir: -half } })
   updates.push(time => { machine.tick(time); dj.tick(time); claw.tick(time); shelf.tick() })
 }
 
@@ -277,6 +286,7 @@ export const corner = {
     }),
     ...[0, 1, 2].map(i => ({ x: bank.x + (i - 1) * bank.pitch - .04, z: bank.stool + .77, dir: 0, label: 'パチンコで遊ぶ', game: 'pachinko', at: 4 + i, box: box(bank.x + (i - 1) * bank.pitch - .04, 1.2, bank.z + .2, .86, 2.2, .7) })),
     { x: beat.x, z: beat.z + beat.stand, dir: 0, label: 'GIKO BEAT で遊ぶ', game: 'beat', at: 7, box: box(beat.x, 1.45, beat.z + .1, 1.7, 2.7, 1.1) },
+    { x: platform.front, z: platform.z, dir: -half, label: 'DJブースへ', dj: true, box: box(platform.x + .1, .9, platform.z, 1.3, 1.8, 2.2) },
     { x: crane.x, z: crane.z + stand, dir: 0, label: 'まるぬいキャッチで遊ぶ', game: 'crane', at: 8, box: box(crane.x, 1.25, crane.z + .1, 1.14, 2.5, 1.2) },
     { x: locker.x, z: locker.z + 1.15, dir: 0, label: '自分の景品ロッカーを見る', locker: true, box: box(locker.x, 1.1, locker.z, 2.3, 2.2, .5) },
     ...places.flatMap((at, t) => [[1.62, 0], [1.62, -1.15], [1.62, 1.15], [0, -2.3], [0, t ? 2.1 : 2.3]].filter(([, z]) => !t || z < 2).map(([x, z]) => ({ x: at.x + x, z: at.z + z, dir: x ? -half : z < 0 ? 0 : Math.PI, label: (t ? 'UNO' : '大貧民') + 'の席につく', game: 'cards', at: 10 + t, box: box(at.x, .75, at.z, 2.1, 1.5, 2.5) }))),

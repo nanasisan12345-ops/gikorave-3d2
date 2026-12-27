@@ -31,6 +31,7 @@ import { Desk } from './desk.js'
 import { Dome } from './dome.js'
 import { Hideout } from './hideout.js'
 import { Karaoke } from './karaoke.js'
+import { DjBooth } from './booth.js'
 import { roomAt, galleryPoint } from '../src/town.js'
 import { canChoose, programAt, snapshot, venues } from '../src/venue-program.js'
 
@@ -60,6 +61,7 @@ export class Town extends DurableObject {
   dome = new Dome(this, this.ctx.storage.kv)
   hideout = new Hideout(this)
   karaoke = new Karaoke(this, this.ctx.storage.kv)
+  booth = new DjBooth(this, this.ctx.storage.kv)
   programs = {}
 
   constructor(ctx, env) {
@@ -141,6 +143,7 @@ export class Town extends DurableObject {
       this.broadcast({ type: 'left', id: member.id })
     }
     if (member.id && member.box) this.karaoke.left(Date.now())
+    if (member.id && member.atBooth) this.booth.left(member, Date.now())
     if (code) ws.close(code, 'ended')
   }
   webSocketClose(ws) {
@@ -180,7 +183,7 @@ export class Town extends DurableObject {
     if (typeof raw !== 'string' || raw.length > 16384 || new TextEncoder().encode(raw).length > 16384)
       return this.remove(ws, 1008)
     if (!state.window || now - state.window >= 10000) {
-      Object.assign(state, { window: now, packets: 0, posts: 0, signals: 0, poses: 0, music: 0, tableActions: 0, bank: 0 })
+      Object.assign(state, { window: now, packets: 0, posts: 0, signals: 0, poses: 0, music: 0, tableActions: 0, bank: 0, mixes: 0 })
     }
     // A host can negotiate with twenty peers at once. Limit trickle batches
     // independently of chat so a failed media connection cannot evict a user.
@@ -243,6 +246,13 @@ export class Town extends DurableObject {
       ws.serializeAttachment(state)
       if (raw.length > 160 || state.tableActions > 40) return
       return this.karaoke.handle(ws, state, msg, now)
+    }
+    // Turning records means many small packets: five a second, each with a few moves in it.
+    if (state.id && msg?.type === 'booth') {
+      state.mixes = (state.mixes || 0) + 1
+      ws.serializeAttachment(state)
+      if (raw.length > 8192 || state.mixes > 110) return
+      return this.booth.handle(ws, state, msg, now)
     }
     if (state.id && msg?.type === 'notes') {
       if (raw.length > 512) return
@@ -368,6 +378,7 @@ export class Town extends DurableObject {
         this.dome.moved(ws, now)
         this.hideout.moved(ws, now)
         this.karaoke.moved(ws, now)
+        this.booth.moved(ws, now)
       }
       return
     }
@@ -394,7 +405,7 @@ export class Town extends DurableObject {
       this.broadcast({ type: 'music', programs: { [venue]: snapshot(venue, now, program) } })
       return
     }
-    if (raw.length > 512 || state.packets - state.signals - state.poses - (state.music || 0) - (state.tableActions || 0) - (state.bank || 0) > 12)
+    if (raw.length > 512 || state.packets - state.signals - state.poses - (state.music || 0) - (state.tableActions || 0) - (state.bank || 0) - (state.mixes || 0) > 12)
       return this.remove(ws, 1008)
     if (!state.id) {
       const name = clean(msg?.name, 12)
@@ -407,7 +418,7 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, bowling: true, easel: true, desk: true, dome: true, hideout: true, karaoke: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, bowling: true, easel: true, desk: true, dome: true, hideout: true, karaoke: true, booth: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
         match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose

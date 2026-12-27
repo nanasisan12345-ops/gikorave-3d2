@@ -18,7 +18,7 @@ export const number = n => n.toLocaleString('ja-JP')
 
 export function arcade({ cards, bowling, den, player, panel, toast, sound, volume, wallet, sit, still, keeper, paid }) {
   const games = {}
-  let game = null
+  let game = null, playing = null
   function button(parent, text, click, note) {
     const b = document.createElement('button')
     b.className = 'streetChoice'
@@ -104,7 +104,8 @@ export function arcade({ cards, bowling, den, player, panel, toast, sound, volum
     game = games[name] ??= make({ player, panel, toast, wallet, change, lend, sound, volume, keeper, paid: result => paid?.(name, result), leave: () => close() })
     const shut = game.shut?.()
     if (shut) { game = null; return toast(shut, true) }
-    const balls = name === 'pachinko', gift = ['darts', 'beat', 'cards', 'bowling', 'cctv', 'hack', 'retro'].includes(name) ? 0 : balls ? wallet().treat() : wallet().greet()
+    const balls = name === 'pachinko', gift = ['darts', 'beat', 'cards', 'bowling', 'cctv', 'hack', 'retro', 'dj'].includes(name) ? 0 : balls ? wallet().treat() : wallet().greet()
+    playing = name
     sit?.(machine)
     still?.()
     document.body.classList.add('atGame')
@@ -114,13 +115,15 @@ export function arcade({ cards, bowling, den, player, panel, toast, sound, volum
   function close() {
     if (!game) return
     const last = game
-    game = null
+    game = playing = null
     document.body.classList.remove('atGame')
     last.close()
     wallet().rest()
   }
   return {
     active: () => !!game,
+    // The name of the machine somebody stands at.
+    get playing() { return playing },
     look: () => game?.look?.(),
     // The cameras of the town: seen from `eyes`, a few pictures a second.
     get spy() { return game?.eyes ? game : null },

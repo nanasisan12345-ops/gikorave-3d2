@@ -63,6 +63,7 @@ export function tableFrame({ id, stake = '賭け', unit = 'メダル', Sound = S
     },
     quiet() { note.hidden = true },
     // view: what has to be seen (centre, width, depth on the table) and from where.
+    // below: the buttons stay under the table on a low screen too.
     // turned: the table lies lengthwise on a tall screen, seen from its right end.
     frame(time, dt, view) {
       clock = time
@@ -72,7 +73,7 @@ export function tableFrame({ id, stake = '賭け', unit = 'メダル', Sound = S
         $('[data-medals]').textContent = number(shown)
       }
       if (clock > until) note.hidden = true
-      const w = innerWidth, h = innerHeight, beside = h <= 500 && w > h
+      const w = innerWidth, h = innerHeight, beside = !view.below && h <= 500 && w > h
       const upper = (beside ? 6 : $('.gtTop').offsetHeight + 16) + (view.over ?? 0), lower = beside ? 6 : bar.offsetHeight + 16, right = beside ? bar.offsetWidth + 16 : 0
       const tall = Math.max(150, h - upper - lower), wide = Math.max(150, w - right)
       camera.aspect = w / h

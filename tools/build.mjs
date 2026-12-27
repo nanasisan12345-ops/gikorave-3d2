@@ -4,6 +4,8 @@ import { publishBeat } from './beat/cut.mjs'
 import { loadModel, originModels, waterfrontModels, richModels, symbolSheet, moneyPictures, emaPictures, wearPictures } from './model.mjs'
 import { build } from 'esbuild'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+// The sound thread of the DJ booth travels the same way.
+const { outputFiles: [decks] } = await build({ entryPoints: ['src/dj-worklet.js'], bundle: true, minify: true, write: false, target: 'es2022' })
 // The shogi opponent thinks in a worker that travels inside the page.
 const { outputFiles: [mind] } = await build({ entryPoints: ['src/shogi-worker.js'], bundle: true, minify: true, write: false, target: 'es2022' })
 const {
@@ -12,6 +14,7 @@ const {
   entryPoints: ['src/main.js'],
   define: {
     embeddedMind: JSON.stringify(mind.text),
+    embeddedDecks: JSON.stringify(decks.text),
     embeddedRich: JSON.stringify(await richModels()),
     embeddedSymbols: JSON.stringify(await symbolSheet()),
     embeddedPoi: JSON.stringify(await moneyPictures()),
@@ -34,7 +37,7 @@ const {
   target: 'es2022',
 })
 const read = (p) => readFile(p, 'utf8')
-const styles = await read('src/style.css') + '\n' + await read('src/studio-tools.css') + '\n' + await read('src/match.css') + '\n' + await read('src/arcade.css') + '\n' + await read('src/shogi.css') + '\n' + await read('src/stars.css') + '\n' + await read('src/den.css') + '\n' + await read('src/karaoke.css') + '\n' + await read('src/bowling.css'),
+const styles = await read('src/style.css') + '\n' + await read('src/studio-tools.css') + '\n' + await read('src/match.css') + '\n' + await read('src/arcade.css') + '\n' + await read('src/shogi.css') + '\n' + await read('src/stars.css') + '\n' + await read('src/den.css') + '\n' + await read('src/karaoke.css') + '\n' + await read('src/bowling.css') + '\n' + await read('src/dj.css'),
   license = await read('node_modules/three/LICENSE')
 const page = (await read('src/index.html'))
   .replace('/* style */', () => styles)
@@ -64,6 +67,8 @@ await build({
 await writeFile('dist/webllm-LICENSE.txt', await readFile('node_modules/@mlc-ai/web-llm/LICENSE'))
 await publishMusic()
 await publishBeat()
+await mkdir('dist/dj', { recursive: true })
+for (const { id } of JSON.parse(await read('assets/dj/songs.json'))) await copyFile('assets/dj/' + id + '.json', 'dist/dj/' + id + '.json')
 await mkdir('dist/piano', {recursive:true})
 for(const name of [...samples.map(n=>n+'.mp3'),'CREDITS.txt'])
   await copyFile('assets/piano/'+name,'dist/piano/'+name)

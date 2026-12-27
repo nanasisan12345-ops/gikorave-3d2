@@ -281,6 +281,13 @@
 - [AudioContext: outputLatency](https://developer.mozilla.org/docs/Web/API/AudioContext/outputLatency)　音を送ってから聞こえるまでの時間。機器で変わるため、画面で合わせ直せるようにした。
 - 編集元は assets/giko-beat.blend。tools/blender/beat.py で作り直せる。
 
+## DJブース（2026-12-28）
+- [Technics SL-1200MK7 の仕様](https://technics.com/ca/products/dj-series/sl-1200mk7.html)　幅453・高さ169・奥行353mm。レコードプレーヤー2台の大きさと、台・腕・テンポのつまみ・スタートボタンの配置。
+- [Pioneer DJ DJM-900NXS2 の仕様](https://www.pioneerdj.com/en/product/mixer/archive/djm-900nxs2/black/specifications/)　幅333・奥行414.2・高さ107.9mm。ミキサーの大きさ。つまみは2チャンネル分に減らした。
+- 町の見え方に合わせて1.15倍で作った。ロゴと製品名は写していない。レコードをのせる円盤の直径と、卓の高さは公式の数字を確かめていない。
+- 画面に出るボタン（光るパッド、緑の再生ボタン、目盛り付きのつまみ、溝のあるフェーダー）は、特定の1台ではなく、DJ機材によくある形に寄せた。
+- 編集元は assets/dj-booth.blend。tools/blender/dj.py で作り直せる。
+
 ## バーのお酒（2026-12-25）
 - 材料、グラス、飾り、作る順は国際バーテンダー協会（IBA）の公式の作り方による。[テキーラ・サンライズ](https://iba-world.com/iba-cocktail/tequila-sunrise/)（グレナデンを最後に入れて混ぜない）、[モヒート](https://iba-world.com/iba-cocktail/mojito/)、[ドライ・マティーニ](https://iba-world.com/iba-cocktail/dry-martini/)、[マルガリータ](https://iba-world.com/iba-cocktail/margarita/)（塩は縁の半分）、[モスコミュール](https://iba-world.com/iba-cocktail/moscow-mule/)、[オールドファッションド](https://iba-world.com/iba-cocktail/old-fashioned/)。
 - ハイボール　サントリーの[工場の案内](https://www.suntory.co.jp/factory/blog-d/000131.html)、[研究の紹介](https://www.suntory.co.jp/company/research/flavour/highball.html)。氷を詰め、ウイスキーの後に冷えたソーダを静かに注ぐ。検索結果の抜粋で確かめた。割る比率は確かめていない。

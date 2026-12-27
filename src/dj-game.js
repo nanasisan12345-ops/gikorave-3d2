@@ -1,0 +1,445 @@
+// Standing at the DJ booth: two records, a mixer, the waves of both songs above one another, and
+// for whoever has never done it one button that makes the next mix.
+import { at, beatOf, blend, bpmAt, heard, jump, level, load, loop, msOf, nextSong, pads, place, rate, rest, runs, songs, start, stop, sync, tempo, tempoNow } from './dj-mix.js'
+import { crossAt, discs, reach, round, table } from './dj-unit.js'
+import { tableFrame, tallScreen } from './table-frame.js'
+
+const h = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text })
+const loops = [.25, .5, 1, 2, 4, 8, 16], part = n => n === .25 ? '1/4' : n === .5 ? '1/2' : String(n), ink = ['#45d4ff', '#ff6cc4']
+const spell = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
+class Quiet { stop() {} frame() {} }
+
+export function djGame({ booth, toast, leave, panel, player }) {
+  const ui = tableFrame({ id: 'dj', Sound: Quiet, leave: () => leave(), audio: () => null, volume: () => 0 }), camera = ui.camera, $ = q => ui.root.querySelector(q)
+  const s = () => booth.s, now = () => booth.now(), other = i => 1 - i
+  let unit = null, clockNow = 0, drag = null, pending = new Map(), sentAt = 0, busy = null, used = [true, true], want = [true, true], long = [4, 4], cue = [0, 0], hold = null, choosing = -1, hint = 0
+  const grid = i => booth.grid(s().decks[i].song)
+
+  /* ------- top */
+  const top = $('.gtTop'), cell = (name, value) => { const e = h('span', '', name), b = h('b', '', value); e.append(b); return [e, b] }
+  const [bpmCell, bpm] = cell('BPM', '---'), [heatCell, heat] = cell('フロアの熱'), [turnCell, turn] = cell('DJ')
+  heat.className = 'djHeat'; heat.append(h('i'))
+  const help = h('button', '', '遊び方'), exit = $('[data-exit]')
+  const own = h('button', 'djLoud')
+  own.onclick = () => booth.louder()
+  help.onclick = rules
+  exit.textContent = 'ブースを降りる'
+  // The frame goes on counting medals; nobody has to see it here.
+  const unseen = h('span')
+  unseen.hidden = true
+  unseen.append($('[data-medals]').parentNode, $('[data-stake]'), $('[data-win]'))
+  top.replaceChildren(bpmCell, heatCell, turnCell, own, help, exit, unseen)
+
+  /* ------- controls */
+  const wave = h('canvas', 'djWave'), note = h('p', 'djNote'), desk = h('div', 'djDesk'), shelf = h('div', 'djShelf')
+  shelf.hidden = true
+  function press(b, f) { b.type = 'button'; b.onclick = f; return b }
+  function knob(which, name, reset = rest[which]) {
+    const e = h('div', 'djKnob'), dial = h('i'), text = h('small', '', name)
+    dial.tabIndex = 0
+    dial.setAttribute('role', 'slider')
+    dial.setAttribute('aria-label', name)
+    dial.setAttribute('aria-valuemin', 0); dial.setAttribute('aria-valuemax', 100)
+    e.append(dial, text)
+    let from = null, tapped = 0
+    dial.onpointerdown = ev => { ev.preventDefault(); dial.focus({ preventScroll: true }); dial.setPointerCapture(ev.pointerId); from = [ev.clientY - ev.clientX, level(s(), which, now())]; if (performance.now() - tapped < 320) { turnTo(which, reset, 120); from = null } tapped = performance.now() }
+    dial.onpointermove = ev => { if (from) { let v = Math.max(0, Math.min(1, from[1] + (from[0] - ev.clientY + ev.clientX) / 130)); if (reset === .5 && Math.abs(v - .5) < .035) v = .5; turnTo(which, v) } }
+    dial.onpointerup = dial.onpointercancel = () => { from = null }
+    dial.onkeydown = ev => { const d = { ArrowUp: .1, ArrowRight: .1, ArrowDown: -.1, ArrowLeft: -.1 }[ev.key]; if (ev.key === 'Home') turnTo(which, reset); else if (d) turnTo(which, Math.round(Math.max(0, Math.min(1, level(s(), which, now()) + d)) * 10) / 10); else return; ev.preventDefault(); ev.stopPropagation() }
+    return { e, set(v) { if (e.v === v) return; e.v = v; dial.style.setProperty('--a', (v - .5) * 270 + 'deg'); dial.setAttribute('aria-valuenow', Math.round(v * 100)); e.classList.toggle('off', reset === .5 && v < .04); e.classList.toggle('on', Math.abs(v - reset) > .02) }, text }
+  }
+  function fader(which, name, cls) {
+    const e = Object.assign(h('input', cls), { type: 'range', min: 0, max: 1, step: .005, ariaLabel: name })
+    e.oninput = () => { let v = +e.value; if (which === 0 && Math.abs(v - .5) < .02) v = .5; turnTo(which, v) }
+    e.onkeydown = ev => ev.stopPropagation()
+    e.ondblclick = () => turnTo(which, rest[which], 120)
+    return { e, set(v) { if (document.activeElement === e && e.matches(':active') || Math.abs(e.value - v) < .003) return; e.value = v } }
+  }
+  const knobs = [], faders = []
+  const decks = [0, 1].map(i => {
+    const e = h('section', 'djDeck d' + i), pick = press(h('button', 'djPick'), () => choose(i)), art = h('i'), name = h('b'), info = h('small'), text = h('span'), map = h('canvas', 'djMap')
+    e.setAttribute('aria-label', i ? '右のレコード' : '左のレコード')
+    text.append(name, info)
+    pick.append(art, text, h('em', '', '選ぶ'))
+    map.onpointerdown = ev => { const g = grid(i), song = s().decks[i].song; if (!g) return; const b = beatOf(g, (ev.offsetX / map.clientWidth) * songs[song].long), bar = songs[song].bar; hand([jump(s(), i, bar + 4 * Math.round((Math.min(b, songs[song].n - 8) - bar) / 4), now(), g)]) }
+    const play = press(h('button', 'djPlay', '▶'), () => toggle(i)), lock = press(h('button', 'djSync', 'SYNC'), () => locked(i)), ear = press(h('button', 'djEar', 'ヘッドホン'), () => listen(i))
+    play.ariaLabel = (i ? '右' : '左') + 'を再生・停止'
+    lock.title = '相手の曲にテンポと拍を合わせる'; ear.title = '自分だけ先に聴く（左の耳：この曲、右の耳：会場）'
+    const cues = h('div', 'djCues'), row = h('div', 'djRow'), row2 = h('div', 'djRow')
+    for (let k = 0; k < 4; k++) { const b = press(h('button', 'c' + k, 'ABCD'[k]), () => goto(i, k)); b.title = '曲の聴きどころへ飛ぶ'; cues.append(b) }
+    const less = press(h('button', 'thin', '−'), () => bars(i, -1)), ring = press(h('button', 'djLoop'), () => round2(i)), more = press(h('button', 'thin', '＋'), () => bars(i, 1))
+    less.ariaLabel = 'ループを短く'; more.ariaLabel = 'ループを長く'
+    const size = h('b')
+    ring.append(h('span', '', 'ループ '), size)
+    const slow = repeat(h('button', 'thin', '−'), () => shift(i, -.2)), number = press(h('button', 'djTempo'), () => shift(i, 0)), quick = repeat(h('button', 'thin', '＋'), () => shift(i, .2)), pull = lean(h('button', 'thin', '◁'), i, -.04), push = lean(h('button', 'thin', '▷'), i, .04)
+    slow.ariaLabel = 'テンポを下げる'; quick.ariaLabel = 'テンポを上げる'; number.title = '押すと、もとのテンポに戻る'; pull.title = '押している間だけ遅く'; push.title = '押している間だけ速く'
+    row.append(play, lock, ear)
+    const a = h('div', 'djGroup'), b = h('div', 'djGroup')
+    a.append(less, ring, more); b.append(pull, slow, number, quick, push)
+    row2.append(a, b)
+    e.append(pick, map, row, cues, row2)
+    return { e, art, name, info, map, play, lock, ear, cues: [...cues.children], ring, size, number, pull, push }
+  })
+  const mixer = h('section', 'djMixer'), channels = h('div', 'djChannels')
+  for (const i of [0, 1]) {
+    const c = h('div', 'djChannel d' + i), box = h('div', 'djKnobs')
+    for (const [name, w] of [['高音', at.highA], ['中音', at.midA], ['低音', at.lowA], ['フィルター', at.filterA]]) { const k = knobs[w + i] = knob(w + i, name); box.append(k.e) }
+    const v = faders[1 + i] = fader(1 + i, (i ? '右' : '左') + 'の音量', 'djVol')
+    const meter = h('i', 'djMeter')
+    const slot = h('div', 'djSlot')
+    slot.append(v.e, meter)
+    c.append(box, slot)
+    c.meter = meter
+    channels.append(c)
+  }
+  const cross = faders[0] = fader(0, 'クロスフェーダー', 'djCross'), crossRow = h('div', 'djCrossRow')
+  crossRow.append(h('b', '', '左'), cross.e, h('b', '', '右'))
+  const acts = h('div', 'djActs'), auto = press(h('button', 'djAuto', 'おまかせ'), machineDoes), mixNow = press(h('button', 'djMix', 'つなぐ'), () => connect()), echo = h('button', 'djEcho', 'エコー')
+  auto.title = '選曲もつなぎも、ずっと機械にまかせる'; mixNow.title = 'もう片方の曲へ、1回だけ自動でつなぐ'; echo.title = '押している間だけ響く'
+  holdable(echo, on => { hand([['m', Math.round(now()), at.echo, on ? .8 : 0, 40]], true) })
+  acts.append(auto, mixNow, echo, ...pads.map((n, i) => { const b = h('button', 'djPad p' + i, n); b.onpointerdown = e => { e.preventDefault(); pad(i) }; b.onclick = e => { if (!e.detail) pad(i) }; return b }))
+  mixer.append(channels, crossRow, acts)
+  desk.append(decks[0].e, mixer, decks[1].e)
+  ui.bar.append(note, wave, desk)
+  ui.root.append(shelf)
+  wave.onpointerdown = ev => { const i = ev.offsetY < wave.clientHeight / 2 ? 0 : 1; if (grid(i)) grab(i, ev, 'wave') }
+
+  function holdable(b, f) {
+    let on = false
+    const go = v => { if (on !== v) { on = v; b.classList.toggle('on', v); f(v) } }
+    b.type = 'button'
+    b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); go(true) }
+    b.onpointerup = b.onpointercancel = b.onblur = () => go(false)
+    b.onkeydown = e => { if (e.code === 'Enter' && !e.repeat) go(true) }
+    b.onkeyup = e => { if (e.code === 'Enter') go(false) }
+    b.go = go
+    return b
+  }
+  function repeat(b, f) { let id; const end = () => { clearTimeout(id); clearInterval(id) }; b.type = 'button'; b.onpointerdown = e => { e.preventDefault(); f(); id = setTimeout(() => { id = setInterval(f, 70) }, 380) }; b.onpointerup = b.onpointercancel = b.onpointerleave = end; b.onclick = e => { if (!e.detail) f() }; return b }
+  // Pushing the record a little: faster or slower only while it is held.
+  function lean(b, i, by) { let was = 1; return holdable(b, on => { const d = s().decks[i], g = grid(i); if (d.m !== 2 || !g) return; if (on) was = d.r; hand([rate(s(), i, now(), was * (on ? 1 + by : 1), g)]) }) }
+
+  /* ------- what the hands do */
+  // Whoever takes hold of something takes over from the machine. gentle: that may go on beside it.
+  function hand(events, gentle) {
+    events = events.filter(Boolean)
+    if (!events.length) return
+    if (!gentle && (s().auto || s().plan.length)) { events.unshift(['p', Math.round(now()), 0, []]); if (s().auto) toast('おまかせを止めました') }
+    booth.act(events)
+  }
+  function turnTo(which, v, ms = 0) { if (ms) { pending.delete(which); return hand([['m', Math.round(now()), which, v, ms]]) } pending.set(which, v) }
+  // A key of the keyboard lights the pad as a finger does.
+  function light(b) { b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 130) }
+  function pad(i) { light(acts.querySelector('.p' + i)); if (booth.silent) toast('音が消えています。上のスピーカーの印を押してください'); hand([['f', Math.round(now()), i]], true) }
+  const missing = i => { if (s().decks[i].song >= 0) return grid(i) ? false : (toast('レコードを読み込んでいます…'), true); choose(i); return true }
+  function toggle(i) {
+    if (missing(i)) return
+    const t = now(), g = grid(i), d = s().decks[i]
+    if (runs(s(), i, t)) return hand([stop(s(), i, t, g)])
+    if (!booth.ready(d.song)) return toast('レコードを読み込んでいます…')
+    const { long, cue } = songs[d.song], events = []
+    let state = s()
+    if (d.m || d.p >= long - 3000) { const e = ['d', Math.round(t), i, d.song, 0, msOf(g, cue[0]), 0, 1, 0, 0]; events.push(e); state = { ...state, decks: state.decks.map((x, k) => k === i ? { ...x, m: 0, p: e[5], len: 0, hand: null } : x) } }
+    hand([...events, ...start(state, i, t, g, want[i])])
+    used[i] = true
+    // The first record is always heard, wherever the fader was left.
+    if (!runs(s(), other(i), t) && level(s(), 0, t) === other(i)) turnTo(0, .5, 150)
+  }
+  function locked(i) {
+    want[i] = s().decks[i].m ? s().decks[i].m !== 1 : !want[i]
+    if (s().decks[i].m && grid(i)) hand(sync(s(), i, now(), grid(i), want[i]))
+  }
+  function listen(i) { cue[i] = +!cue[i]; booth.listen([...cue]); if (cue[i]) toast('左の耳でこの曲、右の耳で会場の音が聞こえます（自分だけ）') }
+  function goto(i, k) { light(decks[i].cues[k]); if (!missing(i)) hand([jump(s(), i, songs[s().decks[i].song].cue[k], now(), grid(i))]) }
+  function round2(i) { if (missing(i)) return; const d = s().decks[i]; if (!runs(s(), i, now())) return toast('曲が動いている時に使えます'); hand([loop(s(), i, now(), d.len ? 0 : long[i], grid(i))]) }
+  function bars(i, by) { long[i] = loops[Math.max(0, Math.min(loops.length - 1, loops.indexOf(long[i]) + by))]; if (s().decks[i].len && grid(i)) hand([loop(s(), i, now(), long[i], grid(i))]) }
+  const speed = (i, t = now()) => { const d = s().decks[i]; return d.song < 0 ? 0 : d.m === 1 ? bpmAt(s().clock, t) : (d.m && grid(i) ? tempoNow(grid(i), beatOf(grid(i), place(s(), i, t, grid(i)))) : songs[d.song].tempo) * d.r }
+  function shift(i, by) { if (missing(i)) return; const d = s().decks[i]; if (!by && d.m === 2) return hand([rate(s(), i, now(), 1, grid(i))]); const v = by ? speed(i) + by : songs[d.song].tempo; hand([tempo(s(), i, now(), Math.max(100, Math.min(165, v)), grid(i))]) }
+  async function lay(i, song) {
+    // Everybody else begins to fetch it now as well.
+    const c = booth.chart(song), t = now()
+    if (runs(s(), i, t)) return
+    try { await c.wait } catch { return toast('曲を読み込めませんでした。通信を確かめてください') }
+    if (!unit || !booth.mine) return
+    const { auto: going } = s(), e = load(s(), i, song, now())
+    e[5] = msOf(c.grid, songs[song].cue[0])
+    hand([e], true)
+    used[i] = false
+    // While the machine is at work, this is a wish for the next song.
+    if (going) plan(true, { keep: true })
+    else if (s().plan.length) booth.act([['p', Math.round(now()), 0, []]])
+  }
+  function plan(on, opts) { const t = Math.round(now()), p = blend(s(), t, opts); if (p.length) booth.act([['p', t, on ? 1 : 0, p]]) }
+  // Puts a fresh record on the free side if there is none, waits until it can be heard, and goes.
+  async function connect(on = false) {
+    if (busy) return
+    const t = now(), a = heard(s(), t), b = a < 0 ? Math.max(0, used.indexOf(false)) : other(a), key = busy = {}
+    if (a >= 0 && s().decks[a].m === 2 && grid(a)) booth.act(sync(s(), a, t, grid(a), true))
+    if (s().decks[b].song < 0 || used[b]) await lay(b, nextSong(s(), t, a < 0 ? 126 : bpmAt(s().clock, t), a < 0 ? [] : [s().decks[a].song]))
+    for (let n = 0; n < 150 && busy === key && !booth.ready(s().decks[b].song); n++) await new Promise(f => setTimeout(f, 100))
+    if (busy !== key) return
+    busy = null
+    if (!unit || !booth.mine || s().decks[b].song < 0) return
+    const g = grid(b)
+    plan(on, { now: !on || a < 0, keep: true, from: g ? Math.round(beatOf(g, s().decks[b].p)) : null })
+    used[b] = true
+  }
+  function machineDoes() {
+    if (s().auto) { booth.act([['p', Math.round(now()), 0, []]]); return toast('おまかせを止めました。ここからは自分の手で') }
+    toast('おまかせ：曲選びもつなぎも自動です。さわると、いつでも交代できます')
+    if (heard(s(), now()) < 0 || s().decks[heard(s(), now())].m === 2) return connect(true)
+    const b = other(heard(s(), now()))
+    plan(true, { keep: !used[b] })
+    used[b] = true
+  }
+
+  /* ------- records to choose from */
+  function choose(i) {
+    if (choosing === i) return close()
+    if (runs(s(), i, now()) && level(s(), 0, now()) !== other(i)) toast('いま流れている曲です。先にもう片方へつなぎましょう')
+    choosing = i
+    const list = h('div', 'djList'), head = h('div', 'djHead'), t = now(), tempoNow = heard(s(), t) >= 0 ? bpmAt(s().clock, t) : 0
+    head.append(h('b', '', (i ? '右' : '左') + 'に置くレコード'), press(h('button', '', '閉じる'), close))
+    const fit = song => tempoNow ? Math.abs(song.tempo / tempoNow - 1) : 1
+    for (const [k, song] of songs.map((v, k) => [k, v]).sort((a, b) => tempoNow ? fit(a[1]) - fit(b[1]) : a[0] - b[0])) {
+      const b = press(h('button', 'djSong'), () => { if (runs(s(), i, now())) return toast('まだ流れています。止めるか、つないでから置いてください'); close(); lay(i, k) }), art = h('i'), text = h('span')
+      art.classList.toggle('plain', !song.cover)
+      if (song.cover) art.style.backgroundImage = 'url(' + song.cover + ')'
+      text.append(h('b', '', song.label), h('small', '', (song.genre === 'trance' ? 'トランス' : 'ディスコハウス') + '　BPM ' + song.tempo + '　' + spell(song.long)))
+      b.append(art, text)
+      const word = s().decks.some(d => d.song === k) ? '卓の上' : fit(song) < .025 ? 'つなぎやすい' : s().past.includes(k) ? 'さっきの曲' : ''
+      if (word) b.append(h('em', fit(song) < .025 ? 'fit' : '', word))
+      list.append(b)
+    }
+    shelf.className = 'djShelf d' + i
+    shelf.replaceChildren(head, list)
+    shelf.hidden = false
+  }
+  function close() { shelf.hidden = true; choosing = -1 }
+
+  function rules() {
+    panel('DJブース', `<p>2枚のレコードを順につないで、ゲームコーナーのみんなに聴いてもらう場所です。<b>その場の全員に同じ音</b>が流れます。</p>
+      <table class="gtTable"><tr><th>はじめての人</th><td><b>おまかせ</b>を押すと、選曲もつなぎも自動。<b>つなぐ</b>は、もう片方の曲へ1回だけ自動でつなぎます</td></tr>
+      <tr><th>自分でつなぐ</th><td>①「選ぶ」で空いている側に曲を置く　② <b>▶</b>で動かす（<b>SYNC</b>が拍をそろえます）　③ 新しい曲の<b>低音</b>を0にしておく　④ クロスフェーダーを真ん中へ　⑤ 低音を入れかえる　⑥ 反対側へ</td></tr>
+      <tr><th>こする</th><td>レコードをつかんで回す。離すと、曲は元の流れに戻るので失敗しません</td></tr>
+      <tr><th>拍を手で合わせる</th><td>SYNCを切ると、テンポ±と◁▷で自分で合わせられます。上の2本の波の線をそろえましょう</td></tr>
+      <tr><th>ABCD・ループ</th><td>聴きどころへ飛ぶ・同じ所をくり返す。どちらも拍からずれません</td></tr>
+      <tr><th>つまみ</th><td>上下になぞる。2回続けてたたくと元に戻ります</td></tr></table>
+      <p><small>キーボード：Z・M 左右の再生 ／ X・N SYNC ／ C・B ループ ／ 1〜4・7〜0 聴きどころ ／ ← → クロスフェーダー ／ スペース つなぐ ／ F エコー ／ G H J K 効果音</small></p>
+      <p><small>ほかの人が並ぶと、10分ほどで交代です。降りても曲は最後まで流れます。おまかせのまま降りると、そのまま演奏が続きます。</small></p>`)
+  }
+
+  /* ------- hands on the record */
+  function grab(i, ev, how, p) {
+    const g = grid(i)
+    if (!g) return
+    const pos = place(s(), i, now(), g)
+    drag = { i, how, id: ev.pointerId, pos, x: ev.clientX, angle: p ? Math.atan2(p.z, p.x) : 0, last: 0, was: { ...s().decks[i] } }
+    if (how === 'wave') wave.setPointerCapture(ev.pointerId)
+    hand([['h', Math.round(now()), i, pos]])
+  }
+  const spot = (e, level) => ui.onTable(e.clientX, e.clientY, level, unit.group.rotation.y)
+  function down(e) {
+    if (e.target.tagName !== 'CANVAS' || e.target === wave || e.target.closest('.gameTable') || e.button || !unit || drag) return
+    const c = spot(e, crossAt.y)
+    if (c && Math.abs(c.z - crossAt.z) < .045 && Math.abs(c.x) < crossAt.half + .03) { drag = { how: 'cross', id: e.pointerId }; return move(e) }
+    const p = spot(e, table + .12)
+    if (!p) return
+    const i = discs.findIndex(d => Math.hypot(p.x - d.x, p.z - d.z) < reach + .012)
+    if (i < 0) return
+    if (s().decks[i].song < 0) return choose(i)
+    grab(i, e, 'disc', { x: p.x - discs[i].x, z: p.z - discs[i].z })
+  }
+  function move(e) {
+    if (!drag || e.pointerId !== drag.id) return
+    if (drag.how === 'cross') { const c = spot(e, crossAt.y); if (c) { const v = Math.max(0, Math.min(1, c.x / crossAt.half / 2 + .5)); turnTo(0, Math.abs(v - .5) < .04 ? .5 : v) } return }
+    if (drag.how === 'wave') { drag.pos += (drag.x - e.clientX) / perBeat() * 60000 / (speed(drag.i) || 126); drag.x = e.clientX }
+    else {
+      const p = spot(e, table + .12), d = discs[drag.i]
+      if (!p) return
+      const a = Math.atan2(p.z - d.z, p.x - d.x)
+      let by = a - drag.angle
+      by -= Math.round(by / 2 / Math.PI) * 2 * Math.PI
+      drag.angle = a
+      drag.pos += by / 2 / Math.PI * round
+    }
+    drag.pos = Math.max(0, Math.min(songs[s().decks[drag.i].song].long, drag.pos))
+    if (performance.now() - drag.last < 13) return
+    drag.last = performance.now()
+    booth.act([['h', Math.round(now()), drag.i, Math.round(drag.pos * 10) / 10]])
+  }
+  function up(e) {
+    if (!drag || e.pointerId !== drag.id) return
+    const { i, how, pos } = drag
+    drag = null
+    if (how === 'cross') return
+    const d = s().decks[i], t = Math.round(now())
+    // A running song is where it would have been; a standing record stays where the hand left it.
+    booth.act(d.m ? [['h', t, i, null]] : [['d', t, i, d.song, 0, pos, d.k, d.r, 0, 0]])
+  }
+  const hear = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up]]
+
+  /* ------- drawing */
+  const perBeat = () => Math.max(34, Math.min(74, wave.clientWidth / 12))
+  function waves(t) {
+    const w = wave.clientWidth, hh = wave.clientHeight, k = Math.min(1.5, devicePixelRatio || 1), c = wave.getContext('2d')
+    if (!w) return
+    if (wave.width !== Math.round(w * k) || wave.height !== Math.round(hh * k)) { wave.width = Math.round(w * k); wave.height = Math.round(hh * k) }
+    c.setTransform(k, 0, 0, k, 0, 0)
+    c.fillStyle = '#0a0a14'; c.fillRect(0, 0, w, hh)
+    const each = hh / 2, ppb = perBeat()
+    for (const i of [0, 1]) {
+      const d = s().decks[i], g = grid(i), y = each * i + each / 2, data = d.song >= 0 ? booth.chart(d.song).wave : null
+      if (!g || !data) { c.fillStyle = '#6d7196'; c.font = '700 12px "Yu Gothic UI",Meiryo,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(d.song >= 0 ? '読み込んでいます…' : (i ? '右' : '左') + 'のレコードを選んでください', w / 2, y); continue }
+      const b = beatOf(g, place(s(), i, t, g)), { bar, n, cue } = songs[d.song], from = b - w / 2 / ppb, live = Math.max(.32, Math.min(1, level(s(), 1 + i, t) * (i ? Math.min(1, level(s(), 0, t) * 2) : Math.min(1, 2 - level(s(), 0, t) * 2)) + .32))
+      if (d.len) { const a = d.m === 1 ? d.a : beatOf(g, d.a), l = d.m === 1 ? d.len : beatOf(g, d.a + d.len) - a; c.fillStyle = '#ffd25e38'; c.fillRect(w / 2 + (a - b) * ppb, each * i, l * ppb, each) }
+      c.globalAlpha = live
+      const low = i ? '#ff4fae' : '#1fb4ff', high = i ? '#ffc4e6' : '#c4efff'
+      for (const [color, bass] of [[low, true], [high, false]]) {
+        c.fillStyle = color
+        for (let x = 0; x < w; x += 2) {
+          const v = data[Math.floor(msOf(g, from + x / ppb) / 25)]
+          if (v === undefined) continue
+          const q = (bass ? v >> 4 : (v & 15) * .62) / 15 * each * .92
+          c.fillRect(x, y - q / 2, 1.5, q)
+        }
+      }
+      c.globalAlpha = 1
+      for (let m = Math.ceil(from); m < from + w / ppb && m < n; m++) { if (m < 0) continue; const one = ((m - bar) % 4 + 4) % 4 === 0, x = w / 2 + (m - b) * ppb; c.fillStyle = one ? '#fff' : '#ffffff70'; c.fillRect(x - .5, each * i + (i ? 0 : each - (one ? 11 : 6)), one ? 2 : 1, one ? 11 : 6) }
+      cue.forEach((q, j) => { const x = w / 2 + (q - b) * ppb; if (x > -20 && x < w + 20) { c.fillStyle = ['#ffd25e', '#7dffa8', '#8fb4ff', '#ff9d6a'][j]; c.fillRect(x, each * i, 2, each); c.font = '800 11px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText('ABCD'[j], x + 4, each * i + (i ? each - 13 : 2)) } })
+    }
+    c.fillStyle = '#ffffff30'; c.fillRect(0, each - .5, w, 1)
+    c.fillStyle = '#ffef9a'; c.fillRect(w / 2 - 1, 0, 2, hh)
+  }
+  const maps = new Map()
+  function overview(i, t) {
+    const e = decks[i].map, d = s().decks[i], c = e.getContext('2d'), w = e.clientWidth, hh = e.clientHeight
+    if (!w) return
+    if (e.width !== w || e.height !== hh) { e.width = w; e.height = hh; maps.clear() }
+    c.clearRect(0, 0, w, hh)
+    const chart = d.song >= 0 ? booth.chart(d.song) : null
+    if (!chart?.ready) return
+    const key = d.song + ':' + i
+    if (!maps.has(key)) {
+      const o = h('canvas'), q = o.getContext('2d')
+      o.width = w; o.height = hh
+      for (let x = 0; x < w; x++) { let m = 0, z = 0; const a = Math.floor(x / w * chart.wave.length), b = Math.floor((x + 1) / w * chart.wave.length); for (let j = a; j < b; j += 2) { m = Math.max(m, chart.wave[j] >> 4); z = Math.max(z, chart.wave[j] & 15) } q.fillStyle = ink[i] + '88'; q.fillRect(x, hh - m / 15 * hh, 1, hh); q.fillStyle = ink[i]; q.fillRect(x, hh - z / 15 * hh * .6, 1, hh) }
+      const { cue, n } = songs[d.song]
+      cue.forEach((b, j) => { q.fillStyle = ['#ffd25e', '#7dffa8', '#8fb4ff', '#ff9d6a'][j]; q.fillRect(b / n * w, 0, 2, hh) })
+      maps.set(key, o)
+      if (maps.size > 12) maps.delete(maps.keys().next().value)
+    }
+    c.drawImage(maps.get(key), 0, 0)
+    const x = place(s(), i, t, chart.grid) / songs[d.song].long * w
+    c.fillStyle = '#00000088'; c.fillRect(0, 0, x, hh)
+    c.fillStyle = '#fff'; c.fillRect(x - 1, 0, 2, hh)
+  }
+  const put = (e, text) => { if (e.textContent !== text) e.textContent = text }
+  function labels(t) {
+    booth.speaker(own)
+    const st = s(), some = heard(st, t)
+    put(bpm, some < 0 ? '---' : speed(some, t).toFixed(1))
+    heat.style.setProperty('--h', Math.round(Math.min(1, booth.heat) * 100) + '%')
+    const { dj, queue } = booth.info
+    put(turn, queue.length && dj?.until ? '交代まで ' + spell(dj.until - t) : queue.length ? '待ち ' + queue.length + '人' : player.name || 'あなた')
+    decks.forEach((e, i) => {
+      const d = st.decks[i], song = songs[d.song], on = runs(st, i, t), g = grid(i), wait = song && !booth.ready(d.song)
+      put(e.name, song ? song.label : 'レコードを選ぶ')
+      put(e.info, !song ? '曲は18曲あります' : wait ? '読み込んでいます…' : 'BPM ' + song.tempo + '　のこり ' + (g ? spell(song.long - place(st, i, t, g)) : ''))
+      const art = song?.cover ? 'url(' + song.cover + ')' : ''
+      if (e.shown !== d.song) { e.shown = d.song; e.art.style.backgroundImage = art; e.art.classList.toggle('plain', !!song && !song.cover) }
+      put(e.play, on ? '■' : '▶')
+      e.play.classList.toggle('on', on)
+      e.play.classList.toggle('ready', !!song && !on && !wait)
+      e.play.disabled = !!song && wait && !on
+      const lock = d.m ? d.m === 1 : want[i]
+      e.lock.classList.toggle('on', lock)
+      e.lock.ariaPressed = String(lock)
+      e.ear.classList.toggle('on', !!cue[i])
+      e.ear.ariaPressed = String(!!cue[i])
+      put(e.size, part(long[i]))
+      e.ring.classList.toggle('on', !!d.len)
+      put(e.number, song ? speed(i, t).toFixed(1) : '---')
+      e.pull.hidden = e.push.hidden = d.m !== 2
+      e.e.classList.toggle('free', d.m === 2)
+      e.cues.forEach(b => { b.disabled = !song })
+      channels.children[i].meter.style.setProperty('--h', Math.round(Math.min(1, (booth.engine?.levels[i] ?? 0) * 1.5) * 100) + '%')
+    })
+    knobs.forEach((k, i) => k?.set(level(st, i, t)))
+    faders.forEach((k, i) => k?.set(level(st, i, t)))
+    auto.classList.toggle('on', !!st.auto); auto.ariaPressed = String(!!st.auto)
+    const going = !!st.plan.length && !st.auto
+    mixNow.classList.toggle('on', going || !!busy)
+    put(mixNow, busy ? '準備中…' : going ? 'つないでいます' : 'つなぐ')
+    const off = booth.drift(t), both = off !== null
+    let word = ''
+    if (booth.silent) word = '音が消えています。上のスピーカーの印を押すと聞こえます'
+    else if (busy) word = 'レコードを用意しています…'
+    else if (st.auto && st.plan.length) { const go = st.plan.find(e => e[0] === 'd' && e[4] === 1); word = go ? 'おまかせ　次は「' + songs[go[3]].label + '」　あと ' + spell(go[1] - t) : 'おまかせ　つないでいます…' }
+    else if (both) word = Math.abs(off) < 12 ? '拍がぴったり合っています' : '拍のずれ ' + Math.abs(Math.round(off)) + 'ミリ秒　' + (off > 0 ? '右が先' : '左が先')
+    else if (some < 0) word = st.decks.some(d => d.song >= 0) ? '▶ で、レコードを回しましょう' : 'はじめてなら「おまかせ」。自分でやるなら「レコードを選ぶ」から'
+    else if (!used[other(some)]) word = '次の曲の用意ができました。「つなぐ」か ▶ で'
+    else word = (some ? '左' : '右') + 'に、次のレコードを置きましょう'
+    if (hint < clockNow) put(note, word)
+    note.classList.toggle('good', both && Math.abs(off) < 12)
+  }
+
+  function frame(time, dt) {
+    clockNow = time
+    if (!unit) return
+    const t = now()
+    if (pending.size && performance.now() - sentAt > 33) { sentAt = performance.now(); const list = [...pending].map(([i, v]) => ['m', Math.round(t), i, Math.round(v * 1000) / 1000, 35]); pending.clear(); hand(list, list.every(e => e[2] === at.volA || e[2] === at.volB)) }
+    // What has been heard counts as used, whoever put it on.
+    for (const i of [0, 1]) if (runs(s(), i, t)) used[i] = true
+    labels(t)
+    waves(t)
+    overview(0, t); overview(1, t)
+    const tall = tallScreen(), low = innerHeight <= 500 && !tall
+    ui.frame(time, dt, tall ? { x: 0, y: table, z: -.02, w: 1.62, d: .5, h: .2, rise: .62, over: innerHeight * .17, air: 1.0, yaw: unit.group.rotation.y, clear: 1.35, pace: 5 }
+      : { x: 0, y: table + .05, z: -.10, w: low ? 1.7 : 2.0, d: .5, h: .2, rise: low ? .42 : .50, over: innerHeight * (low ? .08 : .235), below: true, air: 1.0, yaw: unit.group.rotation.y, clear: 1.6, pace: 5 })
+  }
+  return {
+    camera, frame, click() {},
+    open(machine) {
+      unit = machine.unit
+      unit.near = true
+      unit.group.updateWorldMatrix(true, true)
+      ui.open(unit.group, 0)
+      used = [0, 1].map(i => !(s().decks[i].song >= 0 && !s().decks[i].m && s().decks[i].p > 0))
+      want = [true, true]
+      cue = [0, 0]
+      booth.listen([0, 0])
+      booth.onmixed = () => { hint = clockNow + 4; note.textContent = 'きれいにつながりました！'; note.classList.add('good'); ui.banner('NICE MIX!', '', 1.5, 'low won') }
+      for (const [n, f] of hear) addEventListener(n, f)
+    },
+    close() {
+      for (const [n, f] of hear) removeEventListener(n, f)
+      busy = null
+      drag = null
+      pending.clear()
+      echo.go(false)
+      close()
+      booth.onmixed = null
+      const at = unit?.group.getWorldPosition(camera.position.clone())
+      ui.close()
+      if (unit) unit.near = false
+      unit = null
+      booth.quit()
+      // Down from the platform, in front of the booth.
+      if (at) Object.assign(player, { x: at.x - .95, z: at.z, dir: Math.PI / 2, action: 'idle' })
+    },
+    key(e) {
+      if (e.code === 'Escape') return choosing >= 0 ? close() : leave()
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return
+      if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return
+      const k = { KeyZ: () => toggle(0), KeyM: () => toggle(1), KeyX: () => locked(0), KeyN: () => locked(1), KeyC: () => round2(0), KeyB: () => round2(1), Space: () => connect(), Digit1: () => goto(0, 0), Digit2: () => goto(0, 1), Digit3: () => goto(0, 2), Digit4: () => goto(0, 3), Digit7: () => goto(1, 0), Digit8: () => goto(1, 1), Digit9: () => goto(1, 2), Digit0: () => goto(1, 3), KeyG: () => pad(0), KeyH: () => pad(1), KeyJ: () => pad(2), KeyK: () => pad(3) }[e.code]
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); return turnTo(0, Math.max(0, Math.min(1, Math.round((level(s(), 0, now()) + (e.code === 'ArrowLeft' ? -.1 : .1)) * 10) / 10))) }
+      if (e.code === 'KeyF') { if (!e.repeat) { echo.go(true); addEventListener('keyup', function off(u) { if (u.code === 'KeyF') { echo.go(false); removeEventListener('keyup', off) } }) } return }
+      if (!k) return
+      e.preventDefault()
+      if (!e.repeat) k()
+    },
+    look: () => ({ used, want, busy, drag, unit }),
+    set(v) { if (v.lay) lay(...v.lay); if (v.play !== undefined) toggle(v.play); if (v.auto) machineDoes(); if (v.connect) connect(); if (v.knob) turnTo(...v.knob) },
+  }
+}

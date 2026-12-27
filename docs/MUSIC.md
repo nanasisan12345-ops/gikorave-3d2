@@ -19,6 +19,10 @@
 
 [高台の操作パネル](preview/music-sync/hill.jpg) ・ [Neon Club の操作パネル](preview/music-sync/club.jpg)
 
+## DJブースの曲
+
+ゲームコーナーのDJブースは Neon Club の18曲を使う。会場に曲を足してもブースには出ない。ブースにも足すときは、`tools/beat/decode.mjs` で音を取り出し、`node tools/dj/chart.mjs <取り出した場所>` で拍を測り、`node tools/dj/table.mjs` で一覧に足す。番号は並び順なので、新しい曲は最後に足す。
+
 ## 再生の確認
 
 1. 別々のブラウザで時間をずらして入室し、ルーラで同じ会場へ移動する。両方の曲名と再生位置を比べ、片方を再読み込みしても曲の途中へ戻ることを確認する。

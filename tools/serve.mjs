@@ -1,6 +1,7 @@
 import { samples } from '../src/piano-pieces.js'
 import { imageType } from './covers.mjs'
 import { records } from '../src/catalog.js'
+import songs from '../assets/dj/songs.json' with { type: 'json' }
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 const port = Number(process.env.PORT || 4183)
@@ -16,10 +17,11 @@ for (const { src, cover } of records) {
   files.set('/' + encodeURI(src), src)
   if (cover) files.set('/' + encodeURI(cover), cover)
 }
+for (const { id } of songs) files.set('/dj/' + id + '.json', 'dj/' + id + '.json')
 createServer(async (req, res) => {
   const name = files.get(req.url.split('?')[0])
   if (!name) return res.writeHead(404).end()
-  const mime = name.endsWith('.js') ? 'text/javascript' : name.endsWith('.txt') ? 'text/plain' : 'text/html'
+  const mime = name.endsWith('.js') ? 'text/javascript' : name.endsWith('.json') ? 'application/json' : name.endsWith('.txt') ? 'text/plain' : 'text/html'
   try {
     const bytes = await readFile('dist/' + name)
     const audio = name.endsWith('.mp3')

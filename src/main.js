@@ -33,6 +33,8 @@ import { stadium } from './stadium.js'
 import { start as startLine, finish as finishLine, laneAt } from './stadium-plan.js'
 import { hurdleRun } from './hurdle-run.js'
 import { clapButton } from './karaoke-beat.js'
+import { djRoom } from './dj-room.js'
+import { djGame } from './dj-game.js'
 import { dress } from './money.js'
 import { handover } from './money-view.js'
 import { left as worksLeft, words as thanksFor } from './earnings.js'
@@ -421,6 +423,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   desk,
   dome: { connect: ok => stars.connect(ok), disconnect: () => stars.disconnect(), receive: m => stars.receive(m) },
   karaoke: { connect: (...args) => sing.connect(...args), disconnect: () => sing.disconnect(), receive: m => sing.receive(m) },
+  booth: { connect: (...args) => djs.connect(...args), disconnect: () => djs.disconnect(), receive: m => djs.receive(m) },
   hideout: { connect: ok => hideout.connect(ok), disconnect: () => hideout.disconnect(), receive: m => hideout.receive(m) },
   cards: { connect: (...args) => cardRoom.connect(...args), disconnect: () => cardRoom.disconnect(), receive: m => cardRoom.receive(m) },
   bowling: { connect: (...args) => bowlingHall.connect(...args), disconnect: () => bowlingHall.disconnect(), receive: m => bowlingHall.receive(m) },
@@ -582,6 +585,7 @@ const denGames={
     clear:(a,b)=>world.obstruct(a,b,.01)>.94,people:()=>[...actors.slice(1),...staff.people,...keepers.people.filter(p=>!p.indoor),...onlineChat.outdoors()]}),
   hack:o=>hackGame({...o,react:hideout.react,alarm:hideout.ring}),
   retro:retroGame,
+  dj:o=>djGame({...o,booth:djs}),
 }
 const games=arcade({cards:cardRoom.game,bowling:bowlingHall.game,den:denGames,player,panel,toast,wallet:()=>ownPurse,
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
@@ -608,6 +612,9 @@ const sing=karaokeRoom({player,box:()=>place==='door90'?inside?.machines?.[0]?.u
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
   sit:()=>{if(nearbySeat(ground,player,seatNeighbors()).slot)$('sit').click()},
   gesture:id=>{if(!player.seat&&perform(player,id,time))onlineChat.gesture(id)}})
+const djs=djRoom({player,where:()=>place,machine:()=>inside?.plan?.i===32?inside.machines.find(m=>m.at):null,online:()=>onlineChat,games:()=>games,now:()=>programs.now(),toast,game:$('game'),
+  raise(){music.mutedByUser=false;if(!music.volume)setVolume(32)},near:()=>[player,...onlineChat.nearby()],gesture:id=>{if(!player.seat&&!busyTable()&&perform(player,id,time))onlineChat.gesture(id)},
+  sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume})
 const jukeShot=closeUp()
 const jukeMenu=jukeboxMenu({jukebox,panel,modal,toast,quiet:()=>!music.volume,shared:()=>programs.shared,choose:(op,id)=>programs.choose('bar',op,id),watch(){if(!player.seat)jukeShot.start(time)}})
 const busyTable=()=>matches.active()||shogi.active()||games.active()
@@ -1377,6 +1384,7 @@ function visitRoom(index,arrive){
     else if(link.easel)link.use=mona.open
     else if(link.locker)link.use=()=>showPrizes(panel,ownPurse.prizes,renderer)
     else if(link.songs)link.use=()=>sing.open('find')
+    else if(link.dj)link.use=djs.use
     else if(link.juke){inside.machines[0].unit.connect(jukebox);link.use=jukeMenu.open}
     else if(link.roof)link.use=climbOut
     else if(link.to)link.use=()=>climb(link.to)
@@ -2569,7 +2577,7 @@ function loop(now) {
   updateSound(elapsed)
   if (playing) music.ambience?.update(player, mode === 0, wavesEnabled, fountainEnabled)
   else if (studyListener) music.ambience?.update(studyListener, mode === 0, false, fountainEnabled)
-  const beat = music.beat,
+  const beat = djs.beat ?? music.beat,
     labels = []
   if (playing && !document.hidden) view.update(elapsed)
   matches.frame(now, time, beat)
@@ -2647,6 +2655,7 @@ function loop(now) {
   if(playing)mona.tick(time,Math.min(.1,elapsed),camera)
   if(playing)film.tick()
   if(playing)sing.tick()
+  if(playing)djs.tick(time,lens)
   if(inside?.film){inside.film.watching=film.active;inside.film.covered=film.showing}
   filmSound(playing&&!document.hidden?inside?.film:null,player,film.active)
   const minute = towerTime.minute

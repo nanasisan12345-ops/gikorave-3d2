@@ -28,7 +28,7 @@ const hall = () => {
   return night
 }
 // Lacquer, woven carbon, the grille of the loudspeaker, and tubes that breathe with the music.
-function lacquer(u) {
+export function lacquer(u) {
   const m = richMaterial({ envMap: hall(), envMapIntensity: 1.25, transparent: true }), base = m.onBeforeCompile
   m.onBeforeCompile = shader => {
     base(shader)
@@ -52,7 +52,7 @@ function lacquer(u) {
 }
 // Soft light around every tube, all of it in one mesh. Each straight piece has its own patch;
 // where patches meet the brighter one counts, so that corners do not flare.
-function halo(list, u) {
+export function halo(list, u) {
   const at = [], look = [], shape = [], index = [], v = i => new T.Vector3(...i)
   for (const { c, w, k, n, p } of list) {
     const normal = v(n), pts = []
@@ -85,7 +85,6 @@ function halo(list, u) {
         float r=length(vec2(max(0.,max(-vShape.x,vShape.x-vShape.z)),vShape.y)),f=max(0.,1.-r);f*=f;if(f<.004)discard;gl_FragColor=vec4(c*(f*f*.62+f*.26)*vLook.y*k,1.);}`,
   }))
 }
-const booth = () => Object.assign(new T.Group(), { name: 'beat-booth' })
 
 // Cats that come when it goes well. Kinds are those of characters.js; places are local.
 const crowd = [[1, -1.46, .16], [4, 1.48, .12], [8, -2.02, -.02], [11, 2.06, .02], [5, -1.72, -.24], [16, 1.76, -.26], [9, -2.50, -.16], [12, 2.52, -.14]]
@@ -263,17 +262,9 @@ export class BeatCabinet {
     })
   }
   dispose() {
-    this.free?.()
     this.screen.dispose()
     for (const m of [this.halo, this.domes, this.shine, this.glass, this.dim, ...this.beams]) { m.geometry.dispose(); m.material.map?.dispose(); m.material.dispose() }
     this.mat.dispose()
     for (const c of this.cats ?? []) { c.maps.forEach(t => t.dispose()); c.m.geometry.dispose(); c.m.material.dispose() }
   }
-}
-// The booth beside it keeps its lights on in the same rhythm.
-export function beatBooth(unit) {
-  const g = booth(), lamp = halo(neon['beat-booth'], unit.u)
-  lamp.frustumCulled = false
-  g.add(rich('beat-booth', unit.mat), lamp)
-  return { group: g, dispose() { lamp.geometry.dispose(); lamp.material.dispose() } }
 }

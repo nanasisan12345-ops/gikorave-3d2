@@ -174,6 +174,7 @@ export function townChat(player, scene, onExit, options) {
     options.dome?.disconnect()
     options.hideout?.disconnect()
     options.karaoke?.disconnect()
+    options.booth?.disconnect()
     live.disconnect()
     if (options.music) options.music.shared = false
     const old = socket
@@ -254,6 +255,7 @@ export function townChat(player, scene, onExit, options) {
         options.dome?.connect(!!m.dome)
         options.hideout?.connect(!!m.hideout)
         options.karaoke?.connect(self.id, !!m.karaoke)
+        options.booth?.connect(self.id, !!m.booth)
         live.connect(self.id)
         // A town server from before the purses would not understand.
         if (m.bank) options.bank?.connect(send)
@@ -292,6 +294,8 @@ export function townChat(player, scene, onExit, options) {
         options.hideout?.receive(m)
       } else if (m.type === 'karaoke') {
         options.karaoke?.receive(m)
+      } else if (m.type === 'booth') {
+        options.booth?.receive(m)
       } else if (m.type === 'shogiError') {
         options.toast(m.text)
         options.shogiError?.(m.text)
@@ -420,6 +424,11 @@ export function townChat(player, scene, onExit, options) {
     karaoke(payload) {
       if (!self || socket?.readyState!==1) return false
       send({type:'karaoke',...payload})
+      return true
+    },
+    booth(payload) {
+      if (!self || socket?.readyState!==1) return false
+      send({type:'booth',...payload})
       return true
     },
     // The microphone of the karaoke box uses the town's own voice line.
