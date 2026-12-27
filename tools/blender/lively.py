@@ -19,6 +19,30 @@ def tube(points, z, t, c, closed=True):
         a,b=points[i],points[(i+1)%k];beam('Neon',(a[0],a[1],z),(b[0],b[1],z),t,c)
 
 
+# ---- The house of the hackers: a camera that looks about, a ventilator, a dish and a red lamp.
+begin('Spy camera')
+box('Eye arm',0,.05,-.09,.05,.05,.2,'8d8a9c');box('Eye body',0,0,.1,.17,.15,.4,'eceaf2');box('Eye hood',0,.085,.13,.2,.025,.44,'cfccda');post('Eye glass',0,0,0,0,.001,'15151a')
+front('Eye lens',oval(0,0,.055,n=10),.3,.33,'15151a');front('Eye glint',oval(.012,.014,.022,n=8),.33,.334,'glow_7db8ff');box('Eye base',0,.05,-.2,.13,.18,.04,'8d8a9c')
+done('spycam')
+begin('Vent blades')
+for i in range(5):
+    a=i*tau/5;c,s=cos(a),sin(a)
+    front('Blade',[(.03*c+.035*s,.03*s-.035*c),(.19*c+.065*s,.19*s-.065*c),(.2*c-.03*s,.2*s+.03*c),(.03*c-.03*s,.03*s+.03*c)],-.008,.008,('a8a5ba','8f8ca4')[i%2])
+front('Blade hub',oval(0,0,.045,n=8),-.012,.02,'4a4858')
+done('spyfan')
+begin('Dish')
+n=14;v=[];f=[]
+for j,(r,z) in enumerate(((.02,0),(.2,.03),(.36,.1),(.47,.19))):v+=[(r*cos(i*tau/n),r*sin(i*tau/n)+.06,z) for i in range(n)]
+for j in range(3):
+    for i in range(n):q=(i+1)%n;f.append((j*n+i,j*n+q,j*n+n+q,j*n+n+i))
+part('Dish',v,f,'d8d4e4');part('Dish back',[(x,y,z-.02) for x,y,z in v],[t[::-1] for t in f],'9a96ac')
+for i in range(3):a=i*tau/3+.5;beam('Dish arm',(.42*cos(a),.42*sin(a)+.06,.17),(0,.06,.44),.018,'5a5f70')
+box('Dish horn',0,.06,.45,.08,.08,.1,'3a3d48');box('Dish neck',0,0,-.05,.1,.16,.1,'5a5f70')
+done('spydish')
+begin('Red lamp')
+box('Lamp',0,0,0,.05,.05,.03,'glow_ff3a2c')
+done('spyled')
+
 # ---- Goldfish, white so that each one can be tinted. It looks along +X.
 begin('Goldfish')
 rings=[(-.25,.035),(-.17,.075),(-.05,.145),(.08,.175),(.19,.145),(.27,.075)];n=9

@@ -8,6 +8,7 @@ import { baitMost, baits, creelMost, fish, fishOf, rods } from './fish.js'
 import { basket } from './shells.js'
 import { craftMost, made } from './crafts.js'
 import { album, film } from './studio-jobs.js'
+import { denOf } from './den-plan.js'
 
 export const ballsPerPoi = 25
 export const plates = [{ id: 'large', name: '大', balls: 2500, poi: 100 }, { id: 'medium', name: '中', balls: 500, poi: 20 }, { id: 'small', name: '小', balls: 125, poi: 5 }]
@@ -58,6 +59,8 @@ export function read(saved) {
     // Made of finds. Favors for the residents, and the orders of the photo studio.
     crafts: made(saved?.crafts), craftNo: whole(saved?.craftNo), favors: object(saved?.favors) ?? {}, film: film(saved?.film), album: album(saved?.album),
     basket: basket(saved?.basket), gathered: basket(saved?.gathered), stalls: object(saved?.stalls) ?? {},
+    // Cartridges and files of the hackers' den, and the day its chest was last opened.
+    den: denOf(saved?.den),
     // The purse of the keeper, what was given out of it, and what somebody else was given by the
     // keeper so far (a ranking can leave that out). On the server `keeper` names the key it was
     // opened with; the page is only told that it is so.
@@ -160,6 +163,7 @@ export function account(saved) {
     get favors() { return s.favors },
     get film() { return s.film },
     get album() { return s.album },
+    get den() { return s.den },
     make(id, stars) {
       const c = { no: ++s.craftNo, id, stars }
       s.crafts = [...s.crafts, c].slice(-craftMost)

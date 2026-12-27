@@ -15,6 +15,7 @@ import { atLeast, benchRoom, craftMost, craftOf, lacks } from './crafts.js'
 import { atSpot, favors, has, open } from './favors.js'
 import { isPiano } from './attractions.js'
 import { duration } from './piano-pieces.js'
+import { carts, cartStand, cellarRoom, chestDaily, chestFirst, chestStand, crackAtLeast, denRoom, files, owns, spotOf } from './den-plan.js'
 import { judge, keptOver, ordersOf, pays, viewOf } from './studio-jobs.js'
 import { atHearth, fedFor, fedMost, forgotten, grade, heat, places, refusal } from './roast.js'
 
@@ -257,6 +258,30 @@ function craft(money, op, now, { strict, pose }) {
   for (const [id, n] of Object.entries(c.parts)) money.use(id, n)
   return money.make(c.id, op.stars)
 }
+// The hackers' den: cartridges lie about in the town, a file comes with every terminal that is
+// cracked, and the chest below gives a little every day.
+function den(money, op, now, { random, strict, pose }) {
+  const g = money.data.guard, own = money.den, day = dayOf(now), at = p => !strict || !!pose && !pose.swim && Math.hypot(pose.x - p.x, pose.z - p.z) < 3
+  if (op.k === 'cart') {
+    const c = Number.isInteger(op.i) ? carts[op.i] : null
+    if (!c || owns(own, op.i)) return null
+    if (strict && (c.hidden ? pose?.room !== cellarRoom : String(pose?.room).startsWith('door'))) return null
+    if (!at(c.hidden ? cartStand : spotOf(op.i, day))) return null
+    money.keep('den', { ...own, carts: own.carts | 1 << op.i })
+    return { i: op.i }
+  }
+  if (op.k === 'chest') {
+    if (own.chest === day || strict && (pose?.room !== cellarRoom || !at(chestStand))) return null
+    const first = !own.chest, [a, b] = chestDaily
+    money.keep('den', { ...own, chest: day })
+    return { first, poi: money.earn(first ? chestFirst : a + Math.floor(random() * (b - a + 1))) }
+  }
+  if (![0, 1, 2].includes(op.level) || strict && (pose?.room !== denRoom || now - (g.crack ?? 0) < crackAtLeast)) return null
+  g.crack = now
+  const paid = pay(money, 'crack', op.level, now), left = files.map((f, i) => i).filter(i => !(own.files >> i & 1)), file = left[Math.floor(random() * left.length)] ?? null
+  if (file !== null) money.keep('den', { ...own, files: own.files | 1 << file })
+  return { ...paid, file }
+}
 // Nobody has played more of a piece than its time has passed, and nobody plays one twice.
 function recital(g, r, now, pose) {
   const a = pose?.activity, long = isPiano(a?.kind) && a.kind === 'piano' ? duration(a) : 0
@@ -346,6 +371,8 @@ export function act(money, op, { now = Date.now(), random = Math.random, guess =
       case 'favor': return favor(money, op, now, { strict, pose })
       case 'photo': return shoot(money, op, now, { strict, pose })
       case 'craft': return craft(money, op, now, { strict, pose })
+      case 'cart': return den(money, op, now, { random, strict, pose })
+      case 'chest': case 'crack': return guess ? null : den(money, op, now, { random, strict, pose })
       case 'medals': {
         const poi = money.spend(op.poi)
         money.play(0, poi * medalsPerPoi)

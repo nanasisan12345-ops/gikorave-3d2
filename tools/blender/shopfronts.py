@@ -114,26 +114,110 @@ for i in range(5):box('Aerial',-1.7,7.86,-2.75+i*.2,.95-.13*i,.028,.028,steel)
 box('Aerial boom',-1.7,7.86,-2.35,.03,.03,1.0,steel);leafpot(2.72,.76,.9);leafpot(2.96,.15,.6)
 finish('yojo')
 
-# 3. The hackers' den: the original's cream house with a violet hipped roof,
-# black door with a yellow lever and a green cross window.
-violet,cream2,leaf='9a5cf0','f8f0da','5fd02a'
+# 3. The hackers' den: the original's pale house with a violet hipped roof, black door with a
+# yellow lever and a green window, wired up from the ground to the ridge.
+violet,cream2,leaf='8a54de','f0dade','4fbf5a'
+lime,mauve='glow_49f08a','glow_a765ff';cable,cable2='15151a','24242c'
+def wire(points,t,c,name='Cable'):
+    for a,b in zip(points,points[1:]):beam(name,a,b,t,c)
+def loop(x,z,r,turns,t=.05,c=cable,n=12):
+    for k in range(turns):wire([(x+(r-.05*k)*cos(i*tau/n+k)*(1+.08*sin(2*i)),.05+.045*k,z+(r-.05*k)*.7*sin(i*tau/n+k)) for i in range(n+1)],t,c,'Coil')
+def pixels(x,y,z,s,rows,colors,d=.03):
+    """A picture of square tiles, one letter each."""
+    for j,row in enumerate(rows):
+        i=0
+        while i<len(row):
+            q=i
+            while q<len(row) and row[q]==row[i]:q+=1
+            if row[i] in colors:box('Pixel',x+((i+q)/2-len(row)/2)*s,y+(len(rows)/2-j-.5)*s,z,(q-i)*s,s,d,colors[row[i]])
+            i=q
 begin('Violet roof house')
-shell(3.2,3.05,cream2,[(-.68,.68,0,2.3,'glow_7dffb4'),(1.35,2.65,1.0,2.15,'glow_c9c2ff')],1.0)
+shell(3.2,3.05,cream2,[(-.68,.68,0,2.3,'14141a'),(1.35,2.65,1.0,2.15,'glow_7a4fe0')],1.0)
 hip(-3.42,3.42,-6.02,.4,3.02,5.35,2.35,violet,None,.12)
-part('Shaded slope',[(3.43,3.03,.4),(3.43,3.03,-6.02),(1.08,5.36,-2.81)],[(0,1,2)],'8448e0');beam('Ridge',(-1.1,5.36,-2.81),(1.1,5.36,-2.81),.1,'b583f6')
-for s in (-1,1):beam('Hip line',(s*3.42,3.05,.4),(s*1.07,5.37,-2.81),.07,'b583f6')
-box('Black door',0,1.15,-.06,1.3,2.26,.1,'1b1c20');box('Door sheen',.28,1.5,-.005,.16,1.2,.012,'3a3c44');beam('Lever',(-.5,1.12,.06),(-.22,1.16,.06),.07,'f4d020');box('Lever plate',-.5,1.12,.0,.1,.24,.04,'f4d020');box('Step',0,.05,.12,1.5,.1,.34,'c9c4b4')
-glaze(1.35,2.65,1.0,2.15,2,2,leaf,.02,.12);box('Green sill',2.0,.94,.08,1.5,.09,.2,leaf)
-# What the window lets out: screens, cables, a hobby aerial.
-for x,y,w,h,c in ((1.72,1.35,.5,.36,'glow_7dffb4'),(2.3,1.42,.46,.42,'glow_6fd3ff')):box('Monitor',x,y,-.5,w+.1,h+.1,.2,'2f3b42');box('Screen',x,y,-.39,w,h,.02,c)
-box('Desk',2.0,1.08,-.5,1.3,.05,.5,wood)
-for s in (-1,1):box('Side frame',s*3.21,1.6,-2.9,.06,1.3,1.5,leaf);box('Side glass',s*3.22,1.6,-2.9,.08,1.1,1.3,'glow_c9c2ff');box('Side bar',s*3.24,1.6,-2.9,.08,1.1,.09,leaf);box('Side bar',s*3.24,1.6,-2.9,.08,.09,1.3,leaf)
-beam('Aerial mast',(-1.5,4.3,-2.0),(-1.5,6.3,-2.0),.05,steel)
-for i in range(5):box('Aerial',-1.5,6.15,-2.4+i*.2,.9-.12*i,.028,.028,steel)
-box('Aerial boom',-1.5,6.15,-2.0,.03,.03,1.0,steel)
-for i,c in enumerate((black,'2f6f5a','b4512f')):beam('Cable',(-2.4-.08*i,3.0,.04),(-2.4-.08*i,.3,.04),.035,c)
-box('Junction box',-2.48,1.4,.07,.4,.5,.14,'9aa0a4');box('Status light',-2.38,1.54,.145,.06,.06,.012,'glow_7dffb4')
-leafpot(2.72,.76,.85)
+part('Shaded slope',[(3.43,3.03,.4),(3.43,3.03,-6.02),(1.08,5.36,-2.81)],[(0,1,2)],'6c3cc0');beam('Ridge',(-1.1,5.36,-2.81),(1.1,5.36,-2.81),.1,'a674ee')
+for s in (-1,1):beam('Hip line',(s*3.42,3.05,.4),(s*1.07,5.37,-2.81),.07,'a674ee')
+for j in range(1,6):
+    u=j/6;beam('Course',(-3.42+2.35*u,3.05+2.33*u,.41-3.21*u),(3.42-2.35*u,3.05+2.33*u,.41-3.21*u),.035,'7a48cc')
+# Light under the eaves, and what it does to the top of the wall.
+box('Eave light',0,2.9,.33,6.7,.05,.05,lime);box('Lit band',0,2.955,.004,6.4,.13,.008,'9af0b4');box('Lit band',0,2.83,.003,6.4,.13,.006,'c6e6c4')
+for s in (-1,1):box('Eave light',s*3.33,2.9,-2.8,.05,.05,6.2,lime);box('Wall foot',s*2.0,.12,.02,2.5,.24,.05,'6b6478')
+# Door: a sheet of black steel with a slit, a lever, and light along one edge.
+box('Black door',0,1.15,-.06,1.3,2.26,.1,'17181c');box('Slit',.3,1.42,-.004,.12,1.0,.012,'2f3a44');box('Slit light',.3,1.42,.004,.035,.9,.006,'glow_4fae86')
+for x,y in ((-.56,2.1),(-.56,.2),(.56,2.1),(.56,.2)):box('Rivet',x,y,-.004,.05,.05,.02,'4a4d58')
+beam('Lever',(-.5,1.12,.06),(-.22,1.16,.06),.07,'f4d020');box('Lever plate',-.5,1.12,.0,.1,.24,.04,'f4d020');box('Edge light',.655,1.15,.0,.045,2.24,.03,lime);box('Step',0,.05,.14,1.6,.1,.4,'8c8798')
+for s in (-1,1):box('Door frame',s*.71,1.17,.02,.07,2.34,.12,'3a3944')
+box('Door frame',0,2.33,.02,1.5,.07,.12,'3a3944')
+# Window: green frame, a blind, and two colours of light behind it.
+glaze(1.35,2.65,1.0,2.15,2,1,leaf,.03,.1);box('Green sill',2.0,.93,.09,1.5,.09,.2,'3d9a48')
+for x,y,w,h,c in ((1.7,1.42,.5,.4,lime),(2.32,1.5,.46,.46,'glow_6fd3ff')):box('Monitor',x,y,-.5,w+.1,h+.1,.2,'2f3b42');box('Screen',x,y,-.39,w,h,.02,c)
+box('Desk',2.0,1.12,-.5,1.3,.05,.5,wood)
+for i in range(11):box('Slat',2.0,1.09+i*.098,-.03,1.22,.042,.05,('d6cfe6','c4bcd8')[i%2])
+for x in (1.6,2.4):box('Blind cord',x,1.57,.0,.014,1.1,.014,'8d86a4')
+for s in (-1,1):box('Side frame',s*3.21,1.6,-2.9,.06,1.3,1.5,leaf);box('Side glass',s*3.22,1.6,-2.9,.08,1.1,1.3,mauve);box('Side bar',s*3.24,1.6,-2.9,.08,1.1,.09,leaf);box('Side bar',s*3.24,1.6,-2.9,.08,.09,1.3,leaf)
+# Left of the door: the outdoor unit, its pipes, a fuse box, boards and warnings.
+block('Unit',-3.0,-2.02,2.01,2.67,.06,.44,'c9c6d2');box('Unit face',-2.66,2.34,.445,.56,.56,.012,'8f8ca0');ring('Unit grille',-2.66,2.34,.2,.235,.45,.47,'5a5868',14);ring('Unit grille',-2.66,2.34,.09,.115,.45,.47,'5a5868',10)
+box('Unit hub',-2.66,2.34,.46,.07,.07,.03,'5a5868')
+for i in range(5):box('Unit slot',-2.19,2.17+i*.085,.446,.22,.03,.01,'8f8ca0')
+for s in (-2.86,-2.16):box('Bracket',s,1.97,.24,.06,.05,.4,'4a4858');beam('Bracket stay',(s,1.73,.03),(s,1.95,.38),.04,'4a4858')
+for i,(x,c) in enumerate(((-2.92,'c2412f'),(-2.8,'3f9a68'),(-2.68,cable))):wire([(x,1.98,.1),(x,1.02-.06*i,.07),(x+.2+.05*i,.88-.06*i,.07),(x+.2+.05*i,.04,.07)],.055,c)
+box('Pipe clamp',-2.8,1.5,.08,.42,.06,.1,'8d8a9c')
+box('Fuse box',-1.98,1.3,.09,.46,.6,.16,'8f8ca4');box('Fuse door',-1.98,1.3,.176,.38,.5,.012,'a8a5ba');box('Fuse handle',-1.84,1.28,.19,.04,.12,.02,'4a4858')
+for i,c in enumerate((lime,lime,'glow_ffb648')):box('Status light',-2.1+i*.08,1.47,.19,.045,.045,.012,c)
+wire([(-1.98,1.0,.08),(-1.98,.6,.06),(-1.6,.42,.06),(-1.6,.04,.06)],.05,cable);wire([(-1.8,1.6,.07),(-1.8,1.9,.06),(-1.95,2.0,.08)],.045,cable)
+pixels(-1.2,1.92,.03,.062,('..#####..','.#######.','##.###.##','##.###.##','####.####','.#######.','..#.#.#..','..#.#.#..'),{'#':'c6b2f0','.':'3a2f56'})
+box('Skull board',-1.2,1.92,.012,.62,.56,.02,'3a2f56')
+box('Circuit board',-1.2,1.24,.02,.5,.54,.03,'12181a')
+for a,b,w,h in ((-.12,.12,.2,.02),(-.02,.03,.02,.2),(.1,.0,.2,.02),(-.1,-.12,.26,.02),(.14,-.1,.02,.16),(.02,.2,.34,.02)):box('Trace',-1.2+a,1.24+b,.038,w,h,.006,lime)
+for a,b in ((-.18,.12),(.18,.0),(-.2,-.12),(.14,-.19),(.17,.2)):box('Pad',-1.2+a,1.24+b,.04,.05,.05,.008,'glow_7dffb4')
+box('Chip',-1.17,1.23,.042,.13,.13,.016,'2f3a44')
+front('Warning',[(-1.44,.5),(-.96,.5),(-1.2,.9)],.01,.03,'1b1b20');front('Warning face',[(-1.38,.535),(-1.02,.535),(-1.2,.835)],.03,.036,'f0c02c');box('Warning mark',-1.2,.7,.04,.035,.12,.008,'1b1b20');box('Warning mark',-1.2,.58,.04,.035,.035,.008,'1b1b20')
+# Printed circuit on the plaster, as if the wall itself were one.
+def trace(points):
+    wire([(x,y,.008) for x,y in points],.026,'5fd88a','Wall trace')
+    for x,y in (points[0],points[-1]):box('Wall pad',x,y,.012,.075,.075,.02,'8af0ae')
+trace(((-1.62,2.2),(-1.62,1.85),(-1.75,1.72),(-1.75,1.66)));trace(((-2.4,.86),(-2.4,.56),(-2.2,.36),(-2.2,.3)));trace(((-1.72,.92),(-1.55,.74),(-1.55,.62)));trace(((2.8,2.1),(2.8,1.5),(2.95,1.35),(2.95,1.1)));trace(((3.05,2.0),(3.05,1.7)));trace(((1.12,.86),(1.12,.66),(1.3,.5)));trace(((1.7,.8),(2.1,.8),(2.3,.64)))
+# Right of the door: lock, keypad and the ventilator (its blades are a part of their own).
+pixels(1.03,1.86,.03,.044,('..###..','.#...#.','.#...#.','#######','###-###','###-###','#######'),{'#':'f08a2c','-':'2a1c14'})
+box('Keypad',1.03,1.32,.05,.26,.44,.09,'34343f');box('Keypad screen',1.03,1.46,.098,.18,.08,.008,lime)
+for r in range(4):
+    for c in range(3):box('Key',.965+c*.065,1.37-r*.06,.1,.045,.04,.014,'c4c0d4' if (r,c)!=(3,2) else 'glow_49f08a')
+wire([(1.03,1.1,.05),(1.03,.95,.04),(1.2,.86,.04),(1.32,.86,.04)],.035,cable)
+block('Vent',2.36,2.96,2.24,2.8,.0,.1,'7d7a90');ring('Vent ring',2.66,2.52,.21,.25,.1,.14,'4a4858',16);front('Vent dark',oval(2.66,2.52,.21,n=14),.1,.104,'15151a')
+# On the roof: three aerials; the dish turns and is a part of its own.
+for x,z,h in ((-1.7,-1.7,2.0),(-.2,-2.6,1.55),(1.6,-1.9,2.3)):
+    y=3.02+2.33*min(1,(.4-z)/3.21);beam('Mast',(x,y-.1,z),(x,y+h,z),.055,'5a5f70')
+    if x<-1:
+        for i in range(5):box('Aerial',x,y+h-.15,z-.4+i*.2,.95-.13*i,.03,.03,'8d92a8')
+        box('Aerial boom',x,y+h-.15,z,.03,.03,1.0,'8d92a8')
+    elif x<0:
+        for i in range(4):box('Aerial',x,y+h-.1-.16*i,z,.24+.16*i,.03,.03,'8d92a8')
+    else:
+        for i in range(6):
+            a=i*pi/3;beam('Aerial ray',(x,y+h-.1,z),(x+.42*cos(a),y+h-.1+.42*sin(a),z),.026,'8d92a8')
+        ring('Aerial ring',x,y+h-.1,.26,.29,z-.015,z+.015,'8d92a8',12)
+    for s in (-1,1):beam('Stay',(x,y+h*.6,z),(x+s*.7,y+.05,z+.25),.014,'3a3d48')
+beam('Dish post',(-2.85,3.2,-.25),(-2.85,3.86,-.25),.09,'5a5f70');box('Dish foot',-2.85,3.3,-.2,.3,.1,.3,'5a5f70')
+# The thick bundle: out of the dish, over the eave and down to a heap on the pavement.
+for i in range(5):
+    x=-3.17+.05*i;wire([(-2.85,3.55,-.2),(x,3.3,.3),(x,3.0,.46),(x-.01,2.6,.2+.02*(i%2)),(x+.012*(i%3),1.4,.12),(x,.3,.14+.02*(i%2)),(x+.12,.05,.4)],.055,(cable,cable2)[i%2])
+for y in (2.4,1.5,.6):box('Bundle clip',-3.07,y,.14,.34,.07,.14,'8d8a9c')
+loop(-2.72,.5,.36,3)
+wire([(1.9,2.98,.42),(1.75,2.72,.16),(1.72,2.3,.05)],.04,cable);wire([(-1.75,2.98,.42),(-1.78,2.7,.12),(-2.05,2.62,.2)],.04,cable)
+# On the pavement: two cable drums, three computer cases and one tired plant.
+def drum(x,z,r,w,c):
+    disc=lambda name,a,b,q,color,n=14:side(name,oval(z,r,q,n=n),x+a,x+b,color)
+    for s in (-1,1):disc('Drum side',s*w/2-.02,s*w/2+.02,r,'8a5a34',16);disc('Drum hub',s*w/2-.035,s*w/2+.035,.05,'3a3944',8)
+    disc('Drum core',-w/2,w/2,r*.72,c)
+    for i in range(4):disc('Drum turn',-w*.36+i*w*.24-.018,-w*.36+i*w*.24+.018,r*.76,cable2 if c==cable else '3ac86e')
+drum(2.38,.42,.34,.42,cable);drum(2.94,.5,.25,.34,'2f9a58')
+def tower(x,y,z,w,h,d,c):
+    block('Case',x-w/2,x+w/2,y,y+h,z-d/2,z+d/2,c);block('Case face',x-w/2+.02,x+w/2-.02,y+.02,y+h-.02,z+d/2,z+d/2+.02,'34343f')
+tower(1.36,.02,.36,.27,.62,.5,'26262e');tower(1.76,.02,.36,.29,.56,.5,'3a3944');block('Case',1.2,1.9,.64,.86,.12,.6,'2c2c36');block('Case face',1.22,1.88,.66,.84,.6,.62,'3f3f4c')
+for x,y,w,h,c in ((1.36,.54,.18,.05,'4a4a58'),(1.36,.46,.18,.05,'4a4a58'),(1.76,.48,.2,.05,'55555f'),(1.42,.75,.28,.05,'55555f')):box('Drive',x,y,.635,w,h,.02,c)
+for x,y,c in ((1.29,.36,lime),(1.68,.36,mauve),(1.79,.79,lime),(1.79,.72,'glow_ff5a4a')):box('Case light',x,y,.632,.05,.03,.012,c)
+for i in range(4):box('Case slot',1.36,.12+i*.05,.632,.16,.02,.01,'15151a');box('Case slot',1.76,.12+i*.05,.632,.17,.02,.01,'15151a')
+wire([(1.9,.3,.3),(2.05,.05,.62),(2.35,.05,.84),(2.8,.05,.86)],.04,cable)
+leafpot(-.98,.42,.72)
 finish('hacker')
 
 # 4. The bar: the original's windowless brick box with a water tank on the roof,

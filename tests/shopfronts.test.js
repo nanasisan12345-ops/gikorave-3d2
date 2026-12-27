@@ -10,7 +10,7 @@ test('the eight shops of the north street have their own shape and keep the pave
   const build = readFileSync(new URL('../tools/build.mjs', import.meta.url), 'utf8')
   const outlines = new Set(), colours = new Set()
   assert.deepEqual(Object.keys(fronts).map(Number).sort((a, b) => a - b), [1, 8, 12, 13, 15, 17, 19, 20])
-  for (const [index, { model, height, eaves }] of Object.entries(fronts)) {
+  for (const [index, { model, height, eaves, goods }] of Object.entries(fronts)) {
     assert(build.includes("'" + model + "'"), model)
     const area = new Map(), grid = Array(13).fill(0)
     let top = 0
@@ -23,7 +23,7 @@ test('the eight shops of the north street have their own shape and keep the pave
         const column = Math.round((x + 3) * 2)
         if (grid[column] != null && z > -1.5) grid[column] = Math.max(grid[column], y)
         // Walking height: only the item with its own collision stands in the street.
-        if (y < 1.9 && z > .34) assert(Math.hypot(x - 2.72, z - .76) < .47, at)
+        if (y < 1.9 && z > .34 && !(goods && y < .12)) assert(goods ? goods.some(([u, v, w, d, h]) => Math.abs(x - u) < w / 2 + .06 && Math.abs(z - v) < d / 2 + .06 && y < h + .25) : Math.hypot(x - 2.72, z - .76) < .47, at)
         // Everything that hangs over the street leaves room for heads.
         if (z > .45 && y > 1.9) assert(y > 1.95, at)
       }

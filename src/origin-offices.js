@@ -140,72 +140,8 @@ function forgotten(p,updates){
   })
 }
 
-/* ------------------------------------------------------------ hackers' den */
-const carpet=(w,d)=>{
-  const map=canvas(256,256,(c,s)=>{
-    c.fillStyle='#83898d';c.fillRect(0,0,s,s);for(let i=0;i<1500;i++){c.fillStyle=i%2?'#ffffff0e':'#1f262c12';c.fillRect(i*53.7%s,i*i*.71%s,2,2)}
-    for(let y=0;y<4;y++)for(let x=0;x<4;x++){c.fillStyle='#5f666b';c.fillRect(x*64+(y%2?40:8),y*64+20,4,3)}
-  })
-  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(w/2.6,d/2.6);return new T.MeshLambertMaterial({map})
-}
-function den(p){
-  const {k,g,X,Z,box}=p,h=3.4,long=2*Z+beyond,post='#b5602c'
-  enclosure(k,X,Z)
-  k.ground(0,-.006,Z+beyond/2,2*X,beyond+.1,carpet(2*X,beyond))
-  const wall=paint('#aaa07a')
-  wallRun(k,wall,-X,X,-Z);skirting(p,'#7d7452')
-  for(const s of [-1,1])box(s*(X-.05),h/2,-Z+.05,.18,h,.18,post)
-  for(const [x,z] of [[X,1.62],[X,6.2],[-X,6.4],[-X,-1.9]])box(x-Math.sign(x)*.04,h/2,z,.14,h,.2,post)
-  // Radio bench, bookcase and bin on the end wall.
-  const stool={kind:'丸椅子',height:.58}
-  place(k,'hacker-radio',-2.95,0,-Z);solid(p,-2.95,-Z+.5,2.5,1,1.2);k.shade(-2.95,0,-Z+.6,3.1,1.7);sit(p,'hacker-stool',-2.95,-5.15,Math.PI,stool);k.glow(-2.8,1.1,-Z+.8,1.4,0x49e08a,.24)
-  place(k,'hacker-bookcase',.75,0,-Z);solid(p,.75,-Z+.32,2,.64,1.35);k.shade(.75,0,-Z+.4,2.7,1.4)
-  place(k,'hacker-bin',2.45,0,-Z+.4);g.round(2.45,-Z+.4-90,.28,.6);k.shade(2.45,0,-Z+.4,.9,.9)
-  framed(k,.75,2.45,-Z,2.1,.9,'#3a3a40',(r,t)=>{
-    r(0,0,2.1,.9,'#101a16');t('GIKONET  BBS',1.05,.18,.16,'#7af09a',{font:'Consolas,monospace'})
-    for(const [i,s] of ['> 新着  774件','> ログイン中  全員','> ヤルキ  0%'].entries())t(s,.16,.4+i*.17,.125,'#49c87a',{font:'Consolas,Meiryo,monospace',align:'left'})
-  })
-  // Right wall: rack, long bench, television and the old tube set.
-  place(k,'hacker-rack',X-.02,0,-5.45,-half);solid(p,X-.5,-5.45,1,1.5,1.3);sit(p,'hacker-stool',2.45,-5.3,half,stool)
-  place(k,'hacker-bench',X-.02,0,-1.15,-half);solid(p,X-.5,-1.35,1,5.5,1.2);k.shade(X-.5,0,-1.2,1.7,6.2);sit(p,'hacker-stool',2.45,-2.75,half,stool)
-  place(k,'hacker-tv',X-.02,0,2.85,-half);solid(p,X-.4,2.85,.82,2,1.3);place(k,'hacker-tube',X-.02,0,4.85,-half);solid(p,X-.42,4.85,.84,1.2,1.3);k.shade(X-.5,0,3.6,1.6,4.4)
-  for(const [z,c,o] of [[-5.45,0x9fc4e0,.26],[-2.8,0x7ac85a,.3],[-1.55,0xff8ac0,.26]])k.glow(X-.75,1.45,z,2.1,c,o)
-  k.group(0,0,0,-half,()=>{
-    wallRun(k,wall,-Z,Z+beyond,-X)
-    framed(k,-.1,2.62,-X,1.15,.85,'#3a4a50',(r,t,c)=>{r(0,0,1.15,.85,'#7f9aa0');for(let i=1;i<4;i++){r(i*.29,0,.02,.85,'#3a4a50');r(0,i*.21,1.15,.02,'#3a4a50')}r(.1,.4,.34,.36,'#f3ead0');r(.72,.1,.3,.2,'#e0c04a');t('回路図',.27,.58,.09,'#26262a')},.05)
-    framed(k,3.2,2.72,-X,1.5,.6,'#26262a',(r,t)=>{r(0,0,1.5,.6,'#1b2430');t('夜ふかし 可',.75,.3,.24,'#ffd24a')},.05)
-  })
-  // Low table: ten cushions in three washed-out colours.
-  const tx=-.75,tz=.35,tints=['#c3dcdb','#e6bfdb','#e8d3b8']
-  k.shade(tx,0,tz,2.4,6.4);place(k,'hacker-table',tx,0,tz);solid(p,tx,tz,1.3,5.4,.55)
-  const pad=(x,z,dir,i)=>{k.shade(x,0,z,1.35,1.35);place(k,'hacker-cushion',x,.02,z,dir,tints[i%3]);g.seat({x,z:z-90,dir,kind:'座布団',height:.2,forward:0})}
-  pad(tx,tz-3.4,0,0);pad(tx,tz+3.4,Math.PI,0)
-  for(const [j,z] of [-1.95,-.65,.65,1.95].entries()){pad(tx-1.32,tz+z,half,j+2);pad(tx+1.32,tz+z,-half,j+1)}
-  // Left wall: tool board, wiring plan and the front door.
-  k.group(0,0,0,half,()=>{
-    wallRun(k,wall,-Z-beyond,Z,-X)
-    framed(k,3.95,1.9,-X,2.2,1.3,'#8a8d92',(r,t,c)=>{
-      r(0,0,2.2,1.3,'#fbfcfa');t('アジト配線図',1.1,.15,.15,'#2f62a8');c.strokeStyle='#26262a';c.lineWidth=.018
-      const n=[[.35,.5,'無線'],[1.1,.42,'電話'],[1.85,.52,'灯台'],[.55,1.02,'冷蔵庫'],[1.55,1.02,'ここ']]
-      for(const [a,b] of [[0,1],[1,2],[1,4],[3,4],[0,3],[2,4]]){c.beginPath();c.moveTo(n[a][0],n[a][1]);c.lineTo(n[b][0],n[b][1]);c.stroke()}
-      for(const [i,[x,y,s]] of n.entries()){r(x-.24,y-.1,.48,.2,i===4?'#ffe07a':'#dcebf4');t(s,x,y+.01,.12,'#26262a')}
-    })
-  })
-  place(k,'hacker-tools',-X+.01,1.85,.55,half);place(k,'hacker-door',-X,0,5.35,half)
-  // Fluorescent battens on a pale ceiling.
-  ceiling(p,h,paint('#d9d5c4'))
-  for(const x of [-1.9,1.5])for(const z of [-4,.4,4.8]){box(x,h-.05,z,.34,.08,2,'#b9b7ac');box(x,h-.1,z,.24,.03,1.9,'!#fbfdf4');k.light(x,0,z,3.8,4.6,0xf0f6e8,.13)}
-  k.group(0,0,0,Math.PI,()=>{
-    wallRun(k,wall,-X,X,-Z)
-    k.plane(-1.7,1.85,-Z+.03,2.6,1.5,sheet(2.6,1.5,r=>{r(0,0,2.6,1.5,'#6d6a60');for(let i=0;i<16;i++)r(.06,.06+i*.087,2.48,.062,i%2?'#d3d0c2':'#c6c3b4');r(2.3,.06,.02,1.3,'#8a877a')},110))
-    k.plane(1.9,1.8,-Z+.03,1.5,2.0,sheet(1.5,2,(r,t)=>{r(0,0,1.5,2,'#26262a');r(.05,.05,1.4,1.9,'#e9e2cc');t('アジト心得',.75,.26,.21,'#8f2a22');for(const [i,s] of ['一、寝落ち厳禁','一、保存は','　　こまめに','一、猫は','　　踏ませない'].entries())t(s,.18,.62+i*.26,.15,'#26262a',{align:'left'})}))
-    for(const s of [-1,1])k.plane(s*(X-.12),h/2,-Z+.03,.2,h,flat(post));k.plane(0,.07,-Z+.03,2*X,.14,flat('#7d7452'))
-  })
-}
-
 export const offices={
   2:{shell:bureau,snug:true,floor:['#7f9a5c','#7f9a5c',4],start:{x:.9,z:6.05},zoom:[6.6,6.6],links:[
     {index:27,x:-3.45,z:-1.1,dir:half},{index:-1,x:-3.45,z:5.2,dir:half,label:'外に出る'}]},
-  15:{shell:den,snug:true,floor:carpet,start:{x:.9,z:5.7},zoom:[6.6,6.6],links:[{index:-1,x:-3.55,z:5.35,dir:half,label:'外に出る'}]},
   27:{shell:forgotten,snug:true,floor:['#7d7f5c','#7d7f5c',4],start:{x:1.1,z:4.1},zoom:[6.4,6.4],links:[{index:2,x:-3.35,z:3.9,dir:half}]},
 }

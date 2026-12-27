@@ -999,7 +999,7 @@ test('all rooms and subway: routed seating, exits, stable indoor IDs and surface
   const gate=new Ground()
   metroGate(new Kit(new T.Group()),gate)
   assert.ok(gate.can(subway.x,subway.z)&&g.can(subway.x,subway.z))
-  assert.equal(rooms.length,34)
+  assert.equal(rooms.length,35)
   for(const plan of rooms){
     const r=memoryRoom(scene,plan),floor=r.ground
     assert.equal(boundsFor(plan.id),plan)
@@ -1015,7 +1015,7 @@ test('all rooms and subway: routed seating, exits, stable indoor IDs and surface
     for(const a of [...r.links,...floor.seats]){
       // The ridge of the thatched roof is reached by its ladder only.
       const from=daisLevel(floor.dais,a.x,a.z)>2?r.links.find(l=>l.to).to:r.start,end=floor.route(from,a).at(-1)??from
-      assert.ok(floor.can(a.x,a.z)&&Math.hypot(end.x-a.x,end.z-a.z)<.37,plan.name)
+      assert.ok(floor.can(a.x,a.z)&&Math.hypot(end.x-a.x,end.z-a.z)<.37,[plan.name,a.label??'seat',a.x,a.z,end.x,end.z].join(' '))
       assert.equal(roomAt(a.x,a.z),'inside')
       assert.equal(height(a.x,a.z),0)
     }
@@ -1294,10 +1294,10 @@ test('rebuilt school: desks, doors, school shop, stage and side rooms',async()=>
 
 test('Blender fittings and goods for the rebuilt rooms export valid geometry and are all placed',async()=>{
   const {readFile}=await import('node:fs/promises')
-  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns','radio','school','inn','offices'].map(n=>'origin-'+n).concat('karaoke','yane','jukebox-machine','bank-hall').map(n=>readFile(new URL('../src/'+n+'.js',import.meta.url),'utf8')))).join('\n')
+  const models=await originModels(),source=(await Promise.all(['rooms','halls','bars','taverns','radio','school','inn','offices'].map(n=>'origin-'+n).concat('karaoke','yane','jukebox-machine','bank-hall','hideout-room','hideout').map(n=>readFile(new URL('../src/'+n+'.js',import.meta.url),'utf8')))).join('\n')
   assert(Object.keys(models).length>=40)
   for(const [name,model] of Object.entries(models)){
-    assert(source.includes("'"+name+"'"),name+' is unused')
+    assert(source.includes("'"+name+"'")||name.startsWith('hacker-')&&new RegExp('moving\\(k, \\w+, .'+name.slice(7)+'\\W').test(source),name+' is unused')
     assert(model.length>0,name)
     for(const part of model){
       assert(part.mm.length%3===0&&part.mm.every(Number.isFinite),name)

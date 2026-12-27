@@ -25,9 +25,11 @@ export const fronts={
     eaves:[[0,.15,6.8,.3,.98,5.44],[-.04,.42,1.9,.84,.3,2.4]],
     dress(k){plate(k,-.72,3.46,.06,2.1,.74,'四畳半','#3f2a1e','#e9d3a0','#7a452c')}},
   // As in the original square: violet roof, black door, green window.
-  15:{model:'hacker',height:4.6,light:0xc9b8ff,
+  15:{model:'hacker',height:4.6,light:0x8dffb8,goods:[[1.58,.36,.74,.56,.9],[2.62,.45,1.1,.6,.7],[-.98,.42,.4,.4,.6],[-2.72,.5,.8,.62,.3]],
     eaves:[[0,.2,6.8,.4,.5,2.88]],
-    dress(k){plate(k,0,2.63,.09,3.3,.5,'ハッカーのアジト','#8dffc0','#1b1c20','#39474e')}},
+    dress(k){plate(k,0,2.63,.09,3.3,.5,'ハッカーのアジト','#8dffc0','#1b1c20','#39474e')
+      // The screens behind the blind, and the light under the eaves.
+      k.glow(2,1.6,.5,2.5,0x9a78ff,.42);k.glow(-2.3,2.75,.5,1.9,0x58f09a,.26);k.glow(2.4,2.85,.5,1.6,0x58f09a,.22)}},
   // As in the original street: a plain brick box, wine slab and yellow light.
   12:{model:'bar',height:4.6,roof:4.3,light:0xffd060,
     eaves:[[0,.57,2.3,1.15,1,2.5]],
@@ -76,7 +78,8 @@ export function shopfront(k,g,index,x,z,yaw){
   else g.block(x-3*sin,z-3*cos,sin?6:width,sin?width:6,shop.height)
   const at=(u,v)=>[x+u*cos+v*sin,z-u*sin+v*cos]
   for(const [u,v,w,d,h,y] of shop.eaves)g.overhead(...at(u,v),sin?d:w,sin?w:d,h,y)
-  g.round(...at(2.72,.76),.3,.8)
+  if(shop.goods)for(const [u,v,w,d,h] of shop.goods)g.block(...at(u,v),sin?d:w,sin?w:d,h)
+  else g.round(...at(2.72,.76),.3,.8)
   k.group(x,0,z,yaw,()=>{
     if(typeof embeddedCampus!=='undefined')k.model(embeddedCampus['front-'+shop.model])
     shop.dress(k)

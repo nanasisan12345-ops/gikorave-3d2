@@ -5,9 +5,12 @@ export const stationLength=steps*run
 export const stationGate={
   11:{x:3.06,z:-99,sign:1,to:28},
   28:{x:-3.44,z:-99,sign:-1,to:11},
+  // Narrow, and without a gate at either end (`out`: how far before the stair one arrives).
+  15:{x:1,z:-96.8,sign:-1,to:34,w:.7,out:1.05},
+  34:{x:-2.5,z:-93.8,sign:1,to:15,w:.7,out:1.9},
 }
 export function inPassage(o,x,z,r=0){
-  return !!o && Math.abs(x-o.x)<1.31-r && z>o.z-stationLength-1+r && z<=o.z+.85
+  return !!o && Math.abs(x-o.x)<(o.w??1.31)-r && z>o.z-stationLength-1+r && z<=o.z+.85
 }
 export function stairLevel(o,x,z,smooth=false){
   if(!inPassage(o,x,z))return
@@ -50,9 +53,9 @@ export function hitFlight(ray,o){
     const y=o.sign*rise*(o.sign>0?i+1:i)
     const z=o.z-run*i
     const t=(y-p.y)/v.y,depth=z-p.z-t*v.z
-    if(t>0 && depth>=0 && depth<=run && Math.abs(p.x+t*v.x-o.x)<1.33)nearest=Math.min(nearest,t)
+    if(t>0 && depth>=0 && depth<=run && Math.abs(p.x+t*v.x-o.x)<(o.w??1.33))nearest=Math.min(nearest,t)
     const u=(z-(o.sign<0?run:0)-p.z)/v.z,h=p.y+u*v.y
-    if(u>0 && h<=y && h>=y-rise && Math.abs(p.x+u*v.x-o.x)<1.33)nearest=Math.min(nearest,u)
+    if(u>0 && h<=y && h>=y-rise && Math.abs(p.x+u*v.x-o.x)<(o.w??1.33))nearest=Math.min(nearest,u)
   }
   return Number.isFinite(nearest)
 }

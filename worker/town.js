@@ -25,6 +25,7 @@ import { Matches, shogiRules } from './matches.js'
 import { Cards } from './cards.js'
 import { Easel } from './easel.js'
 import { Dome } from './dome.js'
+import { Hideout } from './hideout.js'
 import { roomAt, galleryPoint } from '../src/town.js'
 import { canChoose, programAt, snapshot, venues } from '../src/venue-program.js'
 
@@ -50,6 +51,7 @@ export class Town extends DurableObject {
   cards = new Cards(this)
   easel = new Easel(this, this.ctx.storage.kv)
   dome = new Dome(this, this.ctx.storage.kv)
+  hideout = new Hideout(this)
   programs = {}
 
   constructor(ctx, env) {
@@ -204,6 +206,12 @@ export class Town extends DurableObject {
       if (raw.length > 64 || state.tableActions > 24) return
       return this.dome.handle(ws, state, msg, now)
     }
+    if (state.id && msg?.type === 'hideout') {
+      state.tableActions = (state.tableActions || 0) + 1
+      ws.serializeAttachment(state)
+      if (raw.length > 64 || state.tableActions > 24) return
+      return this.hideout.handle(ws, state, msg, now)
+    }
     if (state.id && msg?.type === 'notes') {
       if (raw.length > 512) return
       if (now < state.nextNote) return ws.send(JSON.stringify({type:'notes',
@@ -315,6 +323,7 @@ export class Town extends DurableObject {
         this.cards.moved(ws)
         this.easel.moved(ws, now)
         this.dome.moved(ws, now)
+        this.hideout.moved(ws, now)
       }
       return
     }
@@ -354,7 +363,7 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, easel: true, dome: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, easel: true, dome: true, hideout: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
         match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose

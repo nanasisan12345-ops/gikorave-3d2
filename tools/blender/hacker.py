@@ -56,31 +56,7 @@ for i in range(4):
     a=i*pi/2+pi/4;beam('Foot',(0,.09,0),(.27*sin(a),.03,.27*cos(a)),.045,'17171a')
 export('hacker-stool',2.5)
 
-# Bookcase with a telephone, games and two worn plush cats.
-begin('Bookcase')
-W,H,D=2.0,1.5,.62;c1,c2='a8642c','8a4f22'
-box('Case back',0,H/2,.02,W,H,.04,c2)
-for s in (-1,1):box('Case side',s*(W/2-.03),H/2,D/2,.06,H,D,c1)
-for y in (.04,.78,H-.03):box('Case shelf',0,y,D/2,W,.06,D,c1)
-with Placed(-.55,.81,.34,.15):
-    box('Phone',0,.07,0,.4,.12,.34,'7c8c98');box('Phone keys',.07,.135,.03,.18,.012,.2,'3a4650');box('Handset',-.13,.16,0,.1,.07,.36,'5f6f7c')
-for i,(x,c) in enumerate(((.2,'2f62c8'),(.24,'d9486a'))):box('Game box',x+.02,.07+.12-i*.0+(.12 if i==0 else 0),.34,.5,.11,.36,c)
-for i,(c,h) in enumerate((('3f6b4a',.44),('d9a13a',.5),('2f5d8a',.46),('8f2a22',.52),('4b3f87',.42),('c9b48a',.48))):box('Manual',-.85+i*.1,.07+h/2,.28,.085,h,.34,c)
-for i,(c,h) in enumerate((('1f7a8a',.42),('c9602a',.46),('5a5c62',.4),('e0c04a',.44))):box('Manual',.42+i*.1,.81+h/2,.28,.085,h,.34,c)
-def plush(x,z,yaw,lying):
-    with Placed(x,H,z,yaw):
-        before=set(group.objects);w='f7f5f0'
-        turn('Body',[(0,.1),(.05,.14),(.17,.12),(.24,.06)],w,n=12);turn('Head',[(.2,.07),(.25,.13),(.33,.15),(.42,.1),(.45,.004)],w,n=12)
-        for s in (-1,1):
-            extrude('Ear',[(s*.085-.045,.39),(s*.085+.045,.39),(s*.1,.51)],0,.05,w);beam('Arm',(s*.11,.17,.03),(s*.2,.1 if s>0 else .24,.08),.055,w)
-            beam('Foot',(s*.07,.03,.06),(s*.12,.03,.2),.065,w);beam('Shut eye',(s*.035,.34,.14),(s*.085,.325,.13),.013,'1d1512')
-        turn('Mouth',[(-.02,.004),(0,.028),(.004,.004)],'d9486a',0,.28,.142,8)
-        for o in [v for v in group.objects if v not in before]:
-            o.data.transform(o.matrix_basis);o.matrix_basis=Matrix()
-            if lying:o.data.transform(Matrix.Rotation(pi/2-.12,4,'Y'));o.data.transform(Matrix.Translation((0,0,.12)))
-plush(-.42,.32,.2,True);plush(.3,.3,-.1,False)
-export('hacker-bookcase',5)
-
+# The bookcase, the servers and the cables are in hackerden.py.
 begin('Waste bin')
 turn('Bin',[(0,.2),(.6,.27),(.63,.28),(.63,.25),(.5,.24)],'8a4f1e',n=18);turn('Bin inside',[(.5,.24),(.501,.004)],'2a1a12',n=18)
 for x,z,y in ((-.08,.03,.56),(.07,.06,.58),(.0,-.09,.55),(.1,-.05,.52)):
@@ -148,7 +124,7 @@ box('Drawers',0,.44,.42,1.16,.86,.7,'b0660e')
 for i in range(3):box('Drawer front',0,.17+i*.27,.776,1.06,.24,.02,'c47a1c');box('Drawer pull',0,.2+i*.27,.795,.24,.045,.02,'5a3208')
 box('Player',.0,.92,.42,.8,.08,.46,dark)
 box('TV',0,1.56,.42,2.0,1.16,.1,'17171a');box('TV screen',0,1.59,.476,1.88,1.02,.01,'0a0c12');box('TV sill',0,1.0,.48,2.0,.05,.03,'5a5c62');box('TV stand',0,.98,.42,.5,.08,.3,dark)
-part('Reflection',[(-.8,1.2,.484),(-.3,1.2,.484),(.25,2.06,.484),(-.25,2.06,.484)],[(0,1,2,3)],'161b26');box('Standby',.88,1.0,.5,.03,.02,.01,'glow_ff4a3a')
+box('Standby',.88,1.0,.5,.03,.02,.01,'glow_ff4a3a')
 export('hacker-tv',18)
 
 # Old tube television on a dark open box with a game console.
@@ -158,8 +134,8 @@ box('Box back',0,.36,.06,W,.72,.05,'241f1e')
 for s in (-1,1):box('Box side',s*(W/2-.03),.36,.42,.06,.72,.76,'3a3230')
 for y in (.03,.7):box('Box board',0,y,.42,W,.06,.78,'5a3a34' if y>.5 else 'a5783a')
 box('Console',.1,.14,.44,.5,.14,.36,'d3d6d9');box('Console line',.1,.16,.625,.3,.02,.008,'6a727b');beam('Pad cord',(.0,.12,.62),(-.3,.07,.72),.018,'3a3a40');box('Pad',-.36,.08,.72,.2,.03,.1,'9aa0a6')
-box('Tube case',0,1.16,.46,1.06,.84,.42,'8a9094');box('Tube back',0,1.16,.2,.8,.62,.3,'2a2e2c');box('Tube rim',0,1.2,.676,.9,.64,.02,'4a5054');box('Tube screen',0,1.2,.69,.78,.54,.012,'39423f')
-part('Tube shine',[(-.3,1.0,.698),(-.12,1.0,.698),(.1,1.4,.698),(-.08,1.4,.698)],[(0,1,2,3)],'55605c');box('Tube panel',0,.8,.675,.5,.07,.02,'5f666a')
+box('Tube case',0,1.16,.46,1.06,.84,.42,'8a9094');box('Tube back',0,1.16,.2,.8,.62,.3,'2a2e2c');box('Tube rim',0,1.2,.676,.9,.68,.02,'4a5054');box('Tube screen',0,1.2,.69,.76,.57,.012,'0c1210')
+box('Tube panel',0,.8,.675,.5,.07,.02,'5f666a')
 export('hacker-tube',21)
 
 # Low table 5.4 long (along Z) and 1.3 wide with two cans and a spilt bottle under it.

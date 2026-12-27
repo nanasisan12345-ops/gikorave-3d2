@@ -16,7 +16,7 @@ import { craneGame } from './crane-game.js'
 const $ = id => document.getElementById(id)
 export const number = n => n.toLocaleString('ja-JP')
 
-export function arcade({ cards, player, panel, toast, sound, volume, wallet, sit, still, keeper, paid }) {
+export function arcade({ cards, den, player, panel, toast, sound, volume, wallet, sit, still, keeper, paid }) {
   const games = {}
   let game = null
   function button(parent, text, click, note) {
@@ -100,11 +100,11 @@ export function arcade({ cards, player, panel, toast, sound, volume, wallet, sit
   }
   function open(name, machine) {
     if (game || !machine) return
-    const make = { slot: slotGame, roulette: rouletteGame, blackjack: blackjackGame, pusher: pusherGame, pachinko: pachinkoGame, darts: dartsGame, beat: beatGame, crane: craneGame, cards }[name]
+    const make = { slot: slotGame, roulette: rouletteGame, blackjack: blackjackGame, pusher: pusherGame, pachinko: pachinkoGame, darts: dartsGame, beat: beatGame, crane: craneGame, cards, ...den }[name]
     game = games[name] ??= make({ player, panel, toast, wallet, change, lend, sound, volume, keeper, paid: result => paid?.(name, result), leave: () => close() })
     const shut = game.shut?.()
     if (shut) { game = null; return toast(shut, true) }
-    const balls = name === 'pachinko', gift = name === 'darts' || name === 'beat' || name === 'cards' ? 0 : balls ? wallet().treat() : wallet().greet()
+    const balls = name === 'pachinko', gift = ['darts', 'beat', 'cards', 'cctv', 'hack', 'retro'].includes(name) ? 0 : balls ? wallet().treat() : wallet().greet()
     sit?.(machine)
     still?.()
     document.body.classList.add('atGame')
@@ -122,6 +122,8 @@ export function arcade({ cards, player, panel, toast, sound, volume, wallet, sit
   return {
     active: () => !!game,
     look: () => game?.look?.(),
+    // The cameras of the town: seen from `eyes`, a few pictures a second.
+    get spy() { return game?.eyes ? game : null },
     get camera() { return game?.camera },
     frame: (time, dt) => game?.frame(time, dt),
     click: (x, y) => game?.click(x, y),

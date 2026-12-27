@@ -14,7 +14,8 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     last = '',
     next = 0,
     clock = 0,
-    spawn = false
+    spawn = false,
+    watching = false
   function remove(id) {
     others.get(id)?.visual.dispose()
     others.delete(id)
@@ -117,12 +118,15 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     // Everybody at one place, as the server sees it for the chat of that place.
     at: (area) => [...others].filter(([, { target: t }]) => areaOf(t.room, t.x, t.z) === area).map(([id]) => id),
     nearby: () => [...others.values()].filter((o) => o.target.room === room).map((o) => o.person),
-    frame(now, dt, camera, time, beat, occupied, ground) {
+    watch(on) { watching = on },
+    // Everybody who is out in the streets, whatever room the visitor is in.
+    outdoors: () => [...others.values()].filter(o => !o.target.room.startsWith('door')).map(o => o.person),
+    frame(now, dt, camera, time, beat, occupied, ground, eyes = player) {
       clock = time
-      sync(now, ground)
+      if (!watching) sync(now, ground)
       for (const { target: t, person: p, visual } of others.values()) {
         p.hidden =
-          muted.has(t.id) || (room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
+          muted.has(t.id) || (watching ? t.room.startsWith('door') : room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
         const dist = Math.hypot(t.x - p.x, t.z - p.z)
         // The two floors at one place are never blended into each other.
         const mix = dist > 4 || !!p.under !== !!t.under && inTunnel(p.x, p.z) && roomOf(p) !== 'sea' || p.hidden || p.seat?.slot.deck || p.seat?.slot.ride || !!p.gallery !== !!t.gallery ?
@@ -158,15 +162,15 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
         }
         p.drink = t.drink
         p.sips = t.sips
-        const slot = !p.hidden && t.room === room && ground.seats[t.seat]
+        const slot = !p.hidden && (watching || t.room === room) && ground.seats[t.seat]
         p.activity=t.activity
         if (!(t.activity && seaside?.position(p,t.activity)) &&
             !(t.ticket && cruise?.position(p,t.ticket))) {
           p.seat = slot ? seated(slot, 1) : null
           p.activity=null
         }
-        p.unseen = inTheWay(camera, p, player)
-        visual.update(camera, time, beat, occupied, ground, true, player)
+        p.unseen = !watching && inTheWay(camera, p, player)
+        visual.update(camera, time, beat, occupied, ground, true, eyes)
       }
     },
   }

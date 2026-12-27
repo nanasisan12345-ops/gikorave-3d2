@@ -9,6 +9,7 @@ import {radio} from './origin-radio.js'
 import {school} from './origin-school.js'
 import {inn} from './origin-inn.js'
 import {offices} from './origin-offices.js'
+import {hideoutRooms} from './hideout-room.js'
 import {den} from './den.js'
 import {corner} from './corner.js'
 import {karaoke} from './karaoke.js'
@@ -384,7 +385,7 @@ const sets={
   ...radio,
   ...school,
   ...inn,
-  ...offices,
+  ...offices,...hideoutRooms,
   29:den,
   30:karaoke,
   31:yane,
@@ -397,10 +398,10 @@ const sets={
 }
 export const hasOriginSet=i=>i in sets
 export function originRoom(scene,plan){
-  const {w,d,i}=plan,{shell,floor,start,links=[],zoom,snug,lamp,open,carve}=sets[i],updates=[]
+  const {w,d,i}=plan,{shell,floor,start,links=[],zoom,snug,lamp,open,carve,passage}=sets[i],updates=[]
   const [color,line,cell,shine]=Array.isArray(floor)?floor:[]
   let machines
-  const room=furnish(scene,{w,d,open,wall:'#fff',trim:'#985035',surface:Array.isArray(floor)?flooring(color,line,w,d,cell,shine):floor(w,d),
+  const room=furnish(scene,{w,d,open,sidePassage:passage,wall:'#fff',trim:'#985035',surface:Array.isArray(floor)?flooring(color,line,w,d,cell,shine):floor(w,d),
     shell:p=>{machines=shell(p,updates)}},()=>{})
   carve?.(room.floor)
   if(lamp){const l=room.group.children.find(o=>o.isPointLight);l.color.set(lamp[0]);l.intensity=lamp[1]}

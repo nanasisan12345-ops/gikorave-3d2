@@ -1,6 +1,7 @@
 // What a visitor can earn by playing and working, and how often on one day. A day begins
 // at midnight in Japan. Amounts and limits that may be tuned are all here.
 // `most` is the best one result can bring; the town server pays nothing above it.
+import { targets } from './den-plan.js'
 export const works = {
   shogi: { name: '将棋でNPCに勝つ', pay: '5〜20', most: 20, times: 3 },
   othello: { name: 'オセロでNPCに勝つ', pay: '5〜15', most: 15, times: 3 },
@@ -16,6 +17,8 @@ export const works = {
   daihinmin: { name: '大貧民で2位まで', pay: '4〜12', most: 12, times: 3, town: true },
   uno: { name: 'UNOで2位まで', pay: '4〜12', most: 12, times: 3, town: true },
   nekojara: { name: 'ネコジャラで上がる', pay: '8〜10', most: 10, times: 3, town: true },
+  // Paid by its own action, which also hands out a file.
+  crack: { name: 'アジトのハッキング', pay: '4〜12', most: 12, times: 3, town: true },
 }
 // More for the winner the more there were at the table.
 const cards = ({ place, n }) => n >= 4 && n <= 8 ? [n + 4, 4][place] ?? 0 : 0
@@ -34,6 +37,7 @@ export const amount = {
   scooping: balls => Math.min(10, balls),
   helping: right => [0, 3, 6, 10][right] ?? 0,
   daihinmin: cards, uno: cards,
+  crack: level => targets[level]?.pay ?? 0,
   // A little more with a リーチ, because the hand can no longer be changed after it.
   nekojara: ({ place, n, reach }) => place === 0 && n === 4 ? 8 + (reach === true ? 2 : 0) : 0,
   // Eight phrases a piece: who stays to listen gives a little, and more for every good ending.

@@ -375,3 +375,11 @@
 - 望遠鏡の形　[ぐんま天文台の説明書](https://www.astron.pref.gunma.jp/teachers/telescope_manual.pdf)、[ビクセンのカタログ](https://www.vixen.co.jp/vixen_cms/wp-content/uploads/catalog/2020a_astro_catalog.pdf)。検索結果の要約だけで確かめた。
 - 道具の形と飾り、月と惑星の絵、星雲と星団の絵は自作。写真は使っていない。
 - 編集用ファイルは assets/star-room.blend。再生成には tools/blender/starroom.py を使う。
+
+## ハッカーのアジトの道具（2026-12-27）
+- 外観と内装の方向は、利用者から渡された参考画像2枚と、元ネタ（ギコっぽいぽい）の部屋の配置。画像は取り込んでいない。
+- サーバー棚の幅・高さ・段の割り付け　[サンワサプライ 24U ラック](https://www.sanwa.co.jp/group_search/products_list?id=2148)、[Pure Storage 19インチラックの解説](https://www.purestorage.com/jp/knowledge/definitive-guide-to-19-inch-server-rack-sizes.html)。
+- 本棚の隠し扉　[Fine Homebuilding](https://www.finehomebuilding.com/project-guides/windows-doors/the-secrets-behind-hidden-doors)。実物は蝶番の開き戸が多い。街では狭い部屋で人にぶつからないよう、横へ動く形にした。
+- 屋根の上のアンテナとケーブルの引き込み　[ダイヤモンドアンテナのカタログ](https://www.diamond-ant.co.jp/pdf/catalog_b_1908.pdf)、[太田第一高校の記録](https://www.ota1-h.ibk.ed.jp/wysiwyg/file/download/13/2782)。
+- 上の資料は、形を作ったあとに検索結果の要約で確かめたもので、ページ全体は読んでいない。寸法はどれも街の縮尺に合わせて変えてある。
+- 編集用ファイルは assets/hackerden.blend、assets/hacker.blend、assets/shopfronts.blend。再生成には tools/blender/hackerden.py、hacker.py、shopfronts.py を使う。

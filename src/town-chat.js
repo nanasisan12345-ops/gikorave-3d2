@@ -170,6 +170,7 @@ export function townChat(player, scene, onExit, options) {
     options.cards?.disconnect()
     options.easel?.disconnect()
     options.dome?.disconnect()
+    options.hideout?.disconnect()
     live.disconnect()
     if (options.music) options.music.shared = false
     const old = socket
@@ -246,6 +247,7 @@ export function townChat(player, scene, onExit, options) {
         options.cards?.connect(self.id, !!m.cards)
         options.easel?.connect(self.id, !!m.easel)
         options.dome?.connect(!!m.dome)
+        options.hideout?.connect(!!m.hideout)
         live.connect(self.id)
         // A town server from before the purses would not understand.
         if (m.bank) options.bank?.connect(send)
@@ -276,6 +278,8 @@ export function townChat(player, scene, onExit, options) {
         options.easel?.receive(m)
       } else if (m.type === 'dome') {
         options.dome?.receive(m)
+      } else if (m.type === 'hideout') {
+        options.hideout?.receive(m)
       } else if (m.type === 'shogiError') {
         options.toast(m.text)
         options.shogiError?.(m.text)
@@ -389,6 +393,13 @@ export function townChat(player, scene, onExit, options) {
       send({type:'dome',...payload})
       return true
     },
+    hideout(payload) {
+      if (!self || socket?.readyState!==1) return false
+      send({type:'hideout',...payload})
+      return true
+    },
+    // Behind the monitors: people of the streets are shown although one sits in a room.
+    watch: guests.watch,
     muted: (id) => muted.has(id),
     note(payload) {
       if (!self || socket?.readyState!==1) return false
@@ -418,12 +429,13 @@ export function townChat(player, scene, onExit, options) {
       guests.move(id)
       live.move(id)
     },
-    frame(now, dt, camera, time, beat, labels, ground) {
-      guests.frame(now, dt, camera, time, beat, labels, ground)
+    frame(now, dt, camera, time, beat, labels, ground, eyes) {
+      guests.frame(now, dt, camera, time, beat, labels, ground, eyes)
       look(now)
       live.frame(now, camera, ground)
     },
     nearby: guests.nearby,
+    outdoors: guests.outdoors,
     person: guests.find,
   }
 }

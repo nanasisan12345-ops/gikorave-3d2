@@ -373,6 +373,23 @@ export function livelyFronts(kit, root, doors) {
     }
   })
 
+  // The hackers' den: its camera follows whoever comes near, the dish listens around.
+  const den = doors.find(d => d.index === 15)
+  if (den) front(den.x - 1.61 * sin(den.yaw), den.z - 1.61 * cos(den.yaw), den.yaw, (g, put) => {
+    const eye = put('spycam', 1.03, 2.2, .24), fan = put('spyfan', 2.66, 2.52, .12), dish = put('spydish', -2.85, 3.86, -.2, g, true), lamp = put('spyled', 0, -.095, .2, eye)
+    const tips = [[-1.7, 6.52, -1.7], [1.6, 7.0, -1.9]].map(p => put('spyled', ...p))
+    let turn = 0
+    return (time, dt, see) => {
+      const d = hypot(see.x - 1.03, see.z - .24), look = see.z > .5 && d < 7 ? max(-1.15, min(1.15, Math.atan2(see.x - 1.03, see.z - .24))) : .85 * max(-1, min(1, 1.6 * sin(time * .45)))
+      turn += (look - turn) * (1 - exp(-dt * 3.2))
+      eye.rotation.set(.22, turn, 0, 'YXZ')
+      fan.rotation.z = -time * 7
+      dish.rotation.set(-.42, .6 * sin(time * .16) + .25 * sin(time * .41), 0, 'YXZ')
+      lamp.visible = time % 1.2 < .7
+      tips.forEach((t, i) => { t.visible = (time + i * .9) % 1.8 < .5; t.scale.setScalar(1.6) })
+    }
+  })
+
   // The lounge on the north street: its door mat is 1.61 m before the wall.
   const chat = doors.find(d => d.index === 17)
   if (chat) front(chat.x - 1.61 * sin(chat.yaw), chat.z - 1.61 * cos(chat.yaw), chat.yaw, (g, put) => {

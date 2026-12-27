@@ -18,6 +18,10 @@ import { tackleStand } from './tackle-stand.js'
 import { buyers } from './market.js'
 import { arcade } from './arcade-ui.js'
 import { cardTables } from './cards-game.js'
+import { cctv } from './cctv.js'
+import { hackGame } from './hack-game.js'
+import { retroGame } from './retro-game.js'
+import { hideout as secretDen } from './hideout.js'
 import { facesBy } from './favor-book.js'
 import { songBook } from './karaoke.js'
 import { karaokeHouse } from './karaoke-front.js'
@@ -47,7 +51,7 @@ import { stairLevel,indoorLevel,stationGate,stationLength,hitFlight,hitDais,hitT
 import { cinema } from './cinema.js'
 import { cinemaHall } from './cinema-hall.js'
 import { clock as filmClock } from './cinema-films.js'
-import { rooms, streetExit, wings } from './room-list.js'
+import { rooms, streetExit, wings, unlisted } from './room-list.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
 import { shops, shopKey } from './shop-signs.js'
@@ -400,6 +404,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   bank,
   easel: mona,
   dome: { connect: ok => stars.connect(ok), disconnect: () => stars.disconnect(), receive: m => stars.receive(m) },
+  hideout: { connect: ok => hideout.connect(ok), disconnect: () => hideout.disconnect(), receive: m => hideout.receive(m) },
   cards: { connect: (...args) => cardRoom.connect(...args), disconnect: () => cardRoom.disconnect(), receive: m => cardRoom.receive(m) },
   cruise,
   seaside,
@@ -547,12 +552,22 @@ const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mu
 },()=>stars.chart())
 const cardFace=facesBy(drawFigure)
 const cardRoom=cardTables({player,scene,view,online:onlineChat,toast,faceOf:p=>cardFace(p?.robe?{...p,avatar:lookOf(p)}:p)})
-const games=arcade({cards:cardRoom.game,player,panel,toast,wallet:()=>ownPurse,
+const denVoices=()=>inside?[clerk,visitor,...keepers.people.filter(p=>p.indoor)].filter(p=>!p.hidden):[]
+const hideout=secretDen({root:outside,kit,player,panel,toast,wallet:()=>ownPurse,games:()=>games,place:()=>inside,send:m=>onlineChat.hideout(m),near:()=>onlineChat.nearby(),voices:denVoices,
+  audio:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
+  info:()=>({now:ownPurse.now(),favors:ownPurse.favors,den:ownPurse.den,weather:climate.weather,season:climate.season})})
+const denGames={
+  cctv:o=>cctv({...o,camera,renderer,resize,height,zone:roomAt,prepare:()=>prepareTable(),watch:on=>onlineChat.watch(on),clock:()=>programs.now(),
+    clear:(a,b)=>world.obstruct(a,b,.01)>.94,people:()=>[...actors.slice(1),...staff.people,...keepers.people.filter(p=>!p.indoor),...onlineChat.outdoors()]}),
+  hack:o=>hackGame({...o,react:hideout.react,alarm:hideout.ring}),
+  retro:retroGame,
+}
+const games=arcade({cards:cardRoom.game,den:denGames,player,panel,toast,wallet:()=>ownPurse,
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
   paid:paidFor,keeper:()=>keepers.people.find(p=>p.indoor&&!p.hidden),
   sit(machine){
     // At the card tables the town gives the chair.
-    if(machine.table!==undefined)return
+    if(machine.table!==undefined||machine.free&&!machine.seat)return
     const slot=machine.seat
     if(machine.stand){
       // Nobody has to wait: a second visitor throws from beside the first.
@@ -865,7 +880,7 @@ $('rooms').onclick = () => {
       '地点。歩いて移動することもできます。</small></p>',
   )
   if ($('indoorList')) $('indoorList').onclick=()=>{
-    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。ゲームセンターは、たこ焼き屋の並ぶ南の路地の西の突き当たりです。その手前のアーチを抜けると南通り、正面が銀行です。</p><div class="roomGrid">'+rooms.map(r=>
+    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。ゲームセンターは、たこ焼き屋の並ぶ南の路地の西の突き当たりです。その手前のアーチを抜けると南通り、正面が銀行です。</p><div class="roomGrid">'+rooms.filter(r=>!unlisted.has(r.i)).map(r=>
       '<button data-room="'+r.i+'">'+r.name.replace('地下街 居酒屋 名無し','地下街<br><span>居酒屋 名無し</span>')+(r.count?' <small>'+r.count+'席</small>':'')+'</button>').join('')+'</div>')
     document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>visitRoom(+b.dataset.room))
   }
@@ -1326,9 +1341,10 @@ function visitRoom(index,arrive){
   for(const link of inside.links){
     link.label??=link.index===11?'改札を通ってホームへ':link.index<0?'地上へ上がる':link.index===16?'奥の扉を調べる':rooms[link.index].name+' へ'
     if(ground.flight && link.index===ground.flight.to){
-      link.label=link.index===11?'階段を降りてホームへ':'階段を上がって地下街へ'
+      link.label=link.index===11?'階段を降りてホームへ':link.index===15?'階段を上がる':'階段を上がって地下街へ'
       link.use=takeFlight
     }else if(link.act)link.use=()=>link.act({toast,bank:teller})
+    else if(link.den)link.use=()=>hideout.use(link.den)
     else if(link.change)link.use=games.change
     else if(link.regular)link.use=iwao.talk
     else if(link.easel)link.use=mona.open
@@ -1386,8 +1402,10 @@ function exitFlight(f){
   // The two gates face opposite ways. Finish on the other side of the reader.
   visitRoom(f.to)
   const other=stationGate[f.to]
-  Object.assign(player,{x:other.x,z:other.z+3.72,dir:0})
-  yaw=Math.PI
+  Object.assign(player,{x:other.x,z:other.z+(other.out??3.72),dir:0})
+  if(f.to===15)hideout.arrive()
+  // In the narrow rooms there is no space behind the back: seen from the side, or from the front.
+  yaw=f.to===15?0:f.to===34?2.05:Math.PI
   pitch=.212
   zoom=4.26
 }
@@ -1529,6 +1547,7 @@ $('scopeOut').onclick=()=>{if(scope)scope.scale=Math.min(70,scope.scale+6)}
 const intoBath={label:'湯船に入る',use:()=>sitButton.click()}
 const outOfBath={label:'湯船から上がる',use:()=>sitButton.click()}
 const poseSpot={label:'記念撮影・ポーズ',use:()=>$('photo').click()}
+const stepsDown={label:'階段を下りる',use:takeFlight}
 function locateDoor() {
   const tower = player.gallery ? downstairs : atLighthouseDoor(player) ? upstairs : null
   let link,nearestDistance=1.53
@@ -1537,8 +1556,8 @@ function locateDoor() {
     if(distance<nearestDistance){nearestDistance=distance;link=door}
   }
   const flight=ground.flight
-  if(flight && Math.abs(player.x-flight.x)<1.29 && player.z<flight.z+1.57)
-    link=inside.links.find(a=>a.index===flight.to)
+  if(flight && Math.abs(player.x-flight.x)<(flight.w??1.29) && player.z<flight.z+(flight.w?.95:1.57))
+    link=inside.links.find(a=>a.index===flight.to)??stepsDown
   const metro=!inside && Math.abs(player.x-upper.x)<1.2 && player.z>upper.z-4.5 && player.z<upper.z+2.2
   const swim=player.swim===2?surface:player.swim?
     (player.gear===1?rideWave:player.gear===2?floatOff:player.gear===3?leaveRing:dive):rod.active() ? null : beachAction() || combing.context() || (embark(player)?enterWater:null)
@@ -1556,7 +1575,7 @@ function locateDoor() {
   const hill=player.room==='hill' && [1.69,5.17].some(z=>Math.hypot(player.x-20.69,player.z-z)<1.74)
   const poseHere=player.room==='sea' && player.x<30 && Math.hypot(player.x-28,player.z+18.96)<2.36
   const bath=inside && entrance?.name==='日和湯' && (player.seat?.slot.kind==='湯船' || nearbySeat(ground,player,seatNeighbors()).slot?.kind==='湯船')
-  const d = bath?(player.seat?outOfBath:intoBath):hill?telescope:poseHere?poseSpot:swim || (inside ? link || (ground.stair ? ascend : inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : hidden.context() || cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
+  const d = bath?(player.seat?outOfBath:intoBath):hill?telescope:poseHere?poseSpot:swim || (inside ? link || (ground.stair ? ascend : inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : hideout.context() || hidden.context() || cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
     || matches.nearby() || shogi.nearby() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby())
   const status=inside?'':cruise.status() || (player.room==='sea'&&player.gear&&!player.ticket&&!player.activity?
     (player.gear===3?'浮き輪':'サーフボード')+' 貸出中'+(player.swim?' ・ 浜に戻って返却':''):'')
@@ -1853,6 +1872,11 @@ function clickWalk(x, y) {
     if(washed.near)return washed.use()
     const route=world.route(player,{x:washed.x,z:washed.z})
     if(route.length){route.at(-1).link=washed;return setPath(route)}
+  }
+  if (hideout.tap(ray.ray)) {
+    path = []
+    keyboard.clear()
+    return
   }
   let seat = pickSeat(ground, ray.ray)
   if (corners.tap(ray.ray, Infinity, true)) {
@@ -2263,7 +2287,8 @@ function follow(dt) {
   const flight=ground.flight
   if(flight && Math.abs(x-flight.x)<1.39 && z<flight.z+2.54 && cos>.36){
     const down=flight.sign<0
-    eye.x=T.MathUtils.clamp(x+sin*1.5,flight.x-.86,flight.x+.86)
+    const w=flight.w?flight.w-.3:.86
+    eye.x=T.MathUtils.clamp(x+sin*1.5,flight.x-w,flight.x+w)
     eye.z=z+(down?3.33:3.68)
     eye.y=Math.min(down?2.23:2.28,y+(down?2.51:1.31)+pitch*.77)
     look.y=y+(down?.79:1.18)
@@ -2440,7 +2465,9 @@ function loop(now) {
   surfer.dir=(run<4.51?-half:half)+.21*Math.cos(run*.628)
   if(!player.swim && player.gear===2){player.gear=1;riding=null}
   watchers.update(sharedTime,time,()=>[player,...npcs,...onlineChat.nearby()])
-  const event=showFireworks(playing&&!inside&&!busyTable()?sharedTime:NaN,player,camera,music.ambience)
+  // Who watches through the cameras of the town: everything outdoors goes by where they hang.
+  let spy=games.spy,person=spy?.eyes??player
+  const event=showFireworks(playing&&!inside&&(!busyTable()||spy)?sharedTime:NaN,person,camera,spy?null:music.ambience)
   const alert=$('showAlert')
   alert.hidden=!event||!!scope||event.t>6.6||event.t< -25||!['sea','hill','island'].includes(player.room)
   if(!alert.hidden){
@@ -2474,6 +2501,9 @@ function loop(now) {
   matches.frame(now, time, beat)
   if (!inside) shogi.frame(now, Math.min(.1, elapsed), sky.night)
   games.frame(time, Math.min(.1, elapsed))
+  spy = games.spy
+  person = spy?.eyes ?? player
+  hideout.tick(time, playing && !inside)
   // Whoever walks on or opens something has seen enough of the machine.
   const watching = jukeShot.active(time) && inside?.plan?.i === 12 && !modal.open && player.action !== 'walk'
   if (watching) jukeShot.frame(time, camera, inside.machines[0].unit)
@@ -2491,11 +2521,11 @@ function loop(now) {
   if (stars.tick(time, elapsed, { base: camera, playing })) nearest = null
   const lens = byFire ? fire.camera : stars.camera && !photo.active() ? stars.camera : matches.active() ? matches.camera : shogi.active() ? shogi.camera : games.active() ? games.camera : watching ? jukeShot.camera : pouring ? glasses.camera : camera
   lens.updateMatrixWorld(true)
-  actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, player))
+  actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, person))
   cardRoom.tick(inside, [lens, time, beat, labels, ground, playing, player])
   // Seen through the player's own eyes while a machine is played.
   if (games.active() || watching || pouring || player.photo?.away) visuals[0].mesh.visible = false
-  if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground)
+  if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground, person)
   const company=playing?onlineChat.nearby():[],listener=playing?player:null
   const recital=playPiano(sharedTime,listener,company,seaside.pianoUntil)||playRoof(sharedTime,listener,company)
   recitals.tick(time, sharedTime, playing && !inside && [player, ...company].some(atPier))
@@ -2506,8 +2536,8 @@ function loop(now) {
   }
   showNames(labels, innerWidth, !inside && playing ? signBounds(lens,kit.signs,innerWidth,innerHeight) : [])
   if (playing && !inside) {
-    if (!modal.open) cats.step(time, player, actors, onlineChat.nearby)
-    drawStreet(time, player, sky.lamps, actors, onlineChat.nearby)
+    if (!modal.open) cats.step(time, person, actors, onlineChat.nearby)
+    drawStreet(time, person, sky.lamps, actors, onlineChat.nearby)
   }
   hidden.tick(time, !!inside || !playing)
   passing.tick(time)
@@ -2515,18 +2545,18 @@ function loop(now) {
   combing.tick(time, !!inside || !playing)
   if (!inside) angling.tick(time)
   rod.tick(time, elapsed, { playing, inside: !!inside, camera: camera.position, night: sky.night, others: playing && !inside ? onlineChat.nearby() : [] })
-  if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, player, { ...towerTime, night: sky.night })
+  if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, person, { ...towerTime, night: sky.night })
   if (!inside) hallFront.tick(time, lens.position, sky.lamps)
   if (!inside) southern.tick(lens.position)
   if (playing && !player.gallery) trail(time,player,climate)
   clap.tick(time)
-  if (climate.tick(time, studyOrigin || player, renderer.getPixelRatio(), programs.now())) renderer.shadowMap.needsUpdate = true
+  if (climate.tick(time, studyOrigin || person, renderer.getPixelRatio(), programs.now())) renderer.shadowMap.needsUpdate = true
   if (sky.tick(time, camera, elapsed, !!inside, player.gallery, sharedTime)) renderer.shadowMap.needsUpdate = true
   if(!inside){
     if(reefTick(player,lens,sharedTime/1000,elapsed,sky.night))renderer.shadowMap.needsUpdate=true
   if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
   if(!inside)shrine.tick(time,shogi.active()?lens.position:camera.position,sky.night,climate.season)
-  if(playing && !inside)staff.tick(time,player)
+  if(playing && !inside)staff.tick(time,person)
   if(!inside)arena.tick(time,elapsed,camera.position,[player,...seatNeighbors()],player,s=>toast(s,true))
   running.tick(time)
     if(player.swim && lens.position.y<-.61 && !matches.active()){
@@ -2534,7 +2564,7 @@ function loop(now) {
     }
   }
   // Shopkeepers stand outside and inside.
-  if(playing)keepers.tick(time,player)
+  if(playing)keepers.tick(time,person)
   if(playing)iwao.tick(time,elapsed)
   if(playing)mona.tick(time,Math.min(.1,elapsed),camera)
   if(playing)film.tick()
@@ -2555,7 +2585,11 @@ function loop(now) {
   }
   hallPreview.visible=!inside && Math.abs(lens.position.x-upper.x)<8 &&
     Math.abs(lens.position.z-upper.z)<16
-  renderer.render(lens === stars.camera && stars.scene || scene, lens)
+  // A camera of the town sends a dozen pictures a second; in between the last one stays.
+  if (!spy || spy.due) {
+    renderer.render(lens === stars.camera && stars.scene || scene, lens)
+    spy?.drawn()
+  }
   requestAnimationFrame(loop)
 }
 ring.visible = false
