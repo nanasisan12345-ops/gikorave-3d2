@@ -1,18 +1,17 @@
-// Clapping along in the karaoke box: a ring closes in on the button on every second beat.
+// Clapping along in the karaoke box: a ring closes in on the button on every second beat
+// (on the first of three in a waltz).
 // The points say how many claps fell on the beat.
-import { intro } from './karaoke-songs.js'
-
-const every = 2, good = .13, near = .25
+const good = .13, near = .25
 export class Claps {
   constructor(score) {
     this.score = score
-    this.total = Math.floor((score.end - intro) / every)
+    this.total = Math.floor((score.end - score.intro) / score.every)
     this.hits = new Map()
     this.stray = 0
   }
   // clock: seconds into the song.
   tap(clock) {
-    const { beat } = this.score, k = Math.round((clock / beat - intro) / every), off = Math.abs(clock - (intro + k * every) * beat)
+    const { beat, intro, every } = this.score, k = Math.round((clock / beat - intro) / every), off = Math.abs(clock - (intro + k * every) * beat)
     if (k < 0 || k >= this.total) return null
     if (off > near || this.hits.has(k)) { this.stray++; return 'miss' }
     this.hits.set(k, off <= good ? 1 : .6)
@@ -26,7 +25,7 @@ export class Claps {
   }
   // 1 just after a beat, 0 on the next one; null outside the song.
   ring(clock) {
-    const b = clock / this.score.beat - intro
+    const { intro, every } = this.score, b = clock / this.score.beat - intro
     return b < -every || b > (this.total - 1) * every + .2 ? null : 1 - ((b % every + every) % every) / every
   }
 }

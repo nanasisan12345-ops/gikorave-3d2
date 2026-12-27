@@ -109,13 +109,22 @@ with Placed(.2,1.4,0):
     for o in list(group.objects)[-3:]:o.data.transform(Matrix.Rotation(-.5,4,'Y'))
 export('karaoke-stand',22)
 
-# Screen 2.94 x 1.84 outside, .1 deep. The picture is drawn by the game at z=.112.
+# Screen 3.4 x 1.9125 (16:9) in a thin metal frame on a wall bracket, .13 deep, with a sound bar
+# below and a strip of light down each side. The picture is drawn by the game at z=.13.
 begin('Screen frame')
-extrude('Screen case',rounded(2.94,1.84,.05,0,0,3),.05,.1,black)
-for s in (-1,1):box('Bezel',s*1.43,0,.105,.06,1.8,.02,coal);box('Bezel',0,s*.88,.105,2.9,.06,.02,coal)
-box('Power lamp',1.3,-.88,.118,.04,.014,.006,'glow_58ff9a')
+w,h=3.4,1.9125
+box('Bracket',0,0,.03,1.2,.8,.06,coal)
+extrude('Screen case',rounded(w+.12,h+.12,.045,0,0,3),.09,.07,black)
+for s in (-1,1):
+    beam('Bezel side',(s*(w/2+.03),-h/2-.045,.126),(s*(w/2+.03),h/2+.045,.126),.045,'8d919e')
+    beam('Bezel rail',(-w/2-.05,s*(h/2+.03),.126),(w/2+.05,s*(h/2+.03),.126),.045,'8d919e')
+    beam('Bezel lip',(s*(w/2+.004),-h/2,.133),(s*(w/2+.004),h/2,.133),.012,black)
+    beam('Light case',(s*(w/2+.17),-h/2,.05),(s*(w/2+.17),h/2,.05),.09,coal)
+    beam('Light strip',(s*(w/2+.17),-h/2+.05,.1),(s*(w/2+.17),h/2-.05,.1),.035,'glow_ff7ac8' if s<0 else 'glow_6fdcff')
+box('Badge',0,-h/2-.03,.152,.2,.022,.006,'d8dce6');box('Power lamp',w/2-.12,-h/2-.03,.152,.03,.012,.006,'glow_58ff9a')
+extrude('Sound bar',rounded(1.9,.13,.05,0,-h/2-.2,3),.09,.13,black);box('Sound bar cloth',0,-h/2-.2,.158,1.8,.09,.01,'34323e')
+for i in range(30):box('Cloth rib',-.87+i*.06,-h/2-.2,.164,.008,.086,.004,'4a4856')
 export('karaoke-screen',25)
-
 # Loudspeaker hung from the ceiling. The origin is at the ceiling, the box tips down.
 begin('Hanging speaker')
 beam('Drop rod',(0,0,0),(0,-.62,0),.05,black);turn('Rose',[(-.03,.1),(0,.1)],black,n=12)
@@ -167,6 +176,9 @@ extrude('Tablet',rounded(.62,.44,.04,0,.22,3),0,.045,violet2);box('Tablet face',
 for o in list(group.objects)[before:]:o.data.transform(Matrix.Rotation(-.55,4,'X'))
 beam('Tablet leg',(0,.3,-.2),(0,.0,-.34),.05,violet)
 box('Tablet base',0,.012,-.1,.46,.024,.36,violet)
+for i in range(5):
+    turn('Tablet key',[(0,.018),(.01,.016),(.011,.003)],('ff6ac0','58b8ff','ffcf4a','6affa0','d8dce6')[i],-.16+i*.08,.024,.045,8)
+box('Tablet dock lamp',.2,.026,.06,.03,.008,.02,'glow_6affa0')
 export('karaoke-tablet',39)
 
 # Two sofas in wine velvet, seat .42 high. Four places each, 1.2 apart.

@@ -400,3 +400,10 @@
 - どれも検索結果の要約だけで確かめたもので、ページ全体は読んでいない。どの建物も写していない。寸法は街の縮尺で決めた（src/cinema-plan.js）。
 - マナー映像のネコ・係員・ほっかむりのネコは、この街のための自作。実在の啓発映像の登場人物の姿は使っていない。
 - 編集用ファイルは assets/cinema-star.blend、cinema-orbit.blend、cinema-sofa.blend、cinema-yunagi.blend、cinema-kuroneko.blend、cinema-lobby.blend、manners.blend。再生成には tools/blender/cinema_star.py などの同じ名前のスクリプト、cinema_lobby.py、popcorn.py、manners.py、光の焼き付けの litroom.py を使う。
+
+## 本当に歌えるカラオケ（2026-12-27）
+- 流れ（検索・予約・歌詞・履歴）は、利用者の手元のアプリ「JOY Karaoke」を読んで参考にした。コードと画面は写していない。
+- YouTube の決まり　[埋め込みプレーヤーのAPI](https://developers.google.com/youtube/iframe_api_reference)、[プレーヤーの設定](https://developers.google.com/youtube/player_parameters)、[開発者向けの方針](https://developers.google.com/youtube/terms/developer-policies)、[最低限の機能](https://developers.google.com/youtube/terms/required-minimum-functionality)、[検索の枠](https://developers.google.com/youtube/v3/determine_quota_cost)。
+- 選曲リストの動画の配信元　カラオケ歌っちゃ王、Stingray Karaoke、Zoom Karaoke、MAGICSING。1本ずつ公式の埋め込みプレーヤーで始まることを確かめた。埋め込みを禁じている所（Sing King、KaraFun、TJ、KY など）の動画は使っていない。
+- アリランの譜面　[John Chambers の abc 集](https://abcnotation.com/tunePage?a=trillian.mit.edu/~jc/music/abc/Korea/Arirang_G/0000)。Amazing Grace とアリランは古くから伝わる歌。伴奏はどちらもこの街で合成している。
+- 部屋の画面とタブレットの編集用ファイルは assets/karaoke.blend。再生成は tools/blender/karaoke.py。

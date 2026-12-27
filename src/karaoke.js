@@ -1,12 +1,13 @@
 // The private karaoke room, after the original plan. Fittings come from
-// tools/blender/karaoke.py; the picture on the screen and the songs are made here.
+// tools/blender/karaoke.py; what the screen shows is in karaoke-screen.js.
 import { T, half, flat, canvas, lampTex } from './art.js'
 import { enclosure } from './furnish.js'
-import { place, paint, flooring, beyond, wallRun, ceiling, solid, sheet, skirting, sans } from './origin-parts.js'
-import { songs, score, Backing, intro, bars } from './karaoke-songs.js'
-import { Claps } from './karaoke-beat.js'
+import { place, paint, beyond, wallRun, ceiling, solid, sheet, skirting } from './origin-parts.js'
+import { KaraokeUnit } from './karaoke-screen.js'
 
-const height = 3.55, W = 640, H = 400
+const height = 3.55
+// The large screen on the end wall: its middle and size; `eye`: from where it is looked at.
+export const wall = { x: .1, y: 1.93, w: 3.4, h: 3.4 * 9 / 16, eye: 1.6 }
 const chequers = (w, d) => {
   const map = canvas(256, 256, (c, s) => {
     for (let i = 0; i < 4; i++) {
@@ -23,237 +24,6 @@ const chequers = (w, d) => {
   map.repeat.set(Math.round(w / 1.48), d / 1.4667)
   map.offset.y = -(d / 1.4667 % 1)
   return new T.MeshLambertMaterial({ map })
-}
-
-/* ------------------------------------------------------------ the screen */
-const backdrops = {
-  sea(c, t) {
-    c.fillStyle = '#7cc4c0'
-    c.fillRect(0, 0, W, 215)
-    c.fillStyle = '#ffe9b0'
-    c.beginPath()
-    c.arc(470, 70, 30, 0, 7)
-    c.fill()
-    for (let i = 0; i < 5; i++) {
-      c.fillStyle = ['#5aa8b4', '#4a98a8', '#3f8a9e', '#347a92', '#2a6a84'][i]
-      c.beginPath()
-      c.moveTo(0, 215)
-      for (let x = 0; x <= W; x += 20) c.lineTo(x, 118 + i * 20 + 5 * Math.sin(x * .02 + i * 2 + t * (1 + i * .2)))
-      c.lineTo(W, 215)
-      c.fill()
-    }
-    const x = (t * 14) % (W + 120) - 60
-    c.fillStyle = '#fbf6e8'
-    c.fillRect(x - 34, 106, 68, 12)
-    c.fillRect(x - 14, 92, 34, 14)
-    c.fillStyle = '#d9483a'
-    c.fillRect(x, 78, 10, 14)
-  },
-  hill(c, t) {
-    c.fillStyle = '#8fd0e8'
-    c.fillRect(0, 0, W, 215)
-    c.fillStyle = '#ffffffc0'
-    for (let i = 0; i < 4; i++) {
-      const x = (i * 190 + t * 9) % (W + 160) - 80
-      for (const [a, b, r] of [[0, 0, 22], [24, 6, 17], [-24, 7, 16]]) {
-        c.beginPath()
-        c.arc(x + a, 40 + i % 2 * 26 + b, r, 0, 7)
-        c.fill()
-      }
-    }
-    for (const [col, y, k] of [['#7fbf7a', 130, 60], ['#5aa862', 165, 40]]) {
-      c.fillStyle = col
-      c.beginPath()
-      c.moveTo(0, 215)
-      for (let x = 0; x <= W; x += 20) c.lineTo(x, y + 18 * Math.sin((x + t * k) * .012))
-      c.lineTo(W, 215)
-      c.fill()
-    }
-    const hop = Math.abs(Math.sin(t * 5)) * 10
-    cat(c, 320, 168 - hop, 30)
-  },
-  fair(c, t) {
-    c.fillStyle = '#241f4a'
-    c.fillRect(0, 0, W, 215)
-    for (let i = 0; i < 9; i++) {
-      const x = 40 + i * 70, y = 34 + 14 * Math.sin(i * 1.1) + 3 * Math.sin(t * 2 + i)
-      c.fillStyle = (i + Math.floor(t * 2)) % 3 ? '#e0483a' : '#ffb45a'
-      c.beginPath()
-      c.ellipse(x, y, 17, 21, 0, 0, 7)
-      c.fill()
-    }
-    for (let i = 0; i < 3; i++) {
-      const age = (t * .45 + i / 3) % 1, x = 130 + i * 190
-      c.fillStyle = ['#ffd46a', '#ff7ac0', '#7fe0ff'][i]
-      c.globalAlpha = 1 - age
-      for (let j = 0; j < 16; j++) c.fillRect(x + Math.cos(j * Math.PI / 8) * age * 62, 110 + Math.sin(j * Math.PI / 8) * age * 62 + age * age * 22, 6, 6)
-      c.globalAlpha = 1
-    }
-    for (let i = 0; i < 4; i++) {
-      c.fillStyle = i % 2 ? '#c8433a' : '#3a6fb0'
-      c.fillRect(20 + i * 158, 160, 126, 16)
-      c.fillStyle = '#ffd98a'
-      c.fillRect(28 + i * 158, 176, 110, 39)
-    }
-  },
-}
-function cat(c, x, y, s) {
-  c.fillStyle = '#fffdf6'
-  c.strokeStyle = '#1d1512'
-  c.lineWidth = 3
-  c.beginPath()
-  for (const [i, [a, b]] of [[-.8, .1], [-.75, -.95], [-.3, -.6], [.3, -.6], [.75, -.95], [.8, .1], [.5, .6], [-.5, .6]].entries()) c[i ? 'lineTo' : 'moveTo'](x + a * s, y + b * s)
-  c.closePath()
-  c.fill()
-  c.stroke()
-  c.fillStyle = '#1d1512'
-  for (const q of [-1, 1]) c.fillRect(x + q * s * .32 - 2, y - s * .22, 4, s * .24)
-  c.fillStyle = '#d9402a'
-  c.beginPath()
-  c.moveTo(x - s * .16, y + s * .2)
-  c.lineTo(x + s * .16, y + s * .2)
-  c.lineTo(x, y + s * .42)
-  c.fill()
-}
-
-export class KaraokeUnit {
-  constructor() {
-    this.map = canvas(W, H, c => { this.c = c })
-    this.material = flat(0xffffff, { map: this.map, fog: false })
-    this.last = -1
-    this.demo = 0
-  }
-  get playing() { return this.song ? this.song.title : '' }
-  play(index, ctx, volume, ended) {
-    this.stop()
-    this.song = songs[index]
-    this.score = score(this.song)
-    this.claps = new Claps(this.score)
-    this.clock = 0
-    this.ended = ended
-    if (ctx) this.backing = new Backing(ctx, volume, this.song)
-  }
-  stop() {
-    this.backing?.stop()
-    this.backing = this.song = null
-    this.last = -1
-  }
-  tick(time) {
-    const dt = Math.min(.2, Math.max(0, time - (this.time ?? time)))
-    this.time = time
-    if (this.song) {
-      this.clock += dt
-      if (this.backing) this.clock = this.backing.tick(this.clock)
-      if (this.clock > this.score.total * this.score.beat) {
-        const { ended } = this
-        this.stop()
-        this.thanks = time + 5
-        ended?.()
-      }
-    }
-    if (time - this.last < (this.song ? .05 : .16) && time >= this.last) return
-    this.last = time
-    this.draw(time)
-    this.map.needsUpdate = true
-  }
-  text(s, x, y, size, color, edge) {
-    const { c } = this
-    c.font = `bold ${size}px ${sans}`
-    c.textBaseline = 'middle'
-    if (edge) {
-      c.lineJoin = 'round'
-      c.lineWidth = size * .2
-      c.strokeStyle = edge
-      c.strokeText(s, x, y, W - 40)
-    }
-    c.fillStyle = color
-    c.fillText(s, x, y, W - 40)
-  }
-  bars(notes, beat, start) {
-    const { c } = this, low = Math.min(...notes.map(n => n.midi)), x = b => 30 + (b - start) / bars * (W - 60)
-    c.fillStyle = '#17181d'
-    c.fillRect(0, 215, W, H - 215)
-    c.fillStyle = '#ffffff12'
-    for (let i = 0; i < 5; i++) c.fillRect(0, 234 + i * 20, W, 1)
-    for (const n of notes) {
-      const past = n.at < beat, y = 312 - (n.midi - low) * 5.4
-      c.fillStyle = past ? '#f2c43a' : '#6f7280'
-      c.fillRect(x(n.at) + 1, y, n.length / bars * (W - 60) - 4, 9)
-      if (past && beat < n.at + n.length) {
-        c.fillStyle = '#fff6c8'
-        c.fillRect(x(n.at) + 1, y, (beat - n.at) / bars * (W - 60), 9)
-      }
-    }
-    c.fillStyle = '#ffffff'
-    c.fillRect(x(Math.min(start + bars, Math.max(start, beat))) - 1.5, 222, 3, 100)
-  }
-  draw(time) {
-    const { c } = this
-    c.textAlign = 'center'
-    if (!this.song) {
-      const song = songs[Math.floor(time / 9) % songs.length], { notes } = this['demo' + song.title] ??= score(song), beat = intro + time % 9 / 9 * bars
-      backdrops[song.scene](c, time)
-      this.bars(notes.filter(n => n.line === 0), beat, intro)
-      const done = time < (this.thanks ?? 0)
-      this.text(done ? 'おつかれさまでした！' : '♪ ' + song.title, W / 2, 108, 46, '#ffffff', '#23204a')
-      this.text(done ? 'もう一曲どうぞ' : 'タブレットで曲をえらんでください', W / 2, 356, 27, '#ffe6a0')
-      return
-    }
-    const { score: s, song } = this, beat = this.clock / s.beat, line = Math.max(0, Math.min(song.words.length - 1, Math.floor((beat - intro) / bars))), start = intro + line * bars
-    backdrops[song.scene](c, this.clock)
-    this.bars(s.notes.filter(n => n.line === line), beat, start)
-    if (beat < intro - .5) {
-      this.text(song.title, W / 2, 96, 54, '#ffffff', '#23204a')
-      this.text(song.note, W / 2, 158, 26, '#ffe6a0', '#23204a')
-    }
-    if (beat > s.end) return this.text('おつかれさまでした！', W / 2, 356, 34, '#ffe6a0')
-    // The words fill with colour as they are sung.
-    const words = song.words[line], sung = s.notes.filter(n => n.line === line && n.at <= beat), n = sung.at(-1)
-    const part = n ? (n.i + Math.min(1, (beat - n.at) / n.length)) / 12 : 0
-    this.text(words, W / 2, 356, 38, '#ffffff', '#23204a')
-    const wide = Math.min(W - 40, c.measureText(words)?.width ?? W)
-    c.save()
-    c.beginPath()
-    c.rect(W / 2 - wide / 2 - 4, 326, (wide + 8) * part, 60)
-    c.clip()
-    this.text(words, W / 2, 356, 38, '#ff6fae', '#ffffff')
-    c.restore()
-  }
-  dispose() {
-    this.stop()
-    this.map.dispose()
-    this.material.dispose()
-  }
-}
-
-// Choosing a song, from the tablet, the machine or the microphone.
-export function songBook({ panel, toast, close, sound, volume, paid = () => '', singing = () => {} }) {
-  return unit => {
-    panel('カラオケ', unit.playing ? '<p id="nowSinging"></p>' : '<p>歌いたい曲をえらんでください。</p>')
-    const box = document.getElementById('contents'), now = document.getElementById('nowSinging')
-    if (now) now.textContent = '「' + unit.playing + '」を歌っています'
-    const button = (text, note, use) => {
-      const b = document.createElement('button')
-      b.className = 'streetChoice'
-      b.textContent = text
-      if (note) {
-        const s = document.createElement('small')
-        s.textContent = note
-        b.append(s)
-      }
-      b.onclick = () => { close(); use() }
-      box.append(b)
-    }
-    for (const [i, song] of songs.entries()) button('♪ ' + song.title, song.note, () => {
-      unit.play(i, sound(), volume, () => {
-        const { used, points } = unit.claps
-        toast(used ? '手拍子 ' + points + '点！　' + paid('karaoke', points) : 'おつかれさまでした！')
-      })
-      singing(unit)
-      toast('♪ ' + song.title + '　画面の歌詞と手拍子のボタンにあわせてどうぞ')
-    })
-    if (unit.playing) button('演奏をとめる', '', () => unit.stop())
-  }
 }
 
 /* --------------------------------------------------------------- the room */
@@ -330,9 +100,9 @@ function chamber(p, updates) {
   }
   // End wall: the large screen between two hanging speakers.
   const unit = new KaraokeUnit()
-  place(k, 'karaoke-screen', .1, 1.86, -Z)
-  const picture = new T.Mesh(new T.PlaneGeometry(2.8, 1.7), unit.material)
-  picture.position.set(.1, 1.86, -Z + .13)
+  place(k, 'karaoke-screen', wall.x, wall.y, -Z)
+  const picture = new T.Mesh(new T.PlaneGeometry(wall.w, wall.h), unit.material)
+  picture.position.set(wall.x, wall.y, -Z + .13)
   root.add(picture)
   k.glow(.1, 1.9, -Z + .5, 5.4, 0x6fd0d0, .16)
   k.light(.1, .01, -Z + 1.2, 5.2, 3, 0x7fd8d8, .3)
@@ -367,9 +137,9 @@ function chamber(p, updates) {
       r(0, 0, .5, .32, '#0f2a30')
       r(0, 0, .5, .07, '#9af2d8')
       t('曲をえらぶ', .25, .037, .046, '#0f2a30')
-      for (const [i, s] of songs.entries()) {
+      for (const [i, s] of ['曲名でさがす', '歌手でさがす', '予約リスト'].entries()) {
         r(.02, .09 + i * .074, .46, .062, ['#2f7f7c', '#5a48c0', '#a03a7a'][i])
-        t('♪ ' + s.title, .25, .123 + i * .074, .042, '#fffdf2')
+        t(s, .25, .123 + i * .074, .042, '#fffdf2')
       }
     }, 700))
   })
@@ -431,6 +201,7 @@ function chamber(p, updates) {
     }
     spots.instanceMatrix.needsUpdate = true
   })
+  unit.screen = { ...wall, z: -90 - Z + .13 }
   return [{ unit, seat: null }]
 }
 

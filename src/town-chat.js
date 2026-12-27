@@ -171,6 +171,7 @@ export function townChat(player, scene, onExit, options) {
     options.easel?.disconnect()
     options.dome?.disconnect()
     options.hideout?.disconnect()
+    options.karaoke?.disconnect()
     live.disconnect()
     if (options.music) options.music.shared = false
     const old = socket
@@ -248,6 +249,7 @@ export function townChat(player, scene, onExit, options) {
         options.easel?.connect(self.id, !!m.easel)
         options.dome?.connect(!!m.dome)
         options.hideout?.connect(!!m.hideout)
+        options.karaoke?.connect(self.id, !!m.karaoke)
         live.connect(self.id)
         // A town server from before the purses would not understand.
         if (m.bank) options.bank?.connect(send)
@@ -280,6 +282,8 @@ export function townChat(player, scene, onExit, options) {
         options.dome?.receive(m)
       } else if (m.type === 'hideout') {
         options.hideout?.receive(m)
+      } else if (m.type === 'karaoke') {
+        options.karaoke?.receive(m)
       } else if (m.type === 'shogiError') {
         options.toast(m.text)
         options.shogiError?.(m.text)
@@ -398,6 +402,13 @@ export function townChat(player, scene, onExit, options) {
       send({type:'hideout',...payload})
       return true
     },
+    karaoke(payload) {
+      if (!self || socket?.readyState!==1) return false
+      send({type:'karaoke',...payload})
+      return true
+    },
+    // The microphone of the karaoke box uses the town's own voice line.
+    voice: { sing: live.sing, hush: live.hush, get state() { return live.singing() } },
     // Behind the monitors: people of the streets are shown although one sits in a room.
     watch: guests.watch,
     muted: (id) => muted.has(id),

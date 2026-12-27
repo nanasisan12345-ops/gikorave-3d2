@@ -1,0 +1,87 @@
+/* The karaoke box: YouTube's player on the screen, the bar below it and the book of songs. */
+#karaoke[hidden], #karaokePlayer[hidden], #songBook[hidden] { display:none }
+#karaokePlayer { position:fixed; z-index:13 }
+#karaokePlayer.on { background:#000 }
+#karaokePlayer iframe { display:block; width:100%; height:100%; border:0 }
+#karaokeBar { position:fixed; z-index:5; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 12px; padding:9px 12px; border-radius:14px; background:#141331f2; box-shadow:inset 0 0 0 1px #8f7bff40; box-sizing:border-box }
+#karaokeBar .song { min-width:0 }
+#karaokeBar b { display:block; font-size:16px; line-height:1.4; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#karaokeBar small, #karaokeNext { display:block; font-size:13px; line-height:1.45; min-height:1.45em; color:#cfd3f5; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#karaokeNext { grid-column:1; color:#ffd9ee }
+#karaokeBar .deeds { grid-column:2; grid-row:1; display:flex; gap:6px; align-items:start }
+#karaokeBar .cheers { grid-column:2; grid-row:2; display:flex; gap:6px; align-items:center; justify-content:flex-end; min-width:0 }
+#karaoke button { padding:8px 12px; border:0; border-radius:9px; background:#2c2a5c; color:#fff; font:inherit; font-size:13px; line-height:1.3; white-space:nowrap; cursor:pointer }
+#karaoke button:hover { background:#3b3879 }
+#karaoke button:focus-visible, #songBook :is(input, a):focus-visible { outline:2px solid #ffd18c; outline-offset:1px }
+#karaoke button:disabled { opacity:.4; cursor:default }
+#karaoke button.pick { background:#ffd18c; color:#1c1838; font-weight:bold }
+#karaoke button.sing { background:#b8337d }
+#karaoke button.sing.on { background:#ff5fa8; color:#26071a; font-weight:bold }
+#karaokeBar .cheers button { padding:5px 10px; background:#23224a }
+#karaokeMood { order:-1; flex:1 1 auto; min-width:0; text-align:right; font-size:12px; color:#ffd9ee; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#songBook { position:fixed; z-index:14; display:flex; flex-direction:column; border-radius:14px; background:#141331; box-shadow:inset 0 0 0 1px #8f7bff55, 0 8px 26px #0008; box-sizing:border-box; overflow:hidden }
+#songBook .top { display:flex; flex-wrap:wrap; gap:6px; padding:9px 9px 7px; border-bottom:1px solid #ffffff1c }
+#songBook .tabs { display:flex; flex-wrap:wrap; gap:4px; flex:1 }
+#songBook .tabs button, #songBook .chips button { padding:6px 9px; background:#23224a; font-size:12.5px }
+#songBook button[aria-pressed=true]:not(.star) { background:#8f7bff; color:#120f2c; font-weight:bold }
+#songBook .shut { align-self:start; padding:6px 9px; background:none; box-shadow:inset 0 0 0 1px #ffffff40 }
+#songBook .pages { flex:1; min-height:0; display:flex; flex-direction:column; gap:7px; padding:8px 9px 0 }
+#songBook input[type=search] { width:100%; box-sizing:border-box; padding:10px 11px; border:1px solid #8f7bff70; border-radius:9px; background:#0d0c24; color:#fff; font:inherit; font-size:16px }
+#songBook .chips { display:flex; gap:4px; overflow-x:auto; flex:none; padding-bottom:4px; scrollbar-width:thin }
+#songBook .songs { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:12px }
+#songBook .songRow { display:flex; align-items:center; gap:6px; padding:6px 0; border-bottom:1px solid #ffffff14 }
+#songBook .songRow > span:not(.no) { flex:1; min-width:0 }
+#songBook .songRow b { display:block; font-size:14.5px; line-height:1.35; overflow-wrap:anywhere }
+#songBook .songRow small { display:block; font-size:12px; line-height:1.4; color:#bfc4ea; overflow-wrap:anywhere }
+#songBook .songRow.now b { color:#ffb0d8 }
+#songBook .no { flex:none; width:24px; text-align:center; font-size:13px; color:#ffd18c }
+#songBook .star { flex:none; width:34px; padding:7px 0; background:none; color:#9a9cc8; font-size:18px; line-height:1 }
+#songBook .star.on { color:#ffd18c }
+#songBook .book { flex:none; background:#ffd18c; color:#1c1838; font-weight:bold }
+#songBook .more { display:block; width:100%; margin:10px 0 4px; padding:10px }
+#songBook p { margin:9px 2px; font-size:13px; line-height:1.6; color:#d8dbf6 }
+#songBook .fine { font-size:11.5px; color:#a9adda }
+#songBook a { color:#b9adff }
+#songBook .seek { display:block; margin:10px 2px; font-size:13px; line-height:1.5 }
+#songBook .step { display:flex; align-items:center; gap:8px; padding:9px 2px; border-bottom:1px solid #ffffff14; font-size:14px }
+#songBook .step span { flex:1; min-width:0 }
+#songBook .step output { min-width:44px; text-align:center; font-weight:bold }
+#songBook .step button { width:38px; padding:8px 0; font-size:16px }
+#songBook .step small, #songBook .check small { display:block; font-size:12px; line-height:1.5; color:#bfc4ea }
+#songBook .slide { display:flex; align-items:center; gap:10px; padding:10px 2px; font-size:14px }
+#songBook .slide input { flex:1; min-width:0; accent-color:#ffd18c }
+#songBook .check { display:flex; gap:9px; align-items:start; padding:10px 2px; font-size:14px }
+#songBook .check input { width:19px; height:19px; margin:1px 0; accent-color:#ffd18c }
+#singHere[hidden] { display:none }
+#game.karaoke :is(#tips, #audioDock, #livePanel, #sleeveTip, #facility, #controls, #nearActions), body:has(#game.karaoke) #labels { visibility:hidden }
+#game.songbook #chat { visibility:hidden }
+/* Never over the player. */
+body:has(#game.karaoke) #toast { top:auto; bottom:12px; z-index:15 }
+body:has(#game.karaoke) #clap { bottom:var(--clap-foot) !important; left:var(--clap-side) }
+@media (orientation:landscape) and (max-width:1100px) {
+  #karaokeBar { grid-template-columns:minmax(0,1fr); padding:7px 9px }
+  #karaokeBar :is(.deeds, .cheers) { grid-column:1; grid-row:auto }
+  #karaokeBar .cheers { justify-content:flex-start }
+  #karaokeMood { order:5; text-align:left }
+}
+@media (orientation:landscape) and (max-height:480px) {
+  #karaokeNext { display:none }
+  #karaokeBar { gap:3px }
+  #karaokeBar .song { display:flex; gap:10px }
+  #karaokeBar .song small { flex:1; min-width:0 }
+  #karaokeBar .song b { max-width:55%; font-size:14px }
+  #karaoke #karaokeBar button { padding:5px 9px }
+}
+@media (orientation:portrait) {
+  #karaokeBar { grid-template-columns:minmax(0,1fr) }
+  #karaokeBar :is(.deeds, .cheers) { grid-column:1; grid-row:auto }
+  #karaokeBar .deeds button { flex:1; min-height:42px; padding:8px 4px }
+  #karaokeBar .cheers { flex-wrap:wrap; justify-content:flex-start }
+  #karaokeBar .cheers button { flex:1; min-height:38px; padding:6px 4px }
+  #karaokeMood { order:5; flex:1 0 100%; min-height:1.4em; text-align:left }
+  #songBook .tabs button { min-height:38px }
+}
+/* A low window: news over the chat, not over the buttons of the bar. */
+@media (max-height:480px) { body:has(#game.karaoke) #toast { left:12px; right:auto; bottom:12px; transform:none; max-width:min(38vw,320px); white-space:normal; border-radius:18px } }
+/* In the room itself: news above the button for clapping, not on it. */
+body:has(#clap:not([hidden])):not(:has(#game.karaoke)) #toast { margin-bottom:84px }

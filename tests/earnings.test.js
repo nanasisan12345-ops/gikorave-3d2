@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { amount, left, pay, today, words, works } from '../src/earnings.js'
 import { arrived, newcomer, purse } from '../src/wallet.js'
 import { Claps } from '../src/karaoke-beat.js'
-import { intro, score, songs } from '../src/karaoke-songs.js'
+import { score, songs } from '../src/karaoke-songs.js'
 import { orderFor, same } from '../src/shop-help.js'
 
 const store = () => { const db = new Map(); return { getItem: k => db.get(k) ?? null, setItem: (k, v) => db.set(k, v) } }
@@ -43,7 +43,7 @@ test('clapping on the beat gives full points, drumming at random does not', () =
   for (const song of songs) {
     const s = score(song), on = new Claps(s), wild = new Claps(s)
     assert(on.total > 20)
-    for (let k = 0; k < on.total; k++) assert.equal(on.tap((intro + k * 2) * s.beat + .05), 'nice')
+    for (let k = 0; k < on.total; k++) assert.equal(on.tap((s.intro + k * s.every) * s.beat + .05), 'nice')
     assert.equal(on.points, 100)
     for (let t = 0; t < s.total * s.beat; t += .12) wild.tap(t)
     assert(wild.points < 40, song.title + ' ' + wild.points)

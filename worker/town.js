@@ -26,6 +26,7 @@ import { Cards } from './cards.js'
 import { Easel } from './easel.js'
 import { Dome } from './dome.js'
 import { Hideout } from './hideout.js'
+import { Karaoke } from './karaoke.js'
 import { roomAt, galleryPoint } from '../src/town.js'
 import { canChoose, programAt, snapshot, venues } from '../src/venue-program.js'
 
@@ -52,6 +53,7 @@ export class Town extends DurableObject {
   easel = new Easel(this, this.ctx.storage.kv)
   dome = new Dome(this, this.ctx.storage.kv)
   hideout = new Hideout(this)
+  karaoke = new Karaoke(this, this.ctx.storage.kv)
   programs = {}
 
   constructor(ctx, env) {
@@ -128,6 +130,7 @@ export class Town extends DurableObject {
     this.live.close(ws, member, true)
     ws.serializeAttachment(null)
     if (member.id) this.broadcast({ type: 'left', id: member.id })
+    if (member.id && member.box) this.karaoke.left(Date.now())
     if (code) ws.close(code, 'ended')
   }
   webSocketClose(ws) {
@@ -211,6 +214,12 @@ export class Town extends DurableObject {
       ws.serializeAttachment(state)
       if (raw.length > 64 || state.tableActions > 24) return
       return this.hideout.handle(ws, state, msg, now)
+    }
+    if (state.id && msg?.type === 'karaoke') {
+      state.tableActions = (state.tableActions || 0) + 1
+      ws.serializeAttachment(state)
+      if (raw.length > 160 || state.tableActions > 40) return
+      return this.karaoke.handle(ws, state, msg, now)
     }
     if (state.id && msg?.type === 'notes') {
       if (raw.length > 512) return
@@ -324,6 +333,7 @@ export class Town extends DurableObject {
         this.easel.moved(ws, now)
         this.dome.moved(ws, now)
         this.hideout.moved(ws, now)
+        this.karaoke.moved(ws, now)
       }
       return
     }
@@ -363,7 +373,7 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, easel: true, dome: true, hideout: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, easel: true, dome: true, hideout: true, karaoke: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
         match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose

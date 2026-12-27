@@ -2216,7 +2216,7 @@ header #status[hidden], #status [hidden] { display:none; }
 #cinemaBar button { flex:none; padding:8px 11px; font-size:13px }
 #cinemaBar button[hidden] { display:none }
 #game.cinema :is(#tips, #audioDock, #livePanel, #sleeveTip), body:has(#game.cinema) #labels { visibility:hidden }
-#game.cinema #toast { top:auto; bottom:150px }
+body:has(#game.cinema) #toast { top:auto; bottom:150px }
 @media (max-height: 500px) { #game.cinema :is(#facility, #controls) { display:none } }
 @media (max-width: 700px) {
   #cinemaBar { flex-wrap:wrap; padding:8px 10px }

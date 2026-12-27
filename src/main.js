@@ -23,7 +23,7 @@ import { hackGame } from './hack-game.js'
 import { retroGame } from './retro-game.js'
 import { hideout as secretDen } from './hideout.js'
 import { facesBy } from './favor-book.js'
-import { songBook } from './karaoke.js'
+import { karaokeRoom } from './karaoke-room.js'
 import { karaokeHouse } from './karaoke-front.js'
 import { busStop, busLines } from './busstop.js'
 import { stadium } from './stadium.js'
@@ -411,6 +411,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   bank,
   easel: mona,
   dome: { connect: ok => stars.connect(ok), disconnect: () => stars.disconnect(), receive: m => stars.receive(m) },
+  karaoke: { connect: (...args) => sing.connect(...args), disconnect: () => sing.disconnect(), receive: m => sing.receive(m) },
   hideout: { connect: ok => hideout.connect(ok), disconnect: () => hideout.disconnect(), receive: m => hideout.receive(m) },
   cards: { connect: (...args) => cardRoom.connect(...args), disconnect: () => cardRoom.disconnect(), receive: m => cardRoom.receive(m) },
   cruise,
@@ -546,7 +547,6 @@ document
   .forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)))
 const teller=banking({panel,toast,wallet:()=>ownPurse,line:bank,modal})
 const paidFor=(work,result)=>thanksFor(ownPurse.work(work,result))
-let singer=null
 const picker = avatarPicker(player, robe, worn), openCloset = closet(player, panel, picker.redraw, toast, worn)
 const barAudio=()=>{if(music.volume)music.unlock();return music.ctx},barLevel=()=>music.mutedByUser?0:music.volume
 const barman=()=>keepers.people.find(p=>p.indoor&&!p.hidden)
@@ -590,8 +590,10 @@ const games=arcade({cards:cardRoom.game,den:denGames,player,panel,toast,wallet:(
     stepSeat(player,1)
   },
   still(){path=[];keyboard.clear();ring.visible=false;drag=null;$('toast').hidden=true}})
-const sing=songBook({panel,toast,close:()=>modal.close(),paid:paidFor,singing:unit=>{singer=unit},
-  sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume})
+const sing=karaokeRoom({player,box:()=>place==='door90'?inside?.machines?.[0]?.unit:null,online:()=>onlineChat,now:()=>programs.now(),toast,modal,game:$('game'),voiceGain:$('liveGain'),paid:paidFor,
+  sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
+  sit:()=>{if(nearbySeat(ground,player,seatNeighbors()).slot)$('sit').click()},
+  gesture:id=>{if(!player.seat&&perform(player,id,time))onlineChat.gesture(id)}})
 const jukeShot=closeUp()
 const jukeMenu=jukeboxMenu({jukebox,panel,modal,toast,quiet:()=>!music.volume,shared:()=>programs.shared,choose:(op,id)=>programs.choose('bar',op,id),watch(){if(!player.seat)jukeShot.start(time)}})
 const busyTable=()=>matches.active()||shogi.active()||games.active()
@@ -1359,7 +1361,7 @@ function visitRoom(index,arrive){
     else if(link.regular)link.use=iwao.talk
     else if(link.easel)link.use=mona.open
     else if(link.locker)link.use=()=>showPrizes(panel,ownPurse.prizes,renderer)
-    else if(link.songs)link.use=()=>sing(inside.machines[0].unit)
+    else if(link.songs)link.use=()=>sing.open('find')
     else if(link.juke){inside.machines[0].unit.connect(jukebox);link.use=jukeMenu.open}
     else if(link.roof)link.use=climbOut
     else if(link.to)link.use=()=>climb(link.to)
@@ -1652,6 +1654,7 @@ function closeInterior() {
   iwao.leave()
   mona.leave()
   film.close()
+  sing.left()
   stars.leave()
   for (const p of [clerk, visitor]) {
     lives.get(p)?.stop()
@@ -1771,7 +1774,7 @@ const running = hurdleRun(arena, { player, clock: () => time, busy: () => !!insi
 const recitals = pierRecital({ root: outside, player, music, toast, busy: () => modal.open || photo.active(), listeners: () => pierCrowd.members,
   positions: p => { const v = visuals[actors.indexOf(p)]; return v && !p.hidden ? v.mesh.position : null },
   fly: (from, to, poi, at) => passing.give(from, to, poi, at), cheer: at => pierCrowd.cheer(at), pay: r => ownPurse.work('piano', r), walletReady: () => !!ownPurse?.online })
-const clap = clapButton({ unit: () => inside?.machines?.[0]?.unit === singer ? singer : null, clock: () => time, busy: () => modal.open || photo.active() })
+const clap = clapButton({ unit: () => sing.clapping(), clock: () => time, busy: () => modal.open || photo.active() })
 arena.onFinish = race => { const t = paidFor('hurdles', race); return t && '　' + t }
 // After the signal the runner keeps to the lane; the visitor only has to leap.
 arena.onStart = lane => { path = [{ x: finishLine - 1.6, z: laneAt(lane) }] }
@@ -2227,7 +2230,7 @@ const eye = new T.Vector3(),
 const resolveCamera = createOrbit()
 let peek=0
 function follow(dt) {
-  if (film.frame(camera, dt)) return
+  if (film.frame(camera, dt) || sing.frame(camera, dt)) return
   if (player.activity?.kind==='wheel' && player.seat?.slot.ride) {
     if (!wheelOverview) {
       // Look out through the window on the side facing the selected view.
@@ -2546,7 +2549,7 @@ function loop(now) {
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, person))
   cardRoom.tick(inside, [lens, time, beat, labels, ground, playing, player])
   // Seen through the player's own eyes while a machine is played.
-  if (games.active() || film.active || watching || pouring || player.photo?.away) visuals[0].mesh.visible = false
+  if (games.active() || film.active || sing.active || watching || pouring || player.photo?.away) visuals[0].mesh.visible = false
   if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground, person)
   const company=playing?onlineChat.nearby():[],listener=playing?player:null
   const recital=playPiano(sharedTime,listener,company,seaside.pianoUntil)||playRoof(sharedTime,listener,company)
@@ -2590,6 +2593,7 @@ function loop(now) {
   if(playing)iwao.tick(time,elapsed)
   if(playing)mona.tick(time,Math.min(.1,elapsed),camera)
   if(playing)film.tick()
+  if(playing)sing.tick()
   if(inside?.film){inside.film.watching=film.active;inside.film.covered=film.showing}
   filmSound(playing&&!document.hidden?inside?.film:null,player,film.active)
   const minute = towerTime.minute

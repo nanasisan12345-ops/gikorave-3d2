@@ -142,17 +142,19 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
     $('resumeLive').hidden = true
     end(busy ? '移動または切断のため配信・受信を終了しました' : '', false)
   }
-  async function start(camera) {
+  // `song`: a voice over music. The usual clean-up for talking would swallow long notes; the echo is
+  // only taken out for somebody without headphones, or the others would hear the music twice.
+  async function start(camera, song) {
     const channel = +selector.value
     if (cast || !self || !venue(room) || !channel || $('cast').disabled) return
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection)
       return end('配信には HTTPS とカメラ・マイクに対応したブラウザが必要です')
-    const attempt = cast = { camera, channel }
+    const attempt = cast = { camera, channel, song }
     note = camera ? 'カメラとマイクの許可を確認中…' : 'マイクの許可を確認中…'
     render()
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: true,
+        audio: song ? { echoCancellation: !song.headphones, noiseSuppression: false, autoGainControl: false, channelCount: 1 } : true,
         video: camera && { width: { ideal: 854, max: 854 }, height: { ideal: 480, max: 480 }, frameRate: { ideal: 15 } },
       })
       if (cast !== attempt) return stop(stream)
@@ -319,7 +321,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
     const audible = []
     for (const s of subscriptions.values()) {
       const p = s.room === room && find(s.host)
-      const distance = p && !p.hidden ? Math.hypot(p.x - player.x, p.z - player.z) : Infinity
+      const distance = p && !p.hidden ? Math.min(venue(room)?.speakers ? 1 : Infinity, Math.hypot(p.x - player.x, p.z - player.z)) : Infinity
       if ((s.distance <= listenRadius) !== (distance <= listenRadius)) dirty = true
       s.distance = distance
       if (distance >= leaveRadius) {
@@ -336,7 +338,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
       if (s.audio && p) audible.push([s, p])
     }
     for (const [s, p] of audible) {
-      s.audio.update(soundPath(player, p, camera, ground, audible.filter(([other]) => other.distance < 12).length),
+      s.audio.update(venue(room)?.speakers ? { gain: 1, pan: 0, cutoff: 18000 } : soundPath(player, p, camera, ground, audible.filter(([other]) => other.distance < 12).length),
         +gain.value / 100)
     }
     if (dirty) render()
@@ -384,6 +386,14 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
   }
   return {
     frame, receive, directory, bind,
+    // For the karaoke box: one button there instead of the panel.
+    sing: headphones => start(false, { headphones }),
+    hush: () => cast && end('マイクを切りました'),
+    singing: () => ({
+      on: !!cast?.ready, asking: !!cast && !cast.ready, note: cast?.ready ? '' : note, free: !!selector.value,
+      voices: channels.filter(c => c.room === room).map(c => c.host === self ? 'あなた' : peers.get(c.host) || 'ゲスト'),
+      heard: channels.filter(c => c.room === room && c.host !== self).every(c => subscriptions.get(c.host)?.audio),
+    }),
     connect(id) {
       self = id
       signal('room', { room })
