@@ -316,7 +316,7 @@ for (const [no, power] of [[0, .46], [1, .46], [1, .9], [2, .46], [2, .96]]) tes
   try {
     for (let i = 0; i < 60 * 60 * 6; i++) {
       clock += 1000 / 60
-      if (i % 36 === 0 && a.w.balls && a.w.board('x')) { field.shoot(power); out++ }
+      if (i % 36 === 0 && a.w.balls && a.w.board('x')) { field.shoot(m.right && valid(a.w.pachi, m).round ? .96 : power); out++ }
       const state = () => valid(a.w.pachi, m)
       field.great = !!state().round
       field.wing = helping(state()) && !state().round
