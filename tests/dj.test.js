@@ -154,6 +154,15 @@ test('つなぐ: with the next bar, whatever the hands had left behind', () => {
   }
 })
 
+test('おまかせ and つなぐ put right what the switches had made silent', () => {
+  const s = fresh(), t = t0 + 9000
+  apply(s, load(s, 0, 2, t0)); for (const e of start(s, 0, t0, grids[2])) apply(s, e)
+  for (const e of [mix.flip(t0, 3, 2), mix.flip(t0, 4, 0), mix.knob(t0, at.trimA, 0), mix.knob(t0, at.master, 0)]) { assert(valid(e, t0)); apply(s, e) }
+  const plan = blend(s, t, { now: true })
+  assert(valid(['p', t, 0, plan], t)); apply(s, ['p', t, 0, plan]); reach(s, t + 40000)
+  assert.deepEqual(s.sw.slice(3, 5), [0, 2]); assert(loud(s, 1, t + 40000) > .8 && level(s, at.trimB, t + 40000) === .6 && level(s, at.master, t + 40000) === .72)
+})
+
 test('nonsense is not let through', () => {
   const ok = ['m', t0, 0, .5, 0]
   assert(valid(ok, t0))

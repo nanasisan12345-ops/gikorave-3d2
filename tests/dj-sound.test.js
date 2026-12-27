@@ -1,8 +1,8 @@
 // The sound of the DJ booth itself, without a browser: what goes in, what comes out.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Decks, band } from '../src/dj-deck.js'
-import { at } from '../src/dj-mix.js'
+import { Decks } from '../src/dj-deck.js'
+import { at, band, knob } from '../src/dj-mix.js'
 import { amount, effects } from '../src/dj-fx.js'
 
 const rate = 44100, block = 128
@@ -57,7 +57,48 @@ test('the bass goes when it is turned down, the rest stays; the filter does it b
     const after = rms(play(d, 400).out) / before
     assert(after >= least && after <= most, hz + ' Hz knob ' + knob + ': ' + after)
   }
-  assert.deepEqual([0, .5, 1].map(band), [0, 1, 1.55])
+  // ISO: gone at the left end. EQ: 26 dB less. To the right 6 dB more.
+  close(band(1, 0), 2, .01); assert.equal(band(0, 0), 0); close(band(0, 2), .05, .001); assert.equal(band(.5, 2), 1)
+})
+test('TRIM, MASTER LEVEL and the switches of the mixer', () => {
+  const heardWith = (...list) => { const d = setup(400); d.line.add([...full, run0, ...list]); play(d, 500); return [rms(play(d, 400).out), d] }, [as] = heardWith(['m', 0, at.volA, .5, 0]), base = ['m', 0, at.volA, .5, 0], db = v => 20 * Math.log10(v / as)
+  close(db(heardWith(base, knob(0, at.trimA, 1))[0]), 9, .6, 'TRIM 9 dB')
+  assert(heardWith(base, knob(0, at.trimA, 0))[0] < 1e-4 && heardWith(base, knob(0, at.master, 0))[0] < 1e-4)
+  close(db(heardWith(base, knob(0, at.master, .36))[0]), -12, .3, 'MASTER')
+  // The curves of the channel fader at half: late, even, early.
+  const curve = c => heardWith(base, ['s', 0, 1, c])[0]
+  assert(curve(0) < curve(1) * .4 && curve(2) > curve(1) * 1.8)
+  // The crossfader a little beside its end, and THRU.
+  const cross = (v, ...l) => heardWith(base, ['m', 0, 0, v, 0], ...l)[0]
+  assert(cross(.8, ['s', 0, 2, 0]) > as * .95 && cross(.8, ['s', 0, 2, 2]) < as * .35 && cross(.5, ['s', 0, 2, 2]) < as * .75)
+  assert(cross(1) < 1e-4 && cross(1, ['s', 0, 3, 1]) > as * .95 && cross(1, ['s', 0, 3, 2]) > as * .95 && cross(0, ['s', 0, 3, 2]) < 1e-4)
+  // SOUND COLOR FX off: the colour knob does nothing.
+  assert(cross(0, ['m', 0, at.filterA, .1, 0], ['s', 0, 5, 0]) > as * .9)
+  // Too loud: it never goes beyond full, and the CLIP lamp knows.
+  const [, loud] = heardWith(['m', 0, at.volA, 1, 0], knob(0, at.trimA, 1), knob(0, at.master, 1))
+  assert(loud.over > .1 && heardWith(base)[1].over < .01 && play(loud, 300).out.every(v => Math.abs(v) <= 1))
+})
+test('backwards, running down, and the sound of a paused CD player', () => {
+  // A song that goes up in pitch: backwards it goes down.
+  const d = setup(400), up = Int16Array.from({ length: rate * 20 }, (_, i) => { const t = i / rate; return Math.sin(2 * Math.PI * (200 * t + 20 * t * t)) * 16000 })
+  d.songs.get(0).l = d.songs.get(0).r = up
+  d.line.add([...full, ['d', 0, 0, 0, 2, 10000, 0, -1, 0, 0]])
+  const calm = play(d, 500).out, a = crossings(play(d, 1000).out), b = crossings(play(d, 1000).out)
+  assert(a > b + 30 && b > 300, a + ' ' + b)
+  // PAUSE in VINYL mode: lower and lower, then still, without a click.
+  const s = setup(400)
+  s.line.add([...full, run0, ['d', 1000, 0, 0, 0, 1400, 0, 1, 0, 0, 800]])
+  play(s, 1000)
+  const down = play(s, 400).out, end = play(s, 420).out
+  assert(crossings(down) < 135 && crossings(down) > 100 && crossings(end) < 60, crossings(down) + ' ' + crossings(end))
+  assert(jumpiest(down) < jumpiest(calm) * 2.2)
+  play(s, 200); assert(rms(play(s, 200).out) < 1e-5)
+  // In CDJ mode the spot goes on sounding, until CUE or PLAY.
+  const c = setup(400)
+  c.line.add([...full, run0, ['d', 1000, 0, 0, 0, 1000, 0, 1, 0, 0, -1]])
+  play(c, 1200); const on = play(c, 2000).out
+  assert(rms(on) > .1 && jumpiest(on) < jumpiest(calm) * 3, rms(on) + '')
+  c.line.add([['d', 3300, 0, 0, 0, 1000, 0, 1, 0, 0]]); play(c, 300); assert(rms(play(c, 200).out) < 1e-5)
 })
 test('the crossfader, the headphones and the clapping of the hall', () => {
   const d = setup(200, 3000)

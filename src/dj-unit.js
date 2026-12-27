@@ -6,7 +6,7 @@ import { drawFigure } from './avatar.js'
 import { halo, lacquer } from './beat-cabinet.js'
 import { rich, richGeometry } from './rich.js'
 import { Lamps, cover, drawList, drawScreen, gear, hotInks, mixerAt, mm, point, prints, screenSize, spots, table } from './dj-gear.js'
-import { at } from './dj-mix.js'
+import { at, songs, switches } from './dj-mix.js'
 import { amount, effects } from './dj-fx.js'
 import { faderOf } from './dj-moves.js'
 import neon from '../assets/dj/neon.json' with { type: 'json' }
@@ -243,19 +243,22 @@ export class DjUnit {
       const v = view.decks[i], song = v ? v.song : -1
       if (d.song !== song) { d.song = song; d.mark.visible = song >= 0; d.art.material.map = song >= 0 ? cover(song) : null; d.art.material.color.set(song >= 0 ? '#e4e6ee' : '#10131b'); d.art.material.needsUpdate = true; d.drawn = -9 }
       const on = song >= 0, runs = !!v?.runs
-      l.set(i + 'jog', runs ? white : 0x9fc4ff, runs ? .55 + .45 * beat : on ? .5 : .22)
+      // Half a minute before the end the ring flashes.
+      const last = runs && !v.loop && !v.back && songs[song].long - v.pos < 30000
+      l.set(i + 'jog', last ? red : runs ? white : 0x9fc4ff, last ? blink ? 1 : .12 : runs ? .55 + .45 * beat : on ? .5 : .22)
       l.set(i + 'play', green, runs ? 1 : on && blink ? .8 : .12)
       l.set(i + 'cue', orange, on ? runs || !blink ? 1 : .35 : .25)
       const p = this.panel?.decks[i], away = .02
       letters.forEach((c, k) => { const m = p ? p.hot[k] : k < 4 && on; l.set(i + 'cue' + c, m?.[1] ? orange : hot[k], m ? .56 : 0) })
       l.set(i + 'quantize', red, p && !p.quantize ? away : .5)
-      l.set(i + 'slip', red, p?.slip ? blink ? .6 : .25 : away)
+      // It blinks while the song goes on behind what is heard.
+      l.set(i + 'slip', red, p?.slip ? p.ghost === null || blink ? .6 : .15 : away)
       l.set(i + 'call', white, p?.call ? .35 : 0)
       l.set(i + 'vinyl', 0x3fb4ff, !p || p.vinyl ? .8 : 0); l.set(i + 'cdj', 0x3fb4ff, p && !p.vinyl ? .8 : 0)
       l.set(i + 'mastertempo', red, p?.keylock ? .8 : .1); l.set(i + 'keysync', white, p?.keysync ? .4 : 0)
       l.set(i + 'reset', green, !v || abs(v.rate - 1) < .0001 ? .8 : .1)
       for (const n of ['delete', 'memory']) l.set(i + n, red, p?.memory.length ? .6 : .12)
-      l.set(i + 'sync', white, v?.sync ? .4 : 0)
+      l.set(i + 'sync', white, v?.sync || v?.back && p?.synced ? .4 : 0)
       this.slide('direction' + i, p?.lever ?? 1)
       if (p) this.push('tempo' + i, v ? faderOf(v.rate, p.range) : this.own.get('tempo' + i) ?? .5)
       l.set(i + 'master', orange, on && view.on === i ? .5 : 0)
@@ -271,19 +274,22 @@ export class DjUnit {
       if (time - d.drawn > (this.near ? v.runs || v.held || v.pos !== d.pos ? .03 : p ? .12 : .4 : 1)) { d.drawn = time; const c = d.map.image.getContext('2d'); p?.browse ? drawList(c, i + 1, this.panel.rows, p.browse.sel, this.panel.top(p.browse.sel), song) : drawScreen(c, i + 1, v, v.sync ? view.bpm : undefined, p?.song === song ? p : null); d.map.needsUpdate = true }
       d.pos = v.pos
       const n = i + 1
-      this.turn('high' + n, L[at.highA + i]); this.turn('mid' + n, L[at.midA + i]); this.turn('low' + n, L[at.lowA + i]); this.turn('color' + n, L[at.filterA + i])
+      this.turn('high' + n, L[at.highA + i]); this.turn('mid' + n, L[at.midA + i]); this.turn('low' + n, L[at.lowA + i]); this.turn('color' + n, L[at.filterA + i]); this.turn('trim' + n, L[at.trimA + i])
       this.push('vol' + n, L[at.volA + i])
       for (const c of 'AB') l.set('cue' + c + n, orange, v.cue ? .6 : .14)
     })
-    this.push('vol3', 0); this.push('vol4', 0); this.push('cross', L[0])
+    this.push('vol3', 0); this.push('vol4', 0); this.push('cross', L[0]); this.turn('master', L[at.master])
+    switches.forEach((n, i) => this.slide(n, view.sw[i]))
     for (const n of [3, 4, 5]) for (const c of 'AB') l.set('cue' + c + n, orange, this.lit('cue' + c + n) ? .6 : .14)
     this.levels ??= [0, 0]
     const all = view.decks.map((v, i) => {
-      const loud = v.runs ? min(1, (v.level ?? L[at.volA + i] * (.34 + .3 * beat)) * 1.5) : 0
+      const loud = v.runs ? min(1, (v.level ?? .34 + .3 * beat) * 1.35) : 0
       return this.levels[i] = loud > this.levels[i] ? loud : near(this.levels[i], loud, 7)
     })
     const meter = (n, v) => { for (let k = 0; k < 15; k++) l.set('m' + n + k, k > 13 ? red : k > 9 ? orange : green, v * 15 > k + .3 ? 1 : .07) }
-    meter('1', all[0]); meter('2', all[1]); meter('3', 0); meter('4', 0); meter('L', max(...all) * .96); meter('R', max(...all) * .92)
+    meter('1', all[0]); meter('2', all[1]); meter('3', 0); meter('4', 0); // The master as it goes out, after everything.
+    const out = this.out = view.power === undefined ? max(...all) * L[at.master] / .72 : max(min(1, view.power * 2.3), near(this.out ?? 0, 0, 7))
+    meter('L', out * .98); meter('R', out * .94)
     /* effects */
     const place = gear.mixer.effects.indexOf(e.name)
     this.kind = near(this.kind ?? 0, place < 0 ? fx.kind / (effects.length - 1) : place / 13, 16)
@@ -297,11 +303,11 @@ export class DjUnit {
     ;['to1', 'to2', 'toMaster'].forEach((n, i) => l.set(n, orange, fx.to === i ? flash * .4 + .15 : .06))
     for (const i of [0, 1]) l.set('fxlamp' + (i + 1), orange, fx.to === i ? flash + .3 : .05)
     l.set('fxlampMaster', orange, fx.to === 2 ? flash + .3 : .05)
-    l.set('lock', orange, (this.own.get('centerlock') ?? 2) === 2 ? .8 : .05); l.set('clip', red, max(...all) > .97 ? 1 : 0)
+    l.set('lock', orange, (this.own.get('centerlock') ?? 2) === 2 ? .8 : .05); l.set('clip', red, view.over > .02 ? 1 : 0)
     for (let k = 0; k < 8; k++) l.set('pad' + k, blue, k === pad ? fx.on ? .6 + .4 * beat : .5 : .10)
     // Of the colour effects the filter is at work.
     for (const n of ['space', 'dubecho', 'crush', 'sweep', 'noise']) l.set(n, blue, .10)
-    l.set('filter', blue, blink ? .55 : .3)
+    l.set('filter', blue, !view.sw[5] ? .10 : blink ? .55 : .3)
     for (const n of ['beatless', 'beatmore']) l.set(n, blue, .07)
     for (const n of ['linkA', 'linkB', 'splitA', 'splitB', 'micecho', 'micpitch', 'megaphone', 'micreverb', 'midi', 'midistart', 'bluetooth', 'insert', 'autotap']) l.set(n, blue, this.lit(n) ? .55 : .07)
     for (const n of ['micon', 'talkover', 'phantom', 'fxquantize']) l.set(n, red, this.lit(n) ? .7 : .07)

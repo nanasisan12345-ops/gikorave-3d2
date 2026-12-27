@@ -1,20 +1,22 @@
 // The hands on the gear itself: what every key, knob, fader, switch and wheel does when it is touched
 // on the players and on the mixer (docs/DJ_GEAR_FUNCTIONS.md has the whole list). What the sound does
 // not know yet moves and lights up all the same, and the line below says so.
-import { at, beatOf, bpmAt, jump, level, loop, msOf, place, rate, runs, songs, start, sync, tempo } from './dj-mix.js'
+import { at, band, beatOf, flip, jump, level, loop, loud, masterGain, msOf, place, rate, rateNow, rest, runs, songs, start, switches, sync, tempo, trimGain } from './dj-mix.js'
 import { effects } from './dj-fx.js'
-import { gear } from './dj-gear.js'
-import { Stick, close, edge, enter, faderOf, hereBeat, hop, ranges, rateOf, ringOf, settle, slipBack, snap, stand } from './dj-moves.js'
+import { beatJumpSizes as sizes, chips, gear, loopSizes, quantizeSizes, screenSize, vinylModes } from './dj-gear.js'
+import { Stick, after, behind, close, edge, enter, faderOf, hereBeat, hop, land, ranges, rateOf, reverse, ringOf, settle, slipBack, snap, stand } from './dj-moves.js'
 import { boxOf } from './dj-touch.js'
 import { round as turnMs } from './dj-unit.js'
 
 const { min, max, abs, round, hypot, atan2, PI } = Math
-const later = '　（音はこれから）', sizes = [.5, 1, 2, 4, 8, 16, 32, 64]
+const later = '　（音はこれから）'
 const beats = n => (n < 1 ? '1/' + round(1 / n) : +n.toFixed(2)) + '拍'
 /* ------- the mixer: which knob is which number of the mix, and what is written on it */
 const engine = {}
-for (const [n, k] of [['high', 'highA'], ['mid', 'midA'], ['low', 'lowA'], ['color', 'filterA'], ['vol', 'volA']]) for (const i of [0, 1]) engine[n + (i + 1)] = at[k] + i
+for (const [n, k] of [['high', 'highA'], ['mid', 'midA'], ['low', 'lowA'], ['color', 'filterA'], ['vol', 'volA'], ['trim', 'trimA']]) for (const i of [0, 1]) engine[n + (i + 1)] = at[k] + i
 engine.cross = 0
+engine.master = at.master
+const places = { eqcurve: ['ISO　下げきると音が消えます', '', 'EQ　下げきっても少し残ります'], fadercurve: ['上の近くで急に上がる', 'なめらかに上がる', '下から急に上がる'], crosscurve: ['端を離れるとすぐ両方鳴る', '中間', '少しずつ入れかわる'], assign: ['A（左）', 'THRU　クロスフェーダーを通らない', 'B（右）'], centerlock: ['OFF', '', 'ON'], insertsource: ['RETURN', '', 'USB'] }
 const words = { high: 'HI', mid: 'MID', low: 'LOW', color: 'COLOR', vol: 'フェーダー', trim: 'TRIM', input: '入力', cross: 'クロスフェーダー', depth: 'LEVEL/DEPTH', time: 'TIME', fxkind: 'BEAT FX', master: 'MASTER LEVEL', booth: 'BOOTH LEVEL', boothhi: 'BOOTH EQ HI', boothlow: 'BOOTH EQ LOW', parameter: 'COLOR の PARAMETER', reverb: 'MIC REVERB', micfx: 'MIC FX の PARAMETER', mic1: 'MIC 1 LEVEL', mic2: 'MIC 2 LEVEL', michi: 'MIC EQ HI', miclow: 'MIC EQ LOW', mixA: 'ヘッドホン MIX', levelA: 'ヘッドホン LEVEL', mixB: 'ヘッドホンB MIX', levelB: 'ヘッドホンB LEVEL', sendch: 'SEND CH', sendlevel: 'SEND LEVEL', jogfeel: 'JOG FEEL', vinyl: 'VINYL SPEED ADJUST', tempo: 'TEMPO',
   source: 'SOURCE', browse: 'BROWSE', taglist: 'TAG LIST', playlist: 'PLAYLIST', search: 'SEARCH', menu: 'MENU', quantize: 'QUANTIZE', slip: 'SLIP', call: 'CALL/DELETE', jumpback: 'BEAT JUMP ◀', jumpon: 'BEAT JUMP ▶', back: 'BACK', tagtrack: 'TAG TRACK/REMOVE', filter: 'TRACK FILTER', shortcut: 'SHORTCUT', jogmode: 'JOG MODE', sync: 'BEAT SYNC', keysync: 'KEY SYNC', in: 'LOOP IN', out: 'LOOP OUT', reloop: 'RELOOP/EXIT', beat4: '4 BEAT LOOP', beat8: '8 BEAT LOOP', tracksearch0: 'TRACK SEARCH ◀◀', tracksearch1: 'TRACK SEARCH ▶▶', search0: 'SEARCH ◀◀', search1: 'SEARCH ▶▶', cue: 'CUE', play: 'PLAY/PAUSE', callback: 'CUE/LOOP CALL ◀', callon: 'CUE/LOOP CALL ▶', delete: 'DELETE', memory: 'MEMORY', reset: 'TEMPO RESET', range: 'TEMPO の幅', mastertempo: 'MASTER TEMPO', direction: '向きのレバー', dial: '選曲つまみ', screen: '画面', jog: '円盤', usb1: 'USB 1 STOP', usb2: 'USB 2 STOP',
   xpad: 'X-PAD', fxon: 'BEAT FX ON/OFF', tap: 'TAP', autotap: 'AUTO/TAP', fxquantize: 'QUANTIZE', beatless: 'BEAT ◀', beatmore: 'BEAT ▶', fxlow: 'FX FREQUENCY LOW', fxmid: 'FX FREQUENCY MID', fxhigh: 'FX FREQUENCY HI', toMic: 'CH SELECT MIC', toA: 'CH SELECT CF.A', toB: 'CH SELECT CF.B', toMaster: 'CH SELECT MASTER', to: 'CH SELECT', linkA: 'LINK CUE', splitA: 'MONO SPLIT', linkB: 'LINK CUE B', splitB: 'MONO SPLIT B', cueA: 'CUE', cueB: 'CUE B', micecho: 'MIC ECHO', micpitch: 'MIC PITCH', megaphone: 'MEGAPHONE', micreverb: 'MIC REVERB', micon: 'MIC ON', talkover: 'TALKOVER', phantom: '+48V', bluetooth: 'BLUETOOTH', midi: 'MIDI', midistart: 'MIDI START/STOP', space: 'SPACE', dubecho: 'DUB ECHO', crush: 'CRUSH', sweep: 'SWEEP', noise: 'NOISE', insert: 'MULTI I/O INSERT', centerlock: 'CENTER LOCK', assign: 'CROSSFADER ASSIGN', eqcurve: 'EQ CURVE', fadercurve: 'CH FADER の曲がり方', crosscurve: 'CROSSFADER の曲がり方', insertsource: 'INSERT SOURCE' }
@@ -25,9 +27,11 @@ export function nameOf(k) {
   return n ? words[n[1]] + ' ' + (n[2] === '5' ? 'MASTER' : n[2]) : words[k.name] ?? k.name
 }
 const inputs = [['USB A', -1.45], ['USB B', -.98], ['DIGITAL', -.55], ['LINE', 0], ['PHONO', .58], ['RETURN', 1.02], ['BLUETOOTH', 1.45]].map(([n, a]) => [n, .5 + a / 5.2])
-const db = (v, low, high) => v < .005 ? '−∞' : v <= .5 ? (low * (1 - v * 2)).toFixed(0).replace('-', '−') + ' dB' : '+' + ((v - .5) * 2 * high).toFixed(1) + ' dB'
-function reading(n, v) {
-  if (/^(high|mid|low)\d/.test(n)) return db(v, -26, 6)
+const db = gain => { const v = 20 * Math.log10(gain); return v < -60 ? '−∞' : (v > .05 ? '+' : v < -.05 ? '−' : '') + abs(v).toFixed(1) + ' dB' }
+function reading(n, v, sw) {
+  if (/^(high|mid|low)\d/.test(n)) return db(band(v, sw?.[0]))
+  if (/^trim/.test(n)) return db(trimGain(v))
+  if (n === 'master') return db(masterGain(v))
   if (/^color|^mix|^michi|^miclow|^booth(hi|low)$|^parameter|^micfx/.test(n)) return abs(v - .5) < .01 ? '真ん中' : (v < .5 ? '左 ' : '右 ') + round(abs(v - .5) * 200) + '%'
   if (/^input/.test(n)) return nearest(inputs, v)[0]
   if (n === 'cross') return abs(v - .5) < .01 ? '真ん中' : round((v < .5 ? 1 - v : v) * 100) + '% ' + (v < .5 ? 'A' : 'B')
@@ -39,7 +43,7 @@ const nearest = (list, v) => list.reduce((a, b) => abs(b[1] - v) < abs(a[1] - v)
 const lit = ['micecho', 'micpitch', 'megaphone', 'micreverb', 'micon', 'talkover', 'phantom', 'bluetooth', 'midi', 'midistart', 'insert', 'linkA', 'linkB', 'cueA3', 'cueA4', 'cueA5', 'cueB3', 'cueB4', 'cueB5', 'autotap', 'fxquantize']
 const micFx = ['micecho', 'micpitch', 'megaphone']
 
-const fresh = () => ({ song: -1, cue: 0, hot: [], memory: [], range: 1, quantize: true, slip: false, vinyl: true, keylock: false, keysync: false, size: 5, call: false, usedCall: false, from: null, last: null, mark: null, adjust: null, preview: false, browse: null, lever: 1, bend: 0 })
+const fresh = () => ({ song: -1, cue: 0, hot: [], memory: [], range: 1, quantize: true, slip: false, vinyl: true, keylock: false, keysync: false, size: 5, call: false, usedCall: false, from: null, last: null, mark: null, ghost: null, ring: null, adjust: null, preview: false, qsize: 3, page: null, gate: false, vinylMode: 1, synced: true, browse: null, lever: 1, bend: 0 })
 
 export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay, fx, fxSet, fxOn, stepFx, padTouch, padLift, depth, toast, say, want }) {
   // (Whole milliseconds that have passed: what is done now also counts now.)
@@ -59,6 +63,10 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
     p.cue = song >= 0 ? songs[song].cue[0] : 0
     return p
   }
+  const q = i => { const p = P.decks[i]; return p.quantize ? quantizeSizes[p.qsize] : 0 }
+  // VINYL SPEED ADJUST: how long the record takes to stop and to get going, in ms. As a CD player it
+  // stops at once, and the spot sounds on.
+  function brake(i) { const p = P.decks[i], v = own()?.get(i + 'vinyl') ?? .35, ms = v < .04 ? 0 : round(v * v * 3000); return !p.vinyl ? { stop: -1, go: 0 } : { stop: p.vinylMode === 2 ? 0 : ms, go: p.vinylMode === 1 ? 0 : ms } }
   const keep = i => { const p = P.decks[i]; if (p.song >= 0) stick.save({ id: songs[p.song].id, hot: p.hot, memory: p.memory }) }
   const cueMs = i => msOf(grid(i), P.decks[i].cue)
   // Nothing on it, or not here yet: says so and takes nothing.
@@ -70,12 +78,21 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
   }
 
   /* ------- playing */
-  function play(i) { const p = P.decks[i]; if (p.preview) { p.preview = false; return } toggle(i) }
+  function play(i) {
+    const p = P.decks[i], on = runs(s(), i, now())
+    if (p.preview) { p.preview = false; return }
+    if (!on && p.slip && p.mark?.why === 'pause') return back(i)
+    if (on) { p.mark = null; if (p.slip && p.vinyl) note(i, 'pause') }
+    toggle(i)
+  }
+  // SLIP is over: the song is heard again where it has come to behind it.
+  function back(i) { const p = P.decks[i], e = slipBack(s(), i, now(), grid(i), p.mark); p.mark = null; if (e) hand([e]) }
   function cue(i) {
     const p = look(i), t = now(), g = grid(i)
+    p.mark = null
     if (runs(s(), i, t)) { p.preview = false; hand([stand(s(), i, t, cueMs(i))]); return null }
     const here = s().decks[i].p
-    if (abs(here - cueMs(i)) > 6) { p.cue = snap(beatOf(g, here), p.quantize); hand([stand(s(), i, t, cueMs(i))]); say('CUE　頭出し点を決めました'); return null }
+    if (abs(here - cueMs(i)) > 6) { p.cue = max(0, snap(beatOf(g, here), q(i))); hand([stand(s(), i, t, cueMs(i))]); say('CUE　頭出し点を決めました'); return null }
     // Standing on the point: it plays as long as the key is held, and goes on if PLAY is pressed meanwhile.
     p.preview = true
     hand(start(s(), i, t, g, want(i)))
@@ -86,25 +103,34 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
     if (p.call) { p.usedCall = true; if (mark) { p.hot[k] = null; keep(i); say('HOT CUE ' + letter + '　消しました') } return }
     if (!mark) {
       const ring = ringOf(s(), i, g)
-      p.hot[k] = ring ?? [max(0, snap(hereBeat(s(), i, t, g), p.quantize)), 0]
+      p.hot[k] = ring ?? [max(0, snap(hereBeat(s(), i, t, g), q(i))), 0]
       keep(i)
       return say('HOT CUE ' + letter + (ring ? '　ループを覚えました' : '　覚えました'))
     }
     const [b, len] = mark
     say('HOT CUE ' + letter)
     if (!runs(s(), i, t)) {
-      const e = stand(s(), i, t, msOf(g, b)), state = { ...s(), decks: s().decks.map((x, n) => n === i ? { ...x, m: 0, p: e[5], len: 0, hand: null } : x) }
-      return hand([e, ...start(state, i, t, g, want(i))])
+      p.mark = null
+      const e = stand(s(), i, t, msOf(g, b)), list = [e, ...start(after(s(), [e]), i, t, g, want(i))]
+      if (len) list.push(enter(after(s(), list), i, t, g, b, len))
+      hand(list)
+      if (!p.gate) return
+      // GATE CUE: only as long as the key is held, unless PLAY is pressed meanwhile.
+      p.preview = true
+      return { up() { if (!p.preview) return; p.preview = false; hand([stand(s(), i, now(), msOf(g, b))]) } }
     }
     if (len) p.last = [b, len]
-    hand([len ? enter(s(), i, t, g, b, len) : jump(s(), i, b, t, g)])
+    if (p.slip) note(i, 'cue')
+    hand([len ? enter(s(), i, t, g, b, len) : land(s(), i, b, t, g)])
+    if (p.slip) return { up() { if (p.mark) back(i) } }
   }
 
   /* ------- loops */
-  const note = i => { const t = now(); P.decks[i].mark ??= { d: { ...s().decks[i] }, t, p: place(s(), i, t, grid(i)) } }
-  function setLoop(i, e) { if (!e) return; if (!s().decks[i].len) { P.decks[i].mark = null; note(i) } hand([e]); const r = ringOf(s(), i, grid(i)); if (r) { P.decks[i].last = r; say('ループ　' + beats(r[1])) } }
+  // The song as it was when SLIP began to matter, and why it did.
+  const note = (i, why) => { P.decks[i].mark ??= { why, d: { ...s().decks[i], hand: null } } }
+  function setLoop(i, e) { if (!e) return; if (!s().decks[i].len) { if (P.decks[i].mark?.why === 'loop') P.decks[i].mark = null; note(i, 'loop') } hand([e]); const r = ringOf(s(), i, grid(i)); if (r) { P.decks[i].last = r; say('ループ　' + beats(r[1])) } }
   function leave(i) {
-    const p = P.decks[i], e = p.slip ? slipBack(s(), i, now(), p.mark) : null
+    const p = P.decks[i], e = p.slip && p.mark ? slipBack(s(), i, now(), grid(i), p.mark) : null
     hand([e ?? loop(s(), i, now(), 0, grid(i))]); p.mark = null; p.adjust = null
     say('ループを抜けました')
   }
@@ -115,10 +141,11 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
     const len = max(1 / 32, min(512, ring[1] * (n === 4 ? .5 : 2)))
     setLoop(i, loop(s(), i, now(), len, grid(i)))
   }
+  function loopOf(i, len) { if (!runs(s(), i, now())) return say('曲が動いている時に使えます'); setLoop(i, loop(s(), i, now(), len, grid(i))) }
   function loopIn(i) {
     const p = look(i), t = now()
     if (ringOf(s(), i, grid(i))) return adjust(i, 'in')
-    p.from = snap(hereBeat(s(), i, t, grid(i)), p.quantize)
+    p.from = max(0, snap(hereBeat(s(), i, t, grid(i)), q(i)))
     p.cue = p.from
     say('LOOP IN　始まりを決めました')
     // Held down: a loop of four beats at once.
@@ -129,7 +156,7 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
     const p = look(i)
     if (ringOf(s(), i, grid(i))) return adjust(i, 'out')
     if (p.from === null) return say('先に LOOP IN で始まりを決めます')
-    setLoop(i, close(s(), i, now(), grid(i), p.from, p.quantize))
+    setLoop(i, close(s(), i, now(), grid(i), p.from, q(i)))
   }
   function adjust(i, which) {
     const p = P.decks[i], on = p.adjust?.which === which
@@ -148,9 +175,28 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
     const p = look(i)
     if (p.call) { p.usedCall = true; p.size = max(0, min(sizes.length - 1, p.size + way)); return say('BEAT JUMP　' + beats(sizes[p.size])) }
     if (empty(i)) return
-    const e = hop(s(), i, now(), grid(i), way * sizes[p.size])
-    if (e) { hand([e]); if (p.mark) p.mark = null }
-    say('BEAT JUMP　' + (way > 0 ? '＋' : '−') + beats(sizes[p.size]))
+    hopBy(i, way * sizes[p.size])
+  }
+  function hopBy(i, n) {
+    const e = hop(s(), i, now(), grid(i), n)
+    if (e) { hand([e]); P.decks[i].mark = null }
+    say('BEAT JUMP　' + (n > 0 ? '＋' : '−') + beats(abs(n)))
+  }
+  // The lever. REV: backwards until it is put back. SLIP REV: as long as it is held, and the song goes on behind it.
+  function lever(i, go) {
+    const p = look(i)
+    p.lever = go
+    if (i > 1 || !has(i) || !grid(i)) return
+    const t = now(), g = grid(i), run = runs(s(), i, t), d = s().decks[i]
+    if (go !== 1) {
+      if (d.r < 0) return
+      p.synced = d.m === 1
+      if (run && (go === 0 || p.slip)) { p.mark = null; note(i, 'rev') }
+      return hand(reverse(s(), i, t, g, true))
+    }
+    if (d.r >= 0) return
+    if (p.mark?.why === 'rev') return back(i)
+    hand(reverse(s(), i, t, g, false, p.synced))
   }
   function recall(i, way) {
     const p = look(i), g = grid(i), here = runs(s(), i, now()) ? hereBeat(s(), i, now(), g) : p.cue, list = way > 0 ? p.memory.find(m => m[0] > here + .05) : p.memory.findLast(m => m[0] < here - .05)
@@ -176,10 +222,13 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
   // The keys for searching: the song races by under the needle as long as they are held.
   function seek(i, way) {
     let pos = place(s(), i, now(), grid(i)), last = performance.now(), begun = last
-    const step = () => { const t = performance.now(), dt = min(60, t - last), fast = runs(s(), i, now()) || t - begun > 700 ? 14 : 2; last = t; pos = max(0, min(songs[s().decks[i].song].long, pos + way * dt * fast)); booth.act([['h', round(now()), i, round(pos * 10) / 10]]) }
+    // Turning the wheel meanwhile makes it still quicker.
+    const p = P.decks[i], more = p.seeking = { fast: 1 }
+    p.mark = null
+    const step = () => { const t = performance.now(), dt = min(60, t - last), fast = runs(s(), i, now()) || t - begun > 700 ? 14 : 2; last = t; pos = max(0, min(songs[s().decks[i].song].long, pos + way * dt * fast * more.fast)); more.fast = 1 + (more.fast - 1) * .97; booth.act([['h', round(now()), i, round(pos * 10) / 10]]) }
     hand([['h', round(now()), i, pos]])
     const id = setInterval(step, 16)
-    return { up() { clearInterval(id); hand([settle(s(), i, now(), grid(i), pos)]) } }
+    return { up() { clearInterval(id); p.seeking = null; hand([settle(s(), i, now(), grid(i), pos)]) } }
   }
   function track(i, way) {
     const p = look(i), t = now(), list = rows(i), n = list.findIndex(r => r.i === s().decks[i].song), early = has(i) && place(s(), i, t, grid(i)) < 1500
@@ -188,17 +237,17 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
   }
   function load(i, song) {
     if (runs(s(), i, now())) return say('Load Lock　流れている曲は入れかえられません')
-    P.decks[i].browse = null
+    P.decks[i].browse = P.decks[i].page = null
     say('読み込んでいます　' + songs[song].label)
     lay(i, song)
   }
   // What a memory stick would hold: the songs of the town.
   const rows = () => songs.map((song, k) => ({ i: k, song }))
-  function browse(i, on = !P.decks[i].browse) { if (i > 1) return empty(i); P.decks[i].browse = on ? { sel: max(0, rows(i).findIndex(r => r.i === s().decks[i].song)) } : null; if (on) say('選曲つまみを回して選び、押すと入ります。画面をさわっても選べます') }
+  function browse(i, on = !P.decks[i].browse) { if (i > 1) return empty(i); P.decks[i].page = null; P.decks[i].browse = on ? { sel: max(0, rows(i).findIndex(r => r.i === s().decks[i].song)) } : null; if (on) say('選曲つまみを回して選び、押すと入ります。画面をさわっても選べます') }
   function select(i, by) { const b = P.decks[i].browse; if (!b) return; b.sel = max(0, min(songs.length - 1, b.sel + by)); say(songs[rows(i)[b.sel].i].label + '　BPM ' + songs[rows(i)[b.sel].i].tempo) }
 
   /* ------- tempo */
-  const speed = i => { const d = s().decks[i]; return d.song < 0 ? 1 : d.m === 1 ? bpmAt(s().clock, now()) / songs[d.song].tempo : d.r }
+  const speed = i => s().decks[i].song < 0 ? 1 : abs(rateNow(s(), i, now()))
   function goTempo(i, r) {
     if (empty(i)) return
     const d = s().decks[i]
@@ -210,30 +259,47 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
     const p = P.decks[i], g = grid(i)
     if (!g || !runs(s(), i, now())) return
     if (s().decks[i].m === 1) { hand(sync(s(), i, now(), g, false)); say('円盤の外側　拍の合わせが外れました') }
-    p.base ??= s().decks[i].r
-    const v = max(-.16, min(.16, by))
+    p.base ??= abs(s().decks[i].r)
+    // Backwards the wheel works the other way round.
+    const v = max(-.16, min(.16, s().decks[i].r < 0 ? -by : by))
     if (performance.now() - (p.bent ?? 0) < 30) return
     p.bent = performance.now()
     p.bend = v
     booth.act([rate(s(), i, now(), p.base * (1 + v), g)])
   }
   function calm(i) { const p = P.decks[i]; if (p.base === undefined) return; if (s().decks[i].m === 2 && grid(i)) hand([rate(s(), i, now(), p.base, grid(i))]); p.base = undefined; p.bend = 0 }
+  // JOG FEEL: a light wheel stops with the finger, a heavy one turns on for a while.
+  function coast(i, v) {
+    const p = P.decks[i], feel = own().get(i + 'jogfeel') ?? .5, long = 40 + 900 * feel * feel
+    clearInterval(p.coast)
+    if (abs(v) < .02) return calm(i)
+    let last = performance.now()
+    p.coast = setInterval(() => {
+      const t = performance.now(), dt = t - last
+      last = t
+      v = max(-.6, min(.6, v)) * Math.exp(-dt / long)
+      if (!unit() || abs(v) < .01) { clearInterval(p.coast); if (unit()) calm(i); return }
+      unit().spin(i, 0, v * dt / 60)
+      bend(i, v)
+    }, 33)
+  }
 
   /* ------- one key of a player */
   function deckKey(i, n) {
-    const p = look(i), flip = (what, word) => { p[what] = !p[what]; say(word + '　' + (p[what] ? '入' : '切')) }
+    const p = look(i), turnOn = (what, word) => { p[what] = !p[what]; say(word + '　' + (p[what] ? '入' : '切')) }
     if (n === 'call') { p.call = true; p.usedCall = false; say('CALL/DELETE　押しながら HOT CUE で消す、BEAT JUMP で拍の数を変える'); return { up() { p.call = false } } }
     if (['browse', 'playlist', 'search', 'taglist', 'source'].includes(n)) { browse(i, n === 'browse' ? undefined : true); return }
-    if (n === 'back') { p.browse = null; return }
-    if (n === 'quantize') return flip('quantize', 'QUANTIZE')
-    if (n === 'slip') return flip('slip', 'SLIP')
+    if (n === 'back') { p.browse = p.page = null; return }
+    if (n === 'shortcut') { p.page = p.page === 'short' ? null : 'short'; p.browse = null; return say('SHORTCUT　画面をさわって決めます') }
+    if (n === 'quantize') return turnOn('quantize', 'QUANTIZE　' + beats(quantizeSizes[p.qsize]))
+    if (n === 'slip') { turnOn('slip', 'SLIP'); if (!p.slip && p.mark?.why === 'pause') p.mark = null; return }
     if (n === 'jogmode') { p.vinyl = !p.vinyl; return say('JOG MODE　' + (p.vinyl ? 'VINYL　上を押さえると止まり、回すとこすれます' : 'CDJ　回すと速さだけが変わります')) }
     if (n === 'range') { p.range = (p.range + 1) % 4; return say('TEMPO の幅　' + ranges[p.range][2]) }
     if (n === 'mastertempo') { p.keylock = !p.keylock; return say('MASTER TEMPO　' + (p.keylock ? '入' : '切') + later) }
     if (n === 'keysync') { p.keysync = !p.keysync; return say('KEY SYNC　' + (p.keysync ? '入' : '切') + later) }
     if (n === 'jumpback' || n === 'jumpon') return beatJump(i, n === 'jumpon' ? 1 : -1)
     if (n === 'tracksearch0' || n === 'tracksearch1') { if (i > 1) return void empty(i); return track(i, n === 'tracksearch1' ? 1 : -1) }
-    if (['usb1', 'usb2', 'menu', 'tagtrack', 'filter', 'shortcut'].includes(n)) return say(nameOf({ deck: i, name: n }) + '　（これから）')
+    if (['usb1', 'usb2', 'menu', 'tagtrack', 'filter'].includes(n)) return say(nameOf({ deck: i, name: n }) + '　（これから）')
     if (n === 'cue' && !has(i) && i < 2) return browse(i, true)
     if (n === 'play' && !has(i) && i < 2) return browse(i, true)
     if (empty(i)) return
@@ -249,6 +315,7 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
     if (n === 'memory') return remember(i)
     if (n === 'delete') return forget(i)
     if (n === 'reset') return goTempo(i, 1)
+    if (n === 'sync' && s().decks[i].r < 0) { p.synced = !p.synced; return say('BEAT SYNC　' + (p.synced ? '入　前に進み始めると合います' : '切')) }
     if (n === 'sync') { const on = s().decks[i].m ? s().decks[i].m !== 1 : !want(i); locked(i); return say('BEAT SYNC　' + (on ? '入' : '切')) }
     if (n === 'master') return say('MASTER' + later)
   }
@@ -260,7 +327,7 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
     if (n === 'beatless' || n === 'beatmore') return stepFx(n === 'beatmore' ? 1 : -1)
     if (n === 'fxlow' || n === 'fxmid' || n === 'fxhigh') return fxSet({ bands: f.bands ^ 1 << ['fxlow', 'fxmid', 'fxhigh'].indexOf(n) })
     if (n === 'to1' || n === 'to2' || n === 'toMaster') return fxSet({ to: { to1: 0, to2: 1, toMaster: 2 }[n] })
-    if (n === 'filter') return say('SOUND COLOR FX　FILTER')
+    if (n === 'filter') { const on = +!s().sw[5]; hand([flip(now(), 5, on)], true); return say('SOUND COLOR FX　FILTER　' + (on ? '入　COLOR のつまみで効きます' : '切')) }
     if (n === 'splitA' || n === 'splitB') { const on = !P.phones.split; phones({ split: on }); return say('MONO SPLIT　' + (on ? '入　左の耳で CUE、右の耳で会場' : '切　両方の耳で、MIX の割合')) }
     if (lit.includes(n)) {
       const on = !P.lit.has(n)
@@ -293,9 +360,9 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
       return goTempo(deck, rateOf(v, P.decks[deck].range))
     }
     if (n in engine) {
-      if (/^(high|mid|low)|cross/.test(n) && abs(v - .5) < .03 || n.startsWith('color') && (own().get('centerlock') ?? 2) > 0 && abs(v - .5) < .05) v = .5
+      if (/^(high|mid|low)|cross/.test(n) && abs(v - .5) < .03 || n.startsWith('trim') && abs(v - .6) < .02 || n === 'master' && abs(v - .72) < .02 || n.startsWith('color') && (own().get('centerlock') ?? 2) > 0 && abs(v - .5) < .05) v = rest[engine[n]]
       turnTo(engine[n], v)
-      return say(nameOf(k) + '　' + reading(n, v))
+      return say(nameOf(k) + '　' + reading(n, v, s().sw) + (n.startsWith('color') && !s().sw[5] ? '（FILTER が切れています）' : ''))
     }
     if (n === 'depth') { depth.set(v); return say(nameOf(k) + '　' + round(v * 100) + '%') }
     if (n === 'fxkind') {
@@ -316,7 +383,7 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
     }
     say(nameOf(k) + '　' + reading(n, v) + (/[34]$/.test(n) ? '　（3・4番は3段目から）' : later))
   }
-  const usual = k => k.name in engine ? k.name.startsWith('vol') ? .85 : .5 : k.name === 'depth' ? .6 : k.name === 'tempo' ? .5 : k.rest ?? 0
+  const usual = k => k.name in engine ? rest[engine[k.name]] : k.name === 'depth' ? .6 : k.name === 'tempo' ? .5 : k.rest ?? 0
 
   /* ------- a finger comes, moves and goes */
   let tapped = { k: null, t: 0 }
@@ -331,18 +398,21 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
       if (twice && k.name !== 'fxkind') { write(k, usual(k), true); tapped.k = null; start.move = () => {}; return }
       let v = read(k)
       const long = k.kind === 'fader' ? 2 * (k.upright ? box[3] : box[2]) * k.share : 150
-      say(nameOf(k) + '　' + (k.name === 'tempo' ? ranges[P.decks[i].range]?.[2] : reading(k.name, v)))
+      say(nameOf(k) + '　' + (k.name === 'tempo' ? ranges[P.decks[i].range]?.[2] : reading(k.name, v, s().sw)))
       start.move = (dx, dy) => { v = max(-.05, min(1.05, v + (k.kind === 'knob' ? dx - dy : k.upright ? -dy : dx) / long)); write(k, v) }
       start.up = () => { if (hypot(start.last[0] - start.x, start.last[1] - start.y) > 2) write(k, v, true) }
     } else if (k.kind === 'switch') {
-      const go = v => { const n = nameOf(k); own().set(k.name, v); say(n + '　' + ({ assign: ['A', 'THRU', 'B'], centerlock: ['OFF', '', 'ON'], eqcurve: ['ISO', '', 'EQ'], insertsource: ['RETURN', '', 'USB'] }[k.name.replace(/\d/, '')]?.[v] ?? v + 1) + (k.name === 'centerlock' ? '' : later)) }
-      const old = own().get(k.name) ?? (k.name === 'centerlock' ? 2 : k.on)
+      const which = switches.indexOf(k.name), old = which >= 0 ? s().sw[which] : own().get(k.name) ?? (k.name === 'centerlock' ? 2 : k.on)
+      const go = v => {
+        which >= 0 ? hand([flip(now(), which, v)], !k.name.startsWith('assign')) : own().set(k.name, v)
+        say(nameOf(k) + '　' + places[k.name.replace(/\d/, '')][v] + (which >= 0 || k.name === 'centerlock' ? '' : /[34]$/.test(k.name) ? '　（3・4番は3段目から）' : '　（つなぐ物が無いので、動きだけ）'))
+      }
       go(k.two ? 2 - old : (old + 1) % 3)
     } else if (k.kind === 'lever') {
-      const p = P.decks[i], y = (e.clientY - box[1]) / box[3], go = y < -.33 ? 0 : y > .33 ? 2 : 1
-      p.lever = go
-      say('向きのレバー　' + ['SLIP REV', 'FWD', 'REV'][go] + (go === 1 ? '' : later))
-      if (!go) start.up = () => { p.lever = 1 }
+      const y = (e.clientY - box[1]) / box[3], go = y < -.33 ? 0 : y > .33 ? 2 : 1
+      say('向きのレバー　' + ['SLIP REV　押している間だけ逆再生', 'FWD　前へ', 'REV　逆再生'][go])
+      lever(i, go)
+      if (!go) start.up = () => lever(i, 1)
     } else if (k.kind === 'pad') {
       const go = x => padTouch(max(0, min(7, Math.floor(((x - box[0]) / box[2] / 2 + .5) * 8))))
       go(e.clientX)
@@ -362,36 +432,59 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
     const p = look(i), u = (start.x - box[0]) / box[2] / 2 + .5, v = (start.y - box[1]) / box[3] / 2 + .5
     if (i > 1) return empty(i)
     if (p.browse) { const top = listTop(p.browse.sel), row = Math.floor((v - 48 / 320) / (34 / 320)); if (row < 0 || row > 7 || top + row >= songs.length) return; if (p.browse.sel === top + row) return load(i, rows(i)[top + row].i); p.browse.sel = top + row; return say('もう一度さわると入ります　' + songs[rows(i)[top + row].i].label) }
+    const x = u * screenSize[0], y = v * screenSize[1], hit = has(i) || p.page === 'short' ? chips(p).find(c => x > c.x - 3 && x < c.x + c.w + 3 && y > c.y - 4 && y < c.y + c.h + 4) : null
+    if (hit) return chosen(i, start, ...hit.act)
+    if (p.page === 'short') return
     if (!has(i)) return browse(i, true)
     if (v < .85 || empty(i)) return
     const go = u => { const held = [...active.values()].find(a => a.k.deck === i && a.k.kind === 'jog' && a.seek); if (!held && runs(s(), i, now())) return say('全体の波形　止めているか、円盤を押さえている間に動かせます'); const ms = max(0, min(1, (u - 20 / 512) / (472 / 512))) * songs[s().decks[i].song].long; held ? held.seek(ms) : hand([stand(s(), i, now(), ms)]) }
     go(u)
     start.move = (dx, dy, ev) => go((ev.clientX - box[0]) / box[2] / 2 + .5)
   }
+  // One of the small fields on the screen.
+  function chosen(i, start, what, v) {
+    const p = P.decks[i]
+    if (what === 'page') { p.page = v; return }
+    if (what === 'gate') { p.gate = !!v; return say('GATE CUE　' + (v ? '入　止めている時の HOT CUE は、押している間だけ鳴ります' : '切')) }
+    if (what === 'qsize') { p.qsize = v; p.quantize = true; return say('Quantize　' + beats(quantizeSizes[v])) }
+    if (what === 'size') { p.size = v; return say('BEAT JUMP　' + beats(sizes[v])) }
+    if (what === 'vinylmode') { p.vinylMode = v; return say('Vinyl Speed Adjust　' + ['止まる時と動き出す時', '止まる時だけ', '動き出す時だけ'][v]) }
+    if (empty(i)) return
+    if (what === 'jump') return hopBy(i, v)
+    loopOf(i, v)
+    if (p.slip) start.up = () => { if (ringOf(s(), i, grid(i))) leave(i) }
+  }
   function jog(i, start, box, e) {
     if (empty(i)) return
+    clearInterval(P.decks[i].coast)
     const p = look(i), angle = ev => atan2((ev.clientY - box[1]) / box[3], (ev.clientX - box[0]) / box[2]), top = hypot((e.clientX - box[0]) / box[2], (e.clientY - box[1]) / box[3]) < start.k.inner, on = () => runs(s(), i, now())
     let last = angle(e), when = performance.now()
     const turned = ev => { const a = angle(ev); let by = a - last; by -= round(by / 2 / PI) * 2 * PI; last = a; return by }
     if (p.adjust && ringOf(s(), i, grid(i))) { start.move = (dx, dy, ev) => { const by = turned(ev); unit().spin(i, 0, by); if (p.adjust) { p.adjust.until = now() + 10000; hand([edge(s(), i, now(), grid(i), p.adjust.which, by / 2 / PI)]) } }; return }
+    if (p.seeking) { start.move = (dx, dy, ev) => { const by = turned(ev); unit().spin(i, 0, by); if (p.seeking) p.seeking.fast = min(8, p.seeking.fast + abs(by) * 3) }; return }
     if (on() && !(p.vinyl && top)) {
+      let v = 0
       say(p.vinyl ? '円盤の外側　回すと速さが少し変わります' : '円盤（CDJ）　回すと速さが少し変わります')
-      start.move = (dx, dy, ev) => { const by = turned(ev), t = performance.now(), dt = max(8, t - when); when = t; unit().spin(i, 0, by); bend(i, by / dt * 60) }
-      start.up = () => calm(i)
+      start.move = (dx, dy, ev) => { const by = turned(ev), t = performance.now(), dt = max(8, t - when); when = t; unit().spin(i, 0, by); v = by / dt * 60; bend(i, v) }
+      start.up = () => coast(i, performance.now() - when < 70 ? v : 0)
       return
     }
     // The hand is on the top: the song stands still under it, and moves with it.
     let pos = place(s(), i, now(), grid(i)), told = 0
-    const ran = on()
+    // It does not stop at once: VINYL SPEED ADJUST. As soon as the wheel is turned the hand has it.
+    const ran = on(), slow = ran ? max(0, brake(i).stop) : 0, r0 = ran ? rateNow(s(), i, now()) : 0, begun = performance.now()
+    let far = 0, was = begun
     hand([['h', round(now()), i, pos]])
+    const down = slow > 30 ? setInterval(() => { const t = performance.now(), u = (t - begun) / slow; if (u >= 1 || far > .06) return clearInterval(down); pos = max(0, pos + r0 * (1 - u) * (t - was)); was = t; booth.act([['h', round(now()), i, round(pos * 10) / 10]]) }, 14) : 0
+    const turning = ev => { const by = turned(ev); far += abs(by); return by }
     start.seek = ms => { pos = ms; booth.act([['h', round(now()), i, round(pos * 10) / 10]]) }
     start.move = (dx, dy, ev) => {
-      pos = max(0, min(songs[s().decks[i].song].long, pos + turned(ev) / 2 / PI * turnMs))
+      pos = max(0, min(songs[s().decks[i].song].long, pos + turning(ev) / 2 / PI * turnMs))
       if (performance.now() - told < 13) return
       told = performance.now()
       booth.act([['h', round(now()), i, round(pos * 10) / 10]])
     }
-    start.up = () => booth.act([ran && p.slip ? ['h', round(now()), i, null] : settle(s(), i, now(), grid(i), pos)])
+    start.up = () => { clearInterval(down); booth.act([ran && p.slip ? ['h', round(now()), i, null] : settle(s(), i, now(), grid(i), pos, ran && s().decks[i].r > 0 ? brake(i).go : 0)]) }
   }
   function move(e) {
     const a = active.get(e.pointerId)
@@ -410,13 +503,32 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
     return true
   }
   function tick() {
-    for (const i of [0, 1, 2, 3]) { const p = look(i); if (p.adjust && (now() > p.adjust.until || !s().decks[i]?.len)) p.adjust = null; if (p.mark && !s().decks[i]?.len) p.mark = null }
+    const t = now(), machine = s().auto || s().plan.length
+    for (const i of [0, 1, 2, 3]) {
+      const p = look(i), d = s().decks[i], g = grid(i)
+      if (!d || d.song < 0 || !g) { p.ghost = p.ring = null; continue }
+      const run = runs(s(), i, t), ring = ringOf(s(), i, g)
+      if (p.adjust && (t > p.adjust.until || !d.len)) p.adjust = null
+      // What SLIP remembers is over when the thing itself is.
+      const why = p.mark?.why
+      if (why && (machine || why === 'loop' && !d.len || why === 'pause' && run || why === 'rev' && d.r > 0)) p.mark = null
+      p.ghost = p.mark && (p.slip || why === 'rev') ? behind(s(), i, t, g, p.mark) : p.slip && d.hand && d.m && !p.seeking ? behind(s(), i, t, g, { d }) : null
+      p.ring = ring && (loopSizes.find(n => abs(n - ring[1]) < .02) ?? ring[1])
+      // A record that is put on lies as the lever says; the machine only knows forwards.
+      if (d.m && d.r > 0 && p.lever !== 1 && !d.hand) p.lever = 1
+      if (machine || d.hand) continue
+      if (p.lever === 2 && !d.m && d.r > 0 && t > d.t + max(0, d.ms)) booth.act(reverse(s(), i, t, g, true))
+      if (d.m && d.r < 0 && !run) { booth.act([stand(s(), i, t, 0)]); say('曲の頭まで戻りました') }
+      // Emergency Loop: the song is at its end and no other one is heard.
+      const end = songs[d.song].n - 2
+      if (run && d.r > 0 && !d.len && hereBeat(s(), i, t, g) > end - .3 && loud(s(), i, t) > .03 && loud(s(), 1 - i, t) < .03) { booth.act([enter(s(), i, t, g, end - 4, 4)]); p.mark = null; say('Emergency Loop　曲の終わりなので、最後の4拍をくり返します') }
+    }
   }
   return {
-    panel: P, down, move, up, tick, rows, select, active,
+    panel: P, brake, down, move, up, tick, rows, select, active,
     // The wheel of the mouse over something: a small turn.
     wheel(k, by) { if (k.kind === 'knob' || k.kind === 'fader') write(k, read(k) + by * .03, true); else if (k.kind === 'dial') { unit().spin(k.deck, by * .3); if (k.deck < 2) { if (!P.decks[k.deck].browse) browse(k.deck, true); select(k.deck, -by) } } else return false; return true },
-    drop() { for (const id of [...active.keys()]) up({ pointerId: id }) },
+    drop() { P.decks.forEach(p => clearInterval(p.coast)); for (const i of [0, 1]) if (unit()) calm(i); for (const id of [...active.keys()]) up({ pointerId: id }) },
   }
 }
 // The first row of the list that is shown when row sel is chosen; eight are seen.

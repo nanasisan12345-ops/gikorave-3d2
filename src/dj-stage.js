@@ -1,6 +1,6 @@
 // Who stands at the DJ booth, who waits, how warm the floor is: the same rules on the server and,
 // without the town, in the page.
-import { apply, at, blend, bpmAt, fresh, heard, knobs, letGo, level, noFx, reach, runs, valid } from './dj-mix.js'
+import { apply, at, blend, bpmAt, fresh, heard, letGo, level, reach, runs, valid, whole } from './dj-mix.js'
 
 export const boothRoom = 'door92'
 // Alone one may stay as long as one likes. Once somebody waits the turn ends after ten minutes,
@@ -10,9 +10,7 @@ export const longTurn = 600000, leastTurn = 180000, stepUp = 30000, cooling = 75
 export class Booth {
   constructor(kept) {
     this.s = kept?.mix ? kept : { dj: null, queue: [], call: null, warm: [0, 0], mix: fresh() }
-    // Older rows may lack a knob that came later.
-    while (this.s.mix.mix.length < knobs.length) this.s.mix.mix.push([0, 0, 0, 0])
-    this.s.mix.fx ??= noFx()
+    whole(this.s.mix)
   }
   heat(now) { const [v, t] = this.s.warm; return v * .5 ** (Math.max(0, now - t) / cooling) }
   warm(by, now) { this.s.warm = [Math.min(1, this.heat(now) + by), now] }

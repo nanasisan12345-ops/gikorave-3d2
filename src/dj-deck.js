@@ -1,6 +1,6 @@
 // The sound of two records and a mixer, block by block. It runs in the sound thread of the
 // browser (src/dj-worklet.js), and in the tests without one.
-import { Timeline, at, beatAt, beatOf, bpmAt, heard, level, place, side, songs, tempoNow } from './dj-mix.js'
+import { Timeline, at, band, beatAt, beatOf, bpmAt, cut, faderGain, heard, level, masterGain, place, songs, tempoNow, trimGain } from './dj-mix.js'
 import { BeatFx } from './dj-fx.js'
 
 const { PI, sin, cos, tan, abs, min, max, floor, exp, random } = Math
@@ -70,11 +70,14 @@ export class Decks {
     // A hand is followed this much later (ms), so that there is always a next place to go to.
     this.lag = 30
     this.cue = [0, 0]
-    this.d = [0, 1].map(() => ({ at: null, step: 0, old: 0, oldStep: 0, fade: 1, bands: [new Bands(rate), new Bands(rate)], sweep: [new Sweep(rate), new Sweep(rate)], g: { vol: 0, low: 1, mid: 1, high: 1 }, peak: 0 }))
+    this.d = [0, 1].map(() => ({ at: null, step: 0, old: 0, oldStep: 0, fade: 1, bands: [new Bands(rate), new Bands(rate)], sweep: [new Sweep(rate), new Sweep(rate)], g: { vol: 0, trim: 1, low: 1, mid: 1, high: 1 }, peak: 0 }))
     this.fx = new BeatFx(rate, Bands)
     this.clap = clapping(rate)
     this.shots = []
     this.power = 0
+    this.main = 1
+    // How far above the full level it was a moment ago: the CLIP lamp.
+    this.over = 0
   }
   // Time of the town of a sample, in ms. It never jumps for a small difference: the clock is only
   // led there, a thousandth faster or slower, which nobody hears.
@@ -91,7 +94,7 @@ export class Decks {
   // The beat the effect goes by: that of the record it lies on, else of the one that is heard.
   beat(s, to, t) {
     const i = to < 2 ? to : heard(s, t), d = s.decks[i], song = d && this.songs.get(d.song)
-    if (!song || d.m !== 2) return { t, beat: beatAt(s.clock, t), bpm: bpmAt(s.clock, t) }
+    if (!song || d.m !== 2 || d.r < .3) return { t, beat: beatAt(s.clock, t), bpm: bpmAt(s.clock, t) }
     const b = beatOf(song.grid, place(s, i, t, song.grid))
     return { t, beat: b - songs[d.song].bar, bpm: tempoNow(song.grid, b) * d.r }
   }
@@ -102,16 +105,18 @@ export class Decks {
     this.gap += max(-1e-3, min(1e-3, (this.goal - this.gap) / 1000)) * n / this.rate * 1000
     const t0 = this.time(frame), t1 = t0 + n / this.rate * 1000
     const s = this.line.to(t0, e => { if (e[0] === 'f' && !e[2]) this.shots.push({ d: this.clap, i: 0 }) })
-    const x = level(s, at.cross, t1), out = this.one ??= [0, 0], old = this.two ??= [0, 0]
+    const { sw } = s, out = this.one ??= [0, 0], old = this.two ??= [0, 0]
     let sum = 0
     const sides = this.sides ??= [0, 1, 2, 3].map(() => new Float32Array(n))
     for (const b of sides) b.fill(0)
     for (let i = 0; i < 2; i++) {
       const sl = sides[i * 2], sr = sides[i * 2 + 1], q = this.d[i], D = s.decks[i], song = this.songs.get(D.song), G = q.g
-      const lv = level(s, 1 + i, t1), goal = { vol: lv * lv * side(x, i) * 1.15, low: band(level(s, at.lowA + i, t1)), mid: band(level(s, at.midA + i, t1)), high: band(level(s, at.highA + i, t1)) }
+      const lv = level(s, 1 + i, t1), goal = { vol: faderGain(lv, sw[1]) * cut(s, i, t1) * 1.15, trim: trimGain(level(s, at.trimA + i, t1)), low: band(level(s, at.lowA + i, t1), sw[0]), mid: band(level(s, at.midA + i, t1), sw[0]), high: band(level(s, at.highA + i, t1), sw[0]) }
       if (!song) { q.at = null; q.peak *= .9; Object.assign(G, goal); continue }
       const back = D.hand ? this.lag : 0, normal = 1000 / this.rate
       let p0 = place(s, i, t0 - back, song.grid), p1 = place(s, i, t1 - back, song.grid), step = (p1 - p0) / n
+      // A CD player that is paused sounds on, the same few hundredths again and again.
+      if (!D.m && D.ms < 0 && !D.hand) { p0 = D.p + (t0 - D.t) % 38; step = normal }
       // Over the seam of a loop: straight on for this block, the next one begins inside again.
       if (!D.hand && abs(step) > normal * 3) step = D.m ? normal : 0
       if (q.at === null || q.song !== D.song || abs(p0 - q.at) > .5 && !(D.hand && abs(p0 - q.at) < 30)) {
@@ -120,8 +125,8 @@ export class Decks {
       } else step = (p0 + step * n - q.at) / n
       q.song = D.song
       const speed = min(1, abs(step) / normal * 7), was = q.speed ?? 0, fast = 1 / 330
-      for (const w of q.sweep) w.aim(level(s, at.filterA + i, t1))
-      const kn = 1 / n, dv = (goal.vol - G.vol) * kn, dl = (goal.low - G.low) * kn, dm = (goal.mid - G.mid) * kn, dh = (goal.high - G.high) * kn, cue = this.cue[i]
+      for (const w of q.sweep) w.aim(sw[5] ? level(s, at.filterA + i, t1) : .5)
+      const kn = 1 / n, dv = (goal.vol - G.vol) * kn, dt = (goal.trim - G.trim) * kn, dl = (goal.low - G.low) * kn, dm = (goal.mid - G.mid) * kn, dh = (goal.high - G.high) * kn, cue = this.cue[i]
       let peak = 0
       for (let j = 0; j < n; j++) {
         this.read(song, q.at, out)
@@ -134,13 +139,14 @@ export class Decks {
           out[0] = out[0] * q.fade + old[0] * (1 - q.fade)
           out[1] = out[1] * q.fade + old[1] * (1 - q.fade)
         }
-        const still = was + (speed - was) * j * kn
+        G.trim += dt
+        const still = (was + (speed - was) * j * kn) * G.trim
         G.vol += dv; G.low += dl; G.mid += dm; G.high += dh
         const a = q.sweep[0].run(q.bands[0].run(out[0] * still, G.low, G.mid, G.high)), b = q.sweep[1].run(q.bands[1].run(out[1] * still, G.low, G.mid, G.high))
         if (cue) { hl[j] += a; hr[j] += b }
         sl[j] += a * G.vol
         sr[j] += b * G.vol
-        peak = max(peak, abs(a) * lv)
+        peak = max(peak, abs(a))
       }
       q.speed = speed
       q.step = step
@@ -153,10 +159,12 @@ export class Decks {
     if (to === 2) this.fx.run(l, r, s.fx, beat)
     for (const shot of this.shots) for (let j = 0; j < n && shot.i < shot.d.length; j++) { const v = shot.d[shot.i++] * .6; l[j] += v; r[j] += v }
     this.shots = this.shots.filter(q => q.i < q.d.length)
+    const main = masterGain(level(s, at.master, t1)), dm = (main - this.main) / n
+    let top = 0
+    for (let j = 0; j < n; j++) { this.main += dm; l[j] *= this.main; r[j] *= this.main; top = max(top, abs(l[j]), abs(r[j])) }
+    this.over = max(top - 1, this.over * .99, 0)
     for (let j = 0; j < n; j++) { l[j] = soft(l[j]); r[j] = soft(r[j]); sum += l[j] * l[j] }
     this.power = max(Math.sqrt(sum / n), this.power * .97)
   }
 }
-// Full to the left: nothing. Middle: as it is. Right: half as loud again.
-export const band = v => v <= .5 ? (v * 2) ** 1.6 : 1 + (v - .5) * 1.1
 const soft = v => abs(v) < .7 ? v : Math.sign(v) * (.7 + .3 * Math.tanh((abs(v) - .7) / .3))

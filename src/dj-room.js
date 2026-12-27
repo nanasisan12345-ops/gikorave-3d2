@@ -1,7 +1,7 @@
 // The DJ booth for everybody in the game corner: who plays, what is heard, and the small card with
 // the song on it. The one at the booth hears every move at once, the others half a second later.
 import { Booth, boothRoom } from './dj-stage.js'
-import { Timeline, at, beatAt, beatOf, blend, bpmAt, heard, level, lockedBeat, loud, place, runs, songs } from './dj-mix.js'
+import { Timeline, at, beatAt, beatOf, blend, bpmAt, heard, level, lockedBeat, loud, place, rateNow, runs, songs } from './dj-mix.js'
 import { ringOf } from './dj-moves.js'
 import { DjSound, chartOf } from './dj-sound.js'
 import { discs } from './dj-unit.js'
@@ -131,7 +131,7 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
   // How far the beats of the two are apart, in ms; null when not both run.
   function drift(t = clock()) {
     const { s } = line, g = [0, 1].map(i => grid(s.decks[i].song))
-    if (!g[0] || !g[1] || !runs(s, 0, t) || !runs(s, 1, t) || s.decks.some(d => d.hand)) return null
+    if (!g[0] || !g[1] || !runs(s, 0, t) || !runs(s, 1, t) || s.decks.some(d => d.hand || d.r < 0)) return null
     const [a, b] = [0, 1].map(i => beatOf(g[i], place(s, i, t, g[i]))), d = ((b - a) % 1 + 1.5) % 1 - .5
     return d * 60000 / bpmAt(s.clock, t)
   }
@@ -243,8 +243,8 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
   function picture(t) {
     const { s } = line, i = heard(s, t)
     return {
-      decks: s.decks.map((d, k) => { const g = grid(d.song), on = runs(s, k, t); const chart = d.song >= 0 ? chartOf(d.song) : null; return { song: d.song, pos: g || d.m !== 1 ? place(s, k, t, g) : 0, runs: on, near: d.p > 0, sync: d.m === 1, loop: !!d.len, ring: ringOf(s, k, g), held: !!d.hand, grid: g, wave: chart?.ready ? chart.wave : null, cue: mine() && !!api.cue[k], level: engine?.levels[k], rate: d.m === 2 ? d.r : d.m && d.song >= 0 ? bpmAt(s.clock, t) / songs[d.song].tempo : 1 } }),
-      mix: s.mix.map((_, k) => level(s, k, t)), beat: beat(t) ?? 0, bpm: bpmAt(s.clock, t), heat: warmth(i), bass: i < 0 ? 0 : .35 + .65 * Math.min(1, level(s, at.lowA + i, t) * 2),
+      decks: s.decks.map((d, k) => { const g = grid(d.song), on = runs(s, k, t); const chart = d.song >= 0 ? chartOf(d.song) : null; return { song: d.song, pos: g || d.m !== 1 ? place(s, k, t, g) : 0, runs: on, near: d.p > 0, sync: d.m === 1, loop: !!d.len, ring: ringOf(s, k, g), held: !!d.hand, grid: g, wave: chart?.ready ? chart.wave : null, cue: mine() && !!api.cue[k], level: engine?.levels[k], back: d.r < 0, rate: d.song >= 0 ? Math.abs(rateNow(s, k, t)) : 1 } }),
+      mix: s.mix.map((_, k) => level(s, k, t)), sw: s.sw, power: engine?.levels[2], over: engine?.levels[3], beat: beat(t) ?? 0, bpm: bpmAt(s.clock, t), heat: warmth(i), bass: i < 0 ? 0 : .35 + .65 * Math.min(1, level(s, at.lowA + i, t) * 2),
       fx: s.fx, on: i,
       people: near().filter(p => p.room === undefined || p.room === where()).map(local3),
     }
@@ -255,7 +255,7 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
   function beat(t = view()) {
     const { s } = line, i = here ? heard(s, t) : -1
     if (i < 0) return
-    if (s.decks[i].m === 1) return beatAt(s.clock, t)
+    if (s.decks[i].m === 1 || s.decks[i].r < .3) return beatAt(s.clock, t)
     const g = grid(s.decks[i].song)
     return g ? beatOf(g, place(s, i, t, g)) - songs[s.decks[i].song].bar : undefined
   }

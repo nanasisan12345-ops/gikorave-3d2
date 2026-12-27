@@ -84,3 +84,10 @@
 - 動くだけで、画面に「音はこれから」と出る物　TRIM、MASTER LEVEL、EQ CURVE、フェーダーの曲がり方、CROSSFADER ASSIGN、逆再生のレバー、VINYL SPEED ADJUST、JOG FEEL、PAUSE の落ち方、GATE CUE など。記録の形を増やすので、サーバーの再配置と一緒に入れる。3・4番のチャンネルと外側の2台は3段目。
 - 決めてもらうこと　大きく映したときの大きさ。下の操作パネルを残すか。「おまかせ」「つなぐ」を残すか。
 - 画像　`docs/preview/dj-near-*.jpg`
+
+## 2段目の音のしくみ（2026-12-28、未公開）
+- 利用者の決定　大きく映す大きさは「今の大きさ（1台が画面に収まる大きさのまま）」。「実機に無い『おまかせ』『つなぐ』はいれてほしい」→ 機材を大きく映している間も、下の並びから押せる。まだ返事が無いのは、下の操作パネルを残すか。
+- 音まで動くようにした物　TRIM、MASTER LEVEL と CLIP、EQ CURVE、縦とクロスのフェーダーの曲がり方、ASSIGN、FILTER の入と切、REV と SLIP REV、PAUSE の止まり方（VINYL は音が落ち、CDJ は断続的に鳴る）、VINYL SPEED ADJUST、JOG FEEL、SLIP の一時停止と HOT CUE、GATE CUE、画面の BEAT LOOP と BEAT JUMP、SHORTCUT（拍の数、Vinyl Speed Adjust、Gate Cue）、Emergency Loop、曲の終わりの光の輪の点滅。
+- 記録の形　`src/dj-mix.js` の初めの説明。新しいつまみは `n`、切り替えは `s`、曲の記録には止まる時間 `ms` と、逆向きの速さが増えた。開いたままの古いページは、新しい記録を読み飛ばす。**公開は Worker が先。** 古いサーバーは新しい記録を受け付けない。
+- 確かめたこと　操作39項目を PC・スマホ縦・スマホ横の大きさで。手元のサーバーと2人で、聴く人の位置とつまみが同じになること。3人目が後から入っても同じになること。本物のスマホと、耳での聞こえ方はまだ。
+- 画像　`docs/preview/dj-stage2-*.jpg`

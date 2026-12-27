@@ -1,7 +1,7 @@
 // Standing at the DJ booth: two records, a mixer, the waves of both songs above one another, and
 // for whoever has never done it one button that makes the next mix. A touch on a player or on the
 // mixer brings it close; there every key and knob of the gear itself is in reach (src/dj-hands.js).
-import { at, beatOf, blend, bpmAt, fxEvent, heard, jump, level, load, loop, msOf, nextSong, place, rate, rest, runs, songs, start, stop, sync, tempo, tempoNow } from './dj-mix.js'
+import { at, beatOf, blend, bpmAt, fxEvent, heard, jump, knob as knobEvent, level, load, loop, msOf, nextSong, place, rate, rest, runs, songs, start, stop, sync, tempo, tempoNow } from './dj-mix.js'
 import { amount, effects } from './dj-fx.js'
 import { djHands, listTop } from './dj-hands.js'
 import { controls, pick as under, places } from './dj-touch.js'
@@ -171,7 +171,11 @@ export function djGame({ booth, toast, leave, panel, player }) {
   const nearBar = h('div', 'djNear'), tabs = [[2, '3', 'プレーヤー3'], [0, '1', 'プレーヤー1'], ['mix', 'ミキサー', 'ミキサー'], [1, '2', 'プレーヤー2'], [3, '4', 'プレーヤー4']].map(([k, text, title]) => { const b = press(h('button', k === 'mix' ? 'wide' : '', text), () => near(k)); b.ariaLabel = b.title = title; b.k = k; return b })
   const far = press(h('button', 'djFar', '全体'), () => near(null)), smaller = press(h('button', '', '−'), () => scale(1 / 1.35)), larger = press(h('button', '', '＋'), () => scale(1.35))
   far.title = '機材の全体に戻る'; smaller.ariaLabel = '小さく映す'; larger.ariaLabel = '大きく映す'
-  nearBar.append(far, ...tabs, smaller, larger)
+  // Two keys no real gear has, for whoever is new to it: they stand beside the gear, not on it.
+  const auto2 = press(h('button', 'djAuto', 'おまかせ'), machineDoes), mix2 = press(h('button', 'djMix', 'つなぐ'), () => connect()), helpers = h('div', 'djHelpers')
+  auto2.title = auto.title; mix2.title = mixNow.title
+  helpers.append(auto2, mix2)
+  nearBar.append(far, ...tabs, smaller, larger, helpers)
   let focus = null, zoom = 1, pan = [0, 0], kept = 1
   const fingers = new Map()
   const say = text => { hint = clockNow + 3; put(note, text) }
@@ -251,18 +255,19 @@ export function djGame({ booth, toast, leave, panel, player }) {
     if (!gentle && (s().auto || s().plan.length)) { events.unshift(['p', Math.round(now()), 0, []]); if (s().auto) toast('おまかせを止めました') }
     booth.act(events)
   }
-  function turnTo(which, v, ms = 0) { if (ms) { pending.delete(which); return hand([['m', Math.round(now()), which, v, ms]]) } pending.set(which, v) }
+  function turnTo(which, v, ms = 0) { if (ms) { pending.delete(which); return hand([knobEvent(now(), which, v, ms)]) } pending.set(which, v) }
   // A key of the keyboard lights the button as a finger does.
   function light(b) { b.classList.add('hit'); setTimeout(() => b.classList.remove('hit'), 130) }
   const missing = i => { if (s().decks[i].song >= 0) return grid(i) ? false : (toast('レコードを読み込んでいます…'), true); choose(i); return true }
   function toggle(i) {
     if (missing(i)) return
-    const t = now(), g = grid(i), d = s().decks[i]
-    if (runs(s(), i, t)) return hand([stop(s(), i, t, g)])
+    // (Whole milliseconds that have passed, so that it counts at once.)
+    const t = Math.floor(now()), g = grid(i), d = s().decks[i]
+    if (runs(s(), i, t)) return hand([stop(s(), i, t, g, hands.brake(i).stop)])
     if (!booth.ready(d.song)) return toast('レコードを読み込んでいます…')
     const { long, cue } = songs[d.song], events = []
     let state = s()
-    if (d.m || d.p >= long - 3000) { const e = ['d', Math.round(t), i, d.song, 0, msOf(g, cue[0]), 0, 1, 0, 0]; events.push(e); state = { ...state, decks: state.decks.map((x, k) => k === i ? { ...x, m: 0, p: e[5], len: 0, hand: null } : x) } }
+    if (d.m || d.p >= long - 3000 && d.r > 0) { const e = ['d', Math.round(t), i, d.song, 0, msOf(g, cue[0]), 0, 1, 0, 0]; events.push(e); state = { ...state, decks: state.decks.map((x, k) => k === i ? { ...x, m: 0, p: e[5], len: 0, hand: null } : x) } }
     hand([...events, ...start(state, i, t, g, want[i])])
     used[i] = true
     // The first record is always heard, wherever the fader was left.
@@ -276,7 +281,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
   function goto(i, k) { light(decks[i].cues[k]); if (!missing(i)) hand([jump(s(), i, songs[s().decks[i].song].cue[k], now(), grid(i))]) }
   function round2(i) { if (missing(i)) return; const d = s().decks[i]; if (!runs(s(), i, now())) return toast('曲が動いている時に使えます'); hand([loop(s(), i, now(), d.len ? 0 : long[i], grid(i))]) }
   function bars(i, by) { long[i] = loops[Math.max(0, Math.min(loops.length - 1, loops.indexOf(long[i]) + by))]; if (s().decks[i].len && grid(i)) hand([loop(s(), i, now(), long[i], grid(i))]) }
-  const speed = (i, t = now()) => { const d = s().decks[i]; return d.song < 0 ? 0 : d.m === 1 ? bpmAt(s().clock, t) : (d.m && grid(i) ? tempoNow(grid(i), beatOf(grid(i), place(s(), i, t, grid(i)))) : songs[d.song].tempo) * d.r }
+  const speed = (i, t = now()) => { const d = s().decks[i]; return d.song < 0 ? 0 : d.m === 1 ? bpmAt(s().clock, t) : Math.abs(d.r) * (d.m && grid(i) ? tempoNow(grid(i), beatOf(grid(i), place(s(), i, t, grid(i)))) : songs[d.song].tempo) }
   function shift(i, by) { if (missing(i)) return; const d = s().decks[i]; if (!by && d.m === 2) return hand([rate(s(), i, now(), 1, grid(i))]); const v = by ? speed(i) + by : songs[d.song].tempo; hand([tempo(s(), i, now(), Math.max(100, Math.min(165, v)), grid(i))]) }
   async function lay(i, song) {
     // Everybody else begins to fetch it now as well.
@@ -348,7 +353,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
       <tr><th>拍を手で合わせる</th><td>SYNCを切ると、テンポ±と◁▷で自分で合わせられます。上の2本の波の線をそろえましょう</td></tr>
       <tr><th>ABCD・ループ</th><td>聴きどころへ飛ぶ・同じ所をくり返す。どちらも拍からずれません</td></tr>
       <tr><th>BEAT FX</th><td>曲の拍に合わせて効果をかけます。光る帯（X-PAD）は、さわっている間だけ。<b>ON</b>はかけっぱなし。名前を押すと14種類から選べます</td></tr>
-      <tr><th>機材をさわる</th><td>上の機材を押すと、その1台が大きく映ります。実機と同じ場所のボタン、つまみ、画面を全部さわれます。「全体」で元に戻ります</td></tr>
+      <tr><th>機材をさわる</th><td>上の機材を押すと、その1台が大きく映ります。実機と同じ場所のボタン、つまみ、画面を全部さわれます。「全体」で元に戻ります。「おまかせ」「つなぐ」は、大きく映している間も下にあります</td></tr>
       <tr><th>つまみ</th><td>上下になぞる。2回続けてたたくと元に戻ります</td></tr></table>
       <p><small>キーボード：Z・M 左右の再生 ／ X・N SYNC ／ C・B ループ ／ 1〜4・7〜0 聴きどころ ／ ← → クロスフェーダー ／ スペース つなぐ ／ F BEAT FX（押している間） ／ G BEAT FXの入・切</small></p>
       <p><small>ほかの人が並ぶと、10分ほどで交代です。降りても曲は最後まで流れます。おまかせのまま降りると、そのまま演奏が続きます。</small></p>`)
@@ -503,9 +508,9 @@ export function djGame({ booth, toast, leave, panel, player }) {
     knobs.forEach((k, i) => k?.set(level(st, i, t)))
     faders.forEach((k, i) => k?.set(level(st, i, t)))
     auto.classList.toggle('on', !!st.auto); auto.ariaPressed = String(!!st.auto)
+    auto2.classList.toggle('on', !!st.auto); auto2.ariaPressed = String(!!st.auto)
     const going = !!st.plan.length && !st.auto
-    mixNow.classList.toggle('on', going || !!busy)
-    put(mixNow, busy ? '準備中…' : going ? 'つないでいます' : 'つなぐ')
+    for (const b of [mixNow, mix2]) { b.classList.toggle('on', going || !!busy); put(b, busy ? '準備中…' : going ? 'つないでいます' : 'つなぐ') }
     const off = booth.drift(t), both = off !== null
     let word = ''
     if (booth.silent) word = '音が消えています。上のスピーカーの印を押すと聞こえます'
@@ -523,7 +528,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
     clockNow = time
     if (!unit) return
     const t = now()
-    if (pending.size && performance.now() - sentAt > 33) { sentAt = performance.now(); const list = [...pending].map(([i, v]) => ['m', Math.round(t), i, Math.round(v * 1000) / 1000, 35]); pending.clear(); hand(list, list.every(e => e[2] === at.volA || e[2] === at.volB)) }
+    if (pending.size && performance.now() - sentAt > 33) { sentAt = performance.now(); const list = [...pending].map(([i, v]) => knobEvent(t, i, Math.round(v * 1000) / 1000, 35)); pending.clear(); hand(list, list.every(e => [at.volA, at.volB, at.trimA, at.trimB, at.master].includes(e[2]))) }
     // What has been heard counts as used, whoever put it on.
     for (const i of [0, 1]) if (runs(s(), i, t)) used[i] = true
     if (turned !== null && performance.now() - (fxDepth.sent ?? 0) > 45) { fxDepth.sent = performance.now(); fxSet({}) }
