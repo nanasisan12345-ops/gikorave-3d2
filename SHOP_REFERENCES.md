@@ -415,3 +415,6 @@
 - 店内の席・ボールの戻る台・受付　[Brunswick の席](https://brunswickbowling.com/bowling-centers/equipment-parts-supplies/center-operations/furniture/bowlers-area)、[Brunswick の施設計画](https://brunswickbowling.com/bowling-investment)、[Avondale Bowl](https://hospitalitydesign.com/news/f-b/avondale-bowl-chicago/)、[White Hutchinson](https://whitehutchinson.com/leisure/bowling.shtml)。
 - どれも検索結果の要約だけで確かめたもので、ページ全体は読んでいない。どの店も写していない。建物は南通りの区画に合わせて考えた。
 - 編集用ファイルは assets/bowling.blend（店内）と assets/bowlfront.blend（建物）。再生成は tools/blender/bowling.py と bowlfront.py。
+
+## 自転車とタンデム（2026-12-27、調査だけ。まだ作っていない）
+- タンデムの全長と、前後の車輪の間の長さの出典は [docs/BICYCLE_PLAN.md](docs/BICYCLE_PLAN.md) の「調べたもの」。どれも検索結果の要約だけで確かめた。かご・荷台・チェーンケース・駐輪場の枠は、作り始めるときに写真で調べ直す。
