@@ -388,3 +388,11 @@
 - 屋根の上のアンテナとケーブルの引き込み　[ダイヤモンドアンテナのカタログ](https://www.diamond-ant.co.jp/pdf/catalog_b_1908.pdf)、[太田第一高校の記録](https://www.ota1-h.ibk.ed.jp/wysiwyg/file/download/13/2782)。
 - 上の資料は、形を作ったあとに検索結果の要約で確かめたもので、ページ全体は読んでいない。寸法はどれも街の縮尺に合わせて変えてある。
 - 編集用ファイルは assets/hackerden.blend、assets/hacker.blend、assets/shopfronts.blend。再生成には tools/blender/hackerden.py、hacker.py、shopfronts.py を使う。
+
+## 星空シネマの5部屋の案（2026-12-27、まだ作っていない）
+- 部屋ごとに内装を変える作り　[アップリンク吉祥寺（るるぶ&more.）](https://rurubu.jp/andmore/article/23154)、[WWDJAPAN](https://www.wwdjapan.com/516192)。
+- 大きなスクリーンの部屋　[グランドシネマサンシャイン池袋（PHILE WEB）](https://www.phileweb.com/news/d-av/201907/18/47971.html)。
+- 昔ながらの映画館　[高田世界館（新潟県観光協会）](https://niigata-kankou.or.jp/blog/1183)、[ドラぷら](https://www.driveplaza.com/trip/michinohosomichi/ver136/02.html)。
+- 星空の天井の劇場　[Atmospheric theatre](https://en.wikipedia.org/wiki/Atmospheric_theatre)、[Movie palace](https://en.wikipedia.org/wiki/Movie_palace)。
+- 古い劇場の赤い客席　[Hackney Empire（Time Out London）](https://www.timeout.com/london/theatre/ranked-londons-11-most-beautiful-theatres)。
+- どれも検索結果の要約だけで確かめた。作るときは写真で細部を見直す。
