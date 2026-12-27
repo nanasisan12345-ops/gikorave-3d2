@@ -2,7 +2,7 @@
 // for whoever has never done it one button that makes the next mix. A touch on a player or on the
 // mixer brings it close; there every key and knob of the gear itself is in reach (src/dj-hands.js).
 import { at, beatOf, blend, bpmAt, cut, deckEvent, empty, fxEvent, grip, heard, isDeck, jump, knob as knobEvent, knobs as knobNames, lead, level, load, loop, msOf, nextSong, partner, place, rate, rest, runs, songs, stop, sync, takeLead, tempo, tempoNow, tie } from './dj-mix.js'
-import { amount, effects } from './dj-fx.js'
+import { amount, effects, padAt, stepped } from './dj-fx.js'
 import { djHands, listTop } from './dj-hands.js'
 import { after } from './dj-moves.js'
 import { controls, pick as under, places } from './dj-touch.js'
@@ -108,12 +108,12 @@ export function djGame({ booth, toast, leave, panel, player }) {
   auto.title = '選曲もつなぎも、ずっと機械にまかせる'; mixNow.title = 'もう片方の曲へ、1回だけ自動でつなぐ'; fxOpen.title = '効果をかける'
   acts.append(auto, mixNow, fxOpen)
 
-  /* ------- BEAT FX: what the DJM-900NXS2 has beside its channels */
+  /* ------- BEAT FX: what the DJM-A9 has beside its channels */
   // What was just asked for counts until the machine has it: two keys may be pressed at one moment.
   let turned = null, held = null, ahead = null, asked = -1e4
   const fx = () => performance.now() - asked < 150 ? ahead : s().fx, box = h('div', 'djFx')
   // Beside the fader the machine may go on by itself.
-  const fxSet = (more, quiet) => { if (booth.silent && more.on && !quiet) toast('音が消えています。上のスピーカーの印を押してください'); const { kind, v, to, on, depth, bands } = fx(); ahead = { kind, v, to, on, depth: turned ?? depth, bands, ...more }; asked = performance.now(); turned = null; hand([fxEvent(s(), now(), ahead)], true) }
+  const fxSet = (more, quiet) => { if (booth.silent && more.on && !quiet) toast('音が消えています。上のスピーカーの印を押してください'); const f = fx(); ahead = { ...f, depth: turned ?? f.depth, ...more }; asked = performance.now(); turned = null; hand([fxEvent(s(), now(), ahead)], true) }
   const fxName = press(h('button', 'djFxName'), () => choosing === 'fx' ? close() : chooseFx()), fxWord = h('b'), fxBeat = h('small'), fxLess = press(h('button', 'thin', '◀'), () => stepFx(-1)), fxMore = press(h('button', 'thin', '▶'), () => stepFx(1))
   fxName.append(fxWord, fxBeat)
   fxName.ariaLabel = '効果を選ぶ'; fxLess.ariaLabel = '拍を短く'; fxMore.ariaLabel = '拍を長く'
@@ -129,12 +129,15 @@ export function djGame({ booth, toast, leave, panel, player }) {
   keys.append(toBox, bandBox)
   wideRow.append(beatBox, keys, fxDepth.e, fxOn); padRow.append(strip)
   box.append(wideRow, padRow)
-  function stepFx(by) { const { steps } = effects[fx().kind]; fxSet({ v: steps[Math.max(0, Math.min(steps.length - 1, steps.indexOf(fx().v) + by))] ?? effects[fx().kind].first }) }
+  function stepFx(by) { fxSet({ v: stepped(fx(), by, tempoHere()), ms: 0 }) }
+  const tempoHere = () => speed(Math.max(0, heard(s(), now())), now()) || 126
   function showFx(on) { mixer.classList.toggle('fx', on); if (!on && choosing === 'fx') close() }
-  // The X-PAD: on while it is touched, with the beat of that place; then as it was before.
-  function touch(i) { const v = effects[fx().kind].pad[i]; if (held && held.i === i) return; const again = !!held; held ??= { v: fx().v, on: fx().on }; held.i = i; fxSet({ v, on: 1 }, again) }
-  function lift() { if (!held) return; const { v, on } = held; held = null; fxSet({ v, on }) }
-  const cellAt = ev => { const r = strip.getBoundingClientRect(); return Math.max(0, Math.min(7, Math.floor((ev.clientX - r.left) / r.width * 8))) }
+  // The X-PAD: on while it is touched, with the beat of that place; then as it was before. With REVERB and
+  // MOBIUS it moves something else, without steps. u: from 0 to 1.
+  const asItWas = () => { const { v, on, ms, pad } = fx(); return { v, on, ms, pad } }
+  function touch(u) { const e = effects[fx().kind], i = e.free ? Math.round(u * 32) : Math.min(7, Math.floor(u * 8)); if (held && held.i === i) return; const again = !!held; held ??= { was: asItWas() }; held.i = i; fxSet(e.free ? { pad: i / 32, on: 1 } : { v: e.pad[i], ms: 0, on: 1 }, again) }
+  function lift() { if (!held) return; const { was } = held; held = null; fxSet(was) }
+  const cellAt = ev => { const r = strip.getBoundingClientRect(); return Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) }
   strip.onpointerdown = ev => { ev.preventDefault(); strip.setPointerCapture(ev.pointerId); touch(cellAt(ev)) }
   strip.onpointermove = ev => { if (held) touch(cellAt(ev)) }
   strip.onpointerup = strip.onpointercancel = lift
@@ -143,7 +146,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
     const list = h('div', 'djList djEffects'), head = h('div', 'djHead')
     head.append(h('b', '', 'BEAT FX の効果'), press(h('button', '', '閉じる'), close))
     effects.forEach((e, kind) => {
-      const b = press(h('button', 'djSong'), () => { close(); fxSet({ kind, v: e.first }) }), text = h('span')
+      const b = press(h('button', 'djSong'), () => { close(); fxSet({ kind, v: e.first, ms: 0, pad: -1 }) }), text = h('span')
       text.append(h('b', '', e.label), h('small', '', e.says))
       b.append(text)
       b.classList.toggle('now', fx().kind === kind)
@@ -154,18 +157,18 @@ export function djGame({ booth, toast, leave, panel, player }) {
     shelf.hidden = false
   }
   function fxLabels() {
-    const f = fx(), e = effects[f.kind], place = e.pad.indexOf(f.v)
+    const f = fx(), e = effects[f.kind], place = padAt(f)
     fxName.classList.toggle('long', e.label.length > 4)
-    put(fxWord, e.label); put(fxBeat, amount(f.kind, f.v) + (e.percent ? '' : '拍'))
+    put(fxWord, e.label); put(fxBeat, f.ms ? f.ms + ' ms' : amount(f.kind, f.v) + (e.percent ? '' : '拍'))
     fxTo.forEach(b => { b.classList.toggle('on', f.to === b.to); b.ariaPressed = String(f.to === b.to) })
     fxBands.forEach((b, i) => { const on = !!(f.bands >> i & 1); b.classList.toggle('on', on); b.ariaPressed = String(on) })
     fxDepth.set(turned ?? f.depth)
     fxOn.classList.toggle('on', !!f.on); fxOn.ariaPressed = String(!!f.on)
     fxOpen.classList.toggle('on', !!f.on); fxOpen.classList.toggle('open', mixer.classList.contains('fx'))
-    if (cells.kind !== f.kind) { cells.kind = f.kind; cells.forEach((c, i) => { c.textContent = amount(f.kind, e.pad[i]) }) }
+    if (cells.kind !== f.kind) { cells.kind = f.kind; cells.forEach((c, i) => { c.textContent = e.free ? e.pad[i] : amount(f.kind, e.pad[i]) }) }
     cells.forEach((c, i) => c.classList.toggle('on', i === place && !!f.on))
     strip.classList.toggle('held', !!held)
-    const bpm = speed(Math.max(0, heard(s(), now())), now()) || 126
+    const bpm = f.bpm || tempoHere()
     if (box.bpm !== Math.round(bpm)) { box.bpm = Math.round(bpm); mixer.style.setProperty('--beat', (60 / bpm).toFixed(3) + 's') }
   }
   mixer.append(channels, box, crossRow, acts)
@@ -183,7 +186,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
   const fingers = new Map()
   const say = text => { hint = clockNow + 3; put(note, text) }
   const hands = djHands({
-    booth: { get s() { return booth.s }, now: () => booth.now(), grid: i => booth.grid(i), act: e => booth.act(e), phones: p => booth.phones(p), camera }, unit: () => unit, hand, turnTo, toggle, locked, listen, lay, fx, fxSet, stepFx, toast, say, want: i => want[i],
+    booth: { get s() { return booth.s }, now: () => booth.now(), grid: i => booth.grid(i), act: e => booth.act(e), phones: p => booth.phones(p), camera }, unit: () => unit, hand, turnTo, toggle, locked, listen, lay, fx, fxSet, stepFx, bpm: tempoHere, toast, say, want: i => want[i],
     fxOn: () => fxOn.onclick(), padTouch: touch, padLift: lift, depth: { get: () => turned ?? fx().depth, set: v => { turned = Math.round(v * 100) / 100 } },
   })
   // k: which device; at: the point of the table that was touched, [x, z].
@@ -599,7 +602,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
       if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return
       const k = { KeyZ: () => toggle(0), KeyM: () => toggle(1), KeyX: () => locked(0), KeyN: () => locked(1), KeyC: () => round2(0), KeyB: () => round2(1), Space: () => connect(), Digit1: () => goto(0, 0), Digit2: () => goto(0, 1), Digit3: () => goto(0, 2), Digit4: () => goto(0, 3), Digit7: () => goto(1, 0), Digit8: () => goto(1, 1), Digit9: () => goto(1, 2), Digit0: () => goto(1, 3), KeyG: () => fxOn.onclick() }[e.code]
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); return turnTo(0, Math.max(0, Math.min(1, Math.round((level(s(), 0, now()) + (e.code === 'ArrowLeft' ? -.1 : .1)) * 10) / 10))) }
-      if (e.code === 'KeyF') { if (!e.repeat && !held) { held = { v: fx().v, on: fx().on }; fxSet({ on: 1 }); addEventListener('keyup', function off(u) { if (u.code === 'KeyF') { lift(); removeEventListener('keyup', off) } }) } return }
+      if (e.code === 'KeyF') { if (!e.repeat && !held) { held = { was: asItWas() }; fxSet({ on: 1 }); addEventListener('keyup', function off(u) { if (u.code === 'KeyF') { lift(); removeEventListener('keyup', off) } }) } return }
       if (!k) return
       e.preventDefault()
       if (!e.repeat) k()

@@ -174,7 +174,7 @@ test('four songs are heard at once, each by its own fader, knobs, input and side
 
 test('CH SELECT: the effect takes hold of the chosen channels only', () => {
   // Trans over sixteen beats is shut in its second part.
-  const shut = (to, ...more) => { const d = four(['c', 0, 0, 120, 120, 0], ['x', 500, effects.findIndex(e => e.name === 'TRANS'), 16, to, 1, 1, 7], ...more); play(d, 6000); return tones(play(d, 300).out).map(v => v < .02) }
+  const shut = (to, ...more) => { const d = four(['c', 0, 0, 120, 120, 0], ['x', 500, effects.findIndex(e => e.name === 'TRANS'), 16, to, 1, 1, 7, 0, 0, 1, -1], ...more); play(d, 6000); return tones(play(d, 300).out).map(v => v < .02) }
   const T = true, F = false
   assert.deepEqual(shut(0), [T, F, F, F]); assert.deepEqual(shut(1), [F, T, F, F]); assert.deepEqual(shut(3), [F, F, T, F]); assert.deepEqual(shut(4), [F, F, F, T])
   assert.deepEqual(shut(5), [T, F, T, F], 'CF.A'); assert.deepEqual(shut(6), [F, T, F, T], 'CF.B'); assert.deepEqual(shut(6, flip(0, 3, 2)), [T, T, F, T], 'CF.B with channel 1')
@@ -190,7 +190,7 @@ test('the headphones hear any channel, or the MASTER', () => {
 })
 
 test('four at once are still quick enough', () => {
-  const d = four(['c', 0, 0, 120, 120, 0], ['x', 0, effects.findIndex(e => e.name === 'REVERB'), effects.find(e => e.name === 'REVERB').first, 2, 1, .6, 3]), t = performance.now()
+  const d = four(['c', 0, 0, 120, 120, 0], ['x', 0, effects.findIndex(e => e.name === 'REVERB'), effects.find(e => e.name === 'REVERB').first, 2, 1, .6, 3, 0, 0, 1, -1]), t = performance.now()
   play(d, 10000)
   const share = (performance.now() - t) / 10000
   console.log('share of one processor: ' + (share * 100).toFixed(1) + '%')

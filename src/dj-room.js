@@ -1,7 +1,7 @@
 // The DJ booth for everybody in the game corner: who plays, what is heard, and the small card with
 // the song on it. The one at the booth hears every move at once, the others half a second later.
 import { Booth, boothRoom } from './dj-stage.js'
-import { Timeline, beatAt, beatOf, blend, bpmAt, chan, heard, isDeck, lead as leader, level, lockedBeat, loud, place, rateNow, runs, songs } from './dj-mix.js'
+import { Timeline, beatAt, beatOf, blend, bpmAt, chan, heard, isDeck, keyAt, lead as leader, level, lockedBeat, loud, place, rateNow, runs, songs } from './dj-mix.js'
 import { ringOf } from './dj-moves.js'
 import { DjSound, chartOf } from './dj-sound.js'
 import { discs } from './dj-unit.js'
@@ -252,7 +252,7 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
     const { s } = line, i = heard(s, t)
     return {
       lead: leader(s, t), master: mine() && !!api.cue[4],
-      decks: s.decks.map((d, k) => { const g = grid(d.song), on = runs(s, k, t); const chart = d.song >= 0 ? chartOf(d.song) : null; return { song: d.song, pos: g || d.m !== 1 ? place(s, k, t, g) : 0, runs: on, near: d.p > 0, sync: d.m === 1, loop: !!d.len, ring: ringOf(s, k, g), held: !!d.hand, grid: g, bar: g ? ((beatOf(g, place(s, k, t, g)) - songs[d.song].bar) % 4 + 4) % 4 : null, wave: chart?.ready ? chart.wave : null, cue: mine() && !!api.cue[k], level: engine?.levels[k], back: d.r < 0, rate: d.song >= 0 ? Math.abs(rateNow(s, k, t)) : 1 } }),
+      decks: s.decks.map((d, k) => { const g = grid(d.song), on = runs(s, k, t); const chart = d.song >= 0 ? chartOf(d.song) : null; return { song: d.song, pos: g || d.m !== 1 ? place(s, k, t, g) : 0, runs: on, near: d.p > 0, sync: d.m === 1, loop: !!d.len, ring: ringOf(s, k, g), held: !!d.hand, grid: g, bar: g ? ((beatOf(g, place(s, k, t, g)) - songs[d.song].bar) % 4 + 4) % 4 : null, wave: chart?.ready ? chart.wave : null, cue: mine() && !!api.cue[k], level: engine?.levels[k], back: d.r < 0, key: keyAt(s, k, t), mt: !!s.key[k][0], shift: s.key[k][1], rate: d.song >= 0 ? Math.abs(rateNow(s, k, t)) : 1 } }),
       mix: s.mix.map((_, k) => level(s, k, t)), sw: s.sw, power: engine?.levels[4], over: engine?.levels[5], beat: beat(t) ?? 0, bpm: bpmAt(s.clock, t), heat: warmth(i), bass: i < 0 ? 0 : .35 + .65 * Math.min(1, level(s, chan('low', i), t) * 2),
       fx: s.fx, on: i,
       people: near().filter(p => p.room === undefined || p.room === where()).map(local3),

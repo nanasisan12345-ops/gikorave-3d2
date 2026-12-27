@@ -133,13 +133,13 @@ test('two different songs beat together, and a wrong clock is only led, never to
   d.clock = 500
   assert.equal(d.gap, 500)
 })
-const kind = name => effects.findIndex(e => e.name === name), fx = (t, name, more = {}) => { const m = { v: effects[kind(name)].first, to: 2, on: 1, depth: 1, bands: 7, ...more }; return ['x', t, kind(name), m.v, m.to, m.on, m.depth, m.bands] }
+const kind = name => effects.findIndex(e => e.name === name), fx = (t, name, more = {}) => { const m = { v: effects[kind(name)].first, to: 2, on: 1, depth: 1, bands: 7, ms: 0, bpm: 0, q: 1, pad: -1, ...more }; return ['x', t, kind(name), m.v, m.to, m.on, m.depth, m.bands, m.ms, m.bpm, m.q, m.pad] }
 const clock = ['c', 0, 0, 120, 120, 0]
 test('all fourteen effects change the sound while they are on, and leave it alone afterwards', () => {
-  assert.deepEqual(effects.map(e => e.name), ['DELAY', 'ECHO', 'PING PONG', 'SPIRAL', 'REVERB', 'TRANS', 'FILTER', 'FLANGER', 'PHASER', 'PITCH', 'SLIP ROLL', 'ROLL', 'VINYL BRAKE', 'HELIX'])
+  assert.deepEqual(effects.map(e => e.name), ['DELAY', 'ECHO', 'PING PONG', 'SPIRAL', 'HELIX', 'REVERB', 'FLANGER', 'PHASER', 'FILTER', 'TRIPLET FILTER', 'TRANS', 'ROLL', 'TRIPLET ROLL', 'MOBIUS'])
   for (const e of effects) {
     const make = list => { const d = setup(330); d.songs.get(0).l = d.songs.get(0).r = Int16Array.from({ length: rate * 40 }, (_, i) => (Math.sin(i / rate * 330 * 2 * Math.PI) * (.4 + .6 * Math.exp(-(i % (rate / 2)) / 4000)) + .3 * Math.sin(i / rate * 1870 * 2 * Math.PI)) * 9000); d.line.add([...full, clock, run0, ...list]); return d }
-    const dry = play(make([]), 24000).out, d = make([fx(2000, e.name), fx(4600, e.name, { on: 0 })]), wet = play(d, 24000).out, diff = wet.map((v, i) => v - dry[i]), s = ms => Math.floor(ms / 1000 * rate)
+    const dry = play(make([]), 24000).out, v = e.steps.includes(.5) && e.first === 1 ? { v: .5 } : {}, d = make([fx(2000, e.name, v), fx(4600, e.name, { ...v, on: 0 })]), wet = play(d, 24000).out, diff = wet.map((v, i) => v - dry[i]), s = ms => Math.floor(ms / 1000 * rate)
     assert(rms(diff, 0, s(1990)) < 1e-6, e.name + ' does nothing before')
     assert(rms(diff, s(2600), s(4500)) > .02, e.name + ' is heard: ' + rms(diff, s(2600), s(4500)))
     assert(rms(diff, s(22500), s(23900)) < 1e-4, e.name + ' has gone: ' + rms(diff, s(22500), s(23900)))
@@ -148,7 +148,7 @@ test('all fourteen effects change the sound while they are on, and leave it alon
     assert(['DELAY', 'ECHO', 'PING PONG', 'SPIRAL', 'REVERB'].includes(e.name) ? tail > .003 : tail < 1e-4, e.name + ' afterwards ' + tail)
   }
 })
-test('delay and roll keep to the beat, the brake stops, the pitch moves, turned down nothing is heard', () => {
+test('delay and rolls keep to the beat, TIME and TAP go beside it, turned down nothing is heard', () => {
   const clicks = () => { const d = setup(0); d.songs.set(0, record(0, { click: true })); d.line.add([...full, clock, run0]); return d }, peaks = x => { const p = []; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > .12 && (!p.length || i - p.at(-1) > 2000)) p.push(i); return p.map(i => Math.round(i / rate * 1000)) }
   let d = clicks()
   d.line.add([fx(1900, 'DELAY', { v: .5 })])
@@ -161,16 +161,22 @@ test('delay and roll keep to the beat, the brake stops, the pitch moves, turned 
   p = peaks(play(d, 4000).out).filter(t => t > 2060)
   assert(p.length > 12)
   for (let i = 1; i < p.length; i++) close(p[i] - p[i - 1], 125, 6, 'roll')
-  d = setup(400)
-  d.line.add([...full, clock, run0, fx(1000, 'VINYL BRAKE', { v: 2 })])
-  play(d, 1500)
-  assert(crossings(play(d, 200).out) < 400 * .2 * .62, 'slower')
-  play(d, 400)
-  assert(rms(play(d, 300).out) < 1e-3, 'and still')
-  d = setup(400)
-  d.line.add([...full, clock, run0, fx(100, 'PITCH', { v: 50 })])
-  play(d, 500)
-  close(crossings(play(d, 1000).out), 600, 14, 'a fifth higher')
+  // Three in one beat; TIME set to 200 ms; a tempo tapped at 100: a quarter of its beat is 150 ms.
+  for (const [name, more, gap] of [['TRIPLET ROLL', { v: 1 / 3 }, 166.7], ['ROLL', { v: 1, ms: 200 }, 200], ['ROLL', { v: .25, bpm: 100 }, 150]]) {
+    d = clicks()
+    d.line.add([fx(2005, name, more)])
+    p = peaks(play(d, 4000).out).filter(t => t > 2200)
+    assert(p.length > 7, name + ' ' + p)
+    for (let i = 1; i < p.length; i++) close(p[i] - p[i - 1], gap, 8, name + ' ' + JSON.stringify(more))
+  }
+  // Without QUANTIZE the piece begins where the key went down: pressed just after a click there is none in it.
+  d = clicks()
+  d.line.add([fx(2100, 'ROLL', { v: .25, q: 0 })])
+  assert.equal(peaks(play(d, 4000).out).filter(t => t > 2110).length, 0)
+  d = clicks()
+  d.line.add([fx(1900, 'DELAY', { ms: 130 })])
+  p = peaks(play(d, 3000).out).filter(t => t > 2200)
+  assert(p.some((t, i) => i && Math.abs(t - p[i - 1] - 130) < 6), 'DELAY by TIME ' + p)
   d = setup(400)
   d.line.add([...full, clock, run0])
   const dry = rms(play(d, 1000).out, 20000)
@@ -189,13 +195,13 @@ test('changing effects makes no click', () => {
   const calm = jumpiest(play(d, 500).out)
   let t = 600
   for (const [i, e] of effects.entries()) if (!['TRANS'].includes(e.name)) { d.line.add([fx(t, e.name, { depth: .6, to: i % 2 ? 2 : 0 })]); t += 330 }
-  d.line.add([fx(t, 'ROLL', { v: .25 }), fx(t + 300, 'ROLL', { v: .125 }), fx(t + 600, 'SLIP ROLL', { v: .5 }), fx(t + 900, 'ECHO', { on: 0 })])
+  d.line.add([fx(t, 'ROLL', { v: .25 }), fx(t + 300, 'ROLL', { v: .125 }), fx(t + 600, 'TRIPLET ROLL', { v: 2 / 3 }), fx(t + 900, 'ECHO', { on: 0 })])
   const s = jumpiest(play(d, t + 1500).out)
   assert(s < calm * 5, s / calm + '')
 })
 test('names for the display', () => {
-  assert.deepEqual([[1, .75], [1, .0625], [1, 8], [4, 60], [9, 50], [9, -25]].map(a => amount(...a)), ['3/4', '1/16', '8', '60%', '+50%', '−25%'])
-  for (const e of effects) assert(e.steps.includes(e.first) && e.pad.length === 8 && e.pad.every(v => e.steps.includes(v)), e.name)
+  assert.deepEqual([['ECHO', .75], ['ECHO', .0625], ['ECHO', 8], ['ECHO', 2 / 3], ['REVERB', 60], ['TRIPLET ROLL', 1 / 12], ['TRIPLET ROLL', 4], ['MOBIUS', -.5], ['MOBIUS', -64]].map(([n, v]) => amount(kind(n), v)), ['3/4', '1/16', '8', '2/3', '60%', '1/12', '12/3', '−1/2', '−64'])
+  for (const e of effects) assert(e.steps.includes(e.first) && e.pad.length === 8 && (e.free || e.pad.every(v => e.steps.includes(v))), e.name)
 })
 test('quick enough by far', () => {
   const d = setup(200, 300)

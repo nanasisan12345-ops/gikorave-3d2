@@ -1,31 +1,60 @@
-// BEAT FX of the mixer: the fourteen effects of the DJM-900NXS2, as its manual describes them
-// (SHOP_REFERENCES.md). They keep to the beat of the song, go to one side or to everything, and
-// can be kept to the lows, mids or highs. What is set travels as one event (src/dj-mix.js, 'x').
-const { PI, sin, cos, tan, abs, min, max, floor } = Math
+// BEAT FX of the mixer: the fourteen effects of the DJM-A9, as its manual describes them, with its
+// steps of the beat (docs/DJ_GEAR_FUNCTIONS.md). They keep to the beat of the song, go to one side or
+// to everything, and can be kept to the lows, mids or highs. What is set travels as one event
+// (src/dj-mix.js, 'x').
+const { PI, sin, cos, tan, abs, min, max, floor, round } = Math
 
-const beats = [.0625, .125, .25, .5, .75, 1, 2, 4, 8, 16], strip = beats.slice(0, 8)
-const slow = [...beats, 32, 64], waves = [.25, .5, 1, 2, 4, 8, 16, 32]
-const sizes = [10, 20, 30, 45, 60, 75, 90, 100], pitches = [-50, -25, -12, 12, 25, 50, 75, 100]
-// steps: what the BEAT keys go through. pad: the places of the X-PAD. first: where it begins.
+const beats = [1 / 16, 1 / 8, 1 / 4, 1 / 2, 1, 2, 4, 8, 16], fine = [1 / 16, 1 / 8, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 1, 2, 4, 8, 16], strip = beats.slice(0, 8)
+const slow = [...beats, 32, 64], waves = [.25, .5, 1, 2, 4, 8, 16, 32], threes = [1 / 12, 1 / 6, 1 / 3, 2 / 3, 4 / 3, 8 / 3, 12 / 3], pad3 = [...threes, 12 / 3]
+const sizes = [1, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], both = [...slow, ...slow.map(v => -v).reverse()]
+// steps: what the BEAT keys go through. pad: the places of the X-PAD; for two of them it moves
+// something else, and these are the words on it. first: where it begins. range: of TIME, in ms.
 export const effects = [
-  ['DELAY', 'ディレイ', '音が1回だけ、遅れて返ってくる', beats, strip, .5],
-  ['ECHO', 'エコー', '何度もくり返して、だんだん消えていく', beats, strip, .75],
-  ['PING PONG', 'ピンポン', '左右のスピーカーを行ったり来たり', beats, strip, .5],
-  ['SPIRAL', 'スパイラル', '響きながら回る。拍を変えると音の高さも動く', beats, strip, .75],
-  ['REVERB', 'リバーブ', '大きなホールのように響く', sizes, sizes, 75],
-  ['TRANS', 'トランス', '拍に合わせて音を切りきざむ', beats, strip, .5],
-  ['FILTER', 'フィルター', '音がこもったり開いたり、波のように動く', slow, waves, 4],
-  ['FLANGER', 'フランジャー', 'ジェット機のように、うねる', slow, waves, 4],
-  ['PHASER', 'フェイザー', 'シュワシュワと回るような音', slow, waves, 4],
-  ['PITCH', 'ピッチ', '速さはそのままで、音の高さだけ変わる', pitches, pitches, 50],
-  ['SLIP ROLL', 'スリップロール', '押した所をくり返す。拍を変えるたびに録り直す', beats, strip, .5],
-  ['ROLL', 'ロール', '押した所をくり返す。拍を短くすると盛り上がる', beats, strip, .5],
-  ['VINYL BRAKE', 'ビニールブレーキ', 'レコードを止めたように、音が下がって止まる', beats, strip, 2],
-  ['HELIX', 'ヘリックス', '録った音を重ねていく。拍を変えると高さも動く', beats, strip, 1],
-].map(([name, label, says, steps, pad, first]) => ({ name, label, says, steps, pad, first, percent: steps === sizes || steps === pitches }))
-const [DELAY, ECHO, PINGPONG, SPIRAL, REVERB, TRANS, FILTER, FLANGER, PHASER, PITCH, SLIP, ROLL, BRAKE, HELIX] = effects.keys()
-const parts = { .0625: '1/16', .125: '1/8', .25: '1/4', .5: '1/2', .75: '3/4' }
-export const amount = (kind, v) => effects[kind].percent ? (v > 0 && kind === PITCH ? '+' : v < 0 ? '−' : '') + abs(v) + '%' : parts[v] ?? String(v)
+  ['DELAY', 'ディレイ', '音が1回だけ、遅れて返ってくる', fine, strip, 1, [1, 4000]],
+  ['ECHO', 'エコー', '何度もくり返して、だんだん消えていく', fine, strip, 1, [1, 4000]],
+  ['PING PONG', 'ピンポン', '左右のスピーカーを行ったり来たり', fine, strip, 1, [10, 4000]],
+  ['SPIRAL', 'スパイラル', '響きながら回る。拍を変えると音の高さも動く', fine, strip, 1, [10, 4000]],
+  ['HELIX', 'ヘリックス', '録った音を重ねていく。拍を変えると高さも動く', beats, strip, 1, [10, 4000]],
+  ['REVERB', 'リバーブ', '大きなホールのように響く。X-PAD は響きの明るさ', sizes, ['LOW', '', '', '', '', '', '', 'HI'], 50, [1, 100]],
+  ['FLANGER', 'フランジャー', 'ジェット機のように、うねる', slow, waves, 4, [10, 32000]],
+  ['PHASER', 'フェイザー', 'シュワシュワと回るような音', slow, waves, 4, [10, 32000]],
+  ['FILTER', 'フィルター', '音がこもったり開いたり、波のように動く', slow, waves, 4, [10, 32000]],
+  ['TRIPLET FILTER', '3連フィルター', 'フィルターを、3つ割りの拍で動かす', threes, pad3, 4 / 3, [10, 32000]],
+  ['TRANS', 'トランス', '拍に合わせて音を切りきざむ', beats, strip, 1, [10, 16000]],
+  ['ROLL', 'ロール', '押した所をくり返す。拍を短くすると盛り上がる', beats, strip, 1, [10, 4000]],
+  ['TRIPLET ROLL', '3連ロール', '押した所を、3つ割りの拍でくり返す', threes, pad3, 1 / 3, [10, 4000]],
+  ['MOBIUS', 'メビウス', 'どこまでも上がり続ける、下がり続ける音を足す。X-PAD は波の形', both, ['SINE', '', '', '', '', '', '', 'SAW'], 4, [10, 32000]],
+].map(([name, label, says, steps, pad, first, range]) => ({ name, label, says, steps, pad, first, range, percent: steps === sizes, free: typeof pad[0] === 'string' }))
+const [DELAY, ECHO, PINGPONG, SPIRAL, HELIX, REVERB, FLANGER, PHASER, FILTER, FILTER3, TRANS, ROLL, ROLL3, MOBIUS] = effects.keys()
+// What rings on after the key is off.
+const tail = kind => kind <= REVERB && kind !== HELIX, rolls = kind => kind === ROLL || kind === ROLL3
+export function amount(kind, v) {
+  if (effects[kind].percent) return v + '%'
+  const a = abs(v), three = effects[kind].steps === threes, n = three ? 3 : [1, 2, 4, 8, 16, 3].find(n => abs(a * n - round(a * n)) < 1e-9), low = three && a < .3 ? round(1 / a) : n ?? 1
+  return (v < 0 ? '−' : '') + (low > 1 ? round(a * low) + '/' + low : +a.toFixed(2))
+}
+// How long it takes, in ms, at this tempo.
+export const lasts = (fx, bpm) => fx.ms || abs(fx.v) * 60000 / (fx.bpm || bpm)
+// TIME: where its knob stands, 0 to 1, and what it then sets.
+export function timeAt(fx, bpm) {
+  const { range: [a, b], steps, percent } = effects[fx.kind], u = percent ? (fx.v - a) / (b - a) : Math.log(max(a, min(b, lasts(fx, bpm))) / a) / Math.log(b / a)
+  return steps.at(-1) < 0 ? .5 + u / 2 * (fx.v < 0 ? -1 : 1) : u
+}
+export function timed(fx, u) {
+  const { range: [a, b], steps, percent } = effects[fx.kind]
+  if (percent) return { v: round(a + (b - a) * u), ms: 0 }
+  const two = steps.at(-1) < 0, w = two ? abs(u - .5) * 2 : u, ms = a * (b / a) ** w
+  return { ms: ms < 100 ? round(ms) : ms < 1000 ? round(ms / 5) * 5 : round(ms / 50) * 50, ...(two ? { v: abs(fx.v) * (u < .5 ? -1 : 1) } : {}) }
+}
+// The place on the X-PAD, 0 to 7; -1: none.
+export const padAt = fx => effects[fx.kind].free ? fx.pad < 0 ? -1 : min(7, floor(fx.pad * 8)) : fx.ms ? -1 : effects[fx.kind].pad.indexOf(fx.v)
+// The next step of the BEAT keys, also from a time between two.
+export function stepped(fx, by, bpm) {
+  const { steps, percent, first } = effects[fx.kind]
+  let i = steps.indexOf(fx.v)
+  if (fx.ms || i < 0) { const v = percent ? fx.v : lasts(fx, bpm) / 60000 * (fx.bpm || bpm) * (fx.v < 0 ? -1 : 1), near = steps.reduce((a, b) => abs(b - v) < abs(a - v) ? b : a, first); i = steps.indexOf(near); if ((near - v) * by > 0) return near }
+  return steps[max(0, min(steps.length - 1, i + by))]
+}
 
 const size = 2 ** 19, mask = size - 1
 const soft = v => abs(v) < .8 ? v : Math.sign(v) * (.8 + .4 * Math.tanh((abs(v) - .8) / .4))
@@ -51,11 +80,10 @@ export class BeatFx {
     this.blank = true
     this.len = this.old = 0
     this.fade = 1
-    this.gate = this.speed = 1
+    this.gate = 1
     this.wave = null
     this.layer = fx.depth > .95 ? 1 : .5
-    this.turn = 0
-    this.lag = 0
+    this.phase = new Float64Array(9); this.round = null; this.room = [0, 0, 0, 0]; this.tone = null; this.shade = .5; this.shape = 0
     this.low = [0, 0, 0, 0]
     this.ap = new Float32Array(12)
     this.back = [0, 0]
@@ -66,7 +94,7 @@ export class BeatFx {
     this.start = this.first = null
     this.taken = this.still = 0
   }
-  key(fx) { return fx.kind + ',' + fx.to + (fx.kind >= SLIP && fx.kind <= BRAKE && fx.on ? ',' + fx.from + (fx.kind < BRAKE ? ',' + fx.v : '') : '') }
+  key(fx) { return fx.kind + ',' + fx.to + (rolls(fx.kind) && fx.on ? ',' + fx.from + ',' + fx.v + ',' + fx.ms : '') }
   // l, r: the sound it is given, changed where it stands. at: {t, beat, bpm} at the first sample.
   run(l, r, fx, at) {
     const n = l.length, [a, b] = this.in, { rate } = this
@@ -94,24 +122,26 @@ export class BeatFx {
     }
     const f = this.now, on = f.on && !other, out = this.d
     // The time of the effect in samples, and where in it one is.
-    const beatLong = 60 / at.bpm * rate, T = max(32, min(size - 4096, f.v * beatLong)), cycle = at.beat / f.v, step = 1 / (f.v * beatLong)
+    // With TIME, TAP or without QUANTIZE it goes by itself, from the moment it was switched on.
+    const beatLong = 60 / (f.bpm || at.bpm) * rate, one = f.ms ? f.ms / 1000 * rate : abs(f.v) * beatLong, T = max(32, min(size - 4096, one)), alone = !!f.ms || !!f.bpm || !f.q, way = f.v < 0 ? -1 : 1, since = max(0, at.t - f.from) / 1000 * rate
+    const cycle = way * (alone ? since / one : at.beat / abs(f.v)), step = way / one
     this.blank = false
     if (!this.len) this.len = this.old = T
     if (f.kind < SPIRAL && this.fade >= 1 && abs(T - this.len) > .5) { this.old = this.len; this.len = T; this.fade = 0 }
-    if (this.start === null && (f.kind === SLIP || f.kind === ROLL)) {
+    if (this.start === null && rolls(f.kind)) {
       // The loop begins on the last line of the beat, so that it stays in step.
-      const unit = min(1, f.v), was = at.beat - max(0, at.t - f.from) / 1000 * rate / beatLong, from = floor(was / unit + 1e-6) * unit
-      this.start = floor(this.i - min(size / 2, (at.beat - from) * beatLong))
+      const unit = min(1, f.v), was = at.beat - since / beatLong, from = floor(was / unit + 1e-6) * unit
+      this.start = floor(this.i - min(size / 2, alone ? since : (at.beat - from) * beatLong))
     }
-    const g = f.bands, k = 1 / (rate * .006), kl = 1 / (rate * .008), goalAll = g === 7 || !this.wet && !on && (f.kind > REVERB || this.still > rate / 2) ? 1 : 0
+    const g = f.bands, k = 1 / (rate * .006), kl = 1 / (rate * .008), goalAll = g === 7 || !this.wet && !on && (!tail(f.kind) || this.still > rate / 2) ? 1 : 0
     let loudest = 0
     for (let j = 0; j < n; j++) {
       this.wet = on ? min(1, this.wet + k) : max(0, this.wet - k)
       if (other) this.live = max(0, this.live - kl)
       this.depth += (f.depth - this.depth) * .003
       const x = l[j], y = r[j]
-      this.each(f, x, y, this.i + j, T, cycle + j * step, j, at.t)
-      const w = f.kind <= REVERB ? 1 : this.wet
+      this.each(f, x, y, this.i + j, T, cycle + j * step, j)
+      const w = tail(f.kind) ? 1 : this.wet
       let u = out[0] * w * this.live, v = out[1] * w * this.live
       this.all += (goalAll - this.all) * .004
       const G = this.g
@@ -130,16 +160,16 @@ export class BeatFx {
     // What rings on after the key is off is heard to its end.
     if (this.wet > 0 || loudest > 2e-5) this.still = 0
     else this.still += n
-    if (!this.wet && this.all > .999 && (f.kind > REVERB || this.still > size)) {
+    if (!this.wet && this.all > .999 && (!tail(f.kind) || this.still > size)) {
       this.all = 1
-      this.quiet = true; this.mine = f.kind <= REVERB ? this.mine : null }
+      this.quiet = true; this.mine = tail(f.kind) ? this.mine : null }
   }
   // What the effect adds to one sample, into this.d.
-  each(f, x, y, i, T, cycle, j, t) {
+  each(f, x, y, i, T, cycle, j) {
     const d = this.depth, out = this.d, [p, q] = this.line, { rate } = this
     const tap = b => { const v = read(b, i - this.len); return this.fade < 1 ? v * this.fade + read(b, i - this.old) * (1 - this.fade) : v }
     // Where the slow wave of filter, flanger and phaser is; when its length changes it goes there quickly, but not at once.
-    if (f.kind >= FILTER && f.kind <= PHASER) { const to = .5 - .5 * cos(2 * PI * cycle); this.wave = this.wave === null ? to : this.wave + (to - this.wave) * .003 }
+    if (f.kind >= FLANGER && f.kind <= FILTER3) { const to = .5 - .5 * cos(2 * PI * cycle); this.wave = this.wave === null ? to : this.wave + (to - this.wave) * .003 }
     switch (f.kind) {
       case DELAY: case ECHO: case PINGPONG: {
         const a = tap(p), b = tap(q), w = this.wet
@@ -161,7 +191,7 @@ export class BeatFx {
         // New layers go in more quietly the longer the old ones stay; what is held for good went in as it was.
         if (turn) { this.layer += ((full ? 1 : Math.sqrt(1 - g) * .8) - this.layer) * .003; const e = this.layer; p[i & mask] = soft(x * w * e + a * g); q[i & mask] = soft(y * w * e + b * g) }
         else { const P = this.passes; p[i & mask] = P[1].run(P[0].run(soft(x * w + b * g))); q[i & mask] = P[3].run(P[2].run(soft(y * w + a * g))) }
-        const m = turn ? min(1, d * 1.6) : d * 1.1
+        const m = turn ? min(1, d * 1.6) : d * (1.15 - .4 * d)
         out[0] = a * m; out[1] = b * m
         return
       }
@@ -177,6 +207,15 @@ export class BeatFx {
           if (++c.i >= c.b.length) c.i = 0
         }
         out[0] = (z[0] + z[2]) * d * 1.3; out[1] = (z[1] + z[3]) * d * 1.3
+        // The X-PAD: from the left only the dark of the room, to the right only its light.
+        const to = f.pad < 0 ? .5 : f.pad
+        this.shade = this.shade + (to - this.shade) * .001
+        const e = this.shade - .5
+        if (abs(e) > .002) {
+          if (!this.tone || !(j & 15)) { const g = tan(PI * min(rate * .4, e < 0 ? 16000 * 2 ** (e * 13) : 40 * 2 ** (e * 13.5)) / rate); this.tone = [g, 1.2, 1 / (1 + g * (g + 1.2))] }
+          const [g, k, n] = this.tone, s = this.room
+          for (let c = 0; c < 2; c++) { const v3 = out[c] - s[c * 2 + 1], v1 = n * (s[c * 2] + g * v3), v2 = s[c * 2 + 1] + g * v1; s[c * 2] = 2 * v1 - s[c * 2]; s[c * 2 + 1] = 2 * v2 - s[c * 2 + 1]; out[c] = e < 0 ? v2 : out[c] - k * v1 - v2 }
+        }
         return
       }
       case TRANS: {
@@ -185,7 +224,7 @@ export class BeatFx {
         out[0] = x * (this.gate - 1); out[1] = y * (this.gate - 1)
         return
       }
-      case FILTER: {
+      case FILTER: case FILTER3: {
         if (!(j & 15)) { const hz = min(rate * .4, 11000 * 2 ** (-6.2 * this.wave)), g = tan(PI * hz / rate), q = 1.5 - 1.15 * d; this.f = [g, q, 1 / (1 + g * (g + q))] }
         const [g, q, n] = this.f, s = this.low, m = min(1, d * 2.5)
         for (let c = 0; c < 2; c++) {
@@ -208,21 +247,11 @@ export class BeatFx {
           let v = (h ? y : x) + this.back[h] * g
           for (let m = 0; m < 6; m++) { const e = c * v + s[h * 6 + m]; s[h * 6 + m] = v - c * e; v = e }
           this.back[h] = soft(v)
-          out[h] = v * d
+          out[h] = v * d * (1 - .3 * d)
         }
         return
       }
-      case PITCH: {
-        // Two readers that take turns, so that the jump back is never heard.
-        const by = 1 + f.v / 100 * d, w = rate * .07, a = this.in[0], b = this.in[1], m = min(1, d * 12)
-        this.turn += (1 - by) / w
-        this.turn -= floor(this.turn)
-        const u = this.turn, v = (u + .5) % 1, g = sin(PI * u) ** 2, h = 1 - g, k = i - 2
-        out[0] = (read(a, k - u * w) * g + read(a, k - v * w) * h - x) * m
-        out[1] = (read(b, k - u * w) * g + read(b, k - v * w) * h - y) * m
-        return
-      }
-      case SLIP: case ROLL: {
+      case ROLL: case ROLL3: {
         const past = max(0, i - this.start), u = past % T, m = min(1, d * 2), a = this.in[0], b = this.in[1], edge = rate * .004
         let e = read(a, this.start + u), h = read(b, this.start + u)
         // The end of the piece goes over into what came before it: the first stroke keeps its edge.
@@ -230,12 +259,25 @@ export class BeatFx {
         out[0] = (e - x) * m; out[1] = (h - y) * m
         return
       }
-      case BRAKE: {
-        const u = max(0, t + j / rate * 1000 - f.from) / 1000 * rate / T, speed = this.speed += (max(0, 1 - min(1, d * 2) * min(1, u)) - this.speed) * .004, g = min(1, speed * 7)
-        this.lag += 1 - speed
-        if (this.lag > size - 8192) this.lag = 0
-        const at = i - this.lag
-        out[0] = read(this.in[0], min(i - 1, at)) * g - x; out[1] = read(this.in[1], min(i - 1, at)) * g - y
+      case MOBIUS: {
+        // Eight tones, an octave apart, all rising together: the highest goes out as a new lowest one
+        // comes in. One octave each time round.
+        const turn = floor(cycle), q = this.phase, w = this.tones ??= new Float64Array(18)
+        if (this.round !== null && turn !== this.round) { if (turn > this.round) q.copyWithin(1, 0, 8); else q.copyWithin(0, 1, 9) }
+        this.round = turn
+        if (!(j & 15)) { const part = cycle - turn; for (let m = 0; m < 9; m++) { const u = (m + part) / 9, hz = 27.5 * 2 ** (m + part); w[m] = hz < 9000 ? sin(PI * u) ** 2 : 0; w[m + 9] = hz / rate } }
+        const shape = this.shape = this.shape + (max(0, f.pad) - this.shape) * .001
+        let sum = 0
+        for (let m = 0; m < 9; m++) {
+          q[m] += w[m + 9]; if (q[m] >= 1) q[m] -= 1
+          if (!w[m]) continue
+          const a = 2 * PI * q[m]
+          let v = sin(a)
+          // More and more of the upper tones: from a sine to a saw.
+          if (shape > .01) { const c = 2 * cos(a); let e = 0, g = v; for (let h = 2; h < 7 && h * w[m + 9] < .4; h++) { const n = c * g - e; e = g; g = n; v += n / h * shape } }
+          sum += v * w[m]
+        }
+        out[0] = out[1] = sum * .11 * d
       }
     }
   }

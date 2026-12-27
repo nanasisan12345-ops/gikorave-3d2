@@ -18,9 +18,7 @@ test('the players and the mixer have the controls of the real ones, each on its 
   for (const n of ['space', 'dubecho', 'crush', 'sweep', 'noise', 'filter', 'fxlow', 'fxmid', 'fxhigh', 'toMaster']) assert(mixer.keys[n], n)
   // Real sizes in mm: half of the width, half of the depth.
   for (const [d, w, depth] of [[player, 172.3, 245.2], [mixer, 203.7, 229.2]]) for (const kind of ['keys', 'rounds', 'knobs', 'faders', 'switches']) for (const [n, [x, z]] of Object.entries(d[kind] ?? {})) assert(Math.abs(x) < w && Math.abs(z) < depth, n + ' ' + x + ' ' + z)
-  assert.equal(new Set(mixer.effects).size, 14)
-  // Those that the mixer of today does not have come later (docs/DJ_GEAR_PLAN.md).
-  assert(effects.filter(e => mixer.effects.includes(e.name)).length >= 10)
+  assert.deepEqual(effects.map(e => e.name), mixer.effects)
 })
 
 test('the models of the DJ gear are in the page', () => {

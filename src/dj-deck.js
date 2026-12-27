@@ -1,9 +1,11 @@
 // The sound of four records and a mixer, block by block. It runs in the sound thread of the
 // browser (src/dj-worklet.js), and in the tests without one.
-import { Timeline, at, band, beatAt, beatOf, bpmAt, chan, chosen, cut, faderGain, heard, level, masterGain, open, place, songs, tempoNow, trimGain } from './dj-mix.js'
+import { COLOR, Timeline, at, band, beatAt, beatOf, bpmAt, chan, chosen, cut, faderGain, heard, kept, level, masterGain, open, place, songs, tempoNow, trimGain } from './dj-mix.js'
 import { BeatFx } from './dj-fx.js'
+import { Color } from './dj-color.js'
+import { Stretch, pitchOf } from './dj-stretch.js'
 
-const { PI, sin, cos, tan, abs, min, max, floor, exp, random } = Math
+const { PI, sin, cos, abs, min, max, floor, exp, random } = Math
 export const block = 128
 
 /* ------- filters */
@@ -32,26 +34,6 @@ class Bands {
     return low * l + f[5].run(f[4].run(up)) * m + f[7].run(f[6].run(up)) * h
   }
 }
-// One knob: to the left the highs go, to the right the lows. In the middle it does nothing.
-class Sweep {
-  constructor(rate) { this.rate = rate; this.a = this.b = 0; this.wet = 0; this.hz = 20000; this.high = false }
-  aim(v) {
-    const d = v - .5, on = abs(d) > .02
-    this.goal = on ? 1 : 0
-    if (on) { this.high = d > 0; this.to = d > 0 ? 24 * 2 ** ((d - .02) / .48 * 8.4) : 20000 * 2 ** ((d + .02) / .48 * 7.6) }
-    this.hz += ((this.to ?? this.hz) - this.hz) * .25
-    const g = tan(PI * min(this.hz, this.rate * .45) / this.rate), k = 1.05
-    this.g = g; this.kk = k; this.n = 1 / (1 + g * (g + k))
-  }
-  run(x) {
-    this.wet += (this.goal - this.wet) * .002
-    const v3 = x - this.b, v1 = this.n * (this.a + this.g * v3), v2 = this.b + this.g * v1
-    this.a = 2 * v1 - this.a
-    this.b = 2 * v2 - this.b
-    if (this.wet < .0005) return x
-    return x + ((this.high ? x - this.kk * v1 - v2 : v2) - x) * this.wet
-  }
-}
 
 /* ------- the clapping of the hall, made once */
 function clapping(rate) {
@@ -71,7 +53,7 @@ export class Decks {
     this.lag = 30
     // The last one is MASTER.
     this.cue = [0, 0, 0, 0, 0]
-    this.d = [0, 1, 2, 3].map(() => ({ at: null, step: 0, old: 0, oldStep: 0, fade: 1, bands: [new Bands(rate), new Bands(rate)], sweep: [new Sweep(rate), new Sweep(rate)], g: { vol: 0, trim: 1, low: 1, mid: 1, high: 1 }, peak: 0 }))
+    this.d = [0, 1, 2, 3].map(() => ({ at: null, step: 0, old: 0, oldStep: 0, fade: 1, bands: [new Bands(rate), new Bands(rate)], color: new Color(rate), keep: new Stretch(rate), kept: false, spare: new Stretch(rate), oldKept: false, g: { vol: 0, trim: 1, low: 1, mid: 1, high: 1 }, peak: 0 }))
     this.fx = new BeatFx(rate, Bands)
     this.clap = clapping(rate)
     this.shots = []
@@ -84,7 +66,7 @@ export class Decks {
   // led there, a thousandth faster or slower, which nobody hears.
   set clock(gap) { if (this.gap === null || abs(gap - this.gap) > 80) this.gap = gap; this.goal = gap }
   time(frame) { return frame / this.rate * 1000 + this.gap }
-  read(song, ms, out) {
+  read = (song, ms, out) => {
     const x = (ms + song.lag) / 1000 * song.rate, i = floor(x), f = x - i, { l, r } = song
     if (i < 1 || i + 2 >= l.length) { out[0] = out[1] = 0; return }
     const h = d => { const a = d[i - 1], b = d[i], c = d[i + 1], e = d[i + 2], p = (c - a) / 2, q = a - 2.5 * b + 2 * c - e / 2, s = (e - a) / 2 + 1.5 * (b - c); return ((s * f + q) * f + p) * f + b }
@@ -113,28 +95,43 @@ export class Decks {
     for (let i = 0; i < 4; i++) {
       const sl = sides[i * 2], sr = sides[i * 2 + 1], q = this.d[i], D = s.decks[i], song = this.songs.get(D.song), G = q.g
       const L = n => level(s, chan(n, i), t1), goal = { vol: faderGain(L('vol'), sw[1]) * cut(s, i, t1) * 1.15, trim: open(s, i) ? trimGain(L('trim')) : 0, low: band(L('low'), sw[0]), mid: band(L('mid'), sw[0]), high: band(L('high'), sw[0]) }
-      if (!song) { q.at = null; q.peak *= .9; Object.assign(G, goal); continue }
-      const back = D.hand ? this.lag : 0, normal = 1000 / this.rate
+      const normal = 1000 / this.rate, bpm = D.m === 2 && song && D.r > .3 ? tempoNow(song.grid, beatOf(song.grid, place(s, i, t0, song.grid))) * D.r : bpmAt(s.clock, t0)
+      q.color.aim(sw[COLOR], L('filter'), level(s, at.param, t1), 60000 / bpm)
+      // The colour of an empty channel: noise, or an echo that is still ringing.
+      if (!song) {
+        q.at = null; q.speed = 0; Object.assign(G, goal)
+        let peak = 0
+        if (q.color.busy) for (let j = 0; j < n; j++) { const [a, b] = q.color.run(q.bands[0].run(q.color.hiss(0), G.low, G.mid, G.high), q.bands[1].run(q.color.hiss(1), G.low, G.mid, G.high)); if (this.cue[i]) { hl[j] += a; hr[j] += b } sl[j] += a * G.vol; sr[j] += b * G.vol; peak = max(peak, abs(a)) }
+        q.peak = max(peak, q.peak * .93)
+        continue
+      }
+      const back = D.hand ? this.lag : 0
       let p0 = place(s, i, t0 - back, song.grid), p1 = place(s, i, t1 - back, song.grid), step = (p1 - p0) / n
       // A CD player that is paused sounds on, the same few hundredths again and again.
       if (!D.m && D.ms < 0 && !D.hand) { p0 = D.p + (t0 - D.t) % 38; step = normal }
       // Over the seam of a loop: straight on for this block, the next one begins inside again.
       if (!D.hand && abs(step) > normal * 3) step = D.m ? normal : 0
-      if (q.at === null || q.song !== D.song || abs(p0 - q.at) > .5 && !(D.hand && abs(p0 - q.at) < 30)) {
+      // MASTER TEMPO: at its own pitch, once it runs forwards by itself.
+      const keep = kept(s, i) && !!D.m && !D.hand && !(D.ms > 0 && t0 < D.t + D.ms) && step > normal * .3 && step < normal * 2.5, pitch = pitchOf(s.key[i][1])
+      if (q.at === null || q.song !== D.song || keep !== q.kept || abs(p0 - q.at) > .5 && !(D.hand && abs(p0 - q.at) < 30)) {
         q.old = q.at ?? p0; q.oldStep = q.at === null ? 0 : q.step; q.oldSong = this.songs.get(q.song); q.fade = 0
+        ;[q.keep, q.spare] = [q.spare, q.keep]; q.oldKept = q.kept; q.oldPitch = q.pitch
         q.at = p0
+        if (keep) q.keep.reset(p0)
       } else step = (p0 + step * n - q.at) / n
-      q.song = D.song
+      q.song = D.song; q.kept = keep; q.pitch = pitch
+      const run = step / normal, oldRun = q.oldStep / normal
       const speed = min(1, abs(step) / normal * 7), was = q.speed ?? 0, fast = 1 / 330
-      for (const w of q.sweep) w.aim(sw[5] ? L('filter') : .5)
       const kn = 1 / n, dv = (goal.vol - G.vol) * kn, dt = (goal.trim - G.trim) * kn, dl = (goal.low - G.low) * kn, dm = (goal.mid - G.mid) * kn, dh = (goal.high - G.high) * kn, cue = this.cue[i]
       let peak = 0
       for (let j = 0; j < n; j++) {
-        this.read(song, q.at, out)
+        if (keep) q.keep.run(this.read, song, q.at, run, pitch, normal, out)
+        else this.read(song, q.at, out)
         q.at += step
         if (q.fade < 1) {
           q.fade = min(1, q.fade + fast)
-          if (q.oldSong && q.oldStep) this.read(q.oldSong, q.old, old)
+          if (q.oldSong && q.oldKept) q.spare.run(this.read, q.oldSong, q.old, oldRun, q.oldPitch, normal, old)
+          else if (q.oldSong && q.oldStep) this.read(q.oldSong, q.old, old)
           else old[0] = old[1] = 0
           q.old += q.oldStep
           out[0] = out[0] * q.fade + old[0] * (1 - q.fade)
@@ -143,7 +140,7 @@ export class Decks {
         G.trim += dt
         const still = (was + (speed - was) * j * kn) * G.trim
         G.vol += dv; G.low += dl; G.mid += dm; G.high += dh
-        const a = q.sweep[0].run(q.bands[0].run(out[0] * still, G.low, G.mid, G.high)), b = q.sweep[1].run(q.bands[1].run(out[1] * still, G.low, G.mid, G.high))
+        const [a, b] = q.color.run(q.bands[0].run(out[0] * still + q.color.hiss(0), G.low, G.mid, G.high), q.bands[1].run(out[1] * still + q.color.hiss(1), G.low, G.mid, G.high))
         if (cue) { hl[j] += a; hr[j] += b }
         sl[j] += a * G.vol
         sr[j] += b * G.vol

@@ -5,6 +5,7 @@
 import { T, canvas } from './art.js'
 import { beatOf, msOf, songs } from './dj-mix.js'
 import { ranges } from './dj-moves.js'
+import { keyName, match } from './dj-keys.js'
 import gear from '../assets/dj/gear.json' with { type: 'json' }
 
 const { sin, cos, abs, min, max, floor, ceil, round, PI } = Math
@@ -166,8 +167,10 @@ function strip(i, wave) {
 }
 export const screenSize = [512, 320]
 export const hotInks = ['#ffb21e', '#2be070', '#4f86ff', '#ff6a2e', '#c45cff', '#22d3e6', '#ff5fa8', '#d7e34a']
-// The list of songs on the screen: rows [{song}], the chosen one, the first that is shown.
-export function drawList(c, number, rows, sel, top, on) {
+const fits = '#3dff7a'
+// The list of songs on the screen: rows [{song}], the chosen one, the first that is shown. key: that of
+// the MASTER; songs that go with it have theirs in green.
+export function drawList(c, number, rows, sel, top, on, key) {
   const [w, h] = screenSize
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.fillStyle = '#05070c'; c.fillRect(0, 0, w, h); c.fillStyle = '#12161f'; c.fillRect(0, 0, w, 44)
@@ -179,7 +182,10 @@ export function drawList(c, number, rows, sel, top, on) {
     const img = map_image.get(i)
     if (img === undefined) cover(i)
     if (img) c.drawImage(img, 8, y + 3, 27, 27); else { c.fillStyle = `hsl(${i * 47 % 360} 62% 44%)`; c.fillRect(8, y + 3, 27, 27) }
-    c.textAlign = 'left'; c.fillStyle = i === on ? '#7dffa8' : '#fff'; c.font = '600 18px ' + face; c.fillText(song.label, 46, y + 17, 330)
+    c.textAlign = 'left'; c.fillStyle = i === on ? '#7dffa8' : '#fff'; c.font = '600 18px ' + face; c.fillText(song.label, 46, y + 17, 300)
+    const good = key != null && match(song.key, key)
+    if (good) { c.fillStyle = me ? '#0b5c2c' : '#0d3a20'; c.beginPath(); c.roundRect(w - 146, y + 5, 58, 23, 4); c.fill() }
+    c.textAlign = 'center'; c.fillStyle = good ? fits : me ? '#fff' : '#b8c2d8'; c.font = '700 16px ' + face; c.fillText(keyName(song.key), w - 117, y + 17)
     c.textAlign = 'right'; c.fillStyle = me ? '#fff' : '#b8c2d8'; c.font = '600 17px ' + face; c.fillText(song.tempo.toFixed(1), w - 16, y + 17)
   })
 }
@@ -194,19 +200,20 @@ export function chips(panel) {
     ...row(66, quantizeSizes, 30, (v, i) => [part(v), ['qsize', i], panel.qsize === i]), ...row(118, beatJumpSizes, 30, (v, i) => [part(v), ['size', i], panel.size === i]),
     ...row(170, vinylModes, 30, (v, i) => [v, ['vinylmode', i], panel.vinylMode === i]), ...row(222, ['OFF', 'ON'], 30, (v, i) => [v, ['gate', i], +panel.gate === i]),
     ...row(274, ['WAVEFORM', 'PHASE METER'], 30, (v, i) => [v, ['phase', i], +panel.phase === i]), chip(436, 6, 68, 34, 'CLOSE', ['page', null])]
-  const open = page === 'loop' ? row(152, loopSizes, 44, v => [part(v), ['loop', v], panel.ring === v]) : page === 'jump' ? row(152, jumpSizes, 44, v => [(v < 0 ? '◀ ' : '') + part(v) + (v > 0 ? ' ▶' : ''), ['jump', v]]) : []
-  return [...open, chip(8, 204, 98, 25, 'BEAT LOOP', ['page', page === 'loop' ? null : 'loop'], page === 'loop'), chip(112, 204, 98, 25, 'BEAT JUMP', ['page', page === 'jump' ? null : 'jump'], page === 'jump'), chip(406, 204, 98, 25, 'GATE CUE', ['gate', +!panel.gate], panel.gate)]
+  const open = page === 'loop' ? row(152, loopSizes, 44, v => [part(v), ['loop', v], panel.ring === v]) : page === 'jump' ? row(152, jumpSizes, 44, v => [(v < 0 ? '◀ ' : '') + part(v) + (v > 0 ? ' ▶' : ''), ['jump', v]]) : page === 'key' ? [chip(206, 152, 84, 44, '−', ['shift', -1]), chip(300, 152, 84, 44, '+', ['shift', 1]), chip(398, 152, 102, 44, 'RESET', ['shift', 0])] : []
+  return [...open, chip(8, 204, 98, 25, 'BEAT LOOP', ['page', page === 'loop' ? null : 'loop'], page === 'loop'), chip(112, 204, 98, 25, 'BEAT JUMP', ['page', page === 'jump' ? null : 'jump'], page === 'jump'), chip(216, 204, 98, 25, 'KEY SHIFT', ['page', page === 'key' ? null : 'key'], page === 'key'), chip(406, 204, 98, 25, 'GATE CUE', ['gate', +!panel.gate], panel.gate)]
 }
-function drawChips(c, panel) {
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + abs(n)
+function drawChips(c, panel, deck) {
   if (panel.page === 'short') {
     c.fillStyle = '#05070c'; c.fillRect(0, 0, ...screenSize); c.fillStyle = '#12161f'; c.fillRect(0, 0, screenSize[0], 46)
     c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 20px ' + face; c.fillText('SHORTCUT', 16, 24)
     c.font = '700 13px ' + face; c.fillStyle = '#93a0ba'
     ;[['Quantize Beat Value', 57], ['Beat Jump Beat Value', 109], ['Vinyl Speed Adjust', 161], ['Gate Cue', 213], ['Waveform / Phase Meter', 265]].forEach(([text, y]) => c.fillText(text, 14, y))
-  } else if (panel.page) { c.fillStyle = '#0a0e17f0'; c.fillRect(4, 144, screenSize[0] - 8, 58) }
+  } else if (panel.page) { c.fillStyle = '#0a0e17f0'; c.fillRect(4, 144, screenSize[0] - 8, 58); if (panel.page === 'key' && deck) { c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 26px ' + face; c.fillText(keyName(deck.key), 18, 175); c.fillStyle = deck.shift ? '#ff5a44' : '#93a0ba'; c.font = '700 22px ' + face; c.fillText(signed(deck.shift), 92, 176); c.font = '700 12px ' + face; c.fillText('半音', 134, 178) } }
   for (const { x, y, w, h, text, on } of chips(panel)) {
     c.fillStyle = on ? '#1f6fe0' : '#232b3cee'; c.beginPath(); c.roundRect(x, y, w, h, 4); c.fill()
-    c.textAlign = 'center'; c.fillStyle = on ? '#fff' : '#cfd6e6'; c.font = '700 ' + (h >= 30 ? w < 90 ? 16 : 14 : 13) + 'px ' + face; c.fillText(text, x + w / 2, y + h / 2 + 1, w - 6)
+    c.textAlign = 'center'; c.fillStyle = on ? '#fff' : '#cfd6e6'; c.font = '700 ' + (h >= 30 ? w < 90 ? 16 : 14 : 13) + 'px ' + face; if (text === '+' || text === '−') c.font = '700 30px ' + face; c.fillText(text, x + w / 2, y + h / 2 + 1, w - 6)
   }
 }
 // The bars of the MASTER and of this player one above the other, and how far their beats are apart.
@@ -221,7 +228,7 @@ function drawPhase(c, number, bar, lead) {
   c.fillStyle = '#2b3242'; c.fillRect(w / 2 - 180, 129, 360, 3); c.fillStyle = '#dfe6f4'; c.fillRect(w / 2 - 1, 122, 2, 17)
   if (off !== null) { c.fillStyle = abs(off) < .03 ? '#3dff7a' : '#ff5a44'; c.fillRect(w / 2 + off * 360 - 5, 121, 10, 19) }
 }
-// lead: the sync MASTER, {number, bar}
+// lead: the sync MASTER, {number, bar, key}
 // deck: what dj-room.js tells about it; number: which player it is
 // panel: what the keys of this player are set to (src/dj-hands.js); only the DJ knows it.
 export function drawScreen(c, number, deck, bpm, panel, lead) {
@@ -237,8 +244,10 @@ export function drawScreen(c, number, deck, bpm, panel, lead) {
   cover(deck.song)
   if (img) c.drawImage(img, 6, 5, 40, 40)
   else { c.fillStyle = `hsl(${deck.song * 47 % 360} 62% 44%)`; c.fillRect(6, 5, 40, 40) }
-  c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 20px ' + face; c.fillText(song.label, 56, 18, 330)
+  c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 20px ' + face; c.fillText(song.label, 56, 18, 310)
   c.fillStyle = '#93a0ba'; c.font = '500 13px ' + face; c.fillText(song.genre === 'trance' ? 'Trance' : 'Disco House', 56, 38)
+  // The key one hears: green when it goes with the MASTER.
+  if (deck.key != null) { const good = lead && lead.number !== number && lead.key != null && match(deck.key, lead.key); c.textAlign = 'right'; c.fillStyle = good ? fits : '#cfd6e6'; c.font = '700 20px ' + face; c.fillText(keyName(deck.key), w - 74, 19); if (deck.shift) { c.fillStyle = '#ff5a44'; c.font = '700 13px ' + face; c.fillText(signed(deck.shift), w - 74, 38) } }
   c.textAlign = 'right'; c.fillStyle = '#cfd6e6'; c.font = '700 14px ' + face; c.fillText(song.tempo.toFixed(1), w - 12, 18); c.fillText(clock(song.long), w - 12, 38)
   const { wave, grid } = deck, pos = deck.pos, phase = !!panel?.phase, hot = panel?.hot ?? song.cue.map(b => [b, 0])
   if (wave && grid) {
@@ -265,10 +274,10 @@ export function drawScreen(c, number, deck, bpm, panel, lead) {
     if (under !== null) { c.fillStyle = '#fff'; c.fillRect(19 + max(0, min(1, under / song.long)) * 472, 282, 3, 36) }
   }
   c.fillStyle = panel && (panel.ghost ?? null) !== null ? '#ffd62e' : '#ff3d30'; if (!panel?.phase) c.fillRect(w / 2 - 1.5, 52, 3, 178)
-  if (panel) drawChips(c, panel)
+  if (panel) drawChips(c, panel, deck)
   c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 30px ' + face; c.fillText(clock(song.long - pos), 76, 257)
   c.textAlign = 'right'; c.font = '600 18px ' + face; c.fillStyle = '#b8c2d8'; c.fillText(((deck.rate - 1) * 100 >= 0 ? '+' : '−') + Math.abs((deck.rate - 1) * 100).toFixed(2) + '%', 356, 262)
-  if (panel) { c.font = '700 11px ' + face; c.fillStyle = '#8fa0c0'; c.fillText(ranges[panel.range][2], 356, 243); c.textAlign = 'left'; const word = (text, x, on, ink) => { c.fillStyle = on ? ink : '#2b3242'; c.fillText(text, x, 243) }; word('SLIP', 214, panel.slip, '#ff5a44'); word('Q ' + part(quantizeSizes[panel.qsize]), 246, panel.quantize, '#ff5a44'); word(deck.back ? 'REV' : 'MT', 284, deck.back ||  panel.keylock, '#ff5a44'); c.textAlign = 'right' }
+  if (panel) { c.font = '700 11px ' + face; c.fillStyle = '#8fa0c0'; c.fillText(ranges[panel.range][2], 356, 243); c.textAlign = 'left'; const word = (text, x, on, ink) => { c.fillStyle = on ? ink : '#2b3242'; c.fillText(text, x, 243) }; word('SLIP', 214, panel.slip, '#ff5a44'); word('Q ' + part(quantizeSizes[panel.qsize]), 246, panel.quantize, '#ff5a44'); word(deck.back ? 'REV' : 'MT', 284, deck.back || deck.mt, '#ff5a44'); c.textAlign = 'right' }
   if (deck.sync) { c.strokeStyle = '#ffa436'; c.lineWidth = 2; c.strokeRect(376, 238, 126, 37) }
   c.textAlign = 'left'; c.font = '700 10px ' + face
   c.fillStyle = lead?.number === number ? '#ff9a2e' : '#2b3242'; c.fillText('MASTER', 381, 249, 36); c.fillStyle = deck.sync ? '#4fb4ff' : '#2b3242'; c.fillText('SYNC', 381, 265, 36); c.textAlign = 'right'
