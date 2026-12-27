@@ -68,7 +68,8 @@ export function ball(money, mark, { draw = Math.random, guard, now } = {}) {
   return done({ pays: n })
 }
 // What a board can do at best: not more than one ball every .6 seconds, no ball that falls
-// twice, and pockets that are only so easy to hit. Measured with the most generous machine.
+// twice, and pockets that are only so easy to hit. A little above the kindest nails that were
+// found among a few hundred boards.
 const pace = 580, fuel = 60, burst = 12
 function allowed(g, state, mark, now) {
   if (mark === 'x') {
@@ -77,8 +78,8 @@ function allowed(g, state, mark, now) {
     if (g.fuel < 1) return false
     g.fuel--
     g.fly = Math.min(80, (g.fly ?? 0) + 1)
-    g.start = Math.min(burst, (g.start ?? burst / 2) + (helping(state) ? .31 : .2))
-    g.side = Math.min(burst, (g.side ?? burst / 2) + .14)
+    g.start = Math.min(burst, (g.start ?? burst / 2) + (helping(state) ? .4 : .2))
+    g.side = Math.min(burst, (g.side ?? burst / 2) + .19)
     return true
   }
   if (!g.fly) return false

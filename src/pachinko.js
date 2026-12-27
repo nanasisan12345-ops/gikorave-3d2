@@ -75,16 +75,6 @@ export function valid(s) {
     round: left ? { figure: f, left, of, count: whole(s.round.count, inRound - 1) } : null,
   }
 }
-// No two machines are set alike: each likes one strength of the handle best, one of the three
-// is generous, one is not. Drawn anew with every visit; only the figures tell, by how often
-// they turn. The worst strength still gives back about what it takes.
-const likes = [[.39, .45], [.48, .54], [.57, .63]], tops = [1, .5, .15], poor = -.18, width = .075
-export function settings(random = Math.random) {
-  const mix = list => { const l = [...list]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]] } return l }
-  const best = mix(likes)
-  return mix(tops).map((top, i) => ({ top, best: best[i][0] + (best[i][1] - best[i][0]) * random() }))
-}
-export const kindness = ({ top, best }, power) => poor + (top - poor) * Math.exp(-(((power - best) / width) ** 2))
 // How long the figures turn, and when each of them stops.
 export function timing(turn) {
   if (turn.reach === 'fish' || turn.reach === 'fire') return { stops: [1.1, 1.9, 13.4], call: 2.0, scene: 5.2, last: 11.6, end: 14.4 }

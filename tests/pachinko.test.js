@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { begin, calmSpins, catchBall, enter, figures, inRound, kindness, machine, most, odds, pay, roundsOf, settings, timing, valid } from '../src/pachinko.js'
-import { Field, pins } from '../src/pachinko-board.js'
+import { begin, calmSpins, catchBall, enter, figures, inRound, machine, most, odds, pay, roundsOf, timing, valid } from '../src/pachinko.js'
+import { Field, bends, nailsOf } from '../src/pachinko-board.js'
 import { ballsPerPoi, firstBalls, plates, platesFor, purse } from '../src/wallet.js'
 
 const seeded = s => () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -18,7 +18,25 @@ test('pachinko: balls run down the board, none is lost and none gets stuck', () 
   assert.equal(gone, shot, JSON.stringify(ways))
   assert(ways.start > shot * .03 && ways.start < shot * .25, 'some find the start pocket: ' + JSON.stringify(ways))
   assert(!ways.great, 'the great pocket is shut')
-  assert(pins.length > 150)
+})
+
+test('pachinko: balls keep moving, also in the lower half and with a door open', () => {
+  for (const open of [{}, { wing: true }, { great: true }]) {
+    const random = seeded(21), f = Object.assign(new Field(random, nailsOf(20814, Object.keys(open).length + (open.great ? 1 : 0))), open), seen = new WeakMap()
+    let shot = 0, rests = 0
+    for (let i = 0; i < 500 * 36; i++) {
+      if (i % 36 === 0) { f.shoot(.38 + random() * .3); shot++ }
+      f.tick()
+      for (const b of f.balls) {
+        if (b.rail != null || b.stage) continue
+        const s = seen.get(b)
+        if (!s || Math.hypot(b.x - s.x, b.y - s.y) > 9) seen.set(b, { x: b.x, y: b.y, t: 0 })
+        else if (++s.t === 45) rests++
+        assert(!s || s.t < 150, 'hangs at ' + [b.x, b.y].map(Math.round))
+      }
+    }
+    assert(rests < shot * .015, rests + ' of ' + shot + ' balls rested')
+  }
 })
 
 test('pachinko: four balls wait, and what they bring is settled when they fall in', () => {
@@ -92,21 +110,25 @@ test('pachinko: over many hours it gives more than it takes, and forcing it does
   assert(hard < .7, 'played too hard: ' + hard.toFixed(2))
 })
 
-test('pachinko: every machine has a strength it likes, and it shows in how often the figures turn', () => {
-  const seen = new Set()
-  for (let i = 0; i < 60; i++) {
-    const three = settings(seeded(i * 977 + 1))
-    assert.equal(three.length, 3)
-    assert.deepEqual(three.map(s => s.top).sort(), [.15, .5, 1], 'always one generous machine')
-    const best = three.map(s => s.best).sort()
-    assert(best[0] > .38 && best[2] < .64 && best[1] - best[0] > .02 && best[2] - best[1] > .02)
-    for (const s of three) assert(kindness(s, s.best) > kindness(s, s.best + .12) && kindness(s, s.best) > kindness(s, s.best - .12) && kindness(s, 1) >= -.19)
-    seen.add(three.map(s => s.top + '/' + s.best.toFixed(1)).join())
+test('pachinko: the nails are set once a day, alike for everybody, and only they make the difference', () => {
+  const text = b => JSON.stringify([b.set, b.pins, b.wheels]), seen = new Set()
+  for (let day = 20814; day < 20834; day++) for (let no = 0; no < 3; no++) {
+    const b = nailsOf(day, no)
+    assert.equal(text(b), text(nailsOf(day, no)))
+    seen.add(text(b))
+    assert(b.pins.length > 150 && b.pins.length <= 260 && b.pins.every(p => p.every(Number.isFinite) && Math.hypot(p[0], p[1]) < 195))
+    for (const [k, [low, high]] of Object.entries(bends)) assert(b.set[k] >= low && b.set[k] <= high, k)
+    // A ball finds room between the end of the road and the nails over the pocket.
+    const eye = b.pins.filter(p => p[1] === -78 && Math.abs(p[0]) < 12), rest = b.pins.filter(p => !eye.includes(p))
+    assert.equal(eye.length, 2)
+    for (const e of eye) for (const p of rest) assert(Math.hypot(p[0] - e[0], p[1] - e[1]) > 13, day + ' ' + no)
   }
-  assert(seen.size > 12, 'different each time')
-  const into = kind => { const random = seeded(3), f = new Field(random); let n = 0; for (let i = 0; i < 900 * 36; i++) { if (i % 36 === 0) f.shoot(.48, kind); for (const e of f.tick()) if (e.pocket === 'start') n++ } return n }
-  const well = into(1), badly = into(-.18)
-  assert(well > badly * 1.3, well + ' against ' + badly)
+  assert.equal(seen.size, 60)
+  // How many balls of a thousand find the start pocket.
+  const into = b => { const f = new Field(seeded(3), b); let n = 0; for (let i = 0; i < 1000 * 36; i++) { if (i % 36 === 0) f.shoot(.48); for (const e of f.tick()) if (e.pocket === 'start') n++ } return n }
+  const found = [0, 1, 2, 3, 4, 5].map(i => into(nailsOf(20814 + (i / 3 | 0), i % 3)))
+  assert(found.every(n => n > 10 && n < 160), found.join())
+  assert(Math.max(...found) > Math.min(...found) * 1.2, found.join())
 })
 
 test('wallet: balls are lent, become plates, and the plates are worth what they cost', () => {

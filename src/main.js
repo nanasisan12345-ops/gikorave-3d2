@@ -1622,7 +1622,6 @@ function moveDoor(x, z, dir, where) {
   renderer.shadowMap.needsUpdate = true
 }
 function closeInterior() {
-  games.renew()
   inside.group.visible = false
   inside.dispose?.()
   inside = entrance = null

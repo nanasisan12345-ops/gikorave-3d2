@@ -8,7 +8,7 @@ import { account, bookLines, dayMost, endless, firstPoi, giftLines, giftMost, po
 import { act, ball, luckADay, machines } from '../src/ledger.js'
 import { finds, slices } from '../src/finds.js'
 import { pause } from '../src/errands.js'
-import { Field } from '../src/pachinko-board.js'
+import { Field, nailsOf } from '../src/pachinko-board.js'
 import { valid } from '../src/pachinko.js'
 import { letters } from '../src/ledger.js'
 import { forgotten, sideTime } from '../src/roast.js'
@@ -304,14 +304,14 @@ test('a full store closes the purse and takes nothing', async () => {
 test('pachinko: page and town come to the same balls, and the town draws', async () => {
   const t = town(), a = await visitor(t)
   a.w.lend(40)
-  const field = new Field(), start = Date.now()
+  const field = new Field(Math.random, nailsOf(20814, 1)), start = Date.now()
   let out = 0, rows = t.store.writes, clock = start, seen = 0
   const real = Date.now
   Date.now = () => clock
   try {
     for (let i = 0; i < 60 * 60 * 6; i++) {
       clock += 1000 / 60
-      if (i % 36 === 0 && a.w.balls && a.w.board('x')) { field.shoot(.42, 1); out++ }
+      if (i % 36 === 0 && a.w.balls && a.w.board('x')) { field.shoot(.42); out++ }
       const state = () => valid(a.w.pachi)
       field.great = !!state().round
       for (const e of field.tick()) {

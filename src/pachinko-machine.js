@@ -2,7 +2,8 @@
 // Models come from tools/blender/pachinko.py, places and movement from pachinko-board.js.
 import { T, canvas } from './art.js'
 import { rich, richGeometry, richMaterial } from './rich.js'
-import { R, ball, gate, pins, pockets, screen, wheels } from './pachinko-board.js'
+import { R, ball, gate, nailsOf, pockets, screen } from './pachinko-board.js'
+import { dayOf } from './den-plan.js'
 import { board, paintCounter, paintScreen, size } from './pachinko-screen.js'
 
 export const S = .00165, height = 1.36
@@ -32,7 +33,7 @@ const parts = () => shared ??= {
     c.fillStyle = g; c.fillRect(0, 0, s, s)
   }) }),
 }
-const many = 40, trayful = 210
+const many = 40, trayful = 210, nailsMost = 260
 export const trays = { upper: { x0: -.368, x1: .063, z0: .110, z1: .180, y: .905 }, lower: { x0: -.328, x1: .078, z0: .105, z1: .210, y: .735 } }
 
 export class PachinkoMachine {
@@ -46,13 +47,8 @@ export class PachinkoMachine {
     const face = new T.Mesh(p.face, p.board)
     face.position.set(0, height, .0015)
     group.add(rich('pachi-body'), rich('pachi-field'), this.lamps = rich('pachi-lamps', this.lampLook), face)
-    const m = new T.Matrix4()
-    for (const geo of [p.nail, p.head]) {
-      const nails = new T.InstancedMesh(geo, p.steel, pins.length)
-      pins.forEach(([x, y], i) => nails.setMatrixAt(i, m.makeTranslation(x * S, height + y * S, 0)))
-      nails.computeBoundingSphere()
-      group.add(nails)
-    }
+    this.nails = [p.nail, p.head].map(geo => new T.InstancedMesh(geo, p.steel, nailsMost))
+    group.add(...this.nails)
     this.buttonLook = richMaterial()
     this.button = rich('pachi-button', this.buttonLook)
     this.buttonY = .959
@@ -61,7 +57,8 @@ export class PachinkoMachine {
     this.button.rotation.x = .30
     this.handle = rich('pachi-handle')
     this.handle.position.set(.285, .757, .176)
-    this.wheels = wheels.map(w => place(rich('pachi-wheel'), w.x, w.y))
+    this.wheels = [0, 1].map(() => rich('pachi-wheel'))
+    this.hammer(dayOf(Date.now()))
     this.wings = [-1, 1].map(s => place(rich('pachi-wing'), s * 9.6, pockets.wing.y - 7))
     this.door = place(rich('pachi-door'), 0, pockets.great.y - 13.6, 11.2)
     group.add(this.button, this.handle, ...this.wheels, ...this.wings, this.door)
@@ -86,6 +83,20 @@ export class PachinkoMachine {
     this.tally({ turns: [128, 41, 307][no % 3], wins: [6, 11, 3][no % 3] })
     this.wing(0)
     this.great(0)
+  }
+  // The nails of that day. A bent nail stands where it always stood and leans.
+  hammer(day) {
+    if (day === this.day) return
+    this.day = day
+    this.board = nailsOf(day, this.no)
+    const { pins, wheels } = this.board, m = new T.Matrix4(), deep = (ball + 1.4) * S
+    for (const nails of this.nails) {
+      nails.count = Math.min(nailsMost, pins.length)
+      pins.forEach(([x, y, bx, by], i) => i < nailsMost && nails.setMatrixAt(i, m.set(1, 0, bx * S / deep, (x - bx) * S, 0, 1, by * S / deep, height + (y - by) * S, 0, 0, 1, 0, 0, 0, 0, 1)))
+      nails.instanceMatrix.needsUpdate = true
+      nails.computeBoundingSphere()
+    }
+    wheels.forEach((w, i) => place(this.wheels[i], w.x, w.y))
   }
   show(look, time = 0) {
     paintScreen(this.map.image.getContext('2d'), look, time)
@@ -157,6 +168,7 @@ export class PachinkoMachine {
     this.gone = true
     for (const t of [this.map, this.count]) t.dispose()
     this.balls.dispose()
+    for (const n of this.nails) n.dispose()
     for (const b of this.pile ?? []) b.children[0].dispose()
     this.heap.dispose()
   }
