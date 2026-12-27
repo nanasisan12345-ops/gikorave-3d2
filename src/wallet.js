@@ -129,6 +129,7 @@ export function purse(storage, name) {
     get koban() { return money.koban },
     get kobans() { return money.kobans },
     get pachi() { return money.pachi },
+    get hall() { return money.hall },
     lend: poi => run({ k: 'balls', poi }) ?? 0,
     trade: () => run({ k: 'trade' }),
     sell: () => run({ k: 'sell' }) ?? 0,

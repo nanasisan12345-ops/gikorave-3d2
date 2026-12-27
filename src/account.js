@@ -1,7 +1,7 @@
 // The part of a purse that is worth ポイ: the ポイ themselves, pachinko balls and gold plates,
 // and what has already been earned, found and delivered. The town server keeps the real one;
 // a visitor's page holds a copy and runs the same rules, so it can show a result at once.
-import { valid } from './pachinko.js'
+import { models, valid } from './pachinko.js'
 import { craneFee, openGames, prizeIds, shelf } from './prizes.js'
 import { pouch } from './trinkets.js'
 import { baitMost, baits, creelMost, fish, fishOf, rods } from './fish.js'
@@ -29,6 +29,9 @@ export const bookLines = 12
 export const whole = (v, top = limit) => Number.isSafeInteger(v) && v > 0 ? Math.min(v, top) : 0
 // Nothing, or a whole number; anything else is no amount at all.
 export const amount = v => v === undefined || v === 0 ? 0 : whole(v) || NaN
+// The three pachinko machines each keep how far somebody has come; `hall` is the one in front of
+// which they sit. The first name is older than the other machines.
+const halls = ['pachi', 'pachi2', 'pachi3']
 const object = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null
 
 // The fish in the creel, each with a number of its own, and the book: how many of each kind so far,
@@ -42,7 +45,7 @@ export function read(saved) {
     // `tied` can be spent but not handed on: what somebody began with or brought along.
     poi: whole(saved?.poi), tied: whole(saved?.tied),
     balls: whole(saved?.balls), koban: Object.fromEntries(plates.map(p => [p.id, whole(saved?.koban?.[p.id])])), handful: !!saved?.handful,
-    pachi: object(saved?.pachi), days: object(saved?.days) ?? {}, finds: object(saved?.finds) ?? {}, errand: object(saved?.errand) ?? {},
+    pachi: object(saved?.pachi), pachi2: object(saved?.pachi2), pachi3: object(saved?.pachi3), hall: whole(saved?.hall, 2), days: object(saved?.days) ?? {}, finds: object(saved?.finds) ?? {}, errand: object(saved?.errand) ?? {},
     hands: object(saved?.hands) ?? {}, guard: object(saved?.guard) ?? {},
     // `cased`: the medals of the old page have been brought along. `gift`: the first few were given.
     medals: whole(saved?.medals), cased: !!saved?.cased, gift: !!saved?.gift,
@@ -80,7 +83,8 @@ export function account(saved) {
     get balls() { return s.balls },
     get koban() { return s.koban },
     get kobans() { return plates.reduce((n, p) => n + s.koban[p.id], 0) },
-    get pachi() { return s.pachi },
+    get hall() { return s.hall },
+    get pachi() { return s[halls[s.hall]] },
     get days() { return s.days },
     get finds() { return s.finds },
     get errand() { return s.errand },
@@ -96,7 +100,7 @@ export function account(saved) {
     // Money that is gone was the tied money first.
     settle() { s.tied = Math.min(s.tied, worth()) },
     save() {},
-    keep(what, value) { s[what] = value },
+    keep(what, value) { s[what === 'pachi' ? halls[s.hall] : what] = value },
     earn(n) {
       s.poi = Math.min(limit, s.poi + whole(n))
       return whole(n)
@@ -266,7 +270,7 @@ export function opened({ fresh, old } = {}, seed = '', now = Date.now()) {
     d.balls = Math.min(was.balls, room * ballsPerPoi)
     d.handful = was.handful || was.balls > 0
     // A win under way is kept, balls that wait for their turn are not: those could be made up.
-    d.pachi = was.pachi && { ...valid(was.pachi), holds: [] }
+    d.pachi = was.pachi && { ...valid(was.pachi, models[0]), holds: [] }
     d.days = { date: String(was.days.date ?? '').slice(0, 10), done: Object.fromEntries(Object.entries(object(was.days.done) ?? {}).slice(0, 20).map(([k, v]) => [k.slice(0, 12), whole(v, 99)])) }
     const cats = Object.entries(object(was.finds.cats) ?? {}).slice(0, 4).filter(([k, v]) => k.length < 12 && Number.isFinite(v)).map(([k, v]) => [k, Math.max(v, now)])
     d.finds = { cats: Object.fromEntries(cats), ...(was.finds.carrying ? { carrying: 1 } : {}) }

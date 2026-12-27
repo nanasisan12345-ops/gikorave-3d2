@@ -27,6 +27,8 @@
 .paGrip { align-items:center; gap:10px!important; padding:7px 16px; border-radius:16px; pointer-events:auto; color:#ffe6b8; font-weight:bold; background:#1b1420ea; }
 .paGrip input { flex:1; min-width:0; height:34px; margin:0; accent-color:#f0ab3a; touch-action:none; }
 .paGrip b { min-width:30px; text-align:right; color:#fff2cf; }
+.paGrip button { flex:none; min-height:38px; padding:0 14px; font-weight:bold; color:#ffe6b8; background:#3a2c5a; border-radius:10px; white-space:nowrap; }
+.paGrip button.lit { color:#2a0a40; background:linear-gradient(#ffeaa0,#f0b02a); box-shadow:0 0 16px #ffd24a; }
 .gtBar .gtMain.on { color:#fff3d0; background:linear-gradient(#d5444a,#a3121f); box-shadow:inset 0 1px 0 #ffb1a8,0 3px 0 #5a0a12; }
 
 .faint { display:flex; gap:8px; margin-top:12px; }
@@ -121,7 +123,7 @@
 .gtBanner strong { display:block; font-size:clamp(24px,5vw,40px); line-height:1.18; color:#fff0cf; }
 .gtBanner span { font-size:clamp(14px,2.4vw,18px); font-weight:bold; }
 .gtBanner.big strong { color:#ffd668; text-shadow:0 2px 0 #7b1420,0 0 22px #ff8a2ea8; }
-.gtBanner.jackpot strong { font-size:clamp(54px,14vw,112px); color:#ffe27a; text-shadow:0 2px 0 #7b1420,0 0 26px #ff8a2e; }
+.gtBanner.jackpot strong { font-size:min(clamp(54px,14vw,112px),calc((96vw - 76px) / var(--len,4))); color:#ffe27a; text-shadow:0 2px 0 #7b1420,0 0 26px #ff8a2e; }
 .gtBanner.luck { background:linear-gradient(90deg,#4a126000,#4a1260f0 16%,#8d2b6af0 84%,#4a126000); }
 .gtBanner.luck strong { color:#ffe27a; text-shadow:0 2px 0 #571068,0 0 24px #ff5adfa8; }
 .gtBanner.low { top:auto; bottom:176px; transform:translate(-50%,0); }

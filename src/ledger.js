@@ -3,7 +3,7 @@
 import { pay, works } from './earnings.js'
 import { errands, stampBook } from './errands.js'
 import { finds } from './finds.js'
-import { begin, catchBall, enter, helping, pay as pockets, valid } from './pachinko.js'
+import { begin, catchBall, enter, helping, models, valid } from './pachinko.js'
 import { amount, medalsPerPoi, whole } from './account.js'
 import { atOnce } from './prizes.js'
 import { gap, nooks, reach } from './nooks.js'
@@ -32,36 +32,39 @@ export const nothing = kind => kind === 'work' ? { poi: 0, left: 0, off: true } 
 
 // One thing that happened on the pachinko board, as one letter:
 // x a ball leaves, f it falls back, o it is lost, s start pocket, w small wing, l r side pockets,
-// g great pocket, G the same just after it has closed, b the figures begin to turn.
+// g great pocket, G the same just after it has closed, b the figures begin to turn. 1, 2 and 3 tell
+// at which machine somebody has sat down.
 const into = { s: 'start', w: 'wing', l: 'sideL', r: 'sideR', g: 'great', G: 'great' }
 export const letters = { start: 's', wing: 'w', sideL: 'l', sideR: 'r', great: 'g' }
 export function ball(money, mark, { draw = Math.random, guard, now } = {}) {
-  let state = valid(money.pachi)
+  if (mark === '1' || mark === '2' || mark === '3') { money.keep('hall', mark - 1); return {} }
+  const m = models[money.hall]
+  let state = valid(money.pachi, m)
   const done = r => { money.keep('pachi', state); return r }
   if (mark === 'b') {
     if (!helping(state) && !state.round && state.won) state = { ...state, won: 0 }
-    const b = begin(state)
+    const b = begin(state, m)
     if (!b) return null
     state = b.state
     return done({ turn: b.turn })
   }
-  if (guard && !allowed(guard, state, mark, now)) return null
+  if (guard && !allowed(guard, state, mark, now, m)) return null
   if (mark === 'x') return money.roll(1, 0) ? {} : null
   if (mark === 'f') return money.roll(0, 1) ? {} : null
   if (mark === 'o') return {}
-  const n = pockets[into[mark]]
+  const n = m.pay[into[mark]]
   if (!n) return null
   money.roll(0, n)
   if (state.round || state.won) state = { ...state, won: state.won + n }
   if (mark === 's' || mark === 'w') {
     // A page does not draw: it shows the ball that waits when the server has answered.
     if (!draw) return done({ pays: n })
-    const r = enter(state, draw)
+    const r = enter(state, draw, m)
     state = r.state
     return done({ pays: n, full: r.full })
   }
   if (mark === 'g' && state.round) {
-    const r = catchBall(state)
+    const r = catchBall(state, m)
     state = r.state
     return done({ pays: n, closed: r.closed, over: r.over })
   }
@@ -71,15 +74,15 @@ export function ball(money, mark, { draw = Math.random, guard, now } = {}) {
 // twice, and pockets that are only so easy to hit. A little above the kindest nails that were
 // found among a few hundred boards.
 const pace = 580, fuel = 60, burst = 12
-function allowed(g, state, mark, now) {
+function allowed(g, state, mark, now, { easy }) {
   if (mark === 'x') {
     g.fuel = Math.min(fuel, (g.fuel ?? fuel) + Math.max(0, now - (g.at ?? now)) / pace)
     g.at = now
     if (g.fuel < 1) return false
     g.fuel--
     g.fly = Math.min(80, (g.fly ?? 0) + 1)
-    g.start = Math.min(burst, (g.start ?? burst / 2) + (helping(state) ? .4 : .2))
-    g.side = Math.min(burst, (g.side ?? burst / 2) + .19)
+    g.start = Math.min(burst, (g.start ?? burst / 2) + easy[helping(state) ? 1 : 0])
+    g.side = Math.min(burst, (g.side ?? burst / 2) + easy[2])
     return true
   }
   if (!g.fly) return false

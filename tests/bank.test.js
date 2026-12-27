@@ -9,7 +9,7 @@ import { act, ball, luckADay, machines } from '../src/ledger.js'
 import { finds, slices } from '../src/finds.js'
 import { pause } from '../src/errands.js'
 import { Field, nailsOf } from '../src/pachinko-board.js'
-import { valid } from '../src/pachinko.js'
+import { helping, models, valid } from '../src/pachinko.js'
 import { letters } from '../src/ledger.js'
 import { forgotten, sideTime } from '../src/roast.js'
 
@@ -301,19 +301,25 @@ test('a full store closes the purse and takes nothing', async () => {
   assert.deepEqual([b.w.poi, b.w.medals], [50, 0], 'and taken back')
 })
 
-test('pachinko: page and town come to the same balls, and the town draws', async () => {
-  const t = town(), a = await visitor(t)
+for (const [no, power] of [[0, .46], [1, .46], [1, .9], [2, .46], [2, .96]]) test('pachinko: page and town come to the same balls, and the town draws: ' + models[no].id + ' ' + power, async () => {
+  const t = town(), a = await visitor(t), m = models[no]
   a.w.lend(40)
-  const field = new Field(Math.random, nailsOf(20814, 1)), start = Date.now()
+  a.w.board(String(no + 1))
+  // Far to the right only a rush brings anything: the town and the page both know of one.
+  const rush = power > .9 && { hot: true, st: m.st, first: false }
+  a.w.rest()
+  if (rush) for (const money of [t.bank.purse(a.ws.state.purse).money, a.w]) money.keep('pachi', { ...valid(null, m), ...rush })
+  const field = new Field(Math.random, nailsOf(20814, no)), start = Date.now()
   let out = 0, rows = t.store.writes, clock = start, seen = 0
   const real = Date.now
   Date.now = () => clock
   try {
     for (let i = 0; i < 60 * 60 * 6; i++) {
       clock += 1000 / 60
-      if (i % 36 === 0 && a.w.balls && a.w.board('x')) { field.shoot(.42); out++ }
-      const state = () => valid(a.w.pachi)
+      if (i % 36 === 0 && a.w.balls && a.w.board('x')) { field.shoot(power); out++ }
+      const state = () => valid(a.w.pachi, m)
       field.great = !!state().round
+      field.wing = helping(state()) && !state().round
       for (const e of field.tick()) {
         if (e.type === 'out') a.w.board('o')
         else if (e.type === 'foul') a.w.board('f')
@@ -324,9 +330,10 @@ test('pachinko: page and town come to the same balls, and the town draws', async
     }
     a.w.rest()
   } finally { Date.now = real }
-  assert(out > 100 && seen > 5, out + ' ' + seen)
+  assert(out > 100 && seen > (rush ? 8 : 1), out + ' ' + seen)
+  assert.deepEqual([a.w.hall, a.kept().hall], [no, no])
   assert.equal(a.kept().balls, a.w.balls)
-  assert.deepEqual(valid(a.kept().pachi), valid(a.w.pachi))
+  assert.deepEqual(valid(a.kept().pachi, m), valid(a.w.pachi, m))
   assert(t.store.writes - rows < 40, 'written down now and then: ' + (t.store.writes - rows))
   const odd = a.ws.inbox.filter(m => m.got?.odd).length
   assert.equal(odd, 0, 'an honest game is never refused')

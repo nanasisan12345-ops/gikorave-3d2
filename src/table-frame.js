@@ -56,6 +56,7 @@ export function tableFrame({ id, stake = '賭け', unit = 'メダル', Sound = S
     },
     banner(title, text = '', time = 1.6, kind = '') {
       note.className = 'gtBanner ' + kind
+      note.style.setProperty('--len', [...title].length)
       note.replaceChildren(make('strong', '', title), ...(text ? [make('span', '', text)] : []))
       note.hidden = false
       until = clock + time

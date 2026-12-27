@@ -1,14 +1,18 @@
-// Playing ネコ夏祭り: the handle, the balls, the figures on the screen, and the win when the
+// Playing one of the three pachinko machines: the handle, the balls, the figures on the screen, and the win when the
 // great pocket opens. The rules are in pachinko.js, the way of the balls in pachinko-board.js.
 import { FestivalSound } from './pachinko-sound.js'
 import { number, tableFrame } from './table-frame.js'
 import { Field } from './pachinko-board.js'
-import { calmSpins, helping, inRound, pay, roundsOf, timing, valid } from './pachinko.js'
+import { helping, models, once, roundsOf, rushAfter, timing, valid } from './pachinko.js'
 import { letters } from './ledger.js'
 import { dayOf } from './den-plan.js'
-import { festival } from './pachinko-scenes.js'
+import { looks, pictureOf, stepAt } from './pachinko-scenes.js'
 
 const pause = .6, step = 1 / 60
+// Where the nails can be looked at from close by: over the start pocket, the road to it, and the
+// place at the upper left that everybody aims at. Middle and width in metres.
+const closer = [null, { x: 0, y: 1.232, w: .20, h: .17 }, { x: -.140, y: 1.262, w: .24, h: .20 }, { x: -.165, y: 1.480, w: .27, h: .25 }]
+const strong = .96
 export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume, leave }) {
   const ui = tableFrame({ id: 'pachinko', unit: '玉', stake: 'スタート', leave, audio, volume, Sound: FestivalSound })
   const grip = ui.row('paGrip')
@@ -16,21 +20,38 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
   const slider = grip.querySelector('input'), strength = grip.querySelector('b'), keys = ui.row('gtKeys')
   const fire = ui.button('打つ', () => toggle(), 'gtMain', keys)
   ui.button('玉を借りる', () => { stop(); lend() }, '', keys)
+  const see = ui.button('釘を見る', () => { near2 = (near2 + 1) % closer.length; see.textContent = ['釘を見る', 'ヘソへの道', '左上の釘', 'もどす'][near2]; ui.root.classList.toggle('nails', !!near2) }, '', keys)
   ui.button('遊び方', () => rules(), '', keys)
+  const way = ui.button('右打ちにする', () => aim(power < .8), 'paRight', grip)
+  let near2 = 0, left = .4, m = models[0], asked = false, laps = 0, shown = 0, ran = false, fell = false, drop = 0, dropTo = 0
   let host, unit, field, state, power = .5, firing = false, last = 0, clock = 0, spare = 0, turn = null, since = 0, times = null, hold = 0, kept = 0, seen = '', wing = 0, great = 0, painted = 0, idle = 0, said = 0, cheer = 0, warned = -9, near = 0, dirty = true, veil = null, helped = false, heard = 0, step3 = 0, stirred = 0, rolled = false, waited = 0
   slider.oninput = () => { power = slider.value / 100; show() }
-  const show = () => { slider.value = Math.round(power * 100); strength.textContent = Math.round(power * 100) }
+  // The third machine opens on the right hand side while it wins.
+  // (While the figures still turn, a win that is already settled must not be given away.)
+  const rightward = () => m.right && (state.round && !turn || helping(face()) || cheer > clock)
+  function aim(right) { if (right) { left = power; power = strong } else power = left > .75 ? .4 : left; asked = right; show(); keep() }
+  const show = () => { slider.value = Math.round(power * 100); strength.textContent = Math.round(power * 100); way.textContent = power < .8 ? '右打ちにする' : '左打ちにもどす' }
   // A win is settled when the figures start to turn. Until the last one stops, lamps, screen and
   // music go on as before, or they would tell.
   const face = () => veil && turn && clock - since <= times.stops[2] ? { ...state, ...veil } : state
   const open = machine => {
     host = machine
     unit = machine.unit
+    m = models[unit.no]
+    way.hidden = !m.right
+    near2 = 0
+    see.textContent = '釘を見る'
+    ui.root.classList.remove('nails')
+    asked = false
+    dropTo = drop = 0
+    // The town has to know at which machine the balls run.
+    wallet().board(String(unit.no + 1))
     // The hall closes at midnight: whoever sits down after that finds other nails.
     unit.hammer(dayOf(wallet().now()))
     look()
     waited = state.holds.length
     power = wallet().grip
+    if (power < .8) left = power; else if (!m.right) power = left
     field = new Field(Math.random, unit.board)
     host.stool.visible = true
     turn = veil = null
@@ -41,24 +62,26 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     seen = ''
     dirty = true
     ui.open(unit.group, wallet().balls)
+    if (ui.sound) ui.sound.no = unit.no
+    ui.root.setAttribute('aria-label', m.name)
     show()
     label()
     if (state.round) ui.banner('大当たりの途中です', 'のこり' + state.round.left + 'ラウンド', 1.6, 'big')
     else if (!wallet().balls) ui.banner('玉を借りてください', wallet().poi ? '' : 'ポイがあれば玉を借りられます', 2.4)
   }
   // The town decides what a ball brings. Here is only read what the purse knows.
-  const look = () => { state = valid(wallet().pachi) }
+  const look = () => { state = valid(wallet().pachi, m) }
   const board = mark => { const r = wallet().board(mark); look(); return r }
   const keep = () => { kept = clock; wallet().keep('grip', power) }
   const label = () => {
     fire.textContent = firing ? '止める' : '打つ'
     fire.classList.toggle('on', firing)
-    const { turns, wins, hot, help } = face()
+    const { turns, wins, hot, help, st } = face()
     ui.stake(turns)
-    const text = JSON.stringify([turns, wins, hot, help])
+    const text = JSON.stringify([turns, wins, hot, help, st])
     if (text === seen) return
     seen = text
-    unit.tally({ turns, wins, note: hot ? '確変' : help ? '時短 あと' + help : '' })
+    unit.tally({ turns, wins, note: hot ? m.st ? 'ST あと' + st : '確変' : help ? '時短 あと' + help : '' })
   }
   function stop() { firing = false; label() }
   function toggle() {
@@ -88,7 +111,7 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     if (e.type !== 'in' || !letters[e.pocket]) return
     const was = state.round, r = board(e.pocket === 'great' && (!was || turn) ? 'G' : letters[e.pocket])
     if (!r) return
-    give(pay[e.pocket], quiet)
+    give(m.pay[e.pocket], quiet)
     if (!quiet) { if (e.pocket === 'start' || e.pocket === 'wing') ui.sound?.start(); else if (e.pocket !== 'great') ui.sound?.pocket(e.x) }
     if (e.pocket === 'great' && was && !turn) {
       if (!quiet) ui.sound?.caught(was.count + 1)
@@ -99,7 +122,7 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     hold = clock + (over ? 3.4 : 1.5)
     if (!over || quiet) return
     cheer = clock + 3.2
-    ui.banner(state.hot ? 'お祭りラッシュ！' : '夏祭りタイム', state.hot ? '次の大当たりが すぐそこ' : calmSpins + '回転 当たりやすい', 3, state.hot ? 'jackpot' : 'big')
+    ui.banner(state.hot ? m.rush + '！' : m.calm, state.hot ? m.st ? m.st + '回転のあいだ 大当たりのチャンス' : '次の大当たりが すぐそこ' : m.help + '回転 当たりやすい', 3, state.hot ? 'jackpot' : 'big')
     ui.sound?.play('none')
     ui.sound?.over(state.hot)
   }
@@ -109,8 +132,10 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
       if (!state.holds.length) return
       const old = state, b = board('b')
       if (!b) return
-      veil = b.turn.hit ? { hot: old.hot, help: Math.max(0, old.help - 1), chain: old.chain, won: old.won, wins: old.wins } : null
-      helped = old.help === 1 && !old.hot && !b.turn.hit
+      laps = shown = 0
+      ran = fell = false
+      veil = b.turn.hit ? { hot: old.hot, st: old.st, help: Math.max(0, old.help - 1), chain: old.chain, won: old.won, wins: old.wins } : null
+      helped = b.turn.last
       waited = state.holds.length
       turn = b.turn
       times = timing(turn)
@@ -122,6 +147,13 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
       return
     }
     const t = clock - since
+    // The figures start once more: every time it promises more.
+    if (t < times.from) { const lap = Math.floor(t / once), v = t - lap * once; while (heard < 3 && v > [.75, 1.1, 1.5][heard] && laps === lap) ui.sound?.stopped(heard++); if (laps === lap && v > 1.7) { laps++; ui.sound?.again(laps) } if (v < .5 && heard) { heard = 0; ui.sound?.turn(false) } return }
+    if (times.from && laps < 9) { laps = 9; heard = 0; ui.sound?.turn(false) }
+    const card = stepAt(turn, times, t)
+    if (card > shown) { shown = card; ui.sound?.card(card) }
+    if (turn.herd && !ran) { ran = true; ui.sound?.herd() }
+    if (turn.drop && !fell && t > times.last + .15) { fell = true; dropTo = 1; ui.sound?.fall() }
     while (heard < 3 && t > times.stops[heard]) ui.sound?.stopped(heard++, turn.quick && !turn.reach)
     if (turn.reach && t > times.call && said < 1) {
       said = 1
@@ -145,12 +177,13 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
       if (turn.hit) ui.sound?.hit(turn.reach); else if (turn.reach) ui.sound?.miss(turn.reach)
     }
     if (t < times.end) return
-    if (turn.hit) {
+    // After a new line the town may know nothing of this win: then it is only taken off the screen.
+    if (turn.hit && state.round) {
       const n = turn.stops[0]
       unit.party = clock + 6
       hold = clock + 3.0
       ui.win(state.won)
-      ui.banner(state.round.of > roundsOf(n) ? 'ラッシュボーナス！' : '大当たり！', state.round.of + 'ラウンド' + (n % 2 ? '　確変！' : ''), 2.8, n === 7 ? 'jackpot' : 'big')
+      ui.banner(state.round.of > roundsOf(m, n) ? 'ラッシュボーナス！' : '大当たり！', state.round.of + 'ラウンド' + (rushAfter(m, n) ? '　' + m.rush + 'へ！' : ''), 2.8, n === 7 ? 'jackpot' : 'big')
       ui.sound?.fanfare(n === 7)
       cheer = clock + 2.8
     } else {
@@ -179,13 +212,15 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
   function paint(time) {
     if (time - painted < .04) return
     painted = time
-    unit.show(festival({ state: face(), turn, times, t: turn ? clock - since : 0, cheer: cheer > clock ? cheer - clock : 0, idle: clock - idle, opening: hold > clock, won: state.won }), time)
+    unit.show(pictureOf(looks[unit.no], m, { right: rightward(), state: face(), turn, times, t: turn ? clock - since : 0, cheer: cheer > clock ? cheer - clock : 0, idle: clock - idle, opening: hold > clock, won: state.won }), time)
   }
   function frame(time, dt) {
     if (!unit) return
     clock = time
     spare = Math.min(.08, spare + dt)
     look()
+    // Also after the line was cut: the town has to know at which machine the balls run.
+    if (wallet().online && wallet().hall !== unit.no) wallet().board(String(unit.no + 1))
     // A ball in the start pocket begins to wait as soon as the town has answered.
     if (state.holds.length > waited) ui.sound?.hold(state.holds.at(-1).tone)
     waited = state.holds.length
@@ -202,6 +237,9 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
         ui.medals(wallet().balls, true)
       }
     }
+    if (m.right && rightward() && !asked && power < .8 && !turn && clock > hold - .7) { asked = true; ui.banner('右打ち！', '「右打ちにする」を押して、右側をねらいます', 2.6, 'big') }
+    else if (m.right && !rightward() && asked && power > .8 && !turn) { asked = false; ui.banner('左打ちにもどします', '「左打ちにもどす」を押してください', 2.4) }
+    way.classList.toggle('lit', m.right && rightward() === power < .8)
     const v = face(), door = !!state.round && !turn && clock > hold
     field.wing = helping(v) && !(state.round && v === state)
     if (door !== field.great) { door ? ui.sound?.round(state.round.of - state.round.left + 1) : ui.sound?.door(false) }
@@ -215,6 +253,11 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     great = ease(great, +field.great, 12)
     unit.wing(wing)
     unit.great(great)
+    unit.tulips(field.tulips, 1 - Math.exp(-dt * 16))
+    // The great ornament falls, shakes, and goes up again after the last figure.
+    if (!turn || clock - since > times.stops[2] + .12) dropTo = 0
+    drop = Math.max(0, Math.min(1, drop + dt * (dropTo ? 4.5 : -2.2)))
+    if (drop || unit.fall.visible) { const v = dropTo ? drop * drop * (1 + .10 * Math.sin(drop * 3.14)) : drop; unit.drop(v, unit.no === 2 ? time * (dropTo ? 9 : 3) : .05 * Math.sin(time * 26) * drop, 1.3 + Math.sin(time * 18)) }
     unit.draw(field)
     unit.wheels.forEach((w, i) => { w.rotation.z += field.spin[i] * dt })
     unit.handle.rotation.z = ease(unit.handle.rotation.z, firing ? -.35 - power * 1.7 : 0, 9)
@@ -229,7 +272,7 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     const close = turn && times.scene && clock - since > times.scene
     near = ease(near, +!!close, 3)
     const mix = (a, b) => a + (b - a) * near
-    ui.frame(time, dt, { x: 0, y: mix(1.355, 1.42), z: .02, w: mix(.80, .60), d: 0, h: mix(.98, .66), rise: .045, air: 1.0, clear: .72, pace: 8 })
+    ui.frame(time, dt, { x: 0, y: mix(1.355, 1.42), z: .02, w: mix(.80, .60), d: 0, h: mix(.98, .66), rise: .045, air: 1.0, clear: .72, pace: 8, ...closer[near2] })
   }
   function close() {
     // What is still on its way is counted now; figures that turn have already been decided.
@@ -247,13 +290,17 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     ui.close()
   }
   function rules() {
-    panel('ネコ夏祭り', `<p>「打つ」で玉が出ます。もう一度押すと止まります。つまみで強さを決めて、画面の左上をねらうのがこつです。強すぎると右へ落ちて損をします。</p>
-      <p>玉の入りやすさは、釘の並びで決まります。釘は台ごとに違い、毎日0時に打ち直されます。当たりの抽選はどの台も同じなので、ヘソの上の2本や、そこへ続く道の釘を見比べて、よく回る台と強さを探してみてください。</p>
-      <h3>当たりまで</h3><p>画面の下の「ヘソ」に玉が入ると数字が回ります。3つそろうと大当たり。回っている間に入った分は、4つまで待ってくれます。待っている玉の色が青・赤・金になると期待できます。</p>
-      <h3>大当たり</h3><p>下の大きな入口が開きます。1ラウンドは${inRound}個まで、1個で${pay.great}玉もらえます。7がそろうと${roundsOf(7)}ラウンド、ほかは${roundsOf(1)}ラウンドです。お祭りラッシュ中の当たりは大きくなり、7で${roundsOf(7, true)}ラウンド、ほかは${roundsOf(1, true)}ラウンドになります。</p>
-      <table class="gtTable"><tr><td>1・3・5・7</td><td>お祭りラッシュ（次の当たりまで続く）</td></tr><tr><td>2・4・6</td><td>夏祭りタイム（${calmSpins}回転）</td></tr><tr><td>ヘソ</td><td>${pay.start}玉</td></tr><tr><td>桜の入口</td><td>${pay.sideL}玉</td></tr></table>
-      <p>席を立っても、玉と当たりの途中はそのまま残ります。玉は、カジノ側の両替所で景品に替えられます。</p>
-      <p class="keyHelp">Space：打つ・止める　← →：強さ</p>`)
+    const { pay, each, st, help, rush, calm, name, kind } = m, odd = '1・3・5・7', even = '2・4・6'
+    const after = m.odd ? `<tr><td>${odd}</td><td>${rush}（${st ? st + '回転' : '次の当たりまで続く'}）</td></tr><tr><td>${even}</td><td>${calm}（${help}回転）</td></tr>` : `<tr><td>どの数字でも</td><td>${rush}（${st}回転）</td></tr>`
+    panel(name, `<p><b>${kind}</b>　${{ festival: '当たりやすさも玉の数も、3台のまんなかです。', sweets: 'よく当たり、少しずつ増える台です。', ninja: '当たりは遠めですが、一度に出る玉が多い台です。' }[m.id]}</p>
+      <p>「打つ」で玉が出ます。もう一度押すと止まります。つまみで強さを決めて、画面の左上をねらうのがこつです。${m.right ? '大当たりとラッシュのあいだは「右打ちにする」を押して、右側をねらいます。それ以外で右へ打つと損をします。' : '強すぎると右へ落ちて損をします。'}</p>
+      <p>玉の入りやすさは、釘の並びで決まります。釘は台ごとに違い、毎日0時に打ち直されます。当たりの抽選は、釘やその日によって変わりません。「釘を見る」でヘソの上の2本や、そこへ続く道を見比べて、よく回る台と強さを探してみてください。</p>
+      <h3>当たりまで</h3><p>画面の下の「ヘソ」に玉が入ると数字が回ります。3つそろうと大当たり。回っている間に入った分は、4つまで待ってくれます。待っている玉やカードの色が、青・緑・赤・金と変わるほど期待できます。</p>
+      <h3>大当たり</h3><p>${m.right ? '右下' : '下'}の大きな入口が開きます。1ラウンドは${each}個まで、1個で${pay.great}玉もらえます。7がそろうと${roundsOf(m, 7)}ラウンド、ほかは${roundsOf(m, 1)}ラウンド。${rush}中は、7で${roundsOf(m, 7, true)}ラウンド、ほかは${roundsOf(m, 1, true)}ラウンドです。</p>
+      <table class="gtTable">${after}<tr><td>ヘソ</td><td>${pay.start}玉</td></tr><tr><td>${m.id === 'sweets' ? '左右のチューリップ' : m.right ? '左下の入口' : '左右の入口'}</td><td>${pay.sideL}玉</td></tr></table>
+      ${m.id === 'sweets' ? '<p>チューリップは、玉が入ると花が開いて入りやすくなり、次の1個で閉じます。</p>' : ''}
+      <p>席を立っても、玉と当たりの途中は台ごとにそのまま残ります。玉は、カジノ側の両替所で景品に替えられます。</p>
+      <p class="keyHelp">Space：打つ・止める　← →：強さ　N：釘を見る${m.right ? '　R：右打ち' : ''}</p>`)
   }
   const turnBy = { ArrowLeft: -.02, ArrowDown: -.02, ArrowRight: .02, ArrowUp: .02 }
   return {
@@ -263,13 +310,15 @@ export function pachinkoGame({ panel, toast, wallet, lend, sound: audio, volume,
     key(e) {
       if (e.code === 'Escape') return leave()
       if (e.code in turnBy) { e.preventDefault(); power = Math.max(0, Math.min(1, power + turnBy[e.code])); return show() }
+      if (e.code === 'KeyN' && !e.repeat) return see.click()
+      if (e.code === 'KeyR' && m.right && !e.repeat) return way.click()
       if (e.code === 'Space' || e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) toggle() }
     },
-    look: () => ({ nails: unit?.board.set, tune: ui.sound?.style, shows: seen, state, turn, t: turn ? clock - since : 0, firing, power, balls: wallet().balls, field, near, hold: hold - clock }),
+    look: () => ({ no: unit?.no, drop, near2, nails: unit?.board.set, tune: ui.sound?.style, shows: seen, state, turn, t: turn ? clock - since : 0, firing, power, balls: wallet().balls, field, near, hold: hold - clock }),
     set(v) {
       if (v.power != null) { power = v.power; show() }
       if (v.fire != null) { firing = v.fire; label() }
-      if (v.state) { wallet().keep('pachi', valid({ ...state, ...v.state })); look(); if (!v.keepTurn) turn = veil = null; hold = clock + .2 }
+      if (v.state) { wallet().keep('pachi', valid({ ...state, ...v.state }, m)); look(); if (!v.keepTurn) turn = veil = null; hold = clock + .2 }
       if (v.t != null && turn) since = clock - v.t
     },
   }

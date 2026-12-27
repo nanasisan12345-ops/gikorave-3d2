@@ -1,11 +1,11 @@
-// Pictures of the pachinko machine "ネコ夏祭り": the painted board, the screen in the middle
-// and the counter above. Everything is drawn here; no picture is taken from anywhere.
-import { canvas } from './art.js'
+// What the pictures of all pachinko machines share: figures, lettering, a few things to draw, the
+// screen in the middle and the counter above. What belongs to one machine alone is in
+// pachinko-festival.js, -sweets.js and -ninja.js. No picture is taken from anywhere.
 
 export const size = { w: 688, h: 472 }
-const font = (n, w = 900) => w + ' ' + n + 'px "Yu Gothic","Hiragino Sans",Meiryo,sans-serif'
-const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v) }
-const round = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r) }
+export const font = (n, w = 900) => w + ' ' + n + 'px "Yu Gothic","Hiragino Sans",Meiryo,sans-serif'
+export const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v) }
+export const round = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, r) }
 
 export function firework(c, x, y, r, hue, n = 26, open = 1, seed = 1, fade = 1) {
   c.save()
@@ -98,57 +98,46 @@ export function matsuriCat(c, x, y, s, { mood = 0, wave = 0, scoop = null } = {}
   c.restore()
 }
 // The numbers: odd ones red, even ones blue, the seven in gold, as on any machine of this kind.
-export function numeral(c, n, x, y, h, alpha = 1) {
+const letters = {
+  festival: { font: h => '900 italic ' + h + 'px "Arial Black","Helvetica Neue",Impact,sans-serif', edge: '#2b0a08', rim: '#ffffff', best: '#fff6d0', seven: ['#fff3a0', '#ffb81e', '#e0520c', '#ffd24a'], odd: ['#ff9a7a', '#f0281e', '#a80c12', '#ff5a3c'], even: ['#9ad8ff', '#2a7ff0', '#1440a8', '#4aa8ff'] },
+  sweets: { font: h => '900 ' + h * 1.06 + 'px "Arial Rounded MT Bold","Hiragino Maru Gothic ProN","Arial Black",sans-serif', edge: '#5a2414', rim: '#fff8ea', best: '#fffbe0', seven: ['#fff3a0', '#ffc24a', '#f08a1e', '#ffe07a'], odd: ['#ffc2d4', '#ff5a8a', '#d82a5c', '#ff8ab0'], even: ['#c4f6e6', '#3acca6', '#128a6c', '#6ae0c0'] },
+  ninja: { font: h => '900 italic ' + h * 1.04 + 'px "Franklin Gothic Heavy","Segoe UI Black","Arial Black",sans-serif', edge: '#050716', rim: '#dfe8ff', best: '#fff2b8', seven: ['#fff6c0', '#ffce3a', '#b86a08', '#ffe27a'], odd: ['#ff9a9a', '#e0202c', '#7a0614', '#ff5a5a'], even: ['#c8e4ff', '#4a86ff', '#1c2f9c', '#7ab0ff'] },
+}
+function figure(c, n, x, y, h, alpha = 1, hand = 'festival') {
+  const l = letters[hand]
   c.save()
   c.globalAlpha = alpha
   c.translate(x, y)
-  c.font = '900 italic ' + h + 'px "Arial Black","Helvetica Neue",Impact,sans-serif'
+  c.font = l.font(h)
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'
-  c.lineWidth = h * .20; c.strokeStyle = '#2b0a08'; c.strokeText(n, h * .02, h * .075)
-  c.lineWidth = h * .13; c.strokeStyle = n === 7 ? '#fff6d0' : '#ffffff'; c.strokeText(n, 0, h * .05)
-  const g = c.createLinearGradient(0, -h * .4, 0, h * .42), tone = n === 7 ? ['#fff3a0', '#ffb81e', '#e0520c', '#ffd24a'] : n % 2 ? ['#ff9a7a', '#f0281e', '#a80c12', '#ff5a3c'] : ['#9ad8ff', '#2a7ff0', '#1440a8', '#4aa8ff']
+  c.lineWidth = h * .20; c.strokeStyle = l.edge; c.strokeText(n, h * .02, h * .075)
+  c.lineWidth = h * .13; c.strokeStyle = n === 7 ? l.best : l.rim; c.strokeText(n, 0, h * .05)
+  const g = c.createLinearGradient(0, -h * .4, 0, h * .42), tone = n === 7 ? l.seven : n % 2 ? l.odd : l.even
   tone.forEach((s, i) => g.addColorStop([0, .46, .54, 1][i], s))
   c.fillStyle = g; c.fillText(n, 0, h * .05)
   c.restore()
 }
-// The night of the festival behind the numbers. warm: 0 at rest, 1 when it gets serious.
-let backs = {}
-export function backdrop(kind) {
-  if (backs[kind]) return backs[kind]
-  const { w, h } = size, el = document.createElement('canvas')
-  el.width = w; el.height = h
-  const c = el.getContext('2d'), sky = { rest: ['#141038', '#3a1c5e', '#a83a4a', '#ff9a4a'], heat: ['#3a0610', '#8a1018', '#e8401c', '#ffd24a'], sure: ['#2a0a3e', '#7a1a5a', '#e84a3a', '#ffe07a'], pool: ['#0e3a6a', '#1468a0', '#28a0c0', '#8ae0dc'] }[kind]
-  const g = c.createLinearGradient(0, 0, 0, h)
-  sky.forEach((s, i) => g.addColorStop([0, .4, .74, 1][i], s))
-  c.fillStyle = g; c.fillRect(0, 0, w, h)
-  if (kind === 'pool') {
-    c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 5
-    for (let i = 0; i < 26; i++) { c.beginPath(); c.ellipse(rnd(i) * w, rnd(i + 50) * h, 40 + rnd(i + 9) * 60, 10 + rnd(i + 4) * 12, 0, .2, 2.9); c.stroke() }
-  } else {
-    for (let i = 0; i < 70; i++) { c.fillStyle = 'rgba(255,240,210,' + (.2 + rnd(i) * .6) + ')'; c.fillRect(rnd(i + 7) * w, rnd(i + 77) * h * .6, 2, 2) }
-    if (kind === 'sure') { c.save(); c.translate(w / 2, h * .55); for (let i = 0; i < 24; i++) { c.rotate(6.283 / 24); c.fillStyle = i % 2 ? 'rgba(255,220,120,.16)' : 'rgba(255,90,70,.14)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-60, -620); c.lineTo(60, -620); c.fill() } c.restore() }
-    firework(c, w * .17, h * .24, 88, 18, 28, 1, 2, .85); firework(c, w * .84, h * .20, 104, 42, 30, 1, 5, .9); firework(c, w * .54, h * .14, 62, 350, 22, 1, 9, .7)
-    // the scaffold in the middle and the stalls on both sides
-    c.fillStyle = 'rgba(24,8,28,.88)'
-    c.beginPath(); c.moveTo(w * .40, h); c.lineTo(w * .43, h * .62); c.lineTo(w * .57, h * .62); c.lineTo(w * .60, h); c.fill()
-    c.beginPath(); c.moveTo(w * .39, h * .56); c.quadraticCurveTo(w * .5, h * .40, w * .61, h * .56); c.lineTo(w * .57, h * .58); c.lineTo(w * .43, h * .58); c.fill()
-    for (const [x, s] of [[.02, '#e2433a'], [.20, '#f0a02c'], [.66, '#2f8ad0'], [.84, '#d23a6a']]) {
-      c.fillStyle = 'rgba(30,10,24,.92)'; c.fillRect(x * w, h * .78, w * .15, h * .22)
-      c.fillStyle = '#ffd98a'; c.fillRect(x * w + 8, h * .80, w * .15 - 16, h * .09)
-      for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff4e0' : s; c.beginPath(); c.moveTo((x - .008 + i * .0278) * w, h * .79); c.lineTo((x + i * .0278 + .004) * w, h * .70); c.lineTo((x + (i + 1) * .0278 - .002) * w, h * .70); c.lineTo((x - .008 + (i + 1) * .0278) * w, h * .79); c.fill() }
-    }
-    for (const [x0, y0, x1, y1, n] of [[0, .10, .47, .47, 6], [1, .10, .53, .47, 6]]) for (let i = 0; i < n; i++) {
-      const t = (i + .4) / n, x = (x0 + (x1 - x0) * t) * w, y = (y0 + (y1 - y0) * t + .06 * Math.sin(t * 3.14)) * h
-      lantern(c, x, y, 17 - i * 1.4, '#d8261e', 1, '')
-    }
+// The figures as a machine of this name writes them.
+export const numeralOf = id => (c, n, x, y, h, alpha) => figure(c, n, x, y, h, alpha, id)
+// Backgrounds are painted once and kept.
+export const backs = draw => {
+  const kept = {}
+  return kind => {
+    if (kept[kind]) return kept[kind]
+    const el = document.createElement('canvas')
+    el.width = size.w; el.height = size.h
+    draw(el.getContext('2d'), kind, size.w, size.h)
+    return kept[kind] = el
   }
-  return backs[kind] = el
 }
+export const wash = (c, h, list, at = [0, .4, .74, 1]) => { const g = c.createLinearGradient(0, 0, 0, h); list.forEach((v, i) => g.addColorStop(at[i], v)); c.fillStyle = g; c.fillRect(0, 0, 4096, h) }
+export const rays = (c, x, y, n, a, b, long = 640, part = .5) => { c.save(); c.translate(x, y); const d = 6.2832 / n, w = Math.tan(d * part) * long; for (let i = 0; i < n; i++) { c.rotate(d); c.fillStyle = i % 2 ? a : b; c.beginPath(); c.moveTo(0, 0); c.lineTo(-w / 2, -long); c.lineTo(w / 2, -long); c.fill() } c.restore() }
 // One still or moving picture. look: {numbers, blur, kind, holds, title, big, cat, ...}
-export function paintScreen(c, look, time) {
+export function paintScreen(c, look, time, style) {
   const { w, h } = size
-  c.drawImage(backdrop(look.kind ?? 'rest'), 0, 0)
+  c.drawImage(style.back(look.kind ?? 'rest'), 0, 0)
   look.scene?.(c, time)
+  const numeral = (c, n, x, y, h, alpha) => figure(c, n, x, y, h, alpha, style.id)
   if (look.numbers) look.numbers.forEach((n, i) => {
     const x = w * [.20, .80, .5][i], y = h * (look.small ? .20 : .49), s = look.small ? 92 : i === 2 ? 236 : 216
     if (n.spin != null) {
@@ -178,34 +167,6 @@ export function outlined(c, text, x, y, n, fill = '#ffe27a', edge = '#7a0a10') {
   c.lineWidth = n * .26; c.strokeStyle = edge; c.strokeText(text, x, y, size.w * .95)
   c.fillStyle = fill; c.fillText(text, x, y, size.w * .95)
 }
-
-// The painted board under the nails, 1024 for the 420 mm of the field.
-export const board = () => canvas(1024, 1024, (c, s) => {
-  const m = s / 420, X = v => (v + 210) * m, Y = v => (210 - v) * m
-  const g = c.createLinearGradient(0, 0, 0, s)
-  for (const [t, a] of [[0, '#120a3a'], [.34, '#3a1260'], [.62, '#8a1c4a'], [.82, '#c83a2a'], [1, '#7a1220']]) g.addColorStop(t, a)
-  c.fillStyle = g; c.fillRect(0, 0, s, s)
-  // foil: rays of thin lines that catch the light
-  c.save(); c.translate(X(0), Y(20)); for (let i = 0; i < 180; i++) { c.rotate(Math.PI / 90); c.fillStyle = i % 2 ? 'rgba(255,210,140,.055)' : 'rgba(120,40,160,.06)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-10, -800); c.lineTo(10, -800); c.fill() } c.restore()
-  for (const [x, y, r, u, n, k] of [[-128, 96, 150, 32, 34, 1], [138, 120, 190, 14, 38, 2], [44, 176, 110, 44, 28, 3], [-60, 172, 96, 350, 26, 4], [150, -8, 130, 40, 30, 5], [-150, -8, 100, 8, 26, 6], [178, 60, 70, 330, 20, 7]]) firework(c, X(x), Y(y), r, u, n, 1, k, .85)
-  // a string of lanterns on both flanks
-  for (const k of [-1, 1]) {
-    c.strokeStyle = '#2a0c10'; c.lineWidth = 4; c.beginPath(); c.moveTo(X(k * 204), Y(66)); c.quadraticCurveTo(X(k * 150), Y(-18), X(k * 98), Y(-52)); c.stroke()
-    for (const [x, y, r] of [[186, 38, 34], [160, 2, 38], [132, -28, 32]]) lantern(c, X(k * x), Y(y), r)
-  }
-  // waves of the river with goldfish at the foot
-  for (let j = 0; j < 9; j++) for (let i = -1; i < 13; i++) {
-    const r = 58, x = i * r * 1.55 + (j % 2 ? r * .78 : 0), y = Y(-104) + j * 40
-    for (const [q, a] of [[1, '#f6e2b0'], [.88, j % 2 ? '#16418a' : '#1c56a8'], [.62, '#f6e2b0'], [.52, '#2a78c8'], [.28, '#f6e2b0'], [.19, '#16418a']]) { c.fillStyle = a; c.beginPath(); c.arc(x, y + 34, r * q, Math.PI, 0); c.fill() }
-  }
-  for (const [x, y, k, t] of [[-92, -150, 1.5, -.3], [96, -146, 1.6, .3], [-40, -196, 1.2, .1], [52, -198, 1.1, -.2], [-150, -98, 1.3, .5], [152, -96, 1.3, -.5]]) goldfish(c, X(x), Y(y), k, t, .3, '#f0392b', x < 0 ? -1 : 1)
-  // gold clouds round the middle piece
-  c.strokeStyle = '#ffd98a'; c.lineWidth = 5
-  for (const k of [-1, 1]) for (const [x, y, r] of [[106, 92, 15], [118, 84, 18], [104, -40, 14], [120, -50, 17]]) { c.fillStyle = '#e8a83a'; c.beginPath(); c.arc(X(k * x), Y(y), r * m, 0, 7); c.fill(); c.beginPath(); c.arc(X(k * x), Y(y), r * m * .55, 0, 5); c.stroke() }
-  const edge = c.createRadialGradient(s / 2, s / 2, s * .40, s / 2, s / 2, s * .5)
-  edge.addColorStop(0, 'rgba(10,0,20,0)'); edge.addColorStop(1, 'rgba(10,0,20,.55)')
-  c.fillStyle = edge; c.fillRect(0, 0, s, s)
-}, true)
 
 // Counter above the machine: turns since the last win, wins, and the number of the machine.
 export function paintCounter(c, w, h, { turns = 0, wins = 0, no = 1, note = '' }) {

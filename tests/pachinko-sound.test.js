@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { noteAt, tunes } from '../src/pachinko-tunes.js'
+import { books, noteAt, tunes } from '../src/pachinko-tunes.js'
+import { models } from '../src/pachinko.js'
 import { FestivalSound } from '../src/pachinko-sound.js'
 
 // Counts what would be heard instead of making it.
@@ -15,22 +16,31 @@ function deaf() {
 }
 
 test('pachinko sound: every tune is complete and long enough not to tire', () => {
-  for (const [name, t] of Object.entries(tunes)) {
+  for (const book of books) for (const [name, t] of Object.entries(book)) {
+    assert(t.chords.length <= t.melody.length + 4, name)
     assert(t.melody.every(l => l.length === 8 && l.every(v => v === '.' || v === '-' || +v > 50 && +v < 100)), name)
     assert(t.drums.every(d => d.length === 16), name)
     assert(t.bass.length === 8 && t.chop.length === 16 && t.chords.every(c => c?.length === 4), name)
   }
   const seconds = t => t.melody.length * 240 / t.bpm
-  assert(seconds(tunes.calm) > 45, 'the tune heard longest')
-  for (const n of ['help', 'rush', 'win', 'seven']) assert(seconds(tunes[n]) > 20, n)
-  assert(tunes.calm.level < tunes.rush.level && tunes.calm.level < tunes.win.level, 'a win stands out')
+  for (const tunes of books) {
+    assert(seconds(tunes.calm) > 45, 'the tune heard longest')
+    for (const n of ['help', 'rush', 'win', 'seven']) assert(seconds(tunes[n]) > 20, n)
+    assert(tunes.calm.level < tunes.rush.level && tunes.calm.level < tunes.win.level, 'a win stands out')
+  }
+  // Every machine has music of its own for everything, also for its three long pictures.
+  models.forEach((m, i) => { for (const n of ['calm', 'help', 'rush', 'win', 'seven', 'reach', ...m.scenes]) assert(books[i][n], m.id + ' ' + n) })
+  assert.equal(new Set(books.map(b => JSON.stringify(b.calm.melody))).size, 3)
   assert.deepEqual(noteAt(tunes.calm, 0, 0), { n: 81, long: 2 })
   assert.equal(noteAt(tunes.calm, 0, 1), null)
 })
 
 test('pachinko sound: all tunes and calls can be played, and silence is silent', () => {
   const c = deaf(), s = new FestivalSound(c, () => .3)
-  for (const name of Object.keys(tunes)) {
+  for (const no of [0, 1, 2]) for (const name of Object.keys(books[no])) {
+    const tunes = books[no]
+    s.play('none')
+    s.no = no
     s.play(name, { lift: 3 })
     const before = c.voices
     // Twice through, so that the second voices are heard too.
@@ -42,8 +52,9 @@ test('pachinko sound: all tunes and calls can be played, and silence is silent',
   const before = c.voices
   for (let i = 0; i < 20; i++) { s.frame(); c.currentTime += .1 }
   assert.equal(c.voices, before)
-  const calls = { shot: [], nail: [300, -120], lost: [], pour: [6], start: [], pocket: [120], hold: ['gold'], turn: [false], stopped: [2], alike: [], creep: [.5], scene: ['fish'], stir: ['fire'], roll: [], miss: ['fire'], hit: ['fish'], fanfare: [true], door: [false], round: [2], caught: [8], over: [true], ended: [] }
+  const calls = { shot: [], nail: [300, -120], lost: [], pour: [6], start: [], pocket: [120], hold: ['gold'], turn: [false], stopped: [2], alike: [], creep: [.5], scene: ['fish'], stir: ['fire'], roll: [], miss: ['fire'], hit: ['fish'], again: [2], card: [5], fall: [], herd: [], fanfare: [true], door: [false], round: [2], caught: [8], over: [true], ended: [] }
   for (const [n, a] of Object.entries(calls)) { const v = c.voices; c.currentTime += 3; s[n](...a); assert(c.voices > v, n) }
+  for (const no of [0, 1, 2]) for (const n of models[no].scenes) for (const what of ['scene', 'stir', 'miss', 'hit']) { s.no = no; const v = c.voices; c.currentTime += 3; s[what](n); assert(c.voices > v, n + ' ' + what) }
   s.stop()
 })
 

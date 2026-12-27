@@ -1,10 +1,12 @@
-// What the pachinko machines look like: cabinet, painted board, nails, balls and lamps.
-// Models come from tools/blender/pachinko.py, places and movement from pachinko-board.js.
+// What the pachinko machines look like: cabinet, painted board, nails, balls and lamps, and the
+// parts that move. Models come from tools/blender/pachinko.py, places from pachinko-plans.js.
 import { T, canvas } from './art.js'
-import { rich, richGeometry, richMaterial } from './rich.js'
-import { R, ball, gate, nailsOf, pockets, screen } from './pachinko-board.js'
+import { rich, richMaterial } from './rich.js'
+import { R, ball, nailsOf, plans } from './pachinko-board.js'
+import { models, valid } from './pachinko.js'
 import { dayOf } from './den-plan.js'
-import { board, paintCounter, paintScreen, size } from './pachinko-screen.js'
+import { paintCounter, paintScreen, size } from './pachinko-screen.js'
+import { looks } from './pachinko-scenes.js'
 
 export const S = .00165, height = 1.36
 const place = (o, x, y, z = 0) => { o.position.set(x * S, height + y * S, z * S); return o }
@@ -16,16 +18,24 @@ function metal(geo, tint, rough, gloss = 1) {
   geo.setAttribute('finish', new T.BufferAttribute(f, 3))
   return geo
 }
+// The painted board is a round sheet with a hole for the picture, which lies a little deeper.
+function sheet({ screen: { x, y, w, h } }) {
+  const r = R * S + .006, s = new T.Shape(), hole = new T.Path()
+  s.absarc(0, 0, r, 0, Math.PI * 2)
+  hole.setFromPoints([[-1, -1], [-1, 1], [1, 1], [1, -1]].map(([u, v]) => new T.Vector2((x + u * w / 2) * S, (y + v * h / 2) * S)))
+  s.holes.push(hole)
+  const geo = new T.ShapeGeometry(s, 72), { position: p, uv } = geo.attributes
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / r / 2 + .5, p.getY(i) / r / 2 + .5)
+  return geo
+}
 let shared
 const parts = () => shared ??= {
-  board: (map => new T.MeshStandardMaterial({ map, emissiveMap: map, roughness: .42, metalness: 0, fog: false, envMap: richMaterial().envMap, envMapIntensity: .28, emissive: '#ffffff', emissiveIntensity: .24 }))(board()),
-  face: new T.CircleGeometry(R * S + .006, 72),
+  faces: plans.map((plan, i) => ({ geo: sheet(plan), look: (map => new T.MeshStandardMaterial({ map, emissiveMap: map, roughness: .42, metalness: 0, fog: false, envMap: richMaterial().envMap, envMapIntensity: .28, emissive: '#ffffff', emissiveIntensity: .24 }))(looks[i].board()) })),
   nail: metal(new T.CylinderGeometry(1.1 * S, 1.1 * S, 19 * S, 8).rotateX(Math.PI / 2).translate(0, 0, 9.5 * S), '#ffdc86', .22),
-  head: metal(new T.SphereGeometry(2.05 * S, 10, 6).scale(1, 1, .6).translate(0, 0, 19 * S), '#fff3cf', .16, .55),
+  head: metal(new T.SphereGeometry(2.2 * S, 10, 6).scale(1, 1, .6).translate(0, 0, 19 * S), '#fff3cf', .16, .55),
   ball: metal(new T.SphereGeometry(ball * S, 20, 14), '#eef4ff', .12, .82),
   small: metal(new T.SphereGeometry(ball * S, 10, 7), '#eef4ff', .14, .82),
   steel: richMaterial({ envMapIntensity: 1.7 }),
-  glass: new T.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .07, roughness: .02, metalness: 0, envMap: richMaterial().envMap, envMapIntensity: 2.2, fog: false, depthWrite: false }),
   shine: new T.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, map: canvas(256, 256, (c, s) => {
     c.beginPath(); c.arc(s / 2, s / 2, s / 2 - 2, 0, 7); c.clip()
     const g = c.createLinearGradient(0, 0, s, s * .8)
@@ -40,13 +50,15 @@ export class PachinkoMachine {
   group = new T.Group()
   glow = 1
   constructor(no) {
-    const p = parts(), { group } = this
-    group.name = 'ネコ夏祭り'
+    const p = parts(), { group } = this, tail = ['', '2', '3'][no], plan = this.plan = plans[no], { wing, great } = plan.pockets, { screen } = plan
+    this.model = models[no]
+    this.style = looks[no]
+    group.name = this.model.name
     this.no = no
     this.lampLook = richMaterial()
-    const face = new T.Mesh(p.face, p.board)
+    const face = new T.Mesh(p.faces[no].geo, p.faces[no].look)
     face.position.set(0, height, .0015)
-    group.add(rich('pachi-body'), rich('pachi-field'), this.lamps = rich('pachi-lamps', this.lampLook), face)
+    group.add(rich('pachi-body' + tail), rich('pachi-field' + tail), this.lamps = rich('pachi-lamps' + tail, this.lampLook), face)
     this.nails = [p.nail, p.head].map(geo => new T.InstancedMesh(geo, p.steel, nailsMost))
     group.add(...this.nails)
     this.buttonLook = richMaterial()
@@ -57,15 +69,22 @@ export class PachinkoMachine {
     this.button.rotation.x = .30
     this.handle = rich('pachi-handle')
     this.handle.position.set(.285, .757, .176)
-    this.wheels = [0, 1].map(() => rich('pachi-wheel'))
+    this.wheels = [0, 1].map(() => rich('pachi-wheel' + tail))
     this.hammer(dayOf(Date.now()))
-    this.wings = [-1, 1].map(s => place(rich('pachi-wing'), s * 9.6, pockets.wing.y - 7))
-    this.door = place(rich('pachi-door'), 0, pockets.great.y - 13.6, 11.2)
+    this.wings = [-1, 1].map(s => place(rich('pachi-wing'), wing.x + s * 9.6, wing.y - 7))
+    this.door = place(rich('pachi-door' + tail), great.x, great.y - 13.6, 11.2)
     group.add(this.button, this.handle, ...this.wheels, ...this.wings, this.door)
+    // The petals of the tulips, two for each.
+    this.petals = Object.entries(plan.pockets).filter(([, q]) => q.tulip).flatMap(([name, q]) => [-1, 1].map(s => { const o = place(rich('pachi-petal'), q.x + s * 7.6, q.y - 1); o.scale.x = s; group.add(o); return { o, s, name, at: 0 } }))
+    // The great ornament waits behind the board over the picture.
+    this.fallLook = richMaterial()
+    this.fall = rich('pachi-fall' + tail, this.fallLook)
+    group.add(this.fall)
+    this.drop(0)
     // Picture in the middle and counter above.
     this.map = canvas(size.w, size.h, () => {}, true)
     const picture = new T.Mesh(new T.PlaneGeometry(screen.w * S, screen.h * S), new T.MeshBasicMaterial({ map: this.map, fog: false }))
-    place(picture, screen.x, screen.y, 2.4)
+    place(picture, screen.x, screen.y, -10.4)
     this.count = canvas(560, 168, () => {}, true)
     const counter = new T.Mesh(new T.PlaneGeometry(.585, .1755), new T.MeshBasicMaterial({ map: this.count, fog: false }))
     counter.position.set(0, 2.010, .0862)
@@ -99,7 +118,7 @@ export class PachinkoMachine {
     wheels.forEach((w, i) => place(this.wheels[i], w.x, w.y))
   }
   show(look, time = 0) {
-    paintScreen(this.map.image.getContext('2d'), look, time)
+    paintScreen(this.map.image.getContext('2d'), look, time, this.style)
     this.map.needsUpdate = true
   }
   tally(v) {
@@ -145,16 +164,28 @@ export class PachinkoMachine {
     this.balls.count = 0
     this.wing(0)
     this.great(0)
+    this.drop(0)
+    this.tulips({}, 1)
     this.handle.rotation.z = 0
     this.light(1)
     this.buttonLook.userData.glow.value = 1
     this.button.position.y = this.buttonY
     this.boxes(0)
     this.fill(150 + this.no * 25, 40)
-    this.show({ numbers: state.shown.map(at => ({ at })), holds: state.holds.map(h => h.tone) }, 0)
+    this.show({ numbers: valid(state, this.model).shown.map(at => ({ at })), holds: state.holds.map(h => h.tone) }, 0)
   }
   wing(open) { this.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * open * .95 }) }
   great(open) { this.door.rotation.x = open * 1.35 }
+  // Petals that a ball has opened, or the next one shut.
+  tulips(open, k) { for (const p of this.petals) { p.at += (+!!open[p.name] - p.at) * k; p.o.rotation.z = -p.s * p.at * .62 } }
+  // The ornament: 0 out of sight, 1 in front of the picture. `turn` is what it does there.
+  drop(v, turn = 0, glow = 1) {
+    const { screen } = this.plan, up = screen.y + screen.h / 2 + [57, 52, 58][this.no]
+    this.fall.visible = v > .004
+    place(this.fall, screen.x, up + (screen.y - up) * v, -9.6 + 9 * Math.max(0, v - .75) * 4)
+    this.fall.rotation.z = turn
+    this.fallLook.userData.glow.value = glow
+  }
   draw(field) {
     const m = new T.Matrix4()
     let n = 0
@@ -173,4 +204,3 @@ export class PachinkoMachine {
     this.heap.dispose()
   }
 }
-export { gate, richGeometry }

@@ -258,6 +258,11 @@
 - 当たりの割合の参考　[甘デジの解説](https://p-town.dmm.com/specials/2371)。実機は約1/77〜1/99。ゲームでは勝ちやすくするため、それより当たりやすい。
 - 実在の機種の図柄、名前、盤面は写していない。編集元は assets/pachinko.blend（小判の見本ケース、盆とそろばんも同じ）。竣工写真に当たる資料は無い。
 
+## パチンコ3台の作り分け（2026-12-27）
+- 機種の種類（甘デジ・ライトミドル・ミドル）と、当たりやすさ・出玉の違い　DMMぱちタウン https://p-town.dmm.com/specials/2223 、https://p-town.dmm.com/specials/2371 、https://p-town.dmm.com/specials/2580 、https://p-town.dmm.com/specials/2220 。3台の性格の順番（よく当たって軽い、中くらい、めったに当たらず重い）に反映。割合そのものは、実機よりずっと当たりやすくしてある。
+- 予告の色と信頼度、疑似連、役物、ST と確変、右打ち　なな徹 https://nana-press.com/post/1557348 、https://nana-press.com/post/1554362 、DMMぱちタウン https://p-town.dmm.com/free_pages/5987 、機種の解析ページ https://1geki.jp/pachinko/e_ultraman2400_80/23/ 。
+- どれも検索結果の要約で確かめただけで、本文は読んでいない。実在の機種の名前、図柄、盤面、曲は写していない。夏祭り・洋菓子店・忍びの3つのテーマと絵は独自に作った。編集元は assets/pachinko.blend と tools/blender/pachinko.py。
+
 ## パチンコ「ネコ夏祭り」の音
 
 - 開発者インタビュー（ななプレス、ハイハイシオサイ編）　https://nana-press.com/post/15043/2 　そろえた図柄で曲が変わること、当たりが続くと曲が変わることを参考にした。曲そのものはすべて新しく作った。
