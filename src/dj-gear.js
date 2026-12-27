@@ -1,0 +1,201 @@
+// Four club players and a mixer on the table of the DJ booth (tools/blender/djgear.py). The bodies
+// are models; this puts on them what is printed, what shines, and what stands on their screens.
+// Everything is found by assets/dj/gear.json: millimetres from the middle of each device, seen from
+// above by the DJ (x right, z towards the DJ), and heights above the table.
+import { T, canvas } from './art.js'
+import { beatOf, msOf, songs } from './dj-mix.js'
+import gear from '../assets/dj/gear.json' with { type: 'json' }
+
+const { sin, cos, min, max, floor, ceil, round, PI } = Math
+export { gear }
+export const table = .94, mm = .00115
+// The decks in the order of their numbers. As in a club they stand 3 1 | mixer | 2 4.
+export const spots = [[-.4365, .020], [.4365, .020], [-.8368, .020], [.8368, .020]], mixerAt = [0, .059]
+const inks = { w: '#e8ebf2', g: '#a2a8b6', k: '#0b0c10', r: '#ff5a44', c: '#6cd6ff' }
+
+// A place on a device as a point of the booth. The upper part of a player leans.
+export function point(name, [x0, z0], x, z, y, lean) {
+  if (lean) { const [h, from, t] = gear[name].tilt, dz = z - from; return new T.Vector3(x0 + x * mm, table + (h + y * cos(t) - dz * sin(t)) * mm, z0 + (from + dz * cos(t) + y * sin(t)) * mm) }
+  return new T.Vector3(x0 + x * mm, table + y * mm, z0 + z * mm)
+}
+
+/* ------- what is printed */
+// Arrows and bars are drawn: not every device has letters for them.
+const signs = {
+  '▶': (c, s) => { c.moveTo(0, -.40 * s); c.lineTo(.72 * s, 0); c.lineTo(0, .40 * s) }, '◀': (c, s) => { c.moveTo(.72 * s, -.40 * s); c.lineTo(0, 0); c.lineTo(.72 * s, .40 * s) },
+  '❙': (c, s) => c.rect(.10 * s, -.40 * s, .20 * s, .80 * s), '■': (c, s) => c.rect(.04 * s, -.34 * s, .68 * s, .68 * s), '▬': (c, s) => c.rect(0, -.13 * s, .8 * s, .26 * s), '▔': (c, s) => c.rect(0, -.08 * s, .8 * s, .16 * s),
+  '❮': (c, s) => { c.moveTo(.44 * s, -.42 * s); c.lineTo(.04 * s, 0); c.lineTo(.44 * s, .42 * s); c.lineTo(.62 * s, .30 * s); c.lineTo(.34 * s, 0); c.lineTo(.62 * s, -.30 * s) }, '❯': (c, s) => { c.moveTo(.20 * s, -.42 * s); c.lineTo(.60 * s, 0); c.lineTo(.20 * s, .42 * s); c.lineTo(.02 * s, .30 * s); c.lineTo(.30 * s, 0); c.lineTo(.02 * s, -.30 * s) },
+}
+const wide = { '❙': .36, '❮': .72, '❯': .72 }
+function write(c, text, x, y, s, align) {
+  if (text === 'ᛒ') { c.lineWidth = s * .13; c.beginPath(); c.moveTo(x - .28 * s, y - .26 * s); c.lineTo(x + .26 * s, y + .24 * s); c.lineTo(x, y + .52 * s); c.lineTo(x, y - .52 * s); c.lineTo(x + .26 * s, y - .24 * s); c.lineTo(x - .28 * s, y + .26 * s); c.stroke(); return }
+  const parts = text.match(/[▶◀❙■▬▔❮❯]|[^▶◀❙■▬▔❮❯]+/g) ?? [], size = parts.map(p => signs[p] ? (wide[p] ?? .84) * s : c.measureText(p).width), all = size.reduce((a, b) => a + b, 0)
+  let u = align === 'l' ? x : align === 'r' ? x - all : x - all / 2
+  parts.forEach((p, i) => {
+    if (signs[p]) { c.save(); c.translate(u, y); c.beginPath(); signs[p](c, s); c.closePath(); c.fill(); c.restore() } else c.fillText(p, u, y)
+    u += size[i]
+  })
+}
+const sheets = new Map()
+function sheet(name) {
+  if (sheets.has(name)) return sheets.get(name)
+  const { box, print, tilt } = gear[name], top = tilt ? tilt[3][1] : box[1], k = 3, area = [box[0], top, box[2] - box[0], box[3] - top]
+  const map = canvas(round(area[2] * k), round(area[3] * k), c => {
+    c.setTransform(k, 0, 0, k, -area[0] * k, -area[1] * k)
+    c.textBaseline = 'middle'; c.lineCap = 'butt'
+    for (const [what, ...a] of print) {
+      c.fillStyle = c.strokeStyle = inks[a.at(what === 't' ? 4 : -1)] ?? inks.w
+      if (what === 't') { const [text, x, z, size, , align, bold] = a; c.font = `${bold ? 700 : 500} ${size * 1.24}px "Helvetica Neue",Arial,"Yu Gothic",sans-serif`; c.textAlign = 'left'; write(c, text, x, z + size * .05, size * 1.24, align) }
+      else if (what === 'l') { const [p, w] = a; c.lineWidth = w; c.beginPath(); for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke() }
+      else if (what === 'd') { c.beginPath(); c.arc(a[0], a[1], a[2], 0, 7); c.fill() }
+      else if (what === 'b') { const [x, z, w, h] = a; c.beginPath(); c.roundRect(x - w / 2, z - h / 2, w, h, .5); c.fill() }
+      else { const [x, z, r, from, to, w] = a; c.lineWidth = w; c.beginPath(); c.arc(x, z, r, from - PI / 2, to - PI / 2); c.stroke() }
+    }
+  }, true)
+  map.anisotropy = 8
+  sheets.set(name, { map, area })
+  return sheets.get(name)
+}
+// The print of a device lies on its face, and again on top of every key that has a name.
+export function prints(name, places) {
+  const { map, area } = sheet(name), { box, face, tilt, keys, rounds, raised = [] } = gear[name], at = [], uv = [], index = []
+  const patch = (o, x, z, w, d, y, lean) => {
+    const j = at.length / 3
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const u = x + a * w / 2, v = z + b * d / 2; at.push(...point(name, o, u, v, y, lean).toArray()); uv.push((u - area[0]) / area[2], 1 - (v - area[1]) / area[3]) }
+    index.push(j, j + 2, j + 1, j + 1, j + 2, j + 3)
+  }
+  for (const o of places) {
+    patch(o, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, box[2] - box[0] - 4, box[3] - box[1] - 4, face + .3)
+    if (tilt) { const [a, b, c, d] = tilt[3]; patch(o, (a + c) / 2, (b + d) / 2, c - a - 4, d - b - 4, .3, 1) }
+    for (const [x, z, w, d, y, lean] of Object.values(keys)) patch(o, x, z, w - .6, d - .6, y + .35, lean)
+    for (const [x, z, r, y] of Object.values(rounds)) patch(o, x, z, r * 1.8, r * 1.8, y + .3)
+    for (const [x, z, w, d, y] of raised) patch(o, x, z, w, d, y + .3)
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.Float32BufferAttribute(at, 3))
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  g.setIndex(index)
+  const m = new T.Mesh(g, new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, color: '#dfe2ea', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }))
+  m.renderOrder = 2
+  return m
+}
+
+/* ------- what shines: every lamp of all devices in one mesh, added to the dark key below it */
+export class Lamps {
+  constructor() { this.at = []; this.index = []; this.list = []; this.names = new Map(); this.tint = new T.Color() }
+  keep(name, from) { this.names.set(name, this.list.length); this.list.push([from, this.at.length / 3, 0]) }
+  rect(name, device, o, x, z, w, d, y, lean) {
+    const from = this.at.length / 3
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.at.push(...point(device, o, x + a * w / 2, z + b * d / 2, y, lean).toArray())
+    this.index.push(from, from + 2, from + 1, from + 1, from + 2, from + 3)
+    this.keep(name, from)
+  }
+  ring(name, device, o, x, z, a, b, y, n = 40) {
+    const from = this.at.length / 3
+    for (let i = 0; i < n; i++) {
+      const w = i / n * 2 * PI, j = from + i * 2, k = from + (i + 1) % n * 2
+      for (const r of [a, b]) this.at.push(...point(device, o, x + sin(w) * r, z + cos(w) * r, y).toArray())
+      this.index.push(j, j + 1, k, k, j + 1, k + 1)
+    }
+    this.keep(name, from)
+  }
+  build() {
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(this.at, 3))
+    this.color = new T.BufferAttribute(new Uint8Array(this.at.length), 3, true)
+    g.setAttribute('color', this.color)
+    g.setIndex(this.index)
+    this.at = this.index = null
+    this.mesh = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))
+    this.mesh.renderOrder = 1
+    return this.mesh
+  }
+  // color as a number, how bright from 0 to 1
+  set(name, color, bright = 1) {
+    const lamp = this.list[this.names.get(name)], step = round(max(0, min(1, bright)) * 40), key = step ? color * 64 + step : 0
+    if (!lamp || lamp[2] === key) return
+    lamp[2] = key
+    this.tint.set(color).multiplyScalar(step / 40)
+    const a = this.color.array, [r, g, b] = [this.tint.r, this.tint.g, this.tint.b].map(v => round(v * 255))
+    for (let i = lamp[0]; i < lamp[1]; i++) { a[i * 3] = r; a[i * 3 + 1] = g; a[i * 3 + 2] = b }
+    this.color.needsUpdate = true
+  }
+}
+
+/* ------- the round display in the wheel, and the large screen */
+const covers = new Map()
+export function cover(i) {
+  if (covers.has(i)) return covers.get(i)
+  const s = songs[i], hue = i * 47 % 360
+  const map = canvas(192, 192, (c, w) => {
+    const draw = img => {
+      c.save(); c.clearRect(0, 0, w, w); c.beginPath(); c.arc(w / 2, w / 2, w / 2, 0, 7); c.clip()
+      if (img) c.drawImage(img, 0, 0, w, w)
+      else {
+        c.fillStyle = `hsl(${hue} 62% 40%)`; c.fillRect(0, 0, w, w); c.fillStyle = `hsl(${hue + 40} 80% 62%)`; c.fillRect(0, w * .56, w, w)
+        c.textAlign = 'center'; c.fillStyle = '#fff8e6'; c.font = '800 30px Arial,sans-serif'; c.fillText('GIKO', w / 2, w * .42); c.fillStyle = '#14131c'; c.font = '700 21px "Yu Gothic",Meiryo,sans-serif'; c.fillText(s.label, w / 2, w * .72, w * .72)
+      }
+      c.restore()
+    }
+    draw()
+    map_image.set(i, null)
+    if (s.cover) { const img = new Image(); img.onload = () => { draw(img); map.needsUpdate = true; map_image.set(i, img) }; img.src = s.cover }
+  }, true)
+  covers.set(i, map)
+  return map
+}
+const map_image = new Map()
+const marks = ['#ffd25e', '#7dffa8', '#8fb4ff', '#ff9d6a'], face = 'Arial,"Yu Gothic",Meiryo,sans-serif'
+const clock = ms => { const t = max(0, ms), m = floor(t / 60000); return String(m).padStart(2, '0') + ':' + (t % 60000 / 1000).toFixed(1).padStart(4, '0') }
+const strips = new Map()
+// The whole song as a narrow strip, drawn once.
+function strip(i, wave) {
+  if (strips.has(i)) return strips.get(i)
+  const o = document.createElement('canvas'), c = o.getContext('2d'), w = o.width = 472, h = o.height = 30
+  for (let x = 0; x < w; x++) {
+    let a = 0, b = 0
+    const from = floor(x / w * wave.length), to = floor((x + 1) / w * wave.length)
+    for (let j = from; j < to; j += 2) { a = max(a, wave[j] >> 4); b = max(b, wave[j] & 15) }
+    c.fillStyle = '#2f7be0'; c.fillRect(x, h - a / 15 * h, 1, h); c.fillStyle = '#ffb45a'; c.fillRect(x, h - b / 15 * h * .62, 1, h); c.fillStyle = '#fff4e0'; c.fillRect(x, h - b / 15 * h * .26, 1, h)
+  }
+  strips.set(i, o)
+  return o
+}
+export const screenSize = [512, 320]
+// deck: what dj-room.js tells about it; number: which player it is
+export function drawScreen(c, number, deck, bpm) {
+  const [w, h] = screenSize, song = songs[deck?.song]
+  c.setTransform(1, 0, 0, 1, 0, 0)
+  c.fillStyle = '#05070c'; c.fillRect(0, 0, w, h)
+  c.fillStyle = '#12161f'; c.fillRect(0, 0, w, 50); c.fillRect(0, 232, w, 48)
+  c.textBaseline = 'middle'; c.textAlign = 'center'
+  c.fillStyle = song ? '#1f6fe0' : '#2b3242'; c.fillRect(20, 240, 40, 32); c.fillStyle = '#fff'; c.font = '700 11px ' + face; c.fillText('PLAYER', 40, 246.5); c.font = '800 20px ' + face; c.fillText(number, 40, 262)
+  if (!song) { c.fillStyle = '#59627a'; c.font = '700 22px ' + face; c.fillText('Not Loaded', w / 2, 140); c.font = '700 26px ' + face; c.textAlign = 'right'; c.fillText('--:--.-', 200, 257); c.fillText('---.-', w - 24, 257); return }
+  const img = map_image.get(deck.song)
+  cover(deck.song)
+  if (img) c.drawImage(img, 6, 5, 40, 40)
+  else { c.fillStyle = `hsl(${deck.song * 47 % 360} 62% 44%)`; c.fillRect(6, 5, 40, 40) }
+  c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 20px ' + face; c.fillText(song.label, 56, 18, 330)
+  c.fillStyle = '#93a0ba'; c.font = '500 13px ' + face; c.fillText(song.genre === 'trance' ? 'Trance' : 'Disco House', 56, 38)
+  c.textAlign = 'right'; c.fillStyle = '#cfd6e6'; c.font = '700 14px ' + face; c.fillText(song.tempo.toFixed(1), w - 12, 18); c.fillText(clock(song.long), w - 12, 38)
+  const { wave, grid } = deck, pos = deck.pos
+  if (wave && grid) {
+    const b = beatOf(grid, pos), each = 42, from = b - w / 2 / each, mid = 141, tall = 82
+    for (let x = 0; x < w; x += 2) {
+      const v = wave[floor(msOf(grid, from + x / each) / 25)]
+      if (v === undefined || from + x / each < 0) continue
+      const a = (v >> 4) / 15 * tall, q = (v & 15) / 15 * tall
+      c.fillStyle = '#2a74dc'; c.fillRect(x, mid - a, 1.6, a * 2); c.fillStyle = '#ffab4c'; c.fillRect(x, mid - q * .62, 1.6, q * 1.24); c.fillStyle = '#fff6e6'; c.fillRect(x, mid - q * .24, 1.6, q * .48)
+    }
+    for (let m = max(0, ceil(from)); m < min(song.n, from + w / each); m++) { const x = w / 2 + (m - b) * each, one = ((m - song.bar) % 4 + 4) % 4 === 0; c.fillStyle = one ? '#ff4b3c' : '#dfe6f4'; c.fillRect(x - 1, 54, 2, one ? 12 : 7); c.fillRect(x - 1, one ? 216 : 221, 2, one ? 12 : 7) }
+    song.cue.forEach((q, j) => { const x = w / 2 + (q - b) * each; if (x > -20 && x < w) { c.fillStyle = marks[j]; c.fillRect(x - 1, 54, 2, 174); c.fillRect(x, 54, 15, 15); c.fillStyle = '#0a0c12'; c.textAlign = 'center'; c.font = '800 12px ' + face; c.fillText('ABCD'[j], x + 7.5, 62) } })
+    c.drawImage(strip(deck.song, wave), 20, 285)
+    song.cue.forEach((q, j) => { c.fillStyle = marks[j]; c.fillRect(20 + q / song.n * 472, 282, 3, 6) })
+    c.fillStyle = '#000000a0'; c.fillRect(20, 285, pos / song.long * 472, 30); c.fillStyle = '#fff'; c.fillRect(19 + pos / song.long * 472, 282, 3, 36)
+  }
+  c.fillStyle = '#ff3d30'; c.fillRect(w / 2 - 1.5, 52, 3, 178)
+  c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 30px ' + face; c.fillText(clock(song.long - pos), 76, 257)
+  c.textAlign = 'right'; c.font = '600 18px ' + face; c.fillStyle = '#b8c2d8'; c.fillText(((deck.rate - 1) * 100 >= 0 ? '+' : '−') + Math.abs((deck.rate - 1) * 100).toFixed(2) + '%', 356, 258)
+  if (deck.sync) { c.strokeStyle = '#ffa436'; c.lineWidth = 2; c.strokeRect(376, 238, 126, 37) }
+  c.fillStyle = '#fff'; c.font = '700 30px ' + face; c.fillText((bpm ?? song.tempo * deck.rate).toFixed(1), 494, 257)
+}

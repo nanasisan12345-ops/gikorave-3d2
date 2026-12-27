@@ -22,8 +22,8 @@ export const bank = { x: -4.97, z: -5.42, pitch: .98, stool: -4.42 }
 // GIKO BEAT at the back wall on the right.
 export const beat = { x: 4.15, z: -5.48, stand: 1.38 }
 // The DJ booth before the right wall; the DJ stands between the table and the wall. Seen from the room
-// its table is at `x`, and in front of it stays free floor for dancing.
-export const platform = { x: 5.7, z: -2.55, stand: .82, front: 4.8 }
+// its table is at `x`, with a good step of room behind it, and in front of it stays free floor for dancing.
+export const platform = { x: 5.25, z: -2.55, stand: .90, front: 4.35 }
 // The crane stands beside them, and the locker for its prizes in the middle of the wall.
 export const crane = { x: -2.3, z: -5.44 }, locker = { x: 0, z: -5.76 }
 export const doorway = { z: 3.9, wide: 2.1, high: 2.65 }
@@ -263,7 +263,7 @@ function fittings(p, root, updates, machines) {
     machines.push({ unit: stage, seat: null, table: 2 })
   }
   // The DJ booth. Its table and the place behind it are closed to those who walk.
-  const booth = new DjUnit()
+  const booth = new DjUnit(X - platform.x)
   booth.group.position.set(platform.x, 0, platform.z)
   booth.group.rotation.y = half
   root.add(booth.group)

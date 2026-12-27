@@ -286,6 +286,7 @@
 - [Pioneer DJ DJM-900NXS2 の仕様](https://www.pioneerdj.com/en/product/mixer/archive/djm-900nxs2/black/specifications/)　幅333・奥行414.2・高さ107.9mm。ミキサーの大きさ。つまみは2チャンネル分に減らした。
 - 町の見え方に合わせて1.15倍で作った。ロゴと製品名は写していない。レコードをのせる円盤の直径と、卓の高さは公式の数字を確かめていない。
 - BEAT FX　[DJM-900NXS2 の公式説明書](https://images.static-thomann.de/pics/atg/atgdata/document/manual/380319.pdf)（7〜8、13、15〜17ページ）と[製品ページ](https://www.pioneerdj.com/en/product/mixer/archive/djm-900nxs2/black/overview/)。効果14種類の名前と働き、拍の選び方、X-PAD はさわっている間だけかかること、低・中・高の音域ボタン、ON の点滅。TIME のつまみは入れていない。X-PAD の目盛りは、効果によって使いやすい値に変えた。
+- CDJ-3000X 4台と DJM-A9（2026-12-28 の作り直し）　寸法は公式ページ、上の面の並びは説明書の図（CDJ-3000X 13〜16ページ、CDJ-3000 14〜16ページ、DJM-A9 9・24〜56ページ）。リンクは `docs/DJ_GEAR_PLAN.md` の出典。縮尺は実物の1.15倍。ロゴと製品名は入れず、図も写していない。
 - 画面に出るボタン（光るABCDボタン、緑の再生ボタン、目盛り付きのつまみ、溝のあるフェーダー）は、特定の1台ではなく、DJ機材によくある形に寄せた。
 - 編集元は assets/dj-booth.blend。tools/blender/dj.py で作り直せる。
 

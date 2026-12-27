@@ -307,23 +307,23 @@ export function djGame({ booth, toast, leave, panel, player }) {
     if (e.target.tagName !== 'CANVAS' || e.target === wave || e.target.closest('.gameTable') || e.button || !unit || drag) return
     const f = spot(e, fxPad.y)
     if (f && Math.hypot(f.x - fxKey.x, f.z - fxKey.z) < fxKey.r) return fxOn.onclick()
-    if (f && Math.abs(f.z - fxPad.z) < .018 && Math.abs(f.x) < fxPad.half) { drag = { how: 'fx', id: e.pointerId }; return move(e) }
+    if (f && Math.abs(f.z - fxPad.z) < .010 && Math.abs(f.x - fxPad.x) < fxPad.half) { drag = { how: 'fx', id: e.pointerId }; return move(e) }
     const c = spot(e, crossAt.y)
-    if (c && Math.abs(c.z - crossAt.z) < .045 && Math.abs(c.x) < crossAt.half + .03) { drag = { how: 'cross', id: e.pointerId }; return move(e) }
-    const p = spot(e, table + .12)
+    if (c && Math.abs(c.z - crossAt.z) < .022 && Math.abs(c.x - crossAt.x) < crossAt.half + .02) { drag = { how: 'cross', id: e.pointerId }; return move(e) }
+    const p = spot(e, discs[0].y)
     if (!p) return
-    const i = discs.findIndex(d => Math.hypot(p.x - d.x, p.z - d.z) < reach + .012)
+    const i = discs.findIndex(d => Math.hypot(p.x - d.x, p.z - d.z) < reach + (e.pointerType === 'touch' ? .035 : .010))
     if (i < 0) return
     if (s().decks[i].song < 0) return choose(i)
     grab(i, e, 'disc', { x: p.x - discs[i].x, z: p.z - discs[i].z })
   }
   function move(e) {
     if (!drag || e.pointerId !== drag.id) return
-    if (drag.how === 'fx') { const f = spot(e, fxPad.y); if (f) touch(Math.max(0, Math.min(7, Math.floor((f.x / fxPad.half / 2 + .5) * 8)))); return }
-    if (drag.how === 'cross') { const c = spot(e, crossAt.y); if (c) { const v = Math.max(0, Math.min(1, c.x / crossAt.half / 2 + .5)); turnTo(0, Math.abs(v - .5) < .04 ? .5 : v) } return }
+    if (drag.how === 'fx') { const f = spot(e, fxPad.y); if (f) touch(Math.max(0, Math.min(7, Math.floor(((f.x - fxPad.x) / fxPad.half / 2 + .5) * 8)))); return }
+    if (drag.how === 'cross') { const c = spot(e, crossAt.y); if (c) { const v = Math.max(0, Math.min(1, (c.x - crossAt.x) / crossAt.half / 2 + .5)); turnTo(0, Math.abs(v - .5) < .04 ? .5 : v) } return }
     if (drag.how === 'wave') { drag.pos += (drag.x - e.clientX) / perBeat() * 60000 / (speed(drag.i) || 126); drag.x = e.clientX }
     else {
-      const p = spot(e, table + .12), d = discs[drag.i]
+      const p = spot(e, discs[0].y), d = discs[drag.i]
       if (!p) return
       const a = Math.atan2(p.z - d.z, p.x - d.x)
       let by = a - drag.angle
@@ -466,8 +466,8 @@ export function djGame({ booth, toast, leave, panel, player }) {
     waves(t)
     overview(0, t); overview(1, t)
     const tall = tallScreen(), low = innerHeight <= 500 && !tall
-    ui.frame(time, dt, tall ? { x: 0, y: table, z: -.02, w: 1.62, d: .5, h: .2, rise: .62, over: innerHeight * .17, air: 1.0, yaw: unit.group.rotation.y, clear: 1.35, pace: 5 }
-      : { x: 0, y: table + .05, z: -.10, w: low ? 1.7 : 2.0, d: .5, h: .2, rise: low ? .42 : .50, over: innerHeight * (low ? .08 : .235), below: true, air: 1.0, yaw: unit.group.rotation.y, clear: 1.6, pace: 5 })
+    ui.frame(time, dt, tall ? { x: 0, y: table, z: .02, w: 2.1, d: .5, h: .2, rise: .72, over: innerHeight * .17, air: 1.0, yaw: unit.group.rotation.y, clear: 1.35, pace: 5 }
+      : { x: 0, y: table + .05, z: -.02, w: low ? 2.6 : 2.1, d: .52, h: .2, rise: low ? .55 : .64, over: innerHeight * (low ? .02 : .12), below: true, air: 1.0, yaw: unit.group.rotation.y, clear: 1.6, pace: 5 })
   }
   return {
     camera, frame, click() {},
