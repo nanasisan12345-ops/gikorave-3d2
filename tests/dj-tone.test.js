@@ -115,9 +115,9 @@ test('every song has a key, and KEY SYNC finds the nearest that goes with the MA
 test('what comes in: rules for the new events, and states from before', () => {
   const t = 5000, x = more => { const m = { v: 1, ms: 0, bpm: 0, q: 1, pad: -1, k: 0, ...more }; return ['x', t, m.k, m.v, 2, 1, .5, 7, m.ms, m.bpm, m.q, m.pad] }
   for (const e of [x(), x({ ms: 32000 }), x({ bpm: 125.3, q: 0 }), x({ pad: .5 }), x({ k: 13, v: -64 }), ['k', t, 3, 1, -12], ['s', t, COLOR, 6], ['n', t, at.param, 1, 0]]) assert(valid(e, t), JSON.stringify(e))
-  for (const e of [x().slice(0, 8), x({ ms: -1 }), x({ ms: 1e6 }), x({ bpm: 5 }), x({ q: 2 }), x({ pad: 2 }), x({ v: -4 }), x({ v: 0 }), ['k', t, 4, 1, 0], ['k', t, 0, 2, 0], ['k', t, 0, 1, 13], ['k', t, 0, 1, .5], ['s', t, COLOR, 7], ['n', t, at.param + 1, 1, 0]]) assert(!valid(e, t), JSON.stringify(e))
+  for (const e of [x().slice(0, 8), x({ ms: -1 }), x({ ms: 1e6 }), x({ bpm: 5 }), x({ q: 2 }), x({ pad: 2 }), x({ v: -4 }), x({ v: 0 }), ['k', t, 4, 1, 0], ['k', t, 0, 2, 0], ['k', t, 0, 1, 13], ['k', t, 0, 1, .5], ['s', t, COLOR, 7], ['n', t, at.balance + 1, 1, 0]]) assert(!valid(e, t), JSON.stringify(e))
   const old = fresh(); delete old.key; old.mix.length = 27; old.fx = { kind: 12, v: 2, to: 2, on: 1, depth: 1, bands: 7, from: 0 }
-  whole(old); assert.equal(old.key.length, 4); assert.equal(old.fx.on, 0); assert.equal(old.mix.length, at.param + 1)
+  whole(old); assert.equal(old.key.length, 4); assert.equal(old.fx.on, 0); assert.equal(old.mix.length, at.balance + 1)
   const b = new Booth(); b.take({ id: 'a', name: 'A' }, t)
   assert(b.play({ id: 'a' }, [['k', t, 2, 1, 3], x({ pad: 1 })], t)); assert.deepEqual(new Timeline(b.view(t).mix).s.key[2], [1, 3])
 })

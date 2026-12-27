@@ -5,8 +5,8 @@ import { apply, beatAt, beatOf, deckEvent as put, lockedBeat, msOf, near, place,
 const { round, max, min, abs } = Math
 const mod = (a, n) => ((a % n) + n) % n
 export const hereBeat = (s, i, t, g) => beatOf(g, place(s, i, t, g))
-// size: QUANTIZE, in beats; nothing: it is off
-export const snap = (b, size) => size ? round(b / size) * size : b
+// size: QUANTIZE, in beats; nothing: it is off. o: where the beatgrid lies.
+export const snap = (b, size, o = 0) => size ? round((b - o) / size) * size + o : b
 // What the state would be after some events.
 export const after = (s, events) => events.reduce((x, e) => apply(x, e), JSON.parse(JSON.stringify(s)))
 // A song in step goes to beat b: exactly on the beat, no more than half a one beside it.
@@ -93,7 +93,7 @@ export function settle(s, i, t, g, ms, slow = 0) {
   const d = s.decks[i], b = beatOf(g, ms - (d.m === 1 ? rateNow(s, i, t) * slow / 2 : 0)), ring = ringOf(s, i, g), stay = ring && b >= ring[0] - .01 && b < ring[0] + ring[1]
   if (d.m !== 1) return put(t, i, { ...d, p: ms, len: stay ? d.len : 0 }, d.m ? slow : 0)
   if (stay) return enter(s, i, t, g, ...ring)
-  return put(t, i, { ...d, r: rateNow(s, i, t), k: round(b - beatAt(s.clock, t)), len: 0 }, slow)
+  return put(t, i, { ...d, r: rateNow(s, i, t), k: round(b - s.grid[i] - beatAt(s.clock, t)) + s.grid[i], len: 0 }, slow)
 }
 export const stand = (s, i, t, ms) => put(t, i, { ...s.decks[i], m: 0, r: s.decks[i].song < 0 ? 1 : rateNow(s, i, t), p: ms, len: 0 })
 

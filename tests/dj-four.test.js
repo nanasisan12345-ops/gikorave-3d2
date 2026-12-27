@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Timeline, apply, at, beatOf, blend, bpmAt, chan, chosen, deckEvent, doubles, empty, flip, fresh, gridOf, grip, heard, knob, lead, letGo, load, lockedBeat, loud, msOf, partner, place, reach, rest, runs, songs, start, stop, sync, takeLead, tempoNow, tie, valid, whole } from '../src/dj-mix.js'
+import { Timeline, apply, at, beatOf, blend, bpmAt, chan, chosen, deckEvent, doubles, empty, flip, fresh, gridOf, grip, heard, knob, lead, letGo, load, lockedBeat, loud, msOf, partner, place, reach, rest, runs, songs, start, stop, switches, sync, takeLead, tempoNow, tie, valid, whole } from '../src/dj-mix.js'
 import { Booth } from '../src/dj-stage.js'
 import { Decks } from '../src/dj-deck.js'
 import { effects } from '../src/dj-fx.js'
@@ -142,7 +142,7 @@ test('when the DJ goes: no hand stays on the outer players either', () => {
 test('what was kept from before there were four is made whole; those who listen late see the same', () => {
   const old = { clock: { t: t0, beat: 0, bpm: 126, to: 126, ms: 0 }, decks: [empty(), empty()], mix: rest.slice(0, 12).map(v => [v, v, 0, 0]), plan: [], auto: 0, past: [] }
   const s = whole(structuredClone(old))
-  assert(s.decks.length === 4 && s.mix.length === rest.length && s.sw.length === 13 && s.fx)
+  assert(s.decks.length === 4 && s.mix.length === rest.length && s.sw.length === switches.length && s.fx)
   assert.equal(whole({ ...structuredClone(old), sw: [0, 1, 1, 0, 2, 1] }).sw[8], 3)
   const now = new Timeline(old), late = new Timeline(old), list = [load(now.s, 2, 7, t0), deckEvent(t0 + 50, 2, { ...empty(), song: 7, m: 2 }), knob(t0 + 60, chan('vol', 2), 1, 200), grip(t0 + 400, 2, 900), grip(t0 + 500, 2, null), flip(t0 + 600, LEAD, 2)]
   now.add(list); now.to(t0 + 3000); late.add(list)

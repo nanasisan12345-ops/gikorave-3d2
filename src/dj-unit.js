@@ -5,7 +5,7 @@ import { T, canvas } from './art.js'
 import { drawFigure } from './avatar.js'
 import { halo, lacquer } from './beat-cabinet.js'
 import { rich, richGeometry } from './rich.js'
-import { Lamps, cover, drawList, drawScreen, gear, hotInks, inputs, mixerAt, mm, point, prints, screenSize, spots, table } from './dj-gear.js'
+import { Lamps, cover, custom, drawScreen, gear, hotInks, inputs, mixerAt, mm, point, prints, screenSize, spots, table } from './dj-gear.js'
 import { COLOR, at, chan, msOf, songs, switches } from './dj-mix.js'
 import { amount, effects, lasts, padAt, timeAt } from './dj-fx.js'
 import { colors } from './dj-color.js'
@@ -27,6 +27,7 @@ const kinds = [1, 8, 4, 5, 11, 16, 9, 12]
 // The middle stays free: the DJ is to be seen from the floor.
 const places = [[-.72, -1.84], [.74, -1.90], [-1.34, -1.62], [1.38, -1.68], [-1.12, -2.46], [1.16, -2.52], [-.70, -2.88], [.74, -2.94]]
 const poses = [[9, 8], [14, 16], [23, 21], [9, 14], [23, 8], [16, 14], [9, 23], [14, 9]]
+const bright = [.45, .7, 1, 1.18, 1.35], demo = n => /^(in|out|reloop|beat|cue$)/.test(n) ? orange : /^(play|reset|usb)/.test(n) ? green : /^(slip|quantize|memory|delete|mastertempo)$/.test(n) ? red : /^cue[A-H]$/.test(n) ? hot[n.charCodeAt(3) - 65] : white
 const lamps = [[.10, .62, 1], [1, .20, .66], [1, .74, .22], [.42, .36, 1]]
 
 export class DjUnit {
@@ -80,6 +81,7 @@ export class DjUnit {
       for (const n of Object.keys(player.keys)) key('player', o, n, i + n)
       for (const [n, [x, z, r, y, a, b]] of Object.entries(player.rounds)) a || b ? ring('player', o, n, i + n) : l.ring(i + n, 'player', o, x, z, .2, r - .8, y + .2, 20)
       for (const [n, z] of [['vinyl', -17.4], ['cdj', -11.8]]) l.rect(i + n, 'player', o, 135.4, z, 16, 5, player.face + 1.7)
+      l.ring(i + 'selector', 'player', o, player.dial[0], player.dial[1], player.dial[2] + .8, player.dial[2] + 2.4, player.face + 1.8)
       l.ring(i + 'jog', 'player', o, player.jog[0], player.jog[1], 105.2, 109.6, player.face + 4.1, 96)
     })
     for (const n of Object.keys(mixer.keys)) key('mixer', mixerAt, n, n)
@@ -191,7 +193,8 @@ export class DjUnit {
   // A key is under a finger, or no longer. It stays lit for a moment, however short the touch was.
   hold(name, on) { this.held.set(name, on ? Infinity : this.time + .12) }
   // The display of BEAT FX: tempo, effect, beats and the place on the X-PAD.
-  text(bpm, e, fx) {
+  text(bpm, e, fx, menu) {
+    if (menu) return this.menu(menu.lines())
     const line = bpm ? bpm.toFixed(1) : '---.-', beats = fx.ms ? '−' : amount(fx.kind, fx.v), at = padAt(fx), time = !e.percent && (bpm || fx.ms) ? Math.round(lasts(fx, bpm)) + ' ms' : '', key = [line, e.name, beats, fx.on, at, time, fx.bpm, fx.q].join()
     if (this.shown === key) return
     this.shown = key
@@ -206,6 +209,17 @@ export class DjUnit {
     c.fillStyle = '#6fd0ff'; c.font = '700 40px Arial,sans-serif'; c.fillText(beats, time ? 70 : 135, 164, time ? 116 : 240)
     if (time) { c.fillStyle = fx.ms ? '#6fd0ff' : '#9fb0cc'; c.font = '700 29px Arial,sans-serif'; c.fillText(time, 194, 160, 128) }
     for (let i = 0; i < 8; i++) { c.fillStyle = i === at ? '#6fd0ff' : '#233048'; c.fillRect(12 + i * 31, 180, 27, 9) }
+    this.small.needsUpdate = true
+  }
+  // UTILITY on the small display: five lines, the chosen one lit; a value under way is yellow.
+  menu({ title, page, rows }) {
+    const key = JSON.stringify([title, page, rows])
+    if (this.shown === key) return
+    this.shown = key
+    const c = this.small.image.getContext('2d'), font = n => { c.font = '700 ' + n + 'px Arial,sans-serif' }
+    c.fillStyle = '#05070d'; c.fillRect(0, 0, 270, 202); c.fillStyle = '#1b2436'; c.fillRect(0, 0, 270, 32)
+    c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#fff'; font(19); c.fillText(title, 10, 17, 200); c.textAlign = 'right'; c.fillStyle = '#8f9ab2'; font(14); c.fillText(page, 262, 17)
+    rows.forEach(([name, value, on, live], k) => { const y = 37 + k * 33; c.fillStyle = on ? '#2f6fe0' : '#0c111c'; c.fillRect(4, y, 262, 30); c.textAlign = 'left'; c.fillStyle = '#fff'; font(17); c.fillText(name, 12, y + 16, value ? 158 : 246); c.textAlign = 'right'; c.fillStyle = live ? '#ffd62e' : on ? '#fff' : '#6fd0ff'; c.fillText(value, 260, y + 16, 88) })
     this.small.needsUpdate = true
   }
   // view: {decks:[{song, pos, runs, rate}], mix:[level of every knob], beat, bpm, heat, peak, people:[{x,z}]}
@@ -262,19 +276,24 @@ export class DjUnit {
     const first = view.decks[view.lead], main = first?.runs ? { number: view.lead + 1, bar: first.bar, key: first.key } : null
     this.decks.forEach((d, i) => {
       const v = view.decks[i], song = v ? v.song : -1
-      if (d.song !== song) { d.song = song; d.mark.visible = song >= 0; d.art.material.map = song >= 0 ? cover(song) : null; d.art.material.color.set(song >= 0 ? '#e4e6ee' : '#10131b'); d.art.material.needsUpdate = true; d.drawn = -9 }
+      const p = this.panel?.decks[i], away = .02, image = p?.image && song >= 0
+      if (d.song !== song || d.image !== image) { d.song = song; d.image = image; d.mark.visible = song >= 0; d.art.material.map = song >= 0 ? image ? custom() : cover(song) : null; d.art.material.color.set(song >= 0 ? '#e4e6ee' : '#10131b'); d.art.material.needsUpdate = true; d.drawn = -9 }
       const on = song >= 0, runs = !!v?.runs
+      // How bright the DJ has set the two displays.
+      const lit = p ? bright[p.lcd] : 1, lit2 = p ? bright[p.joglcd] : 1
+      if (d.lit !== lit || d.lit2 !== lit2 || d.dark !== on) { d.lit = lit; d.lit2 = lit2; d.dark = on; d.screen.material.color.setScalar(lit); d.art.material.color.set(on ? '#e4e6ee' : '#10131b').multiplyScalar(lit2) }
+      const ring = p ? p.glow / 2 : 1, soon = p?.slip && p.flash && on && !blink ? .25 : 1
       // Half a minute before the end the ring flashes.
-      const last = runs && !v.loop && !v.back && songs[song].long - v.pos < 30000
-      l.set(i + 'jog', last ? red : runs ? white : 0x9fc4ff, last ? blink ? 1 : .12 : runs ? .55 + .45 * beat : on ? .5 : .22)
+      const last = (!p || p.warn) && runs && !v.loop && !v.back && songs[song].long - v.pos < 30000
+      l.set(i + 'jog', last ? red : runs ? white : 0x9fc4ff, ring * (last ? blink ? 1 : .12 : runs ? .55 + .45 * beat : on ? .5 : .22))
       l.set(i + 'play', green, runs ? 1 : on && blink ? .8 : .12)
       l.set(i + 'cue', orange, on ? runs || !blink ? 1 : .35 : .25)
-      const p = this.panel?.decks[i], away = .02
-      letters.forEach((c, k) => { const m = p ? p.hot[k] : k < 4 && on; l.set(i + 'cue' + c, m?.[1] ? orange : hot[k], m ? .56 : 0) })
+      // Those that wait to be called blink; with SLIP on, all that work with it do.
+      letters.forEach((c, k) => { const wait = p?.calling && p.waiting?.[k], m = p ? p.hot[k] ?? wait : k < 4 && on; l.set(i + 'cue' + c, m?.[1] ? orange : p && !p.hotcolor ? green : hot[k], m ? .56 * (wait && !p.hot[k] ? blink ? 1 : .1 : soon) : 0) })
       l.set(i + 'quantize', red, p && !p.quantize ? away : .5)
       // It blinks while the song goes on behind what is heard.
       l.set(i + 'slip', red, p?.slip ? p.ghost === null || blink ? .6 : .15 : away)
-      l.set(i + 'call', white, p?.call ? .35 : 0)
+      l.set(i + 'call', white, p?.call || p?.calling && blink ? .35 : 0); l.set(i + 'selector', blue, p ? p.selector * .45 : .5)
       l.set(i + 'vinyl', 0x3fb4ff, !p || p.vinyl ? .8 : 0); l.set(i + 'cdj', 0x3fb4ff, p && !p.vinyl ? .8 : 0)
       l.set(i + 'mastertempo', red, v?.mt ? .8 : .1); l.set(i + 'keysync', white, p?.keysync && v?.mt ? .4 : 0)
       l.set(i + 'reset', green, !v || abs(v.rate - 1) < .0001 ? .8 : .1)
@@ -283,16 +302,28 @@ export class DjUnit {
       this.slide('direction' + i, p?.lever ?? 1)
       if (p) this.push('tempo' + i, v ? faderOf(v.rate, p.range) : .5)
       l.set(i + 'master', orange, on && view.lead === i ? .5 : 0); this.sign(d, v, p, view.lead === i)
-      for (const n of ['in', 'out']) l.set(i + n, orange, v?.loop ? blink === (!p?.adjust || p.adjust.which === n) ? 1 : p?.adjust ? .1 : .3 : .5)
-      l.set(i + 'reloop', orange, v?.loop ? 1 : .25)
-      for (const n of [4, 8]) l.set(i + 'beat' + n, orange, v?.ring && abs(v.ring[1] - n) < .1 ? 1 : .2)
+      for (const n of ['in', 'out']) l.set(i + n, orange, v?.loop ? blink === (!p?.adjust || p.adjust.which === n) ? 1 : p?.adjust ? .1 : .3 : .5 * soon)
+      l.set(i + 'reloop', orange, v?.loop ? 1 : .25 * soon)
+      for (const n of [4, 8]) l.set(i + 'beat' + n, orange, v?.ring && abs(v.ring[1] * (p?.mult ?? 1) - n) < .1 ? 1 : .2 * soon)
+      l.set(i + 'usb1', green, p && !this.panel.library.out ? .5 : .05); l.set(i + 'tagtrack', white, p?.browse && this.panel.tagged(i) ? .3 : 0); l.set(i + 'filter', white, p && this.panel.library.filter.on ? .4 : 0)
+      // Demo Mode: with nothing on it the player shows its lamps, one after the other.
+      const all = p?.demo && !on
+      if (all || d.demo) [...Object.keys(player.keys), ...Object.keys(player.rounds)].forEach((n, k) => l.set(i + n, demo(n), all ? .12 + .6 * max(0, sin(time * 3 - k * .35)) : 0))
+      d.demo = all
       if (!v) return
       // The wheel turns only under a hand; what runs is the mark in its display.
       if (v.held && abs(v.pos - d.pos) < 4000) { d.angle -= (v.pos - d.pos) / round * 2 * PI; this.wheel(i) }
       d.mark.rotation.y = -v.pos / round * 2 * PI
       if (!p) this.push('tempo' + i, faderOf(v.rate, 1))
       // Only the DJ can read the screens closely.
-      if (time - d.drawn > (this.near ? v.runs || v.held || v.pos !== d.pos ? .03 : p ? .12 : .4 : 1)) { d.drawn = time; const c = d.map.image.getContext('2d'); p?.browse ? drawList(c, i + 1, this.panel.rows, p.browse.sel, this.panel.top(p.browse.sel), song, main?.key) : drawScreen(c, i + 1, v, v.sync ? view.bpm : undefined, p?.song === song ? p : null, main); d.map.needsUpdate = true }
+      const list = p && (p.browse || this.panel.isPage(p.page))
+      if (p?.stale || time - d.drawn > (this.near ? list ? .15 : v.runs || v.held || v.pos !== d.pos ? .03 : p ? .12 : .4 : 1)) {
+        d.drawn = time
+        if (p) { p.stale = false; p.color = this.panel.library.color }
+        const c = d.map.image.getContext('2d'), sheet = list && this.panel.sheet(i)
+        sheet ? sheet.paint(c) : drawScreen(c, i + 1, v, v.sync ? view.bpm : undefined, p?.song === song ? p : null, main)
+        d.map.needsUpdate = true
+      }
       d.pos = v.pos
       const n = i + 1
       for (const [k, name] of [['high'], ['mid'], ['low'], ['color', 'filter'], ['trim']]) this.turn(k + n, L[chan(name ?? k, i)])
@@ -318,7 +349,10 @@ export class DjUnit {
     this.turn('fxkind', this.kind); this.turn('depth', fx.depth)
     const bpm = fx.bpm || (live ? view.bpm : 0)
     this.turn('time', timeAt(fx, bpm || 120))
-    this.text(bpm, e, fx)
+    this.text(bpm, e, fx, this.panel?.menu)
+    const shine = this.panel ? [.35, .5, .68, .84, 1][this.panel.set.display] : 1
+    if (this.shine !== shine) { this.shine = shine; this.screen.material.color.setScalar(shine) }
+    l.mixer = this.panel ? [.35, .65, 1][this.panel.set.indicator] : 1
     // The key flashes while the effect is on.
     const flash = fx.on ? .35 + .65 * beat : .3, pad = padAt(fx)
     l.set('fxon', blue, flash)

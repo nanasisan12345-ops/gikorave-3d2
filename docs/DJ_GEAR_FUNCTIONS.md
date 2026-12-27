@@ -46,23 +46,23 @@
 |---|---|---|---|---|
 | 波形の画面 | 大きな波形、全体の波形、頭出しまでの小節と拍、時間、BPM、速さと幅、調、SYNC・MASTER・MT の印 | 済み | 同じ | 2 |
 | 全体の波形をさわる | 停止中か円盤を押さえている間に、その場所へ動く | 済み | 同じ | 2 |
-| Touch Cue、Touch Preview | 波形をさわった所を、自分のヘッドホンだけで聞く（ミキサーの LINK CUE） | なし | 同じ | 5 |
+| Touch Cue、Touch Preview | 波形をさわった所を、自分のヘッドホンだけで聞く（ミキサーの LINK CUE） | 済み | 同じ | 5 |
 | 画面の BEAT LOOP、BEAT JUMP | 拍の数を選ぶ | 済み | 同じ | 2 |
-| 選曲つまみ | 回して選び、押して決める。長押しで拡大と拍の直しを切り替え | 選ぶほうは済み | 同じ | 2、拍の直しは5 |
-| 拍の線の直し | 1/2拍、1ミリ秒、倍と半分、元に戻す | なし | 同じ | 5 |
+| 選曲つまみ | 回して選び、押して決める。長押しで拡大と拍の直しを切り替え | 済み | 同じ | 2、拍の直しは5 |
+| 拍の線の直し | 1/2拍、1ミリ秒、倍と半分、元に戻す | 済み | 同じ | 5 |
 | 位相の表示 | 親との拍のずれ | 済み（大きな波形を押すか、SHORTCUT で切り替え） | 同じ | 3 |
-| BROWSE | 曲の一覧、並べ替え、くわしい情報、ジャケット | 曲の一覧は済み | 街の物で。USB の中身は街の曲 | 2 |
-| SOURCE、USB 1・2 と STOP | 入れた USB を選ぶ、外す | なし | 街の物で。USB 1 に街の曲 | 5 |
-| TAG LIST、TAG TRACK/REMOVE | 次にかけたい曲に印（100曲まで） | なし | 同じ | 5 |
-| PLAYLIST、Playlist Bank | 曲の並びを選ぶ | なし | 街の物で。ジャンルごとの並び | 5 |
-| SEARCH | 文字で探す | なし | 同じ | 5 |
-| TRACK FILTER/EDIT | BPM・調などでしぼる | なし | 同じ | 5 |
+| BROWSE | 曲の一覧、並べ替え、くわしい情報、ジャケット | 済み | 街の物で。USB の中身は街の曲 | 2 |
+| SOURCE、USB 1・2 と STOP | 入れた USB を選ぶ、外す | 済み | 街の物で。USB 1 に街の曲 | 5 |
+| TAG LIST、TAG TRACK/REMOVE | 次にかけたい曲に印（100曲まで） | 済み | 同じ | 5 |
+| PLAYLIST、Playlist Bank | 曲の並びを選ぶ | 済み | 街の物で。ジャンルごとの並びと、自分で作った並び | 5 |
+| SEARCH | 文字で探す | 済み | 同じ | 5 |
+| TRACK FILTER/EDIT | BPM・調などでしぼる | 済み | 同じ | 5 |
 | 調の相性の色 | 親と合う調の曲を緑で出す | 済み（一覧と波形の画面） | 同じ | 4 |
-| HISTORY、前の曲 | かけた曲の記録 | なし | 同じ | 5 |
-| INFO、星の数 | 曲のくわしい情報 | なし | 同じ | 5 |
+| HISTORY、前の曲 | かけた曲の記録 | 済み | 同じ | 5 |
+| INFO、星の数 | 曲のくわしい情報 | 済み | 同じ | 5 |
 | 円盤の真ん中の画面 | ジャケット、回る印、頭出し点、SLIP・SYNC・VINYL・MASTER の印 | 済み | 同じ | 2、印は3 |
 | 円盤の光の輪 | 明るさ。曲の終わりが近いと点滅 | 済み | 同じ | 2 |
-| UTILITY（MENU の長押し）、SHORTCUT | 演奏の決まりと表示の好み | SHORTCUT の5項目 | 演奏と見た目に関わる項目は同じ | 5 |
+| UTILITY（MENU の長押し）、SHORTCUT | 演奏の決まりと表示の好み | 済み | 演奏と見た目に関わる項目は同じ | 5 |
 | Beatport、TIDAL、クラウド、Wi-Fi、パソコンの DJ ソフト | 外のサービスにつなぐ | なし | 作らない。画面には「つながっていない」と出す | − |
 
 UTILITY と SHORTCUT で動かす項目　Eject/Load Lock、Quantize と Beat Jump の拍、Hot Cue Auto Load、Hot Cue Color、Gate Cue、Smart Cue、Auto Cue と Level、Vinyl Speed Adjust の対象、Play Mode、画面・円盤・光の輪の明るさ、Slip Flashing、On-Air Display、Jog Ring Indicator、時間の表示（残り・経過）、波形の色（BLUE、RGB、3 BAND）、今の位置（真ん中・左）、位相と波形の切り替え、My Settings の保存と呼び出し。
@@ -83,7 +83,7 @@ UTILITY と SHORTCUT で動かす項目　Eject/Load Lock、Quantize と Beat Ju
 | CROSSFADER ASSIGN ×4 | A、THRU、B | 済み | 同じ | 2、3・4番は3 |
 | 音量の灯り | フェーダーの前の大きさ。MASTER の CLIP | 済み | 同じ | 2 |
 | MASTER LEVEL | 全体の大きさ | 済み | 同じ。全員に効く | 2 |
-| BOOTH LEVEL、EQ | DJ の足元のスピーカー | なし | 街の物で。DJ 本人に聞こえる大きさと音色 | 5 |
+| BOOTH LEVEL、EQ | DJ の足元のスピーカー | 済み | 街の物で。DJ 本人に聞こえる大きさと音色 | 5 |
 | ヘッドホン A・B | CUE、LINK CUE、MONO SPLIT、MIX、LEVEL | 済み | A は同じ。B は A と同じに動かし、同時に使うのは後にさわったほう | 2 |
 | BEAT FX の14種類 | DELAY、ECHO、PING PONG、SPIRAL、HELIX、REVERB、FLANGER、PHASER、FILTER、TRIPLET FILTER、TRANS、ROLL、TRIPLET ROLL、MOBIUS | 済み | 同じ | 4 |
 | BEAT ◀▶ | 効果ごとの拍の段。1/16〜16拍、1/16〜64拍、1/12〜12/3拍など | 済み | 同じ | 4 |
@@ -98,7 +98,7 @@ UTILITY と SHORTCUT で動かす項目　Eject/Load Lock、Quantize と Beat Ju
 | MIC 1・2、EQ、TALKOVER、MIC FX、REVERB、ON、+48V | マイクの声 | 済み | 動きだけ | 2 |
 | MULTI I/O | 外の効果機やスマホ | 済み | 動きだけ | 2 |
 | Bluetooth、MIDI、USB A・B | 外の機械 | 済み | 動きだけ | 2 |
-| UTILITY（QUANTIZE の長押し） | BALANCE、MONO/STEREO、ATT.、PEAK LIMITER、明るさ、BEAT FX の初めの値、SAVE と LOAD | なし | 音と見た目に関わる項目は同じ。端子とマイクの項目は出さない | 5 |
+| UTILITY（QUANTIZE の長押し） | BALANCE、MONO/STEREO、ATT.、PEAK LIMITER、明るさ、BEAT FX の初めの値、SAVE と LOAD | 済み | 音と見た目に関わる項目は同じ。端子とマイクの項目は出さない | 5 |
 
 ## 作る前に決めること、分かったこと
 - **2段目でもサーバーの再配置が要る。** 逆再生、±12%を超える速さ、自分で決めた頭出し、TRIM などは、今の記録の形（`src/dj-mix.js` の `valid`）では受け付けない。`DJ_GEAR_PLAN.md` の「3段目で再配置」は、2段目からに直した。
@@ -129,6 +129,21 @@ UTILITY と SHORTCUT で動かす項目　Eject/Load Lock、Quantize と Beat Ju
 - BEAT FX の AUTO は、測ってある曲の速さをそのまま使う。実機のように音から探し直さないので、範囲（70〜180）の制限は無い。
 - TIME を続けて2回さわると、拍で決める動きに戻る。BEAT ◀ ▶ を押しても戻る。
 - DJM-900NXS2 にあった PITCH、SLIP ROLL、VINYL BRAKE は、DJM-A9 に無いので外した。
+
+## 5段目で、実機と少し違う所
+- 一覧の曲は、1回さわると選び、もう1回さわると入る。まちがって入れないため。フォルダは1回で開く。
+- 選曲つまみは、波形の画面で回すと拡大、押すと BROWSE、長押しで GRID ADJUST。一覧で長押しすると、頭文字とばしかページとばし。
+- はじめの値を2つ変えた。Eject/Load Lock は LOCK（工場の値は Unlock）、Hot Cue Color は ON（工場の値は Off）。
+- USB 1 に街の18曲、USB 2 は空、NETWORK は「つながっていません」。
+- Touch Cue と Touch Preview は、ミキサーの LINK CUE を入れたときだけ聴ける。DJ 本人だけに聞こえ、ほかの人には届かない。
+- 拍の線の直しは、曲を入れている間だけ全員に同じに効く。直した値は、この端末に覚える。
+- Auto Cue Level の dB の値は、もとの波形のデータが粗いので、どれを選んでもほぼ同じ働きになる。
+- Demo Mode は、曲の入っていないプレーヤーで、待たずに始まる。
+- BOOTH は、DJ 本人に聞こえる大きさと音色を変える。フロアの音は変わらない。
+- ATT.・MONO・BALANCE は、DJ がブースを降りると元に戻る。次の人の音がおかしくならないように。
+- タグ、自分の並び、星の数、履歴、My Settings は、この端末の中だけに覚える。プレーヤーの設定は、My Settings に SAVE しなければページを開き直すと元に戻る。
+- UTILITY に、言語・ネットワーク・電源・MIDI・機械の情報・端子・マイクの項目は無い。
+- 頭出しまでの小節と拍の表示は、2段目で「済み」と書いていたが抜けていた。5段目で入れた。
 
 ## どうしても実機と同じにできないこと
 - 音の計算は公開されていない。効果は、説明書の働きと値の範囲に合わせて自分で作るので、耳で比べると違いが残る。

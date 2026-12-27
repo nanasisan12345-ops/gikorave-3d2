@@ -111,3 +111,13 @@
 - 直した不具合　REVERB の X-PAD をさわると音が止まることがあった（この段で作った物の中だけの不具合）。
 - まだ確かめていないこと　耳での聞こえ方、本物のスマホ、本番の Worker。
 - 画像　`docs/preview/dj-stage4-*.jpg`
+
+## 5段目　曲選びの画面・Touch Cue・UTILITY・BOOTH（2026-12-28、未公開）
+- 利用者の決定　「5段目へ進む。曲選びの画面、Touch Cue、UTILITY、BOOTHを作ります。公開はまだしません」。
+- 動くようにした物　SOURCE、BROWSE（並べ替え・試し聴きの波形・文字の大きさ）、TAG LIST、PLAYLIST と Bank、SEARCH、TRACK FILTER、HISTORY、INFO と星、USB の STOP、Touch Cue と Touch Preview、GRID ADJUST と拡大、UTILITY・SHORTCUT・My Settings、Play Mode の CONTINUE、画面の休み、ミキサーの UTILITY（BALANCE・MONO・ATT.・PEAK LIMITER・明るさ・BEAT FX の初めの値）、BOOTH LEVEL と EQ。パソコンのキーボードでも検索の文字を打てる。
+- 作り　`src/dj-library.js`（曲の整理と覚える物）、`src/dj-pages.js`（画面の絵とさわる場所）、`src/dj-utility.js`（設定の表）。働きは `src/dj-hands.js`。
+- 記録の形　拍の線は新しい `g`。`s` は13〜19番（ATT. ×4、MONO、全体の ATT.、PEAK LIMITER）、つまみは28番（BALANCE）を後ろに足した。**公開は Worker が先。**
+- 確かめたこと　操作68項目を PC の大きさで、66項目をスマホ縦・スマホ横の大きさで。手元のサーバーと2人で、拍の線・ATT.・MONO・BALANCE が同じになること、BOOTH と Touch Cue が聴く人に届かないこと、後から来た人も同じになること、降りると元に戻ること。前の段の確認も通し直した。全テスト754件。
+- 直した不具合　CONTINUE で次の曲が入っても走り出さないことがあった（この段で作った物の中だけの不具合。記録の時刻が1ミリ秒の端数で前後していた）。
+- まだ確かめていないこと　耳での聞こえ方、本物のスマホ、本番の Worker。機材の側面と背面、画面の細かい並びの、公式の写真との見比べ。
+- 画像　`docs/preview/dj-stage5-*.jpg`

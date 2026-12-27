@@ -127,7 +127,8 @@
 - **DJ機材の2段目の試作**（2026-12-28、枝 `dj-real-buttons`、未公開）　機材を押すと大きく映り、全部のボタンとつまみが反応する。中身と残りは `docs/DJ_GEAR_PLAN.md` の「2段目の試作」。働きは `src/dj-hands.js`、輪や頭出しの計算は `src/dj-moves.js`、さわる場所は `src/dj-touch.js`。画像は `docs/preview/dj-near-*.jpg`。
 - **DJ機材の2段目の音**（2026-12-28、同じ枝、未公開）　TRIM・MASTER LEVEL・逆再生・SLIP・カーブの切り替えなどが、音まで動く。くわしくは `docs/DJ_GEAR_PLAN.md` の「2段目の音のしくみ」。**公開は Worker が先**（記録の形が増えた）。
 - **DJ機材の3段目**（2026-12-28、同じ枝、未公開）　4台を同時に演奏できる。MASTER の受け渡し、INST. DOUBLES、CH SELECT、入力の切り替え、PHASE METER。くわしくは `docs/DJ_GEAR_PLAN.md` の「3段目」、実機と違う所は `docs/DJ_GEAR_FUNCTIONS.md`。テストは `tests/dj-four.test.js`。**公開は Worker が先。** 利用者は「公開はまだしません」。
-- **DJ機材の4段目**（2026-12-28、同じ枝、未公開）　SOUND COLOR FX の6種類と PARAMETER（`src/dj-color.js`）、BEAT FX を DJM-A9 の14種類に入れ替え（`src/dj-fx.js`）、TIME・TAP・AUTO・QUANTIZE、MASTER TEMPO（`src/dj-stretch.js`）、KEY SYNC・KEY SHIFT と調の色（`src/dj-keys.js`）。くわしくは `docs/DJ_GEAR_PLAN.md` の「4段目」。テストは `tests/dj-tone.test.js`。**公開は Worker が先。** 利用者は「公開はまだしません」。次は5段目（曲選びの画面、Touch Cue、UTILITY、BOOTH）。
+- **DJ機材の4段目**（2026-12-28、同じ枝、未公開）　SOUND COLOR FX の6種類と PARAMETER（`src/dj-color.js`）、BEAT FX を DJM-A9 の14種類に入れ替え（`src/dj-fx.js`）、TIME・TAP・AUTO・QUANTIZE、MASTER TEMPO（`src/dj-stretch.js`）、KEY SYNC・KEY SHIFT と調の色（`src/dj-keys.js`）。くわしくは `docs/DJ_GEAR_PLAN.md` の「4段目」。テストは `tests/dj-tone.test.js`。**公開は Worker が先。** 利用者は「公開はまだしません」。
+- **DJ機材の5段目**（2026-12-28、同じ枝、未公開）　曲選びの画面（BROWSE・TAG LIST・PLAYLIST・SEARCH・TRACK FILTER・HISTORY・INFO）、Touch Cue、GRID ADJUST、UTILITY と My Settings、BOOTH。`docs/DJ_GEAR_FUNCTIONS.md` の全部の行に印が付いた（「作らない」と「動きだけ」の行を除く）。くわしくは `docs/DJ_GEAR_PLAN.md` の「5段目」。テストは `tests/dj-library.test.js`。**公開は Worker が先。** 利用者は「公開はまだしません」。返事待ちは、公開するかと、全体の表示の下の操作パネルを残すか。
 - **パチンコの玉が消える件**（2026-12-28、同じ枝、未公開）　弱い玉がレールの出口で、ワープに入った玉が入口で消えて見えていた。3台とも直した（`src/pachinko-board.js`）。弱い玉はレールを転がって戻り、ワープの玉は中を通ってステージに出る。当たりやすさはほぼ同じ。
 - 見つけたこと（直していない）　`assets/music/playlist.json` の `bpm` は、今回測った速さと約10曲で最大6ほど違う。Neon Club の踊りと照明がこの数字で動いている。
 

@@ -1,6 +1,6 @@
 // The sound of four records and a mixer, block by block. It runs in the sound thread of the
 // browser (src/dj-worklet.js), and in the tests without one.
-import { COLOR, Timeline, at, band, beatAt, beatOf, bpmAt, chan, chosen, cut, faderGain, heard, kept, level, masterGain, open, place, songs, tempoNow, trimGain } from './dj-mix.js'
+import { ATT, COLOR, LIMITER, MASTERATT, MONO, Timeline, at, attGain, band, barOf, beatAt, ceiling, beatOf, bpmAt, chan, chosen, cut, faderGain, heard, kept, level, masterGain, open, place, tempoNow, trimGain } from './dj-mix.js'
 import { BeatFx } from './dj-fx.js'
 import { Color } from './dj-color.js'
 import { Stretch, pitchOf } from './dj-stretch.js'
@@ -61,6 +61,9 @@ export class Decks {
     this.main = 1
     // How far above the full level it was a moment ago: the CLIP lamp.
     this.over = 0
+    // The song under a finger (Touch Cue, Touch Preview), {song, ms, rate}: only the headphones have it.
+    this.touch = null; this.tip = { at: 0, g: 0, rate: 1, song: null }
+    this.hold = 1
   }
   // Time of the town of a sample, in ms. It never jumps for a small difference: the clock is only
   // led there, a thousandth faster or slower, which nobody hears.
@@ -79,7 +82,7 @@ export class Decks {
     const one = to === 2 ? [] : chosen(s, to), i = one.length === 1 ? one[0] : heard(s, t), d = s.decks[i], song = d && this.songs.get(d.song)
     if (!song || d.m !== 2 || d.r < .3) return { t, beat: beatAt(s.clock, t), bpm: bpmAt(s.clock, t) }
     const b = beatOf(song.grid, place(s, i, t, song.grid))
-    return { t, beat: b - songs[d.song].bar, bpm: tempoNow(song.grid, b) * d.r }
+    return { t, beat: b - barOf(s, i), bpm: tempoNow(song.grid, b) * d.r }
   }
   // Writes one block to l, r and the headphones hl, hr.
   run(frame, l, r, hl, hr) {
@@ -94,7 +97,7 @@ export class Decks {
     for (const b of sides) b.fill(0)
     for (let i = 0; i < 4; i++) {
       const sl = sides[i * 2], sr = sides[i * 2 + 1], q = this.d[i], D = s.decks[i], song = this.songs.get(D.song), G = q.g
-      const L = n => level(s, chan(n, i), t1), goal = { vol: faderGain(L('vol'), sw[1]) * cut(s, i, t1) * 1.15, trim: open(s, i) ? trimGain(L('trim')) : 0, low: band(L('low'), sw[0]), mid: band(L('mid'), sw[0]), high: band(L('high'), sw[0]) }
+      const L = n => level(s, chan(n, i), t1), goal = { vol: faderGain(L('vol'), sw[1]) * cut(s, i, t1) * 1.15, trim: open(s, i) ? trimGain(L('trim')) * attGain(sw[ATT + i]) : 0, low: band(L('low'), sw[0]), mid: band(L('mid'), sw[0]), high: band(L('high'), sw[0]) }
       const normal = 1000 / this.rate, bpm = D.m === 2 && song && D.r > .3 ? tempoNow(song.grid, beatOf(song.grid, place(s, i, t0, song.grid))) * D.r : bpmAt(s.clock, t0)
       q.color.aim(sw[COLOR], L('filter'), level(s, at.param, t1), 60000 / bpm)
       // The colour of an empty channel: noise, or an echo that is still ringing.
@@ -159,13 +162,29 @@ export class Decks {
     if (to === 2) this.fx.run(l, r, s.fx, beat)
     for (const shot of this.shots) for (let j = 0; j < n && shot.i < shot.d.length; j++) { const v = shot.d[shot.i++] * .6; l[j] += v; r[j] += v }
     this.shots = this.shots.filter(q => q.i < q.d.length)
-    const main = masterGain(level(s, at.master, t1)), dm = (main - this.main) / n
+    const main = masterGain(level(s, at.master, t1)) * attGain(sw[MASTERATT]), dm = (main - this.main) / n
+    // BALANCE and MONO, then the PEAK LIMITER: it goes down at once and comes back slowly.
+    const lean = level(s, at.balance, t1) * 2 - 1, gl = 1 - max(0, lean), gr = 1 + min(0, lean), most = ceiling(sw[LIMITER]), back = 1 - exp(-1 / (.12 * this.rate))
     let top = 0
-    for (let j = 0; j < n; j++) { this.main += dm; l[j] *= this.main; r[j] *= this.main; top = max(top, abs(l[j]), abs(r[j])) }
+    for (let j = 0; j < n; j++) {
+      this.main += dm
+      if (sw[MONO]) l[j] = r[j] = (l[j] + r[j]) / 2
+      l[j] *= this.main * gl; r[j] *= this.main * gr
+      const v = max(abs(l[j]), abs(r[j]))
+      top = max(top, v)
+      this.hold = min(v > most ? most / v : 1, this.hold + (1 - this.hold) * back)
+      l[j] *= this.hold; r[j] *= this.hold
+    }
     this.over = max(top - 1, this.over * .99, 0)
     for (let j = 0; j < n; j++) { l[j] = soft(l[j]); r[j] = soft(r[j]); sum += l[j] * l[j] }
     if (this.cue[4]) for (let j = 0; j < n; j++) { hl[j] += l[j]; hr[j] += r[j] }
     this.power = max(Math.sqrt(sum / n), this.power * .97)
+    const { touch, tip } = this, under = touch && this.songs.get(touch.song)
+    if (touch && touch !== tip.from && tip.g <= 0) { tip.from = touch; tip.at = touch.ms; tip.rate = touch.rate; tip.song = under }
+    if (!tip.song) { if (touch && under) tip.from = null; return }
+    const on = touch === tip.from
+    for (let j = 0; j < n; j++) { tip.g = max(0, min(1, tip.g + (on ? 1 : -1) / 260)); this.read(tip.song, tip.at, out); tip.at += tip.rate * 1000 / this.rate; hl[j] += out[0] * tip.g; hr[j] += out[1] * tip.g }
+    if (!on && tip.g <= 0 && !touch) tip.song = tip.from = null
   }
 }
 const soft = v => abs(v) < .7 ? v : Math.sign(v) * (.7 + .3 * Math.tanh((abs(v) - .7) / .3))

@@ -1,7 +1,7 @@
 // The DJ booth for everybody in the game corner: who plays, what is heard, and the small card with
 // the song on it. The one at the booth hears every move at once, the others half a second later.
 import { Booth, boothRoom } from './dj-stage.js'
-import { Timeline, beatAt, beatOf, blend, bpmAt, chan, heard, isDeck, keyAt, lead as leader, level, lockedBeat, loud, place, rateNow, runs, songs } from './dj-mix.js'
+import { Timeline, barOf, beatAt, beatOf, blend, bpmAt, chan, heard, isDeck, keyAt, lead as leader, level, lockedBeat, loud, place, rateNow, runs, songs } from './dj-mix.js'
 import { ringOf } from './dj-moves.js'
 import { DjSound, chartOf } from './dj-sound.js'
 import { discs } from './dj-unit.js'
@@ -80,7 +80,7 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
   }
   // On or off the platform.
   function step(on) {
-    if (engine) engine.late = on ? 0 : behind
+    if (engine) { engine.late = on ? 0 : behind; if (!on) { engine.touch(null); engine.monitor(null) } }
     engine?.tick(true)
     if (on) {
       // From now on the page itself leads.
@@ -138,7 +138,7 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
   }
   // How far the beats of two are apart, in ms; null when not both run by themselves.
   function apart(t, i, j) {
-    const { s } = line, both = [i, j].map(k => { const d = s.decks[k], g = grid(d.song); return !g || !runs(s, k, t) || d.hand || d.r < 0 ? null : beatOf(g, place(s, k, t, g)) })
+    const { s } = line, both = [i, j].map(k => { const d = s.decks[k], g = grid(d.song); return !g || !runs(s, k, t) || d.hand || d.r < 0 ? null : beatOf(g, place(s, k, t, g)) - s.grid[k] })
     if (both.includes(null)) return null
     return (((both[1] - both[0]) % 1 + 1.5) % 1 - .5) * 60000 / bpmAt(s.clock, t)
   }
@@ -185,7 +185,7 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
     if (due) tell({ op: 'wake' })
   }
   function lying() {
-    const { s } = line, list = [...s.decks.map(d => d.song), mine() ? api.soon : -1]
+    const { s } = line, list = [...s.decks.map(d => d.song), ...(mine() ? [api.soon, api.peek] : [])]
     for (const e of [...line.next, ...s.plan]) { if (isDeck(e)) list.push(e[3]); if (e[0] === 'p') for (const x of e[3]) if (isDeck(x)) list.push(x[3]) }
     return [...new Set(list.filter(i => i >= 0))]
   }
@@ -223,7 +223,7 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
         if (api.phone) engine.phones(api.phone)
         engine.reset(s)
         engine.events(line.next)
-        if (mine()) engine.listen(api.cue)
+        if (mine()) { engine.listen(api.cue); if (api.feet) engine.monitor(api.feet) }
       } else if (ctx) broken = true
     }
     for (const i of songsHere) chartOf(i)
@@ -252,7 +252,7 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
     const { s } = line, i = heard(s, t)
     return {
       lead: leader(s, t), master: mine() && !!api.cue[4],
-      decks: s.decks.map((d, k) => { const g = grid(d.song), on = runs(s, k, t); const chart = d.song >= 0 ? chartOf(d.song) : null; return { song: d.song, pos: g || d.m !== 1 ? place(s, k, t, g) : 0, runs: on, near: d.p > 0, sync: d.m === 1, loop: !!d.len, ring: ringOf(s, k, g), held: !!d.hand, grid: g, bar: g ? ((beatOf(g, place(s, k, t, g)) - songs[d.song].bar) % 4 + 4) % 4 : null, wave: chart?.ready ? chart.wave : null, cue: mine() && !!api.cue[k], level: engine?.levels[k], back: d.r < 0, key: keyAt(s, k, t), mt: !!s.key[k][0], shift: s.key[k][1], rate: d.song >= 0 ? Math.abs(rateNow(s, k, t)) : 1 } }),
+      decks: s.decks.map((d, k) => { const g = grid(d.song), on = runs(s, k, t); const chart = d.song >= 0 ? chartOf(d.song) : null; return { song: d.song, pos: g || d.m !== 1 ? place(s, k, t, g) : 0, runs: on, near: d.p > 0, sync: d.m === 1, loop: !!d.len, ring: ringOf(s, k, g), held: !!d.hand, grid: g, bar: g ? ((beatOf(g, place(s, k, t, g)) - barOf(s, k)) % 4 + 4) % 4 : null, shift0: s.grid[k], air: loud(s, k, t) > .02, wave: chart?.ready ? chart.wave : null, cue: mine() && !!api.cue[k], level: engine?.levels[k], back: d.r < 0, key: keyAt(s, k, t), mt: !!s.key[k][0], shift: s.key[k][1], rate: d.song >= 0 ? Math.abs(rateNow(s, k, t)) : 1 } }),
       mix: s.mix.map((_, k) => level(s, k, t)), sw: s.sw, power: engine?.levels[4], over: engine?.levels[5], beat: beat(t) ?? 0, bpm: bpmAt(s.clock, t), heat: warmth(i), bass: i < 0 ? 0 : .35 + .65 * Math.min(1, level(s, chan('low', i), t) * 2),
       fx: s.fx, on: i,
       people: near().filter(p => p.room === undefined || p.room === where()).map(local3),
@@ -266,10 +266,10 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
     if (i < 0) return
     if (s.decks[i].m === 1 || s.decks[i].r < .3) return beatAt(s.clock, t)
     const g = grid(s.decks[i].song)
-    return g ? beatOf(g, place(s, i, t, g)) - songs[s.decks[i].song].bar : undefined
+    return g ? beatOf(g, place(s, i, t, g)) - barOf(s, i) : undefined
   }
   const api = {
-    tick, use, act, drift, pair, flush, cue: silent, soon: -1,
+    tick, use, act, drift, pair, flush, cue: silent, soon: -1, peek: -1,
     get beat() { return loudness() ? beat() : undefined },
     get s() { return line.s }, get info() { return info }, get engine() { return engine }, get mine() { return mine() }, get heat() { return warmth(heard(line.s, clock())) },
     now: clock, grid, chart: chartOf, lockedBeat: i => lockedBeat(line.s, i, clock()),
@@ -277,6 +277,9 @@ export function djRoom({ player, where, machine, online, games, now, sound, volu
     ready: i => broken || !volume() || !!engine?.ready(i),
     listen(cue) { api.cue = cue; engine?.listen(cue) },
     phones(p) { api.phone = p; engine?.phones(p) },
+    // Only for whoever stands at the booth: what a finger on a wave lets one hear, and the speakers there.
+    touch(v) { if (v) api.peek = v.song; engine?.touch(v) },
+    monitor(v) { api.feet = v; if (mine()) engine?.monitor(v) },
     cheer: () => tell({ op: 'cheer' }),
     quit() { asked = performance.now(); flush(); if (mine()) tell({ op: 'quit' }) },
     connect(id, ok) {

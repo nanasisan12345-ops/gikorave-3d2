@@ -32,6 +32,12 @@ export class DjSound {
     // While one ear listens ahead, the other hears the room: headphones as a DJ wears them.
     const split = this.split = ctx.createChannelMerger(2), roomL = this.roomL = ctx.createGain(), roomR = this.roomR = ctx.createGain(), ear = this.ear = ctx.createGain(), cut = this.cut = ctx.createChannelSplitter(2)
     this.master.connect(cut)
+    // What stands at the feet of the DJ: BOOTH LEVEL and its EQ. The hall is heard there as well, only softer.
+    const hall = this.hall = ctx.createGain(), low = this.low = ctx.createBiquadFilter(), high = this.high = ctx.createBiquadFilter(), feet = this.feet = ctx.createGain()
+    low.type = 'lowshelf'; low.frequency.value = 100; high.type = 'highshelf'; high.frequency.value = 10000
+    feet.gain.value = 0
+    hall.connect(this.master)
+    low.connect(high).connect(feet).connect(this.master)
     cut.connect(roomL, 0); cut.connect(roomR, 1)
     roomL.connect(split, 0, 0); roomR.connect(split, 0, 1)
     ear.channelCount = 1; ear.channelCountMode = 'explicit'
@@ -52,10 +58,12 @@ export class DjSound {
     if (!added.has(ctx)) added.set(ctx, ctx.audioWorklet.addModule(url()))
     await added.get(ctx)
     if (this.closed) return
+    // (The booth and its speakers: see monitor.)
     const node = this.node = new AudioWorkletNode(ctx, 'giko-decks', { numberOfInputs: 0, numberOfOutputs: 2, outputChannelCount: [2, 2] })
     node.port.onmessage = e => { this.levels = e.data }
     node.onprocessorerror = () => this.failed?.(-1)
-    node.connect(this.master, 0)
+    node.connect(this.hall, 0)
+    node.connect(this.low, 0)
     node.connect(this.ear, 1)
     node.connect(this.earR, 1)
     this.tick(true)
@@ -76,9 +84,19 @@ export class DjSound {
   events(events) { this.tell({ events }) }
   // The headphones as the mixer has them: MIX between cue and hall, LEVEL, MONO SPLIT.
   phones({ mix, level, split }) { this.phone = { mix, level, split }; this.listen(this.cue ?? []) }
+  // What a finger on a wave lets one hear ahead: {song, ms, rate}, or null.
+  touch(v) { this.touching = !!v; this.tell({ touch: v }); this.listen(this.cue ?? []) }
+  // v: {level (1: as it usually is), low and high in dB, mono}; null: this page does not stand at the booth.
+  monitor(v) {
+    const t = this.ctx.currentTime, set = (p, x) => p.setTargetAtTime(x, t, .03)
+    set(this.hall.gain, v ? .35 : 1); set(this.feet.gain, v ? .65 * v.level : 0)
+    if (!v) return
+    set(this.low.gain, v.low); set(this.high.gain, v.high)
+    this.feet.channelCountMode = v.mono ? 'explicit' : 'max'; this.feet.channelCount = v.mono ? 1 : 2
+  }
   listen(cue) {
     this.cue = cue
-    const on = cue.some(Boolean), t = this.ctx.currentTime, { mix, level, split } = this.phone ?? { mix: 0, level: .6, split: true }, loud = level / .6, own = Math.cos(mix * Math.PI / 2), hall = Math.sin(mix * Math.PI / 2)
+    const on = this.touching || cue.some(Boolean), t = this.ctx.currentTime, { mix, level, split } = this.phone ?? { mix: 0, level: .6, split: true }, loud = level / .6, own = Math.cos(mix * Math.PI / 2), hall = Math.sin(mix * Math.PI / 2)
     this.tell({ cue })
     const [l, r, el, er] = !on ? [1, 1, 0, 0] : split ? [0, loud, .85 * loud, 0] : [hall * loud, hall * loud, .85 * own * loud, .85 * own * loud]
     for (const [g, v] of [[this.roomL, l], [this.roomR, r], [this.ear, el], [this.earR, er]]) g.gain.setTargetAtTime(v, t, .02)

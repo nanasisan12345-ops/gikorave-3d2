@@ -3,7 +3,7 @@
 // mixer brings it close; there every key and knob of the gear itself is in reach (src/dj-hands.js).
 import { at, beatOf, blend, bpmAt, cut, deckEvent, empty, fxEvent, grip, heard, isDeck, jump, knob as knobEvent, knobs as knobNames, lead, level, load, loop, msOf, nextSong, partner, place, rate, rest, runs, songs, stop, sync, takeLead, tempo, tempoNow, tie } from './dj-mix.js'
 import { amount, effects, padAt, stepped } from './dj-fx.js'
-import { djHands, listTop } from './dj-hands.js'
+import { djHands } from './dj-hands.js'
 import { after } from './dj-moves.js'
 import { controls, pick as under, places } from './dj-touch.js'
 import { crossAt, discs, reach, round, table } from './dj-unit.js'
@@ -186,7 +186,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
   const fingers = new Map()
   const say = text => { hint = clockNow + 3; put(note, text) }
   const hands = djHands({
-    booth: { get s() { return booth.s }, now: () => booth.now(), grid: i => booth.grid(i), act: e => booth.act(e), phones: p => booth.phones(p), camera }, unit: () => unit, hand, turnTo, toggle, locked, listen, lay, fx, fxSet, stepFx, bpm: tempoHere, toast, say, want: i => want[i],
+    booth: { get s() { return booth.s }, now: () => booth.now(), grid: i => booth.grid(i), act: e => booth.act(e), phones: p => booth.phones(p), touch: v => booth.touch(v), monitor: v => booth.monitor(v), peek: i => { booth.peek = i }, get mine() { return booth.mine }, wave: i => { const c = i >= 0 ? booth.chart(i) : null; return c?.ready ? c.wave : null }, camera }, unit: () => unit, hand, turnTo, toggle, locked, listen, lay, fx, fxSet, stepFx, bpm: tempoHere, toast, say, want: i => want[i],
     fxOn: () => fxOn.onclick(), padTouch: touch, padLift: lift, depth: { get: () => turned ?? fx().depth, set: v => { turned = Math.round(v * 100) / 100 } },
   })
   // k: which device; at: the point of the table that was touched, [x, z].
@@ -296,16 +296,23 @@ export function djGame({ booth, toast, leave, panel, player }) {
   function bars(i, by) { long[i] = loops[Math.max(0, Math.min(loops.length - 1, loops.indexOf(long[i]) + by))]; if (s().decks[i].len && grid(i)) hand([loop(s(), i, now(), long[i], grid(i))]) }
   const speed = (i, t = now()) => { const d = s().decks[i]; return d.song < 0 ? 0 : d.m === 1 ? bpmAt(s().clock, t) : Math.abs(d.r) * (d.m && grid(i) ? tempoNow(grid(i), beatOf(grid(i), place(s(), i, t, grid(i)))) : songs[d.song].tempo) }
   function shift(i, by) { if (missing(i)) return; const d = s().decks[i]; if (!by && d.m === 2) return hand([rate(s(), i, now(), 1, grid(i))]); const v = by ? speed(i) + by : songs[d.song].tempo; hand([tempo(s(), i, now(), Math.max(100, Math.min(165, v)), grid(i))]) }
-  async function lay(i, song) {
+  // go: the one that runs there is replaced and the new one plays on (Load Lock is off, or CONTINUE).
+  async function lay(i, song, go) {
     // Everybody else begins to fetch it now as well.
     const c = booth.chart(song), t = now()
-    if (runs(s(), i, t)) return
+    if (runs(s(), i, t) && !go) return
     try { await c.wait } catch { return toast('曲を読み込めませんでした。通信を確かめてください') }
     if (!unit || !booth.mine) return
-    const { auto: going } = s(), e = load(s(), i, song, now())
-    e[5] = msOf(c.grid, songs[song].cue[0])
+    // (A whole millisecond that has passed: a start right after it must not come before it.)
+    const { auto: going } = s(), e = load(s(), i, song, Math.floor(now()))
+    e[5] = Math.max(0, msOf(c.grid, hands.first(i, song)))
     hand([e], true)
     used[i] = false
+    if (go) {
+      for (let n = 0; n < 150 && unit && !booth.ready(song); n++) await new Promise(f => setTimeout(f, 100))
+      if (unit && booth.mine && s().decks[i].song === song && !runs(s(), i, now())) toggle(i)
+      return
+    }
     // While the machine is at work, this is a wish for the next song.
     if (going) plan(true, { keep: true })
     else if (s().plan.length) booth.act([['p', Math.round(now()), 0, []]])
@@ -373,6 +380,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
       <tr><th>ABCD・ループ</th><td>聴きどころへ飛ぶ・同じ所をくり返す。どちらも拍からずれません</td></tr>
       <tr><th>BEAT FX</th><td>曲の拍に合わせて効果をかけます。光る帯（X-PAD）は、さわっている間だけ。<b>ON</b>はかけっぱなし。名前を押すと14種類から選べます</td></tr>
       <tr><th>機材をさわる</th><td>上の機材を押すと、その1台が大きく映ります。実機と同じ場所のボタン、つまみ、画面を全部さわれます。4台を同時に鳴らせます。3と4は、ミキサーの3・4のフェーダーを上げると聞こえます。「全体」で元に戻ります。「おまかせ」「つなぐ」は、大きく映している間も下にあります</td></tr>
+      <tr><th>プレーヤーの画面</th><td><b>BROWSE</b>で曲の一覧、<b>SEARCH</b>で検索。1回さわると選び、もう1回で入ります。<b>SHORTCUT</b>と、<b>MENU</b>の長押しで設定。ミキサーの<b>LINK CUE</b>を入れると、下の全体の波形をさわった所を、ヘッドホンだけで先に聴けます</td></tr>
       <tr><th>つまみ</th><td>上下になぞる。2回続けてたたくと元に戻ります</td></tr></table>
       <p><small>キーボード：Z・M 左右の再生 ／ X・N SYNC ／ C・B ループ ／ 1〜4・7〜0 聴きどころ ／ ← → クロスフェーダー ／ スペース つなぐ ／ F BEAT FX（押している間） ／ G BEAT FXの入・切</small></p>
       <p><small>ほかの人が並ぶと、10分ほどで交代です。降りても曲は最後まで流れます。おまかせのまま降りると、そのまま演奏が続きます。</small></p>`)
@@ -573,7 +581,8 @@ export function djGame({ booth, toast, leave, panel, player }) {
       booth.listen([...cue])
       booth.onmixed = () => { hint = clockNow + 4; note.textContent = 'きれいにつながりました！'; note.classList.add('good'); ui.banner('NICE MIX!', '', 1.5, 'low won') }
       for (const [n, f] of hear) addEventListener(n, f, { passive: false })
-      unit.panel = Object.assign(hands.panel, { rows: hands.rows(), top: listTop })
+      unit.panel = hands.panel
+      hands.open()
       near(null)
     },
     close() {
@@ -597,6 +606,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
       if (at) Object.assign(player, { x: at.x - .95, z: at.z, dir: Math.PI / 2, action: 'idle' })
     },
     key(e) {
+      if (focus !== null && !e.ctrlKey && !e.metaKey && !e.altKey && hands.key(focus, e)) { e.preventDefault(); return }
       if (e.code === 'Escape') return choosing >= 0 ? close() : focus !== null ? near(null) : leave()
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return
       if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return

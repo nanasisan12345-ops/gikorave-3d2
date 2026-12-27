@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Decks } from '../src/dj-deck.js'
-import { at, band, knob } from '../src/dj-mix.js'
+import { LIMITER, at, band, knob } from '../src/dj-mix.js'
 import { amount, effects } from '../src/dj-fx.js'
 
 const rate = 44100, block = 128
@@ -138,7 +138,7 @@ const clock = ['c', 0, 0, 120, 120, 0]
 test('all fourteen effects change the sound while they are on, and leave it alone afterwards', () => {
   assert.deepEqual(effects.map(e => e.name), ['DELAY', 'ECHO', 'PING PONG', 'SPIRAL', 'HELIX', 'REVERB', 'FLANGER', 'PHASER', 'FILTER', 'TRIPLET FILTER', 'TRANS', 'ROLL', 'TRIPLET ROLL', 'MOBIUS'])
   for (const e of effects) {
-    const make = list => { const d = setup(330); d.songs.get(0).l = d.songs.get(0).r = Int16Array.from({ length: rate * 40 }, (_, i) => (Math.sin(i / rate * 330 * 2 * Math.PI) * (.4 + .6 * Math.exp(-(i % (rate / 2)) / 4000)) + .3 * Math.sin(i / rate * 1870 * 2 * Math.PI)) * 9000); d.line.add([...full, clock, run0, ...list]); return d }
+    const make = list => { const d = setup(330); d.songs.get(0).l = d.songs.get(0).r = Int16Array.from({ length: rate * 40 }, (_, i) => (Math.sin(i / rate * 330 * 2 * Math.PI) * (.4 + .6 * Math.exp(-(i % (rate / 2)) / 4000)) + .3 * Math.sin(i / rate * 1870 * 2 * Math.PI)) * 9000); d.line.add([...full, ['s', 0, LIMITER, 0], clock, run0, ...list]); return d }
     const dry = play(make([]), 24000).out, v = e.steps.includes(.5) && e.first === 1 ? { v: .5 } : {}, d = make([fx(2000, e.name, v), fx(4600, e.name, { ...v, on: 0 })]), wet = play(d, 24000).out, diff = wet.map((v, i) => v - dry[i]), s = ms => Math.floor(ms / 1000 * rate)
     assert(rms(diff, 0, s(1990)) < 1e-6, e.name + ' does nothing before')
     assert(rms(diff, s(2600), s(4500)) > .02, e.name + ' is heard: ' + rms(diff, s(2600), s(4500)))

@@ -14,6 +14,7 @@ registerProcessor('giko-decks', class extends AudioWorkletProcessor {
       if (m.gap !== undefined) d.clock = m.gap
       if (m.lag !== undefined) d.lag = m.lag
       if (m.cue) d.cue = m.cue
+      if (m.touch !== undefined) d.touch = m.touch
       if (m.state) { const next = d.line.next; d.line = new Timeline(m.state); if (m.keep) d.line.next = next }
       if (m.events) d.line.add(m.events)
       if (m.song) d.songs.set(m.song.i, m.song)
