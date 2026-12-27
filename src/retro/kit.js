@@ -14,6 +14,9 @@ export const seeded = seed => () => {
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
 export const rect = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)) }
+// The games speak of the buttons A and B. Where there is no pad on the screen, the keys are named instead.
+const padShown = () => globalThis.matchMedia?.('(pointer:coarse), (max-width:700px)').matches ?? true
+export const keyNames = (s, pad = padShown()) => pad ? s : s.replace(/A(?=[でを])/g, 'スペース').replace(/B(?=[でを])/g, 'X')
 export function text(g, s, x, y, color = '#fff', size = 9, align = 'left') {
   g.font = `bold ${size}px "BIZ UDGothic","MS Gothic",Meiryo,monospace`
   g.textAlign = align

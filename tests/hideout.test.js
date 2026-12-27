@@ -12,6 +12,11 @@ import { roomAt } from '../src/town.js'
 const now = Date.UTC(2026, 11, 27, 3)
 const strict = (money, op, pose, at = now) => act(money, op, { now: at, strict: true, pose, random: () => .5 })
 
+test('a cartridge that is said to lie in a lane does not lie on the beach behind the hedge', () => {
+  const c = carts.find(c => c.id === 'cross')
+  assert.equal(roomAt(...c.spots[0]), 'street')
+  assert.equal(roomAt(...c.spots[1]), 'sea')
+})
 test('the locks of a terminal can always be opened', () => {
   for (let seed = 1; seed < 60; seed++) for (const size of [4, 5]) {
     const random = seeded(seed * 7 + size), c = cipher(size, 4, random)

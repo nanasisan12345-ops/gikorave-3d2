@@ -1,5 +1,5 @@
 // レンガくずし: a ball, a cushion, and walls that get in the way.
-import { W, H, clamp, face, game, put, rect, text } from './kit.js'
+import { W, H, clamp, face, game, put, rect, text, keyNames } from './kit.js'
 
 const top = 16, bw = 24, bh = 9, left = 8, colors = ['#e8453c', '#f0a13a', '#ffd24a', '#4fae7a', '#4a7ae8', '#a765d8', '#aeb6c8']
 // 1 to 6: gone with one hit, 7: needs two.
@@ -74,7 +74,7 @@ function create(random) {
     for (const f of gifts) { rect(g, f.x - 7, f.y - 5, 14, 11, f.k === '長' ? '#4a7ae8' : '#4fae7a'); text(g, f.k, f.x, f.y + 1, '#fff', 9, 'center') }
     rect(g, 0, 0, W, top, '#10101c')
     text(g, 'タマ×' + s.lives, 5, 8); text(g, (s.stage + 1) + '面', W / 2, 8, '#ffe08a', 9, 'center'); text(g, String(s.score).padStart(5, '0'), W - 5, 8, '#fff', 9, 'right')
-    if (held) text(g, 'Aで はじく', W / 2, 140, s.t >> 4 & 1 ? '#fff' : '#ffe08a', 10, 'center')
+    if (held) text(g, keyNames('Aで はじく'), W / 2, 140, s.t >> 4 & 1 ? '#fff' : '#ffe08a', 10, 'center')
   }
   s.see = () => ({ x, balls, blocks, held })
   wall()

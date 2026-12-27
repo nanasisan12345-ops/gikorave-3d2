@@ -63,7 +63,28 @@ function den(p, updates) {
   const way = stationGate[15]
   pierced(k, wall, -X, X, -Z, [way.x, 0, way.w * 2, 2.05])
   place(k, 'hacker-stairdown', way.x, 0, -Z)
-  k.group(0, 0, 0, Math.PI, () => wallRun(k, wall, -X, X, -Z - beyond))
+  // The near wall only shows from within, so that the camera can stand behind it. All that hangs
+  // flat on it is one-sided like the wall; the cables are put away when the camera is out there.
+  k.group(0, 0, 0, Math.PI, () => {
+    wallRun(k, wall, -X, X, -Z)
+    k.plane(0, .07, -Z + .02, 2 * X, .14, flat('#2b2740'))
+    for (const s of [-1, 1]) k.plane(s * (X - .09), h / 2, -Z + .02, .18, h, flat(post))
+    for (const [i, [a, b]] of [[-X, -1.45], [-1.45, 1.45], [1.45, X]].entries()) k.plane((a + b) / 2, h - .06, -Z + .03, b - a - .06, .055, flat(i % 2 ? violet : green, { fog: false }))
+    const hang = (x, y, w, v, rim, draw) => { k.plane(x, y, -Z + .02, w + .1, v + .1, flat(rim)); k.plane(x, y, -Z + .03, w, v, sheet(w, v, draw, 160)) }
+    // A banner with the mark of the den between two smaller sheets.
+    hang(0, 1.82, 3.0, 1.75, '#1a1626', (r, t, c) => {
+      r(0, 0, 3, 1.75, '#1d1830'); for (let i = 0; i < 30; i++) r(i * .1, 0, .006, 1.75, '#2b2446'); for (let i = 0; i < 18; i++) r(0, i * .1, 3, .006, '#2b2446')
+      c.strokeStyle = green; c.lineWidth = .05; c.lineJoin = 'round'; c.beginPath()
+      for (const [i, [x, y]] of [[.98, 1.12], [.93, .3], [1.24, .52], [1.76, .52], [2.07, .3], [2.02, 1.12], [1.5, 1.34]].entries()) i ? c.lineTo(x, y) : c.moveTo(x, y)
+      c.closePath(); c.stroke()
+      t('>', 1.27, .86, .34, green, { font: mono }); t('_', 1.73, .8, .34, violet, { font: mono })
+      t('GIKO HACKERS', 1.5, 1.56, .2, '#cdbcff', { font: mono })
+    })
+    hang(-2.75, 1.85, .95, 1.3, '#3a2f2a', (r, t) => { r(0, 0, .95, 1.3, '#d9d2bd'); r(.07, .07, .81, .5, '#3a2f6a'); r(.2, .2, .55, .24, '#49c87a'); t('月夜の集会', .475, .74, .14, '#2b2740'); t('毎晩 ひまな人', .475, .95, .1, '#6a4a3a'); t('おやつ 持参', .475, 1.12, .1, '#6a4a3a') })
+    hang(2.75, 1.85, .95, 1.3, '#23202e', (r, t) => { r(0, 0, .95, 1.3, '#101a24'); for (let i = 0; i < 9; i++) r(.1, .3 + i * .1, .15 + (i * 37 % 60) / 100, .035, i % 3 ? '#3f8f6a' : '#8a6ad0'); t('本日の作業', .475, .16, .12, '#ffd24a') })
+  })
+  k.glow(0, 1.85, Z - .5, 3.4, 0x8a6ad0, .12); k.light(0, .012, Z - 1.1, 5, 3, 0xa765ff, .3)
+  const near = [moving(k, root, 'wires', 0, h - .2, Z, Math.PI), moving(k, root, 'wires', -2.9, h - .2, Z, Math.PI), moving(k, root, 'wires', 2.9, h - .2, Z, Math.PI), moving(k, root, 'coil', 1.9, 0, Z - .55, 2)]
   for (const [x, w] of [[(-X + way.x - way.w) / 2, way.x - way.w + X], [(X + way.x + way.w) / 2, X - way.x - way.w]]) { box(x, .07, -Z + .02, w, .14, .04, '#2b2740'); g.overhead(x, -90 - Z, w, .1, 6, 0) }
   for (const s of [-1, 1]) box(s * (X - .02), .07, beyond / 2, .04, .14, long, '#2b2740')
   for (const s of [-1, 1]) box(s * (X - .05), h / 2, -Z + .05, .18, h, .18, post)
@@ -185,9 +206,10 @@ function den(p, updates) {
     alarm(until) { alarm = until },
     dispose() { clear(root); for (const s of [code, tv, tube]) { s.map.dispose(); s.material.dispose() } },
   }
-  updates.push(time => {
+  updates.push((time, night, lamps, weather, person, season, eye) => {
     const dt = Math.min(.1, Math.max(0, time - clock))
     clock = time
+    for (const m of near) m.visible = !(eye?.z > Z - 90.3)
     // The book leans out, the lock gives, and then the case rolls aside.
     const t = time - pulled, lean = t < 0 || t > 1.7 ? 0 : t < .35 ? t / .35 : t > 1.2 ? (1.7 - t) / .5 : 1
     tome.rotation.x = .62 * lean * lean * (3 - 2 * lean)

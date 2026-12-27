@@ -113,7 +113,6 @@ test('the player lies exactly on the screen of every room and is never smaller t
 })
 
 test('five rooms, none like another: every seat can be walked to and stands on its step', () => {
-  assert.equal(rooms.length, cinemaFirst + 5)
   assert.equal(new Set(plans.map(p => [p.w, p.d, p.high, p.seats.length].join())).size, 5)
   for (const h of every) {
     const plan = plans[h], listed = rooms[cinemaFirst + h], show = programme(at(20, 1), null, h)

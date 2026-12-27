@@ -1332,7 +1332,7 @@ test('all stores have a menu, an activity, the bath or the studio controls',asyn
 })
 
 test('the north street and physical wings connect the spawn to all room exits',async()=>{
-  const {rooms,streetExit,neighbors,wings,cinemaFirst}=await import('../src/room-list.js')
+  const {rooms,streetExit,neighbors,wings,cinemaFirst,cinemaRooms}=await import('../src/room-list.js')
   const {northStreet}=await import('../src/north.js')
   const root=new T.Group(),layout=new Ground(),models=new Kit(root)
   const core=town(models,layout,root)
@@ -1345,11 +1345,11 @@ test('the north street and physical wings connect the spawn to all room exits',a
   assert.equal(layout.doors.at(-1).index,30)
   const {southStreet}=await import('../src/south-street.js')
   southStreet(models,layout,root)
-  assert.equal(layout.doors.at(-1).index,33,'the newest door is the last one')
+  assert.equal(layout.doors.at(-1).index,40,'the newest door is the last one')
   assert(!layout.can(hallSite.x-1,hallSite.z))
   const spawn={x:0,z:13}, reachable=new Set([28])
   const entrances=layout.doors.filter(d=>d.index!=null || wings[d.name]!=null)
-  assert.equal(entrances.length,16)
+  assert.equal(entrances.length,17)
   for(const d of entrances){
     assert.equal(layout.doorAt(d),d,d.name)
     // Still offered when the visitor walks right up to a shop door.
@@ -1364,7 +1364,7 @@ test('the north street and physical wings connect the spawn to all room exits',a
   for(const i of reachable)for(const next of neighbors[i]??[])reachable.add(next)
   for(const [i,list] of Object.entries(neighbors))for(const n of list)assert(neighbors[n].includes(+i)||+i===28||n===28,i+' and '+n)
   // The five film rooms open from the lobby of 星空シネマ.
-  for(let i=cinemaFirst;i<rooms.length;i++){assert.equal(streetExit(i,layout.doors).name,'星空シネマ');reachable.add(i)}
+  for(let i=cinemaFirst;i<cinemaFirst+cinemaRooms;i++){assert.equal(streetExit(i,layout.doors).name,'星空シネマ');reachable.add(i)}
   for(const {name,i} of rooms){
     const exit=streetExit(i,layout.doors)
     assert(reachable.has(i) && exit && layout.can(exit.x,exit.z),name)

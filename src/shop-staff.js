@@ -8,6 +8,7 @@ import { perform } from './gestures.js'
 import { footHeight } from './town.js'
 import { mall } from './quarter.js'
 import { keeperAt } from './tackle-plan.js'
+import { clerk } from './bowling-plan.js'
 
 const half = Math.PI / 2
 const dress = (clothes, color, hat = 0, face = 0, neck = 0) => [hat, face, neck, clothes, 0, 0, 0, color]
@@ -36,6 +37,7 @@ export const crews = {
     { name: '文', type: 'holly', x: -3.75, z: -3.75, dir: 0, step: .36, outfit: dress(2, 1, 0, 0, 1), line: 'いらっしゃいませ。番号札をとって、おかけになってお待ちくださいね。' },
     { name: 'ほたる', type: 'bunny', x: 1.95, z: -3.7, dir: 0, step: .1, outfit: dress(2, 1), line: 'こんにちは。ゆっくりご相談くださいね。' },
   ],
+  40: [{ name: 'ピンキー', type: 'blush', x: clerk.x, z: clerk.z, dir: -half, step: .30, outfit: dress(2, 4, 1), line: 'いらっしゃいませ、しおさいボウルへ！ あいているレーンの前で「投げる」を押してくださいね。' }],
   32: [{ name: 'ぴこ', type: 'penguin', x: 2.45, z: -4.55, dir: 0, outfit: dress(2, 3, 1), line: 'メダル落としは、上の皿が前へ出たときがねらい目ですよ！', hush: 'その小判ですか？ さあ、当店ではちょっと……。ただ、店を出て向かって右のお店に行かれる方が多いですね' }],
 }
 // Outside. The stalls have a deep bay behind the counter; the window shops have
@@ -62,7 +64,7 @@ export function shopStaff(ground) {
     return Object.assign(actor(s.name, avatarIndex(s.type), s.x, s.z, { npc: true, dir: s.dir ?? half, phase: i * 1.9, outfit: s.outfit, stand: y, line: s.line }), { keeper: true, shop: s.stall ?? s.counter })
   })
   // Two figures serve every room; only one room is ever open.
-  const indoors = [0, 1].map(i => Object.assign(actor('店員', 0, 0, -90, { npc: true, hidden: true, phase: i * 2.3 }), { keeper: true, indoor: true }))
+  const indoors = [0, 1].map(i => Object.assign(actor('店員', 0, 0, -90, { npc: true, hidden: true, room: 'inside', phase: i * 2.3 }), { keeper: true, indoor: true }))
   const wood = new T.MeshLambertMaterial({ color: '#8a5a36' })
   let meal = null
   return {

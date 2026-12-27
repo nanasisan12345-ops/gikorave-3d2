@@ -84,7 +84,7 @@ export function exitPanel(k,depth,trim,text='出 口'){
   panel(0,2.94,.079,width+.08,.431,edge)
   panel(0,2.94,.084,width,.36,label(text,paper,trim))
 }
-export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window='海',dim=false,shell,surface,sideWindow,sidePassage,open},build) {
+export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window='海',dim=false,shell,surface,sideWindow,sidePassage,open,under=-.09},build) {
   const group=new T.Group(),g=new Ground(),k=new Kit(group)
   const X=w/2,Z=d/2
   g.bounds={x:X-.10,z:Z-.03}
@@ -222,7 +222,7 @@ export function furnish(scene,{wall,trim,w=13,d=12,sky=false,tatami=false,window
   }
   const props={X,Z,k,g,box,ball,cyl,plane,beam,block,tag,poster,bench,desk,cup,bottle,plant,shelf,mats}
   const view=!shell && !sideWindow && window && painting(window)
-  if(!open)k.ground(0,-.09,-90,70,sidePassage?d:70,flat('#291c24'))
+  if(!open)k.ground(0,under,-90,70,sidePassage?d:70,flat('#291c24'))
   if(!sidePassage&&!open)g.overhead(0,-90-Z,w,.08,6,0)
   if(!open)g.sides=[-1,1].map(s=>g.overhead(s*X,-90,.08,d,6,0))
   k.group(0,0,-90,0,()=>{

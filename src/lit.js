@@ -18,7 +18,7 @@ const speckle = () => {
 }
 // `cloth`: a texture laid out over the floor, one repeat for `span` metres. `house` and `screen` are the
 // levels of the two kinds of light; `tint` is the colour of the picture that is running.
-export function litMaterial({ cloth, span = 1.6, gloss = 1, house, screen, tint, shine = 1, bright = 1.5, fill = [.05, .045, .05], side = T.FrontSide } = {}) {
+export function litMaterial({ cloth, span = 1.6, gloss = 1, house, screen, tint, shine = 1, bright = 1.5, fill = [.05, .045, .05], side = T.FrontSide, round = false } = {}) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, envMap: surroundings(), envMapIntensity: shine, metalness: 1, roughness: 1, fog: false, side })
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, { house, screenLight: screen, tint, grain: { value: speckle() }, cloth: { value: cloth ?? speckle() }, span: { value: 1 / span }, gloss: { value: gloss } })
@@ -33,11 +33,11 @@ ${cloth ? 'if(vFinish.y>.99)diffuseColor.rgb=texture2D(cloth,vAt.xz*span).rgb;el
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=vColor*vFinish.z*(.12+.88*house);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 vec3 falls=(vLight.rgb*${bright.toFixed(2)}+vec3(${fill.join()}))*house+tint*(vLight.a*screenLight);
-reflectedLight.directDiffuse=reflectedLight.directSpecular=vec3(0.); // the sun outside has no say here
+${round ? 'falls*=.34+.46*max(0.,normal.y)+.40*max(0.,normal.z); // no light was measured for things that move\n' : ''}reflectedLight.directDiffuse=reflectedLight.directSpecular=vec3(0.); // the sun outside has no say here
 reflectedLight.indirectDiffuse=diffuseColor.rgb*(1.-metalnessFactor)*falls;
 reflectedLight.indirectSpecular*=(.12+1.5*dot(falls,vec3(.3,.5,.2)));`)
   }
-  m.customProgramCacheKey = () => 'lit' + [!!cloth, bright, fill]
+  m.customProgramCacheKey = () => 'lit' + [!!cloth, bright, fill, round]
   return m
 }
 export const lit = (name, material) => {

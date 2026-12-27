@@ -1,0 +1,65 @@
+/* しおさいボウル: the score sheet above, the ball and the strength below. */
+#bowl .gtTop [data-win] { display:none; }
+#bowl .gtTop { width:min(430px,100%); gap:8px; }
+#bowl .gtTop.quiet span { visibility:hidden; }
+#bowl .gtTop button { padding:0 12px; }
+#bowl { justify-content:flex-start; }
+#bowl .gtBar { margin-top:auto; width:min(560px,100%); gap:8px; }
+#bowl .gtBanner { top:36%; pointer-events:none; }
+#bowl .gtBanner.plain strong { font-size:clamp(26px,6vw,46px); }
+#bowl .gtBanner.big strong { font-size:clamp(40px,11vw,92px); }
+.bwSheet { align-self:center; display:grid; gap:3px; width:min(880px,100%); margin-top:7px; }
+.bwRow { display:grid; grid-template-columns:minmax(0,112px) 1fr 52px; align-items:center; gap:6px; padding:2px 8px 2px 10px; border-radius:9px; color:#e9efff; background:#0f1c3ddb; }
+.bwRow.on { background:#23427cf0; box-shadow:inset 4px 0 0 #ffd76a; }
+.bwRow strong { text-align:left; overflow:hidden; font-size:13px; white-space:nowrap; text-overflow:ellipsis; }
+.bwRow.self strong { color:#ffe08a; }
+.bwRow u { font-size:20px; font-weight:900; text-align:right; text-decoration:none; color:#ffd76a; }
+.bwCells { display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr)); }
+.bwCells span { display:grid; grid-template-rows:16px 17px; min-width:0; border-left:1px solid #ffffff2b; text-align:center; }
+.bwCells span:last-child { border-right:1px solid #ffffff2b; }
+.bwCells span i { all:unset; display:flex; justify-content:space-evenly; font-size:13px; font-weight:800; line-height:16px; color:#fff; }
+.bwCells em { font-style:normal; }
+.bwCells span b { font-size:12.5px; line-height:16px; color:#a8d8ff; }
+.gtBar .bwSay { position:relative; justify-content:center; align-self:center; justify-self:center; min-height:0; padding:7px 18px; border-radius:14px; color:#fff2cf; background:#131a30e0; overflow:hidden; }
+.gtBar .bwSay[hidden] { display:none; }
+.bwSay b { font-size:14px; line-height:1.35; text-align:center; }
+.bwSay i { all:unset; position:absolute; left:0; right:0; bottom:0; height:3px; background:#ffd76a; transform-origin:left; }
+.bwBalls button { flex:1; min-width:0; min-height:50px; display:flex; align-items:center; justify-content:center; gap:7px; padding:0 4px; color:#fff; background:#131a30e0; border-radius:14px; }
+.bwBalls button[aria-pressed=true] { background:#2b4a86; box-shadow:inset 0 0 0 2px #ffd76a; }
+.bwBalls i { all:unset; flex:none; width:28px; height:28px; border-radius:50%; background:radial-gradient(circle at 34% 28%,#fff 0 6%,transparent 24%),radial-gradient(circle at 60% 40%,#0008 0 7%,transparent 8%),var(--ball); }
+.bwBalls b { font-size:15px; }
+.gtBar .bwGo { flex-direction:column; gap:8px; }
+.bwGo[hidden], .bwBalls[hidden] { display:none; }
+.gtBar .bwThrow { position:relative; width:100%; min-height:72px; overflow:hidden; border-radius:20px; color:#fff; background:linear-gradient(#d94a41,#a51f24); box-shadow:inset 0 2px 0 #ffb9a8,0 4px 0 #64101a; touch-action:none; }
+.bwThrow > b { position:relative; font-size:20px; text-shadow:0 1px 3px #0009; pointer-events:none; }
+.bwThrow.held { background:#2a1420; box-shadow:inset 0 0 0 2px #ffd76a; }
+.bwPower { position:absolute; inset:0; pointer-events:none; }
+.bwPower::after { content:''; position:absolute; inset:0 0 0 86%; background:#ff2f2f55; border-left:2px solid #ffc3b8; opacity:0; }
+.bwThrow.held .bwPower::after { opacity:1; }
+.bwPower i { all:unset; position:absolute; inset:0; transform:scaleX(0); transform-origin:left; background:linear-gradient(90deg,#2aa8c9,#35c98a 50%,#f1c33f 80%,#f0622f); }
+.bwThrow:not(.held) .bwPower i { opacity:0; }
+.bwPower.red i { background:#ee3a30; }
+.bwSpin { position:relative; display:flex; justify-content:space-between; align-items:center; width:100%; height:38px; box-sizing:border-box; padding:0 14px; border-radius:19px; pointer-events:auto; touch-action:none; cursor:ew-resize; color:#dfe8ff; background:linear-gradient(90deg,#3357a8,#131a30 46%,#131a30 54%,#3357a8); }
+.bwSpin small { font-size:12px; pointer-events:none; }
+.bwSpin i { all:unset; position:absolute; left:50%; top:50%; width:28px; height:28px; margin:-14px; border-radius:50%; pointer-events:none; background:#f6f1e2; box-shadow:0 0 0 3px #0007,inset 0 -4px 0 #cdbf9f; }
+.bwSpin.on i { background:#ffd76a; }
+.bwPanel .cdSets { margin-bottom:8px; }
+.cdPanel .bwPoints { min-width:52px; text-align:right; font-size:16px; font-weight:900; color:#ffd76a; }
+@media(max-width:699px) {
+  .bwRow { grid-template-columns:minmax(0,1fr) 46px; padding:1px 8px 1px 10px; }
+  .bwRow .bwCells { display:none; }
+  .bwRow.on { padding-block:3px; }
+  .bwRow.on .bwCells { display:grid; grid-column:1/-1; order:3; }
+  .bwRow strong { font-size:12.5px; } .bwRow u { font-size:16px; }
+  .bwSheet:has(.bwRow:nth-child(2)) .bwRow:not(.on) { width:100%; box-sizing:border-box; }
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #bowl .gtTop, #bowl .gtBar { width:min(270px,38vw); }
+  #bowl .gtTop span { display:none; } #bowl .gtTop { justify-content:flex-end; background:none; box-shadow:none; }
+  .bwSheet { position:absolute; left:8px; top:8px; width:calc(62vw - 40px); margin:0; }
+  .bwRow { grid-template-columns:minmax(0,76px) 1fr 40px; } .bwRow .bwCells { display:grid; grid-column:auto; order:0; }
+  .bwCells span { grid-template-rows:13px 14px; } .bwCells span i, .bwCells span b { font-size:11px; line-height:13px; }
+  .gtBar .bwThrow { min-height:56px; } .bwThrow > b { font-size:16px; } .bwBalls button { min-height:42px; flex-direction:column; gap:0; } .bwBalls i { width:18px; height:18px; } .bwBalls b { font-size:12px; }
+  #bowl .gtBanner { left:31%; }
+}
+.bwPanel .bwBest{color:#ffd86b;font-weight:700}

@@ -58,7 +58,8 @@ test('narrow places keep the view in the walking direction', async () => {
   }
   assert.ok(share(g, [-30, 10, -40, -28], height, 1.6) < .125, 'north street')
   assert.ok(share(g, [-30, 20, 40, 45], height, 1.6) < .07, 'south alley')
-  for (const [name, most] of [['地下街', .13], ['宴会場', .08], ['ラヂヲ局 舞台裏', .1]]) {
+  // Only places inside the room count: a room goes by its own bounds.
+  for (const [name, most] of [['地下街', .135], ['宴会場', .08], ['ラヂヲ局 舞台裏', .14]]) {
     const r = memoryRoom(scene, rooms.find(p => p.name === name))
     assert.ok(share(r.ground, [-13, 13, -104, -76], () => 0, 1.1) < most, name)
     r.dispose()

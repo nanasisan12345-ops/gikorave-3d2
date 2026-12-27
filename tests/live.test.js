@@ -206,8 +206,8 @@ test('no TURN response survives a move while waiting for the provider', async ()
   assert.ok(!JSON.stringify(guest.inbox).includes('temporary'))
 })
 
-test('the relay accepts every outdoor area a player can walk into', () => {
-  const rooms = new Set()
+test('the relay accepts every room and every outdoor area a player can walk into', async () => {
+  const { rooms: indoors } = await import('../src/room-list.js'), rooms = new Set(indoors.map(r => r.id))
   for (let x = -79; x <= 79; x++) for (let z = -109; z <= 79; z++) rooms.add(roomAt(x, z))
   assert.ok(rooms.has('jinja') && rooms.has('sea') && rooms.has('island'))
   const live = new RoomLive({ members: () => [], broadcast: () => {} }, {})

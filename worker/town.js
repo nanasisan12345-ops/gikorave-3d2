@@ -23,6 +23,7 @@ import { NoticeWall } from './notices.js'
 import { Bank, shelf } from './bank.js'
 import { Matches, shogiRules } from './matches.js'
 import { Cards } from './cards.js'
+import { Bowling } from './bowling.js'
 import { Easel } from './easel.js'
 import { Dome } from './dome.js'
 import { Hideout } from './hideout.js'
@@ -50,6 +51,7 @@ export class Town extends DurableObject {
   matches = new Matches(this)
   shogi = new Matches(this, shogiRules)
   cards = new Cards(this)
+  bowling = new Bowling(this, this.ctx.storage.kv)
   easel = new Easel(this, this.ctx.storage.kv)
   dome = new Dome(this, this.ctx.storage.kv)
   hideout = new Hideout(this)
@@ -125,6 +127,7 @@ export class Town extends DurableObject {
       this.matches.leave(ws,member)
       this.shogi.leave(ws,member)
       this.cards.leave(member)
+      this.bowling.leave(member)
       if (member.purse) this.bank.leave(ws,member,Date.now())
     }
     this.live.close(ws, member, true)
@@ -150,6 +153,7 @@ export class Town extends DurableObject {
     this.matches.expire(now)
     this.shogi.expire(now)
     this.cards.wake()
+    this.bowling.wake()
     this.purses?.flush(now)
     const reports = await this.ctx.storage.get('reports')
     const retained = reports?.filter((r) => r.at + 86400000 > now) ?? []
@@ -196,6 +200,12 @@ export class Town extends DurableObject {
       ws.serializeAttachment(state)
       if (raw.length > 384 || state.tableActions > 40) return
       return this.cards.handle(ws, state, msg)
+    }
+    if (state.id && msg?.type === 'bowling') {
+      state.tableActions = (state.tableActions || 0) + 1
+      ws.serializeAttachment(state)
+      if (raw.length > 192 || state.tableActions > 40) return
+      return this.bowling.handle(ws, state, msg)
     }
     if (state.id && msg?.type === 'easel') {
       state.tableActions = (state.tableActions || 0) + 1
@@ -330,6 +340,7 @@ export class Town extends DurableObject {
       this.live.handle(ws, state, msg, now)
       if (msg.op === 'room') {
         this.cards.moved(ws)
+        this.bowling.moved(ws)
         this.easel.moved(ws, now)
         this.dome.moved(ws, now)
         this.hideout.moved(ws, now)
@@ -373,7 +384,7 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, easel: true, dome: true, hideout: true, karaoke: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, bowling: true, easel: true, dome: true, hideout: true, karaoke: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
         match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose

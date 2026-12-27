@@ -84,7 +84,7 @@ export function tickNPC(p, dt, t, ground, player) {
     p.dir = Math.atan2(dx, dz)
     p.action = 'walk'
   }
-  p.room = roomOf(p)
+  p.room = ground.bounds ? 'inside' : roomOf(p)
 }
 export function stride(p, dt, ground, x, z, fast) {
   if (!x && !z) {
@@ -95,5 +95,5 @@ export function stride(p, dt, ground, x, z, fast) {
     step = dt * (fast ? 6.4 : 3.68)
   p.action = ground.advance(p, (x / dist) * step, (z / dist) * step) > 0 ? 'walk' : 'idle'
   p.dir = Math.atan2(x, z)
-  p.room = roomOf(p)
+  p.room = ground.bounds ? 'inside' : roomOf(p)
 }

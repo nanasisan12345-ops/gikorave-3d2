@@ -20,33 +20,35 @@ town(k, g, root)
 const before = g.doors.length, seats = g.seats.length, { floors, tick } = southStreet(k, g, root)
 const way = (from, to) => { const r = g.route(from, to), end = r.at(-1); return !!end && Math.hypot(end.x - to.x, end.z - to.z) < .4 && r.every(p => g.can(p.x, p.z, .3)) }
 
-test('the green shop keeps its number, and the bank is the newest door', () => {
+test('the green shop keeps its number, and the newest doors are the bank and the bowling hall', () => {
   const names = g.doors.map(d => d.name)
   assert.equal(names.indexOf('緑の店') - names.indexOf('たこ焼き'), 1)
   assert.equal(names.indexOf('夕映え') - names.indexOf('緑の店'), 1)
   assert.equal(names.indexOf('緑の店'), 32)
-  assert.equal(g.doors.length, before + 1)
-  assert.equal(g.doors.at(-1).index, 33)
-  assert.equal(streetExit(33, g.doors), g.doors.at(-1))
+  assert.equal(g.doors.length, before + 2)
+  assert.deepEqual(g.doors.slice(-2).map(d => d.index), [33, 40])
+  assert.equal(streetExit(33, g.doors), g.doors.at(-2))
+  assert.equal(streetExit(40, g.doors), g.doors.at(-1))
+  assert.equal(rooms[40].name, 'しおさいボウル')
   assert.equal(rooms[33].name, '銀行')
   assert.ok(g.seats.length > seats)
   assert.equal(floors.length, 2)
 })
 
 test('the lane and the whole south street can be walked, the plots and yards cannot', () => {
-  const start = places[0], bank = g.doors.at(-1), green = g.doors.find(d => d.name === '緑の店')
-  for (const to of [bank, green, { x: 9.7, z: 62.4 }, { x: -38, z: 62 }, { x: -23.5, z: 52 }]) {
+  const start = places[0], [bank, bowl] = g.doors.slice(-2), green = g.doors.find(d => d.name === '緑の店')
+  for (const to of [bank, bowl, green, { x: 9.7, z: 62.4 }, { x: -38, z: 62 }, { x: -23.5, z: 52 }]) {
     assert.ok(way(start, to), JSON.stringify(to))
     assert.ok(way(to, start), JSON.stringify(to))
   }
   for (let x = lane.x0 + 1.2; x < lane.x1 - 1; x += .4) for (let z = 46.6; z < 60; z += .4) assert.ok(isSouth(x, z) || z < 46.7)
   // Nothing stands in the middle of the lane or of the roadway.
   for (let z = 44.5; z < 66; z += .25) for (const x of [-24.6, -23.54, -22.5]) assert.ok(g.can(x, z), x + ',' + z)
-  for (let x = -37.5; x < 7; x += .25) for (const z of [63.4, 64.2, 65]) assert.ok(g.can(x, z), x + ',' + z)
+  for (let x = -41.5; x < 7; x += .25) for (const z of [63.4, 64.2, 65]) assert.ok(g.can(x, z), x + ',' + z)
   for (const p of plots) assert.ok(!g.can(p.x, p.side === 'north' ? south.z0 - 3 : south.z1 + 3), p.use)
   for (const x of [-28.5, -18.4, -10, 3]) assert.ok(!g.can(x, 52.6))
-  assert.ok(!g.can(11, 64.2) && !g.can(-42.4, 62))
-  for (const d of [bank, green]) {
+  assert.ok(!g.can(11, 64.2) && !g.can(-43.2, 62))
+  for (const d of [bank, bowl, green]) {
     assert.equal(g.doorAt(d), d)
     const near = { x: d.x - .5 * Math.sin(d.yaw), z: d.z - .5 * Math.cos(d.yaw) }
     assert.equal(g.doorAt(near), d)

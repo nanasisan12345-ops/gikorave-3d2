@@ -65,7 +65,7 @@ export const arena = {
 // Behind the south alley. Arrive before the bank, with the lane at one's back.
 export const southWay = {
   id: 'street', name: '南通り', x: -21.5, z: 62.4, yaw: 2.8, pitch: .2, zoom: 7.5,
-  hint: '西の商店街の南。アーチを抜けると銀行と緑の店、東の端に海',
+  hint: '西の商店街の南。銀行、緑の店、西の端にボウリング場、東の端に海',
 }
 export const destinations = [...places, harbor, fair, brook, mill, arena, southWay]
 export const wharf = {
@@ -236,7 +236,8 @@ export class Ground {
       (!b.radius || (x - b.x) ** 2 + (z - b.z) ** 2 < (b.radius + r) ** 2)
     if (x > 47) return onIsland(x, z, r) && !this.solids.some(blocked)
     if (x > 20 && z > 8 && inInlet(x, z, r)) return false
-    if (z < -80)
+    // A long room reaches past the back of the school yard, so it goes by its own bounds.
+    if (this.bounds || z < -80)
       return (inPassage(this.flight,x,z,r) || onBalcony(this.balcony,x,z,r) || Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r) && !this.solids.some(blocked)
     const town = (x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 45 - r) ||
       (x >= -31.48 + r && x <= 4.02 - r && z >= schoolLine + r && z <= -30) || (x < -30 && inShrine(x, z, r)) || inLane(x, z, r) || inSouth(x, z, r)
@@ -326,10 +327,10 @@ export class Ground {
     const key = (x, z) => x * 512 + z,
       // The roof of the bar has a grid of its own, so nobody below is sent up to it.
       g = islet ? (this.islandGrid ??= new Map()) : roof ? (this.roofGrid ??= new Map()) : (this.grid ??= new Map())
-    const indoor = from.z < -80
+    const room = this.bounds, indoor = !!room || from.z < -80, far = Math.ceil(Math.max(9, room?.z ?? 0) * 2)
     if (!g.size)
       for (let i = islet ? 95 : indoor ? -24 : -160; i <= (islet ? 125 : indoor ? 25 : 89); i++)
-        for (let j = islet ? -68 : indoor ? (this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? -162 : 146); j++) {
+        for (let j = islet ? -68 : indoor ? Math.min(-180-far,this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? far-180 : 146); j++) {
           const x = i * 0.5,
             z = j * 0.5
           if (onDeck(x, z) === roof && this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })

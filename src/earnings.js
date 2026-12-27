@@ -17,6 +17,7 @@ export const works = {
   daihinmin: { name: '大貧民で2位まで', pay: '4〜12', most: 12, times: 3, town: true },
   uno: { name: 'UNOで2位まで', pay: '4〜12', most: 12, times: 3, town: true },
   nekojara: { name: 'ネコジャラで上がる', pay: '8〜10', most: 10, times: 3, town: true },
+  bowling: { name: 'しおさいボウル', pay: '2〜15', most: 15, times: 3, town: true },
   // Paid by its own action, which also hands out a file.
   crack: { name: 'アジトのハッキング', pay: '4〜12', most: 12, times: 3, town: true },
 }
@@ -40,6 +41,8 @@ export const amount = {
   scooping: balls => Math.min(10, balls),
   helping: right => [0, 3, 6, 10][right] ?? 0,
   daihinmin: cards, uno: cards,
+  // Ten frames, or three; with closed gutters it is practice.
+  bowling: ({ score, length, bumpers }) => { const n = length === 10 ? [60, 100, 130, 160, 200].filter(v => score >= v).length : score >= 60 ? 2 : score >= 25 ? 1 : 0, pay = [0, 3, 6, 9, 12, 15][n]; return bumpers ? Math.min(3, pay) : length === 10 ? pay : [0, 2, 5][n] },
   crack: level => targets[level]?.pay ?? 0,
   // A little more with a リーチ, because the hand can no longer be changed after it.
   nekojara: ({ place, n, reach }) => place === 0 && n === 4 ? 8 + (reach === true ? 2 : 0) : 0,

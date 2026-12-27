@@ -33,7 +33,7 @@ export function purse(storage, name) {
     slot: saved?.slot && typeof saved.slot === 'object' ? saved.slot : null,
     luck: saved?.luck && typeof saved.luck.game === 'string' ? { game: saved.luck.game, left: Math.min(luck.length, whole(saved.luck.left)) } : null,
     table: saved?.table ?? null, field: Array.isArray(saved?.field) ? saved.field : null, voyage: saved?.voyage && typeof saved.voyage === 'object' ? saved.voyage : null,
-    darts: { best: whole(saved?.darts?.best) }, beat: saved?.beat && typeof saved.beat === 'object' ? saved.beat : null, bonus: saved?.bonus && typeof saved.bonus === 'object' ? saved.bonus : null,
+    darts: { best: whole(saved?.darts?.best) }, bowl: { best: Math.min(300, whole(saved?.bowl?.best)) }, beat: saved?.beat && typeof saved.beat === 'object' ? saved.beat : null, bonus: saved?.bonus && typeof saved.bonus === 'object' ? saved.bonus : null,
     tilt: saved?.tilt && typeof saved.tilt === 'object' ? saved.tilt : null,
     retro: saved?.retro && typeof saved.retro === 'object' ? saved.retro : null,
     // How the plush balls lie in the crane.
@@ -122,6 +122,7 @@ export function purse(storage, name) {
     get days() { return money.days },
     // The best result at the dartboard of Bar 774.
     get darts() { return state.darts },
+    get bowl() { return state.bowl },
     // The best result of every song and level of GIKO BEAT.
     get beat() { return state.beat },
     get grip() { return state.grip },

@@ -21,6 +21,7 @@ import { loungeSurface } from './recline.js'
 import { dress } from './outfit.js'
 import { outfitArt } from './outfit-art.js'
 import { regularLook } from './regular-look.js'
+import { bowlingOf, swingArms } from './bowling-swing.js'
 import { drawKeeper, keeperLook, lookOf, suitPose, wornAt } from './keeper-look.js'
 const frames = new Map(), figure = type => type === 'keeper' ? keeperLook : type === 'regular' ? regularLook : characters[type]
 // A small library of keyed ink drawings. Local right is the direction of travel.
@@ -129,6 +130,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     if (side) p.splice(0, 12, 88, 126, 104, 146, 134, 139 + pull, 92, 126, 112, 142, 140, 134 + pull)
     else p.splice(0, 12, 66, 126, 62, 147, 88, 143 + pull, 122, 126, 127, 146, 102, 137 + pull)
   }
+  if (motion?.bowl) swingArms(p, motion.bowl, side, back)
   const gesture = motion?.gesture
   gestureArms(p, gesture, side, back)
   if (motion?.drink) {
@@ -222,7 +224,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
     if (
       profile ||
       (!back &&
-        (!motion || gesture || motion.rod || motion.dancing > 0 || motion.sitting > 0) &&
+        (!motion || gesture || motion.rod || motion.bowl || motion.dancing > 0 || motion.sitting > 0) &&
         ((i === 0 && p[4] > 58) || (i === 6 && p[10] < 130)))
     ) {
       pen(arm(i))
@@ -640,8 +642,10 @@ export function makeVisual(person, scene, visibility) {
         attachUmbrella(umbrella, motion.grip, person.robe ? keeperLook.size : characters[person.avatar].size, motion.sitting, mat.opacity)
       }
       const speech = !back && talking && !shot && Math.sin(time * 13) > 0.25
+      motion.bowl = bowlingOf(person, time)
       const active =
         rest ||
+        motion.bowl ||
         motion.gesture ||
         person.tipsy ||
         motion.drink ||
@@ -672,7 +676,7 @@ export function makeVisual(person, scene, visibility) {
       const slide = person.dj ? 0 : (move?.slide || 0) * motion.dancing
       const breath = 0.007 * (1 + Math.sin(time * 2.6 + person.phase))
       const lift =
-        (motion.gesture?.lift || 0) +
+        (motion.gesture?.lift || 0) + (motion.bowl?.low || 0) +
         (move?.lift || 0) * motion.dancing +
         motion.lift + hopHeight(person.hop, time) + motion.hic * .075 +
         breath * (1 - motion.walking) * (1 - motion.dancing)

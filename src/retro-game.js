@@ -2,7 +2,7 @@
 // in the town can be played here from then on. No poi in it, only a record of one's own.
 import { T, half } from './art.js'
 import { carts, owns } from './den-plan.js'
-import { cat, H, put, rect, text, W } from './retro/kit.js'
+import { cat, H, keyNames, put, rect, text, W } from './retro/kit.js'
 import { chip } from './retro/sound.js'
 import dash from './retro/dash.js'
 import bricks from './retro/bricks.js'
@@ -84,7 +84,7 @@ export function retroGame({ wallet, sound: audio, volume, leave }) {
   for (const n of ['pointerup', 'pointercancel']) pad.addEventListener(n, e => hold(e.pointerId, null))
   pad.addEventListener('contextmenu', e => e.preventDefault())
   const letGo = () => { for (const id of [...held.keys()]) hold(id, null); for (const k in down) down[k] = false; for (const k in fresh) fresh[k] = false }
-  const up = e => { if (keys[e.code]) lift(keys[e.code]) }
+  const up = e => { if (keys[e.code]) lift(keys[e.code]); if (e.code === 'KeyA') lift('a') }
 
   function menu() {
     play = null
@@ -115,7 +115,7 @@ export function retroGame({ wallet, sound: audio, volume, leave }) {
     letGo()
     $('.rtMenu').hidden = true
     $('.rtPlay').hidden = false
-    $('.rtHelp').textContent = games[i].help
+    $('.rtHelp').textContent = keyNames(games[i].help)
     sounds.tune(carts[i].id)
     sounds.play('coin')
   }
@@ -136,7 +136,7 @@ export function retroGame({ wallet, sound: audio, volume, leave }) {
       text(g, play.won ? 'クリア！' : 'ゲームオーバー', W / 2, 72, play.won ? '#ffe08a' : '#ff7a6a', 15, 'center')
       text(g, 'スコア ' + play.score, W / 2, 93, '#fff', 11, 'center')
       text(g, record ? '★ 新記録！' : 'ベスト ' + best, W / 2, 108, record ? '#ffe08a' : '#cfd4ff', 10, 'center')
-      if (Math.floor(time * 2) % 2) text(g, 'Aで もう一度', W / 2, 124, '#fff', 10, 'center')
+      if (Math.floor(time * 2) % 2) text(g, keyNames('Aで もう一度'), W / 2, 124, '#fff', 10, 'center')
     })
   }
   return {
@@ -183,7 +183,8 @@ export function retroGame({ wallet, sound: audio, volume, leave }) {
       while (rest >= step && !play.over) {
         rest -= step
         n++
-        play.step({ l: down.l, r: down.r, u: down.u, d: down.d, a: down.a || fresh.a, b: down.b || fresh.b, A: fresh.a, B: fresh.b, L: fresh.l, R: fresh.r, U: fresh.u, D: fresh.d })
+        // A key that was never pressed is false, not undefined: the games reckon with these.
+        play.step({ l: !!down.l, r: !!down.r, u: !!down.u, d: !!down.d, a: down.a || fresh.a, b: down.b || fresh.b, A: fresh.a, B: fresh.b, L: fresh.l, R: fresh.r, U: fresh.u, D: fresh.d })
         for (const k in fresh) fresh[k] = false
         for (const s of new Set(play.heard)) sounds.play(s)
       }
@@ -192,7 +193,8 @@ export function retroGame({ wallet, sound: audio, volume, leave }) {
     },
     key(e) {
       if (e.code === 'Escape') { e.preventDefault(); return play ? menu() : leave() }
-      const k = keys[e.code]
+      // Once the game is over, the key with the letter A does what the words say on a pad.
+      const k = over && e.code === 'KeyA' ? 'a' : keys[e.code]
       if (!k || !play || e.target?.tagName === 'BUTTON' && e.code === 'Enter') return
       e.preventDefault()
       if (!e.repeat) press(k)

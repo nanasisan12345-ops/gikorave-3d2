@@ -6,7 +6,8 @@
 // animations: many Windows computers have that set, and there the whole street stood still.
 import { T } from './art.js'
 import { hallSite } from './arcade-front.js'
-import { bankSite } from './south-plan.js'
+import { bankSite, bowlSite } from './south-plan.js'
+import { bowlingParts } from './bowling-front.js'
 import { marquee } from './cinema-front.js'
 
 const models = typeof embeddedCampus === 'undefined' ? null : embeddedCampus
@@ -355,6 +356,9 @@ export function livelyFronts(kit, root, doors) {
       wings.instanceMatrix.needsUpdate = true
     }
   })
+
+  // The bowling hall: the great pin turns, a ball rolls along the canopy.
+  if (doors.some(d => d.index === 40)) front(bowlSite.x, bowlSite.z, PI / 2, (g, put) => bowlingParts(g, put, shape))
 
   // The bank: sliding doors, the clock in its bay and the coin turning on the board.
   if (doors.some(d => d.index === 33)) front(bankSite.x, bankSite.z, PI, (g, put) => {

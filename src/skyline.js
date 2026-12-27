@@ -74,8 +74,9 @@ export function skyline(k,models) {
     const z=-39+i*7.15
     // The south street ends here. Only the towers behind it go on.
     if(i>12){
-      building(i%3===1?1:0,-51,z,half,1.05)
-      building(2,-60,z-2,half,.7+.4*Math.abs(Math.cos(i*3)))
+      // The bowling hall takes the place of two houses; what is behind it stands further back.
+      if(i<14||i>15)building(i%3===1?1:0,-51,z+(i<14?-1.2:1.6),half,1.05)
+      building(2,-64.5,z-2,half,.7+.4*Math.abs(Math.cos(i*3)))
       continue
     }
     // The shrine wood takes the north-west. Beyond it the towers stand back.

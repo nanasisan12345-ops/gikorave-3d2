@@ -16,8 +16,11 @@ const plans=[
  // The five rooms of the picture house, behind its lobby (src/cinema-plan.js).
  ['星空シネマ 1番 星の劇場',36,14,15],['星空シネマ 2番 オービット',60,18,20],['星空シネマ 3番 ソファシアター',18,10,9],
  ['星空シネマ 4番 名画座 ゆうなぎ',30,9,13],['星空シネマ 5番 黒猫館',22,11,12],
+ // The bowling alley at the west end of the south street (src/bowling-plan.js).
+ ['しおさいボウル',28,14,33],
 ]
-export const cinemaFirst=35
+export const cinemaFirst=35,cinemaRooms=5,bowlingRoom=40
+export const isCinema=i=>i>=cinemaFirst&&i<cinemaFirst+cinemaRooms
 export const rooms=plans.map(([name,count,w=13,d=12],i)=>({name,count,w,d,i,id:'door'+(60+i)}))
 // Where the list of rooms says nothing.
 export const unlisted=new Set([34])
@@ -33,8 +36,8 @@ export const neighbors={
 export const wings={開発局:2,ラヂヲ局:21}
 const frontDoors=[0,1,2,7,7,5,7,7,8,28,28,28,12,13,13,15,13,17,17,19,20,21,21,21,21,21,21,2,28,29,30,0,29,33,15]
 export function streetExit(index,doors){
-  if(index>=cinemaFirst&&rooms[index])return doors.find(d=>d.name==='星空シネマ')
-  const entry=frontDoors[index]
+  if(isCinema(index))return doors.find(d=>d.name==='星空シネマ')
+  const entry=index===bowlingRoom?bowlingRoom:frontDoors[index]
   if(entry==null)return
   if(entry===28)return subway
   return doors.find(d=>d.index===entry||wings[d.name]===entry)

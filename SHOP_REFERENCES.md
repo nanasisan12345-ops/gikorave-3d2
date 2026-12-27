@@ -407,3 +407,11 @@
 - 選曲リストの動画の配信元　カラオケ歌っちゃ王、Stingray Karaoke、Zoom Karaoke、MAGICSING。1本ずつ公式の埋め込みプレーヤーで始まることを確かめた。埋め込みを禁じている所（Sing King、KaraFun、TJ、KY など）の動画は使っていない。
 - アリランの譜面　[John Chambers の abc 集](https://abcnotation.com/tunePage?a=trillian.mit.edu/~jc/music/abc/Korea/Arirang_G/0000)。Amazing Grace とアリランは古くから伝わる歌。伴奏はどちらもこの街で合成している。
 - 部屋の画面とタブレットの編集用ファイルは assets/karaoke.blend。再生成は tools/blender/karaoke.py。
+
+## しおさいボウル（2026-12-27）
+- ピン　高さ15インチ、いちばん太い所4.75〜4.766インチ、重さ3ポンド6〜10オンス　[Bowling pin](https://en.wikipedia.org/wiki/Bowling_pin)、[BowlVersity](https://bowlingball.com/BowlVersity/bowling-pins)、[US8602906](https://patents.google.com/patent/US8602906)。
+- 球　直径8.5〜8.595インチ　[Bowling ball](https://en.wikipedia.org/wiki/Bowling_ball)。
+- レーンの寸法、曲がり方、ほかのボウリングゲームの操作の順番、屋上の大きなピンは [docs/BOWLING_PLAN.md](docs/BOWLING_PLAN.md) の「調べたもの」。
+- 店内の席・ボールの戻る台・受付　[Brunswick の席](https://brunswickbowling.com/bowling-centers/equipment-parts-supplies/center-operations/furniture/bowlers-area)、[Brunswick の施設計画](https://brunswickbowling.com/bowling-investment)、[Avondale Bowl](https://hospitalitydesign.com/news/f-b/avondale-bowl-chicago/)、[White Hutchinson](https://whitehutchinson.com/leisure/bowling.shtml)。
+- どれも検索結果の要約だけで確かめたもので、ページ全体は読んでいない。どの店も写していない。建物は南通りの区画に合わせて考えた。
+- 編集用ファイルは assets/bowling.blend（店内）と assets/bowlfront.blend（建物）。再生成は tools/blender/bowling.py と bowlfront.py。

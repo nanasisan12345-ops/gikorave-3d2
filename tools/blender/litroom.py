@@ -109,7 +109,7 @@ def dull(on):
         if 'Specular IOR Level' in b: b['Specular IOR Level'].default_value = 0 if on else .5
 
 
-def bake(o, mirror=None, samples=384, gain=1.0, screen=1.0):
+def bake(o, mirror=None, samples=384, gain=1.0, screen=1.0, clear=None, soften=None):
     """Measures the light at every corner of o a little inside its face, where no neighbour buries it."""
     me = o.data; n = len(me.loops)
     co = np.empty(len(me.vertices)*3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1,3)
@@ -127,6 +127,7 @@ def bake(o, mirror=None, samples=384, gain=1.0, screen=1.0):
         w = -pos[:,1] > mirror; pos[w,1] = -2*mirror-pos[w,1]; nn = nn.copy(); nn[w,1] *= -1
         # Floor and side walls close to the entrance wall: without its shadow, for it is often not there.
         w = (np.abs(nn[:,1]) < .5) & (-pos[:,1] > mirror-.5); pos[w,1] = -(mirror-.5)
+    if clear is not None: pos = clear(pos)  # what hangs on a wall must not darken the wall around it
     side = np.cross(nn, np.where(np.abs(nn[:,2:3])<.9, [[0,0,1]], [[1,0,0]])); side /= np.linalg.norm(side, axis=1, keepdims=True); other = np.cross(nn, side)
     e = .0016; tri = np.stack([pos+side*e, pos-side*e*.5+other*e*.87, pos-side*e*.5-other*e*.87], 1).reshape(-1,3)
     pm = bpy.data.meshes.new('Probe'); pm.from_pydata(tri.tolist(), [], np.arange(m*3).reshape(-1,3).tolist())
@@ -143,6 +144,7 @@ def bake(o, mirror=None, samples=384, gain=1.0, screen=1.0):
     for l, s in lamps: l.hide_render = s != 'house'
     dull(False); bpy.data.objects.remove(po, do_unlink=True)
     house, glow = out[0]*gain, out[1]*screen
+    if soften is not None: house, glow = soften(co[vi[first]], nn, house), soften(co[vi[first]], nn, glow)
     print('light', o.name, kind, m, 'corners; house mean', house.mean(0).round(3), 'max', house.max().round(2), 'screen mean', glow.mean().round(3), 'max', glow.max().round(2))
     store = lambda name, v: me.color_attributes.new(name, 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', np.column_stack([np.sqrt(np.clip(v/reach,0,1)), np.ones(m)]).astype(np.float32)[group].reshape(-1))
     store('house', house); store('screen', glow); me.color_attributes.active_color_index = 0; me.color_attributes.render_color_index = 0

@@ -168,6 +168,7 @@ export function townChat(player, scene, onExit, options) {
     options.match?.(null,null)
     options.shogi?.(null,null)
     options.cards?.disconnect()
+    options.bowling?.disconnect()
     options.easel?.disconnect()
     options.dome?.disconnect()
     options.hideout?.disconnect()
@@ -246,6 +247,7 @@ export function townChat(player, scene, onExit, options) {
         options.match?.(m.match,self.id)
         options.shogi?.(m.shogi ?? null,self.id)
         options.cards?.connect(self.id, !!m.cards)
+        options.bowling?.connect(self.id, !!m.bowling)
         options.easel?.connect(self.id, !!m.easel)
         options.dome?.connect(!!m.dome)
         options.hideout?.connect(!!m.hideout)
@@ -276,6 +278,8 @@ export function townChat(player, scene, onExit, options) {
         options.shogi?.(m.match, self?.id, m.reason)
       } else if (m.type === 'cards') {
         options.cards?.receive(m)
+      } else if (m.type === 'bowling') {
+        options.bowling?.receive(m)
       } else if (m.type === 'easel') {
         options.easel?.receive(m)
       } else if (m.type === 'dome') {
@@ -385,6 +389,11 @@ export function townChat(player, scene, onExit, options) {
     cards(payload) {
       if (!self || socket?.readyState!==1) return false
       send({type:'cards',...payload})
+      return true
+    },
+    bowling(payload) {
+      if (!self || socket?.readyState!==1) return false
+      send({type:'bowling',...payload})
       return true
     },
     easel(payload) {

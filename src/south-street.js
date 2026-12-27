@@ -5,6 +5,7 @@ import { lamp, bench, board, strand, lantern, rail, iron, cream, wood, brass } f
 import { stand, chance } from './woods.js'
 import { eastHalf, seesEast, lane, south, plots, plotSize, strand as sands } from './south-plan.js'
 import { bankHouse } from './bank-front.js'
+import { bowlingFront } from './bowling-front.js'
 
 const { sin, cos } = Math
 const { wide, deep } = plotSize
@@ -101,10 +102,14 @@ const gardens = {
     }
     for (let i = 0; i < 7; i++) k.ball(-3 + i, .1, 6.9 - .5 * (i % 2), .5, .34, .4, green[i % 4])
   },
-  birches(k) {
+  // The big camphor tree on its round step. It stands beside the way to the bowling hall.
+  camphor(k) {
     lawn(k, '#7f9e6a')
-    hedge(k, -3.6, 3.6, .32, .9, .56)
-    for (const [x, z, h] of [[-2.5, 2.4, 5.6], [-.4, 3.9, 6.4], [1.9, 2.6, 5.2], [2.8, 5.6, 6], [-2.2, 6, 5.8]]) stand(k, 'shirakaba', x, 0, z, h, 1.35)
+    stoneWall(k, -3.6, 3.6, .24, '#e4dccb', '#c3b49c')
+    k.cyl(0, .2, 3.1, 1.3, .4, '#a99c90', 20); k.cyl(0, .43, 3.1, 1.38, .08, '#d9cdb8', 20); k.cyl(0, .475, 3.1, 1.22, .02, '#5d7a45', 20)
+    stand(k, 'kusu', 0, .46, 3.1, 7, 3.1); k.shade(0, .02, 3.1, 7.2)
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12; bloom(k, .96 * cos(a), 3.1 + .96 * sin(a), .7, ['#fff4e0', '#f3b4cf'][i % 2]) }
+    for (const [x, z, h] of [[-2.9, 6.3, 5.4], [2.9, 6.5, 5.8], [.6, 6.9, 5]]) stand(k, 'shirakaba', x, 0, z, h, 1.25)
     for (let i = 0; i < 16; i++) k.ball(-3.2 + 6.4 * chance(i, 21), .08, 1.4 + 5.6 * chance(i, 22), .3, .2, .3, ['#a9c07a', '#8aa860', '#dfe7a8'][i % 3])
   },
   lavender(k) {
@@ -280,6 +285,7 @@ export function southStreet(town, g, scene) {
   backyards(k, at)
   trellis(k)
   bankHouse(k, g)
+  bowlingFront(k, g)
   for (const { side, x, use } of plots) {
     const north = side === 'north', z = north ? south.z0 : south.z1
     if (!gardens[use]) continue
@@ -313,17 +319,11 @@ export function southStreet(town, g, scene) {
     for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { k.ball(x + s * .16, .62, z - .66 + i * .33, .2, .22, .2, green[(i + s + 1) % 3]); if ((i + s) % 2) k.ball(x + s * .19, .82, z - .66 + i * .33, .1, .09, .1, ['#f6d36a', '#f08a7c', '#fff4e0'][i % 3]) }
   }
 
-  // West end: a camphor tree on a round step, with benches, before a tiled garden wall.
-  g.round(-39.9, 64.2, 1.12, .6)
-  k.cyl(-39.9, .2, 64.2, 1.12, .4, '#a99c90', 20); k.cyl(-39.9, .43, 64.2, 1.2, .08, '#d9cdb8', 20); k.cyl(-39.9, .475, 64.2, 1.04, .02, '#5d7a45', 20)
-  g.round(-39.9, 64.2, .3, 5, .4); g.overhead(-39.9, 64.2, 5, 5, 3.6, 3.3)
-  stand(k, 'kusu', -39.9, .46, 64.2, 6.4, 2.7); k.shade(-39.9, .02, 64.2, 6.4)
-  for (let i = 0; i < 10; i++) { const a = i * TAU / 10; bloom(k, -39.9 + .8 * cos(a), 64.2 + .8 * sin(a), .7, ['#fff4e0', '#f3b4cf'][i % 2]) }
+  // West end: the bowling hall. The camphor tree beside it is the first garden on the south side.
+  g.overhead(-38.5, 71.5, 5.4, 5.4, 3.6, 3.6)
   bench(k, g, -36.9, 0, 61.1, 0); bench(k, g, -36.9, 0, 67.35, Math.PI)
-  k.box(-42.35, .8, 64.2, .36, 1.6, 8.8, '#efe6d6'); k.box(-42.35, .2, 64.2, .42, .4, 8.8, '#7f7a76')
-  for (const s of [-1, 1]) k.box(-42.35 + s * .2, 1.72, 64.2, .52, .1, 8.9, '#4a5566', 0, 0, -s * .42)
-  k.box(-42.35, 1.86, 64.2, .2, .14, 8.9, '#5d6a7d')
-  for (let i = 0; i < 6; i++) stand(k, ['keyaki', 'sugi-b', 'ichou', 'kusu', 'hinoki', 'kunugi'][i], -44.6 - .7 * (i % 2), 0, 58 + i * 3.1, 5.6 + 1.4 * chance(i, 71), 1.9)
+  k.ground(-42.7, 0, 64.2, 1.2, 8.4, stone)
+  for (const [x, z, name] of [[-45.5, 74.4, 'keyaki'], [-49.5, 75, 'hinoki'], [-54.5, 74.6, 'ichou'], [-46.2, 53.6, 'kunugi']]) stand(k, name, x, 0, z, 5.6 + 1.4 * chance(x, 71), 1.7)
 
   // East end: the street stops at a railing, and the sea begins behind the low dunes.
   rail(k, 10.42, 60.1, 10.42, 68.3, 0, 7)

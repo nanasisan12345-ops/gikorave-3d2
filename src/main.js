@@ -55,7 +55,8 @@ import { theatre, plans as filmRooms } from './cinema-rooms.js'
 import { studio as filmStudio } from './manners.js'
 import { roomSound } from './cinema-sound.js'
 import { clock as filmClock } from './cinema-films.js'
-import { rooms, streetExit, wings, unlisted, cinemaFirst } from './room-list.js'
+import { rooms, streetExit, wings, unlisted, cinemaFirst, isCinema } from './room-list.js'
+import { alleyRoom } from './bowling-room.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
 import { shops, shopKey } from './shop-signs.js'
@@ -414,6 +415,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   karaoke: { connect: (...args) => sing.connect(...args), disconnect: () => sing.disconnect(), receive: m => sing.receive(m) },
   hideout: { connect: ok => hideout.connect(ok), disconnect: () => hideout.disconnect(), receive: m => hideout.receive(m) },
   cards: { connect: (...args) => cardRoom.connect(...args), disconnect: () => cardRoom.disconnect(), receive: m => cardRoom.receive(m) },
+  bowling: { connect: (...args) => bowlingHall.connect(...args), disconnect: () => bowlingHall.disconnect(), receive: m => bowlingHall.receive(m) },
   cruise,
   seaside,
   notices,
@@ -559,6 +561,8 @@ const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mu
 },()=>stars.chart())
 const cardFace=facesBy(drawFigure)
 const cardRoom=cardTables({player,scene,view,online:onlineChat,toast,faceOf:p=>cardFace(p?.robe?{...p,avatar:lookOf(p)}:p)})
+const bowlingHall=alleyRoom({player,scene,view,online:onlineChat,toast,faceOf:p=>cardFace(p?.robe?{...p,avatar:lookOf(p)}:p),now:()=>programs.now(),
+  audio:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume})
 const denVoices=()=>inside?[clerk,visitor,...keepers.people.filter(p=>p.indoor)].filter(p=>!p.hidden):[]
 const hideout=secretDen({root:outside,kit,player,panel,toast,wallet:()=>ownPurse,games:()=>games,place:()=>inside,send:m=>onlineChat.hideout(m),near:()=>onlineChat.nearby(),voices:denVoices,
   audio:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
@@ -569,7 +573,7 @@ const denGames={
   hack:o=>hackGame({...o,react:hideout.react,alarm:hideout.ring}),
   retro:retroGame,
 }
-const games=arcade({cards:cardRoom.game,den:denGames,player,panel,toast,wallet:()=>ownPurse,
+const games=arcade({cards:cardRoom.game,bowling:bowlingHall.game,den:denGames,player,panel,toast,wallet:()=>ownPurse,
   sound:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
   paid:paidFor,keeper:()=>keepers.people.find(p=>p.indoor&&!p.hidden),
   sit(machine){
@@ -889,7 +893,7 @@ $('rooms').onclick = () => {
       '地点。歩いて移動することもできます。</small></p>',
   )
   if ($('indoorList')) $('indoorList').onclick=()=>{
-    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。ゲームセンターは、たこ焼き屋の並ぶ南の路地の西の突き当たりです。その手前のアーチを抜けると南通り、正面が銀行です。</p><div class="roomGrid">'+rooms.filter(r=>!unlisted.has(r.i)).map(r=>
+    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。ゲームセンターは、たこ焼き屋の並ぶ南の路地の西の突き当たりです。その手前のアーチを抜けると南通り、正面が銀行、右へ行った突き当たりがボウリング場です。</p><div class="roomGrid">'+rooms.filter(r=>!unlisted.has(r.i)).map(r=>
       '<button data-room="'+r.i+'">'+r.name.replace('地下街 居酒屋 名無し','地下街<br><span>居酒屋 名無し</span>')+(r.count?' <small>'+r.count+'席</small>':'')+'</button>').join('')+'</div>')
     document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>visitRoom(+b.dataset.room))
   }
@@ -1341,7 +1345,7 @@ function visitRoom(index,arrive){
   const plan=rooms[index]
   entrance={x:exit.x,z:exit.z,yaw:exit.yaw,name:plan.name}
   neighborhoodAction.label=exit.index===7||exit.index===5?'校庭に出る':exit.name==='地下街'?'地上へ戻る':'外に出る'
-  const shows=index-cinemaFirst
+  const shows=isCinema(index)?index-cinemaFirst:-1
   inside=shows>=0?theatre(scene,shows,filmRooms[shows],plan):memoryRoom(scene,plan)
   neighborhoodAction.use=shows>=0?()=>toLobby(shows):()=>leaveShop()
   if(shows>=0){neighborhoodAction.label='ロビーへ戻る';inside.film.broken=film.broken}
@@ -1376,7 +1380,7 @@ function visitRoom(index,arrive){
   }
   const {x,z}=inside.start
   const guide=index===10||index===32?ground.seats.find(s=>s.kind!=='スツール'):ground.seats.find(s=>s.z<z-2 && Math.abs(s.x)>1.5)
-  if(guide && index!==33 && !muted.has('文')){
+  if(guide && index!==33 && index!==40 && !muted.has('文')){
     Object.assign(clerk,actor('文',[12,13,15,16,19,2][index%6],guide.x,guide.z,{npc:true,clerk:true,hidden:false,met:false,memory:null}))
     sitDown(clerk,guide)
     stepSeat(clerk,1)
@@ -2548,8 +2552,9 @@ function loop(now) {
   lens.updateMatrixWorld(true)
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, person))
   cardRoom.tick(inside, [lens, time, beat, labels, ground, playing, player])
+  bowlingHall.tick(inside, [lens, time, beat, labels, ground, playing, player])
   // Seen through the player's own eyes while a machine is played.
-  if (games.active() || film.active || sing.active || watching || pouring || player.photo?.away) visuals[0].mesh.visible = false
+  if (games.active() && !games.shows || film.active || sing.active || watching || pouring || player.photo?.away) visuals[0].mesh.visible = false
   if (playing) onlineChat.frame(now, elapsed, lens, time, beat, labels, ground, person)
   const company=playing?onlineChat.nearby():[],listener=playing?player:null
   const recital=playPiano(sharedTime,listener,company,seaside.pianoUntil)||playRoof(sharedTime,listener,company)
