@@ -79,8 +79,28 @@ with at(0,top,.02):
         for j in range(9): rbox('Fader mark',x-.018,.0963,.062+j*.012,.010 if j%4==0 else .006,.0006,.0012,'line',0)
     rbox('Cross slot',0,.0963,.206,.150,.0008,.006,'pit',0)
     for j in range(9): rbox('Cross mark',-.064+j*.016,.0963,.192,.0012,.0006,.008 if j%4==0 else .005,'line',0)
-    rbox('Screen',0,.0966,-.180,.074,.002,.046,'screen',.0008,1)
-    for i in range(3): lathe('Phones',[(.011,.0962),(.011,.100),(.006,.100),(.006,.0962)],'silver',16,-.030+i*.030,0,-.128,cap=False)
+    # BEAT FX between the channels, from top to bottom as on the real mixer: display, beat keys,
+    # frequency keys, X-PAD, the selectors of effect and channel, depth, and the large key.
+    # (Lamps and knobs that move belong to src/dj-unit.js.)
+    rbox('Screen rim',0,.0964,-.176,.128,.002,.062,'shell',.0008,1); rbox('Screen',0,.0970,-.176,.118,.002,.052,'screen',.0006,1)
+    def words(text,x,z,h,mat='line',wide=0):
+        with at(x,.0961,z,-half): letters(text,0,-h/2,0,h,.0005,mat,1.0)
+    for s in (-1,1):
+        rbox('Beat key',s*.020,.0980,-.128,.030,.005,.014,'rubber',.0015,2)
+        with at(s*.020,.1007,-.128,-half,0): plate('Arrow',[[(s*.004,0),(-s*.003,.004),(-s*.003,-.004)][::s]],.0004,'spark',0,1)
+    words('BEAT',-.054,-.128,.0060)
+    for i in range(3): rbox('Range key',-.030+i*.030,.0976,-.103,.024,.004,.011,'pit',.001,1)
+    rbox('X-pad rim',0,.0966,-.072,.134,.0026,.030,'silver',.001,2); rbox('X-pad',0,.0974,-.072,.128,.0024,.024,'shell',.0008,1)
+    for i in range(1,8): rbox('X-pad mark',-.064+i*.016,.0988,-.072,.0006,.0003,.020,'line',0)
+    for x,z,n in ((-.036,-.018,14),(.036,-.018,3),(-.036,.046,0)):
+        lathe('Knob ring',[(.0185,.0962),(.0185,.0968),(.0170,.0968),(.0170,.0962)],'line',28,x,0,z,cap=False)
+        for j in range(n or 11):
+            a = (j/((n or 11)-1)-.5)*4.7; rbox('Dot',x+.0225*sin(a),.0964,z-.0225*cos(a),.0016,.0006,.0016,'line',0)
+    words('BEAT FX',-.036,.012,.0055); words('CHANNEL',.036,.012,.0048); words('DEPTH',-.036,.076,.0055); words('ON/OFF',.036,.076,.0055)
+    lathe('On rim',[(.0200,.0962),(.0200,.0990),(.0165,.0990),(.0165,.0962)],'silver',32,.036,0,.046,cap=False)
+    # the sockets of the headphones, on the side of the DJ
+    for i in range(2):
+        with at(-.140+i*.034,.040,.207*S,half): lathe('Phones',[(.010,0),(.010,.004),(.006,.004),(.006,-.004),(0,-.004)],'silver',16)
 # --- what lies about: headphones, a glass of soda, a slip of paper with the order of songs
 with at(.90,top,.05,0,.5):
     pipe('Phones band',[(.095*sin(a),.012+.0*a,-.095*cos(a)-.01) for a in (-1.75+3.5*i/14 for i in range(15))],[.007]*4+[.011]*7+[.007]*4,'shell',n=8)

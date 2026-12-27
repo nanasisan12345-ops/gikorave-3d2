@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Decks, band } from '../src/dj-deck.js'
 import { at } from '../src/dj-mix.js'
+import { amount, effects } from '../src/dj-fx.js'
 
 const rate = 44100, block = 128
 const close = (a, b, d, text) => assert(Math.abs(a - b) <= d, (text ?? '') + ' ' + a + ' ' + b)
@@ -58,20 +59,15 @@ test('the bass goes when it is turned down, the rest stays; the filter does it b
   }
   assert.deepEqual([0, .5, 1].map(band), [0, 1, 1.55])
 })
-test('the crossfader, the headphones, echo and the clapping of the hall', () => {
+test('the crossfader, the headphones and the clapping of the hall', () => {
   const d = setup(200, 3000)
   d.line.add([...full, run0, ['d', 0, 1, 1, 2, 0, 0, 1, 0, 0], ['m', 0, 0, 0, 0]])
   d.cue = [0, 1]
   play(d, 300)
   const one = play(d, 300)
   assert(rms(one.out) > .1 && rms(one.ears) > .1 && crossings(one.ears) > crossings(one.out) * 5, 'ahead one hears the other record')
-  d.line.add([['m', 600, at.echo, 1, 0]])
-  play(d, 700)
-  d.line.add([['m', 1300, at.echo, 0, 0], ['d', 1300, 0, 0, 0, 0, 0, 1, 0, 0]])
-  play(d, 60)
-  assert(rms(play(d, 300).out) > .01, 'the echo rings on')
-  play(d, 9000)
-  assert(rms(play(d, 200).out) < 1e-3)
+  d.line.add([['d', 600, 0, 0, 0, 0, 0, 1, 0, 0]])
+  play(d, 300)
   const after = i => { d.line.add([['f', now() + 20, i]]); const p = play(d, 500).out; play(d, 1000); assert(p.every(v => Math.abs(v) <= 1)); return rms(p) }
   assert(after(0) > .02)
   // Pages from before the horn, laser and cat were taken away may still send them.
@@ -96,9 +92,73 @@ test('two different songs beat together, and a wrong clock is only led, never to
   d.clock = 500
   assert.equal(d.gap, 500)
 })
+const kind = name => effects.findIndex(e => e.name === name), fx = (t, name, more = {}) => { const m = { v: effects[kind(name)].first, to: 2, on: 1, depth: 1, bands: 7, ...more }; return ['x', t, kind(name), m.v, m.to, m.on, m.depth, m.bands] }
+const clock = ['c', 0, 0, 120, 120, 0]
+test('all fourteen effects change the sound while they are on, and leave it alone afterwards', () => {
+  assert.deepEqual(effects.map(e => e.name), ['DELAY', 'ECHO', 'PING PONG', 'SPIRAL', 'REVERB', 'TRANS', 'FILTER', 'FLANGER', 'PHASER', 'PITCH', 'SLIP ROLL', 'ROLL', 'VINYL BRAKE', 'HELIX'])
+  for (const e of effects) {
+    const make = list => { const d = setup(330); d.songs.get(0).l = d.songs.get(0).r = Int16Array.from({ length: rate * 40 }, (_, i) => (Math.sin(i / rate * 330 * 2 * Math.PI) * (.4 + .6 * Math.exp(-(i % (rate / 2)) / 4000)) + .3 * Math.sin(i / rate * 1870 * 2 * Math.PI)) * 9000); d.line.add([...full, clock, run0, ...list]); return d }
+    const dry = play(make([]), 24000).out, d = make([fx(2000, e.name), fx(4600, e.name, { on: 0 })]), wet = play(d, 24000).out, diff = wet.map((v, i) => v - dry[i]), s = ms => Math.floor(ms / 1000 * rate)
+    assert(rms(diff, 0, s(1990)) < 1e-6, e.name + ' does nothing before')
+    assert(rms(diff, s(2600), s(4500)) > .02, e.name + ' is heard: ' + rms(diff, s(2600), s(4500)))
+    assert(rms(diff, s(22500), s(23900)) < 1e-4, e.name + ' has gone: ' + rms(diff, s(22500), s(23900)))
+    assert(wet.every(v => Number.isFinite(v) && Math.abs(v) <= 1), e.name)
+    const tail = rms(diff, s(4700), s(5000))
+    assert(['DELAY', 'ECHO', 'PING PONG', 'SPIRAL', 'REVERB'].includes(e.name) ? tail > .003 : tail < 1e-4, e.name + ' afterwards ' + tail)
+  }
+})
+test('delay and roll keep to the beat, the brake stops, the pitch moves, turned down nothing is heard', () => {
+  const clicks = () => { const d = setup(0); d.songs.set(0, record(0, { click: true })); d.line.add([...full, clock, run0]); return d }, peaks = x => { const p = []; for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > .12 && (!p.length || i - p.at(-1) > 2000)) p.push(i); return p.map(i => Math.round(i / rate * 1000)) }
+  let d = clicks()
+  d.line.add([fx(1900, 'DELAY', { v: .5 })])
+  // Clicks lie on every beat (500 ms); the delay puts one between.
+  let p = peaks(play(d, 4000).out).filter(t => t > 2200)
+  for (let i = 1; i < p.length; i++) close(p[i] - p[i - 1], 250, 6, 'delay')
+  d = clicks()
+  d.line.add([fx(2030, 'ROLL', { v: .25 })])
+  // Pressed a little late: the piece still begins on the beat, so the clicks come every quarter of it.
+  p = peaks(play(d, 4000).out).filter(t => t > 2060)
+  assert(p.length > 12)
+  for (let i = 1; i < p.length; i++) close(p[i] - p[i - 1], 125, 6, 'roll')
+  d = setup(400)
+  d.line.add([...full, clock, run0, fx(1000, 'VINYL BRAKE', { v: 2 })])
+  play(d, 1500)
+  assert(crossings(play(d, 200).out) < 400 * .2 * .62, 'slower')
+  play(d, 400)
+  assert(rms(play(d, 300).out) < 1e-3, 'and still')
+  d = setup(400)
+  d.line.add([...full, clock, run0, fx(100, 'PITCH', { v: 50 })])
+  play(d, 500)
+  close(crossings(play(d, 1000).out), 600, 14, 'a fifth higher')
+  d = setup(400)
+  d.line.add([...full, clock, run0])
+  const dry = rms(play(d, 1000).out, 20000)
+  for (const e of effects) { d.line.add([fx(now(), e.name, { depth: 0 })]); play(d, 600); close(rms(play(d, 500).out), dry, .012, e.name + ' turned down') }
+})
+test('an effect can be kept to one record and to the lows, mids or highs', () => {
+  // Trans over sixteen beats is shut in its second part: only what it takes hold of falls silent.
+  const cut = (hz, more) => { const d = setup(hz); d.line.add([...full, clock, run0, fx(500, 'TRANS', { v: 16, depth: .5, ...more })]); play(d, 6000); return rms(play(d, 300).out) }
+  assert(cut(60, { bands: 1 }) < .03 && cut(60, { bands: 6 }) > .15, 'lows')
+  assert(cut(8000, { bands: 4 }) < .03 && cut(8000, { bands: 3 }) > .15, 'highs')
+  assert(cut(300, { to: 0 }) < .01 && cut(300, { to: 1 }) > .2, 'one side')
+})
+test('changing effects makes no click', () => {
+  const d = setup(200)
+  d.line.add([...full, clock, run0])
+  const calm = jumpiest(play(d, 500).out)
+  let t = 600
+  for (const [i, e] of effects.entries()) if (!['TRANS'].includes(e.name)) { d.line.add([fx(t, e.name, { depth: .6, to: i % 2 ? 2 : 0 })]); t += 330 }
+  d.line.add([fx(t, 'ROLL', { v: .25 }), fx(t + 300, 'ROLL', { v: .125 }), fx(t + 600, 'SLIP ROLL', { v: .5 }), fx(t + 900, 'ECHO', { on: 0 })])
+  const s = jumpiest(play(d, t + 1500).out)
+  assert(s < calm * 5, s / calm + '')
+})
+test('names for the display', () => {
+  assert.deepEqual([[1, .75], [1, .0625], [1, 8], [4, 60], [9, 50], [9, -25]].map(a => amount(...a)), ['3/4', '1/16', '8', '60%', '+50%', '−25%'])
+  for (const e of effects) assert(e.steps.includes(e.first) && e.pad.length === 8 && e.pad.every(v => e.steps.includes(v)), e.name)
+})
 test('quick enough by far', () => {
   const d = setup(200, 300)
-  d.line.add([...full, run0, ['d', 0, 1, 1, 2, 0, 0, 1.02, 0, 0]])
+  d.line.add([...full, run0, ['d', 0, 1, 1, 2, 0, 0, 1.02, 0, 0], clock, fx(0, 'REVERB', { bands: 3 })])
   const t = performance.now()
   play(d, 10000)
   const share = (performance.now() - t) / 10000

@@ -1,7 +1,8 @@
 // Standing at the DJ booth: two records, a mixer, the waves of both songs above one another, and
 // for whoever has never done it one button that makes the next mix.
-import { at, beatOf, blend, bpmAt, heard, jump, level, load, loop, msOf, nextSong, place, rate, rest, runs, songs, start, stop, sync, tempo, tempoNow } from './dj-mix.js'
-import { crossAt, discs, reach, round, table } from './dj-unit.js'
+import { at, beatOf, blend, bpmAt, fxEvent, heard, jump, level, load, loop, msOf, nextSong, place, rate, rest, runs, songs, start, stop, sync, tempo, tempoNow } from './dj-mix.js'
+import { amount, effects } from './dj-fx.js'
+import { crossAt, discs, fxKey, fxPad, reach, round, table } from './dj-unit.js'
 import { tableFrame, tallScreen } from './table-frame.js'
 
 const h = (tag, cls = '', text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text })
@@ -33,8 +34,11 @@ export function djGame({ booth, toast, leave, panel, player }) {
   /* ------- controls */
   const wave = h('canvas', 'djWave'), note = h('p', 'djNote'), desk = h('div', 'djDesk'), shelf = h('div', 'djShelf')
   shelf.hidden = true
+  const levelOf = which => level(s(), which, now()), turn1 = (...a) => turnTo(...a)
   function press(b, f) { b.type = 'button'; b.onclick = f; return b }
-  function knob(which, name, reset = rest[which]) {
+  // which: a knob of the mixer, or something of its own that is read and set.
+  function knob(which, name, reset = rest[which], own) {
+    const level = own ? own.get : () => levelOf(which), turnTo = own ? (_, v) => own.set(v) : turn1
     const e = h('div', 'djKnob'), dial = h('i'), text = h('small', '', name)
     dial.tabIndex = 0
     dial.setAttribute('role', 'slider')
@@ -42,10 +46,10 @@ export function djGame({ booth, toast, leave, panel, player }) {
     dial.setAttribute('aria-valuemin', 0); dial.setAttribute('aria-valuemax', 100)
     e.append(dial, text)
     let from = null, tapped = 0
-    dial.onpointerdown = ev => { ev.preventDefault(); dial.focus({ preventScroll: true }); dial.setPointerCapture(ev.pointerId); from = [ev.clientY - ev.clientX, level(s(), which, now())]; if (performance.now() - tapped < 320) { turnTo(which, reset, 120); from = null } tapped = performance.now() }
+    dial.onpointerdown = ev => { ev.preventDefault(); dial.focus({ preventScroll: true }); dial.setPointerCapture(ev.pointerId); from = [ev.clientY - ev.clientX, level()]; if (performance.now() - tapped < 320) { turnTo(which, reset, 120); from = null } tapped = performance.now() }
     dial.onpointermove = ev => { if (from) { let v = Math.max(0, Math.min(1, from[1] + (from[0] - ev.clientY + ev.clientX) / 130)); if (reset === .5 && Math.abs(v - .5) < .035) v = .5; turnTo(which, v) } }
     dial.onpointerup = dial.onpointercancel = () => { from = null }
-    dial.onkeydown = ev => { const d = { ArrowUp: .1, ArrowRight: .1, ArrowDown: -.1, ArrowLeft: -.1 }[ev.key]; if (ev.key === 'Home') turnTo(which, reset); else if (d) turnTo(which, Math.round(Math.max(0, Math.min(1, level(s(), which, now()) + d)) * 10) / 10); else return; ev.preventDefault(); ev.stopPropagation() }
+    dial.onkeydown = ev => { const d = { ArrowUp: .1, ArrowRight: .1, ArrowDown: -.1, ArrowLeft: -.1 }[ev.key]; if (ev.key === 'Home') turnTo(which, reset); else if (d) turnTo(which, Math.round(Math.max(0, Math.min(1, level() + d)) * 10) / 10); else return; ev.preventDefault(); ev.stopPropagation() }
     return { e, set(v) { if (e.v === v) return; e.v = v; dial.style.setProperty('--a', (v - .5) * 270 + 'deg'); dial.setAttribute('aria-valuenow', Math.round(v * 100)); e.classList.toggle('off', reset === .5 && v < .04); e.classList.toggle('on', Math.abs(v - reset) > .02) }, text }
   }
   function fader(which, name, cls) {
@@ -94,11 +98,71 @@ export function djGame({ booth, toast, leave, panel, player }) {
   }
   const cross = faders[0] = fader(0, 'クロスフェーダー', 'djCross'), crossRow = h('div', 'djCrossRow')
   crossRow.append(h('b', '', '左'), cross.e, h('b', '', '右'))
-  const acts = h('div', 'djActs'), auto = press(h('button', 'djAuto', 'おまかせ'), machineDoes), mixNow = press(h('button', 'djMix', 'つなぐ'), () => connect()), echo = h('button', 'djEcho', 'エコー')
-  auto.title = '選曲もつなぎも、ずっと機械にまかせる'; mixNow.title = 'もう片方の曲へ、1回だけ自動でつなぐ'; echo.title = '押している間だけ響く'
-  holdable(echo, on => { hand([['m', Math.round(now()), at.echo, on ? .8 : 0, 40]], true) })
-  acts.append(auto, mixNow, echo)
-  mixer.append(channels, crossRow, acts)
+  const acts = h('div', 'djActs'), auto = press(h('button', 'djAuto', 'おまかせ'), machineDoes), mixNow = press(h('button', 'djMix', 'つなぐ'), () => connect()), fxOpen = press(h('button', 'djFxOpen', 'BEAT FX'), () => showFx(!mixer.classList.contains('fx')))
+  auto.title = '選曲もつなぎも、ずっと機械にまかせる'; mixNow.title = 'もう片方の曲へ、1回だけ自動でつなぐ'; fxOpen.title = '効果をかける'
+  acts.append(auto, mixNow, fxOpen)
+
+  /* ------- BEAT FX: what the DJM-900NXS2 has beside its channels */
+  // What was just asked for counts until the machine has it: two keys may be pressed at one moment.
+  let turned = null, held = null, ahead = null, asked = -1e4
+  const fx = () => performance.now() - asked < 150 ? ahead : s().fx, box = h('div', 'djFx')
+  // Beside the fader the machine may go on by itself.
+  const fxSet = (more, quiet) => { if (booth.silent && more.on && !quiet) toast('音が消えています。上のスピーカーの印を押してください'); const { kind, v, to, on, depth, bands } = fx(); ahead = { kind, v, to, on, depth: turned ?? depth, bands, ...more }; asked = performance.now(); turned = null; hand([fxEvent(s(), now(), ahead)], true) }
+  const fxName = press(h('button', 'djFxName'), () => choosing === 'fx' ? close() : chooseFx()), fxWord = h('b'), fxBeat = h('small'), fxLess = press(h('button', 'thin', '◀'), () => stepFx(-1)), fxMore = press(h('button', 'thin', '▶'), () => stepFx(1))
+  fxName.append(fxWord, fxBeat)
+  fxName.ariaLabel = '効果を選ぶ'; fxLess.ariaLabel = '拍を短く'; fxMore.ariaLabel = '拍を長く'
+  const fxTo = [[0, '左'], [2, '全体'], [1, '右']].map(([to, text]) => { const b = press(h('button', 'djFxTo', text), () => fxSet({ to })); b.to = to; b.title = '効果をかける相手'; return b }), fxBands = ['低音', '中音', '高音'].map((text, i) => { const b = press(h('button', 'djFxBand b' + i, text), () => fxSet({ bands: fx().bands ^ 1 << i })); b.title = '効果をかける音の高さ'; return b })
+  const fxDepth = knob(-1, '深さ', .6, { get: () => turned ?? fx().depth, set(v) { turned = Math.round(v * 100) / 100 } })
+  const fxOn = press(h('button', 'djFxOn', 'ON'), () => { held = null; fxSet({ on: +!fx().on }) }), strip = h('div', 'djXpad'), cells = Array.from({ length: 8 }, () => h('i'))
+  fxOn.ariaLabel = '効果を入れる・切る'
+  strip.append(...cells)
+  strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', 'X-PAD：さわっている間だけ効果がかかる')
+  const beatBox = h('div', 'djGroup'), toBox = h('div', 'djGroup'), bandBox = h('div', 'djGroup'), wideRow = h('div', 'djFxTop'), padRow = h('div', 'djFxPads')
+  beatBox.append(fxLess, fxName, fxMore); toBox.append(...fxTo); bandBox.append(...fxBands)
+  const keys = h('div', 'djFxKeys')
+  keys.append(toBox, bandBox)
+  wideRow.append(beatBox, keys, fxDepth.e, fxOn); padRow.append(strip)
+  box.append(wideRow, padRow)
+  function stepFx(by) { const { steps } = effects[fx().kind]; fxSet({ v: steps[Math.max(0, Math.min(steps.length - 1, steps.indexOf(fx().v) + by))] ?? effects[fx().kind].first }) }
+  function showFx(on) { mixer.classList.toggle('fx', on); if (!on && choosing === 'fx') close() }
+  // The X-PAD: on while it is touched, with the beat of that place; then as it was before.
+  function touch(i) { const v = effects[fx().kind].pad[i]; if (held && held.i === i) return; const again = !!held; held ??= { v: fx().v, on: fx().on }; held.i = i; fxSet({ v, on: 1 }, again) }
+  function lift() { if (!held) return; const { v, on } = held; held = null; fxSet({ v, on }) }
+  const cellAt = ev => { const r = strip.getBoundingClientRect(); return Math.max(0, Math.min(7, Math.floor((ev.clientX - r.left) / r.width * 8))) }
+  strip.onpointerdown = ev => { ev.preventDefault(); strip.setPointerCapture(ev.pointerId); touch(cellAt(ev)) }
+  strip.onpointermove = ev => { if (held) touch(cellAt(ev)) }
+  strip.onpointerup = strip.onpointercancel = lift
+  function chooseFx() {
+    choosing = 'fx'
+    const list = h('div', 'djList djEffects'), head = h('div', 'djHead')
+    head.append(h('b', '', 'BEAT FX の効果'), press(h('button', '', '閉じる'), close))
+    effects.forEach((e, kind) => {
+      const b = press(h('button', 'djSong'), () => { close(); fxSet({ kind, v: e.first }) }), text = h('span')
+      text.append(h('b', '', e.label), h('small', '', e.says))
+      b.append(text)
+      b.classList.toggle('now', fx().kind === kind)
+      list.append(b)
+    })
+    shelf.className = 'djShelf fx'
+    shelf.replaceChildren(head, list)
+    shelf.hidden = false
+  }
+  function fxLabels() {
+    const f = fx(), e = effects[f.kind], place = e.pad.indexOf(f.v)
+    fxName.classList.toggle('long', e.label.length > 4)
+    put(fxWord, e.label); put(fxBeat, amount(f.kind, f.v) + (e.percent ? '' : '拍'))
+    fxTo.forEach(b => { b.classList.toggle('on', f.to === b.to); b.ariaPressed = String(f.to === b.to) })
+    fxBands.forEach((b, i) => { const on = !!(f.bands >> i & 1); b.classList.toggle('on', on); b.ariaPressed = String(on) })
+    fxDepth.set(turned ?? f.depth)
+    fxOn.classList.toggle('on', !!f.on); fxOn.ariaPressed = String(!!f.on)
+    fxOpen.classList.toggle('on', !!f.on); fxOpen.classList.toggle('open', mixer.classList.contains('fx'))
+    if (cells.kind !== f.kind) { cells.kind = f.kind; cells.forEach((c, i) => { c.textContent = amount(f.kind, e.pad[i]) }) }
+    cells.forEach((c, i) => c.classList.toggle('on', i === place && !!f.on))
+    strip.classList.toggle('held', !!held)
+    const bpm = speed(Math.max(0, heard(s(), now())), now()) || 126
+    if (box.bpm !== Math.round(bpm)) { box.bpm = Math.round(bpm); mixer.style.setProperty('--beat', (60 / bpm).toFixed(3) + 's') }
+  }
+  mixer.append(channels, box, crossRow, acts)
   desk.append(decks[0].e, mixer, decks[1].e)
   ui.bar.append(note, wave, desk)
   ui.root.append(shelf)
@@ -223,8 +287,9 @@ export function djGame({ booth, toast, leave, panel, player }) {
       <tr><th>こする</th><td>レコードをつかんで回す。離すと、曲は元の流れに戻るので失敗しません</td></tr>
       <tr><th>拍を手で合わせる</th><td>SYNCを切ると、テンポ±と◁▷で自分で合わせられます。上の2本の波の線をそろえましょう</td></tr>
       <tr><th>ABCD・ループ</th><td>聴きどころへ飛ぶ・同じ所をくり返す。どちらも拍からずれません</td></tr>
+      <tr><th>BEAT FX</th><td>曲の拍に合わせて効果をかけます。光る帯（X-PAD）は、さわっている間だけ。<b>ON</b>はかけっぱなし。名前を押すと14種類から選べます</td></tr>
       <tr><th>つまみ</th><td>上下になぞる。2回続けてたたくと元に戻ります</td></tr></table>
-      <p><small>キーボード：Z・M 左右の再生 ／ X・N SYNC ／ C・B ループ ／ 1〜4・7〜0 聴きどころ ／ ← → クロスフェーダー ／ スペース つなぐ ／ F エコー</small></p>
+      <p><small>キーボード：Z・M 左右の再生 ／ X・N SYNC ／ C・B ループ ／ 1〜4・7〜0 聴きどころ ／ ← → クロスフェーダー ／ スペース つなぐ ／ F BEAT FX（押している間） ／ G BEAT FXの入・切</small></p>
       <p><small>ほかの人が並ぶと、10分ほどで交代です。降りても曲は最後まで流れます。おまかせのまま降りると、そのまま演奏が続きます。</small></p>`)
   }
 
@@ -240,6 +305,9 @@ export function djGame({ booth, toast, leave, panel, player }) {
   const spot = (e, level) => ui.onTable(e.clientX, e.clientY, level, unit.group.rotation.y)
   function down(e) {
     if (e.target.tagName !== 'CANVAS' || e.target === wave || e.target.closest('.gameTable') || e.button || !unit || drag) return
+    const f = spot(e, fxPad.y)
+    if (f && Math.hypot(f.x - fxKey.x, f.z - fxKey.z) < fxKey.r) return fxOn.onclick()
+    if (f && Math.abs(f.z - fxPad.z) < .018 && Math.abs(f.x) < fxPad.half) { drag = { how: 'fx', id: e.pointerId }; return move(e) }
     const c = spot(e, crossAt.y)
     if (c && Math.abs(c.z - crossAt.z) < .045 && Math.abs(c.x) < crossAt.half + .03) { drag = { how: 'cross', id: e.pointerId }; return move(e) }
     const p = spot(e, table + .12)
@@ -251,6 +319,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
   }
   function move(e) {
     if (!drag || e.pointerId !== drag.id) return
+    if (drag.how === 'fx') { const f = spot(e, fxPad.y); if (f) touch(Math.max(0, Math.min(7, Math.floor((f.x / fxPad.half / 2 + .5) * 8)))); return }
     if (drag.how === 'cross') { const c = spot(e, crossAt.y); if (c) { const v = Math.max(0, Math.min(1, c.x / crossAt.half / 2 + .5)); turnTo(0, Math.abs(v - .5) < .04 ? .5 : v) } return }
     if (drag.how === 'wave') { drag.pos += (drag.x - e.clientX) / perBeat() * 60000 / (speed(drag.i) || 126); drag.x = e.clientX }
     else {
@@ -271,6 +340,7 @@ export function djGame({ booth, toast, leave, panel, player }) {
     if (!drag || e.pointerId !== drag.id) return
     const { i, how, pos } = drag
     drag = null
+    if (how === 'fx') return lift()
     if (how === 'cross') return
     const d = s().decks[i], t = Math.round(now())
     // A running song is where it would have been; a standing record stays where the hand left it.
@@ -390,7 +460,9 @@ export function djGame({ booth, toast, leave, panel, player }) {
     if (pending.size && performance.now() - sentAt > 33) { sentAt = performance.now(); const list = [...pending].map(([i, v]) => ['m', Math.round(t), i, Math.round(v * 1000) / 1000, 35]); pending.clear(); hand(list, list.every(e => e[2] === at.volA || e[2] === at.volB)) }
     // What has been heard counts as used, whoever put it on.
     for (const i of [0, 1]) if (runs(s(), i, t)) used[i] = true
+    if (turned !== null && performance.now() - (fxDepth.sent ?? 0) > 45) { fxDepth.sent = performance.now(); fxSet({}) }
     labels(t)
+    fxLabels()
     waves(t)
     overview(0, t); overview(1, t)
     const tall = tallScreen(), low = innerHeight <= 500 && !tall
@@ -416,7 +488,9 @@ export function djGame({ booth, toast, leave, panel, player }) {
       busy = null
       drag = null
       pending.clear()
-      echo.go(false)
+      lift()
+      turned = null
+      showFx(false)
       close()
       booth.onmixed = null
       const at = unit?.group.getWorldPosition(camera.position.clone())
@@ -431,14 +505,14 @@ export function djGame({ booth, toast, leave, panel, player }) {
       if (e.code === 'Escape') return choosing >= 0 ? close() : leave()
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return
       if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return
-      const k = { KeyZ: () => toggle(0), KeyM: () => toggle(1), KeyX: () => locked(0), KeyN: () => locked(1), KeyC: () => round2(0), KeyB: () => round2(1), Space: () => connect(), Digit1: () => goto(0, 0), Digit2: () => goto(0, 1), Digit3: () => goto(0, 2), Digit4: () => goto(0, 3), Digit7: () => goto(1, 0), Digit8: () => goto(1, 1), Digit9: () => goto(1, 2), Digit0: () => goto(1, 3) }[e.code]
+      const k = { KeyZ: () => toggle(0), KeyM: () => toggle(1), KeyX: () => locked(0), KeyN: () => locked(1), KeyC: () => round2(0), KeyB: () => round2(1), Space: () => connect(), Digit1: () => goto(0, 0), Digit2: () => goto(0, 1), Digit3: () => goto(0, 2), Digit4: () => goto(0, 3), Digit7: () => goto(1, 0), Digit8: () => goto(1, 1), Digit9: () => goto(1, 2), Digit0: () => goto(1, 3), KeyG: () => fxOn.onclick() }[e.code]
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); return turnTo(0, Math.max(0, Math.min(1, Math.round((level(s(), 0, now()) + (e.code === 'ArrowLeft' ? -.1 : .1)) * 10) / 10))) }
-      if (e.code === 'KeyF') { if (!e.repeat) { echo.go(true); addEventListener('keyup', function off(u) { if (u.code === 'KeyF') { echo.go(false); removeEventListener('keyup', off) } }) } return }
+      if (e.code === 'KeyF') { if (!e.repeat && !held) { held = { v: fx().v, on: fx().on }; fxSet({ on: 1 }); addEventListener('keyup', function off(u) { if (u.code === 'KeyF') { lift(); removeEventListener('keyup', off) } }) } return }
       if (!k) return
       e.preventDefault()
       if (!e.repeat) k()
     },
     look: () => ({ used, want, busy, drag, unit }),
-    set(v) { if (v.lay) lay(...v.lay); if (v.play !== undefined) toggle(v.play); if (v.auto) machineDoes(); if (v.connect) connect(); if (v.knob) turnTo(...v.knob) },
+    set(v) { if (v.lay) lay(...v.lay); if (v.play !== undefined) toggle(v.play); if (v.auto) machineDoes(); if (v.connect) connect(); if (v.knob) turnTo(...v.knob); if (v.fx) fxSet(v.fx); if (v.show !== undefined) showFx(v.show) },
   }
 }

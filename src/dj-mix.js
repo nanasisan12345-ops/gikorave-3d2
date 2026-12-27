@@ -13,12 +13,17 @@
 //        a, len: a loop, in beats (m 1) or ms (m 2); len 0: none
 //   h, t, deck, p                   a hand moves the record to p; p null: it lets go
 //   m, t, which, v, ms              a knob or fader goes to v within ms
+//   x, t, kind, v, to, on, depth, bands
+//                                   BEAT FX (src/dj-fx.js): v in beats or per cent; to 0 left, 1 right,
+//                                   2 everything; bands 1 low + 2 mid + 4 high
 //   f, t, 0                         the hall claps (1 to 3: pads of older pages, silent now)
 //   p, t, auto, events              what the machine will do by itself; anything by hand calls it off
 import table from '../assets/dj/songs.json' with { type: 'json' }
+import { effects } from './dj-fx.js'
 
 export const songs = table
-export const knobs = ['cross', 'volA', 'volB', 'highA', 'highB', 'midA', 'midB', 'lowA', 'lowB', 'filterA', 'filterB', 'echo']
+// (The last one was an echo until BEAT FX came. It keeps its place for pages that are still open.)
+export const knobs = ['cross', 'volA', 'volB', 'highA', 'highB', 'midA', 'midB', 'lowA', 'lowB', 'filterA', 'filterB', 'spare']
 export const at = Object.fromEntries(knobs.map((n, i) => [n, i]))
 export const rest = knobs.map((_, i) => i === 1 || i === 2 ? .85 : i === 11 ? 0 : .5)
 export const slowest = 60, fastest = 200, pitch = .12
@@ -58,7 +63,8 @@ export const turn = (v, a, len) => len && v >= a + len ? a + (v - a) % len : v
 
 /* ------- the state */
 export const empty = () => ({ song: -1, m: 0, t: 0, p: 0, k: 0, r: 1, a: 0, len: 0, hand: null })
-export const fresh = () => ({ clock: { t: 0, beat: 0, bpm: 126, to: 126, ms: 0 }, decks: [empty(), empty()], mix: rest.map(v => [v, v, 0, 0]), plan: [], auto: 0, past: [] })
+export const noFx = () => ({ kind: 1, v: effects[1].first, to: 2, on: 0, depth: .6, bands: 7, from: 0 })
+export const fresh = () => ({ clock: { t: 0, beat: 0, bpm: 126, to: 126, ms: 0 }, decks: [empty(), empty()], mix: rest.map(v => [v, v, 0, 0]), plan: [], auto: 0, past: [], fx: noFx() })
 export const level = (s, i, t) => { const [a, b, from, ms] = s.mix[i]; return ms && t < from + ms ? a + (b - a) * max(0, t - from) / ms : b }
 // Beats of the song that are under the needle when it runs with the common beat.
 export const lockedBeat = (s, i, t) => turn(s.decks[i].k + beatAt(s.clock, t), s.decks[i].a, s.decks[i].len)
@@ -94,7 +100,12 @@ export function apply(s, e) {
     const d = s.decks[e[2]]
     d.hand = e[3] === null ? null : [...(d.hand ?? []).slice(-5), [t, e[3]]]
   } else if (kind === 'm') s.mix[e[2]] = [e[4] ? level(s, e[2], t) : e[3], e[3], t, e[4]]
-  else if (kind === 'p') { s.auto = e[2]; s.plan = e[3] }
+  else if (kind === 'x') {
+    const [, , k, v, to, on, depth, bands] = e, o = s.fx ?? noFx()
+    // A slip roll takes a new piece whenever its length changes, a roll keeps the one it has.
+    const from = on && !(o.on && o.kind === k && o.to === to && (o.v === v || effects[k].name !== 'SLIP ROLL')) ? t : o.from
+    s.fx = { kind: k, v, to, on, depth, bands, from }
+  } else if (kind === 'p') { s.auto = e[2]; s.plan = e[3] }
   return s
 }
 // Everything the machine had planned until now.
@@ -107,7 +118,7 @@ export function reach(s, t, told) {
 // happened at the booth has always arrived when its turn comes.
 export class Timeline {
   // (The sound thread knows no structuredClone.)
-  constructor(state = fresh()) { this.s = JSON.parse(JSON.stringify(state)); this.next = [] }
+  constructor(state = fresh()) { this.s = JSON.parse(JSON.stringify(state)); this.s.fx ??= noFx(); this.next = [] }
   add(list) { for (const e of list) { let i = this.next.length; while (i && this.next[i - 1][1] > e[1]) i--; this.next.splice(i, 0, e) } }
   to(t, told) {
     while (this.next.length && this.next[0][1] <= t) { const e = this.next.shift(); reach(this.s, e[1], told); apply(this.s, e); told?.(e) }
@@ -167,7 +178,8 @@ export function loop(s, i, t, beats, grid) {
   const p = place(s, i, t, grid), b = floor(beatOf(grid, p) + .15), a = d.len ? d.a : msOf(grid, b)
   return deckEvent(t, i, beats ? { ...d, p, a, len: msOf(grid, beatOf(grid, a) + beats) - a } : { ...d, p, len: 0 })
 }
-// When the DJ has gone nothing may hang: hands off the records, loops run on, no echo.
+export const fxEvent = (s, t, more) => { const f = { ...s.fx, ...more }; return ['x', round(t), f.kind, f.v, f.to, f.on, f.depth, f.bands] }
+// When the DJ has gone nothing may hang: hands off the records, loops run on, no effect.
 export function letGo(s, t) {
   const out = []
   s.decks.forEach((d, i) => {
@@ -175,7 +187,7 @@ export function letGo(s, t) {
     if (d.m === 1 && d.len) { const b = lockedBeat(s, i, t); out.push(deckEvent(t, i, { ...d, k: near(s, i, b, t), len: 0 })) }
     if (d.m === 2 && d.len) out.push(deckEvent(t, i, { ...d, p: turn(d.p + d.r * (t - d.t), d.a, d.len), len: 0 }))
   })
-  if (level(s, at.echo, t)) out.push(['m', round(t), at.echo, 0, 400])
+  if (s.fx?.on) out.push(fxEvent(s, t, { on: 0 }))
   return out
 }
 
@@ -212,7 +224,7 @@ export function blend(s, t, { now = false, keep = false, from: begin = null } = 
   // The one that comes: whole, but without bass, and still on the closed side of the fader.
   for (const j of [at.volA, at.highA, at.midA, at.filterA]) set(t, j + b, rest[j], 150)
   for (const j of [at.volA, at.highA, at.midA, at.filterA, at.lowA]) if (level(s, j + a, t) !== rest[j]) set(t, j + a, rest[j], 900)
-  if (level(s, at.echo, t)) set(t, at.echo, 0, 400)
+  if (level(s, at.spare, t)) set(t, at.spare, 0, 400)
   set(t, low(b), 0, 100)
   set(t, 0, a, 200)
   const first = lies && begin !== null && begin < to.n - 80 ? to.bar + 4 * max(0, round((begin - to.bar) / 4)) : to.cue[0]
@@ -239,6 +251,7 @@ export function valid(e, now, planned = false) {
   if (kind === 'd') return n === 10 && deck && Number.isInteger(b) && num(b, -1, songs.length - 1) && [0, 1, 2].includes(c) && (b >= 0 || c === 0) && num(d, -2e4, 1e6) && Number.isFinite(f) && num(f, -1e6, 1e6) && num(g, .5, 2) && num(h, -2e4, 1e6) && (l === 0 || num(l, .05, 1e5))
   if (kind === 'h') return n === 4 && deck && (b === null || num(b, -2e4, 1e6))
   if (kind === 'm') return n === 5 && Number.isInteger(a) && num(a, 0, knobs.length - 1) && num(b, 0, 1) && Number.isInteger(c) && num(c, 0, 60000)
+  if (kind === 'x') return n === 8 && Number.isInteger(a) && num(a, 0, effects.length - 1) && num(b, effects[a].name === 'PITCH' ? -50 : 1 / 16, 100) && [0, 1, 2].includes(c) && (d === 0 || d === 1) && num(f, 0, 1) && Number.isInteger(g) && num(g, 0, 7)
   if (kind === 'f') return n === 3 && Number.isInteger(a) && num(a, 0, 3)
   if (kind === 'p') return !planned && n === 4 && (a === 0 || a === 1) && Array.isArray(b) && b.length <= 48 && b.every((x, i) => valid(x, now, true) && x[0] !== 'p' && (!i || x[1] >= b[i - 1][1]))
   return false

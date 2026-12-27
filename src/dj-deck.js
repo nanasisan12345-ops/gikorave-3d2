@@ -1,6 +1,7 @@
 // The sound of two records and a mixer, block by block. It runs in the sound thread of the
 // browser (src/dj-worklet.js), and in the tests without one.
-import { Timeline, at, bpmAt, level, place, side } from './dj-mix.js'
+import { Timeline, at, beatAt, beatOf, bpmAt, heard, level, place, side, songs, tempoNow } from './dj-mix.js'
+import { BeatFx } from './dj-fx.js'
 
 const { PI, sin, cos, tan, abs, min, max, floor, exp, random } = Math
 export const block = 128
@@ -70,7 +71,7 @@ export class Decks {
     this.lag = 30
     this.cue = [0, 0]
     this.d = [0, 1].map(() => ({ at: null, step: 0, old: 0, oldStep: 0, fade: 1, bands: [new Bands(rate), new Bands(rate)], sweep: [new Sweep(rate), new Sweep(rate)], g: { vol: 0, low: 1, mid: 1, high: 1 }, peak: 0 }))
-    this.echo = { l: new Float32Array(rate * 2), r: new Float32Array(rate * 2), i: 0, send: 0, len: rate / 2, tl: 0, tr: 0 }
+    this.fx = new BeatFx(rate, Bands)
     this.clap = clapping(rate)
     this.shots = []
     this.power = 0
@@ -87,6 +88,13 @@ export class Decks {
     out[0] = h(l) * g
     out[1] = h(r) * g
   }
+  // The beat the effect goes by: that of the record it lies on, else of the one that is heard.
+  beat(s, to, t) {
+    const i = to < 2 ? to : heard(s, t), d = s.decks[i], song = d && this.songs.get(d.song)
+    if (!song || d.m !== 2) return { t, beat: beatAt(s.clock, t), bpm: bpmAt(s.clock, t) }
+    const b = beatOf(song.grid, place(s, i, t, song.grid))
+    return { t, beat: b - songs[d.song].bar, bpm: tempoNow(song.grid, b) * d.r }
+  }
   // Writes one block to l, r and the headphones hl, hr.
   run(frame, l, r, hl, hr) {
     const n = l.length
@@ -96,11 +104,10 @@ export class Decks {
     const s = this.line.to(t0, e => { if (e[0] === 'f' && !e[2]) this.shots.push({ d: this.clap, i: 0 }) })
     const x = level(s, at.cross, t1), out = this.one ??= [0, 0], old = this.two ??= [0, 0]
     let sum = 0
-    const bpm = bpmAt(s.clock, t0), E = this.echo, send = level(s, at.echo, t1), want = 45000 / bpm / 1000 * this.rate
-    this.sl ??= new Float32Array(n); this.sr ??= new Float32Array(n)
-    const sl = this.sl.fill(0), sr = this.sr.fill(0)
+    const sides = this.sides ??= [0, 1, 2, 3].map(() => new Float32Array(n))
+    for (const b of sides) b.fill(0)
     for (let i = 0; i < 2; i++) {
-      const q = this.d[i], D = s.decks[i], song = this.songs.get(D.song), G = q.g
+      const sl = sides[i * 2], sr = sides[i * 2 + 1], q = this.d[i], D = s.decks[i], song = this.songs.get(D.song), G = q.g
       const lv = level(s, 1 + i, t1), goal = { vol: lv * lv * side(x, i) * 1.15, low: band(level(s, at.lowA + i, t1)), mid: band(level(s, at.midA + i, t1)), high: band(level(s, at.highA + i, t1)) }
       if (!song) { q.at = null; q.peak *= .9; Object.assign(G, goal); continue }
       const back = D.hand ? this.lag : 0, normal = 1000 / this.rate
@@ -139,19 +146,11 @@ export class Decks {
       q.step = step
       q.peak = max(peak, q.peak * .93)
     }
-    for (let j = 0; j < n; j++) {
-      E.send += (send - E.send) * .002
-      E.len += (want - E.len) * .0004
-      const size = E.l.length, at = (E.i - E.len + size) % size, i = floor(at), f = at - i, k = (i + 1) % size
-      const a = E.l[i] + (E.l[k] - E.l[i]) * f, b = E.r[i] + (E.r[k] - E.r[i]) * f
-      // Each time round a little darker; left and right change places.
-      E.tl += (b - E.tl) * .42; E.tr += (a - E.tr) * .42
-      E.l[E.i] = sl[j] * E.send * .8 + E.tl * .56
-      E.r[E.i] = sr[j] * E.send * .8 + E.tr * .56
-      E.i = (E.i + 1) % size
-      l[j] = sl[j] + a * .7
-      r[j] = sr[j] + b * .7
-    }
+    // To one side alone the effect comes behind its fader: with that closed it still rings on.
+    const { to } = s.fx, beat = this.beat(s, to, t0)
+    if (to < 2) this.fx.run(sides[to * 2], sides[to * 2 + 1], s.fx, beat)
+    for (let j = 0; j < n; j++) { l[j] = sides[0][j] + sides[2][j]; r[j] = sides[1][j] + sides[3][j] }
+    if (to === 2) this.fx.run(l, r, s.fx, beat)
     for (const shot of this.shots) for (let j = 0; j < n && shot.i < shot.d.length; j++) { const v = shot.d[shot.i++] * .6; l[j] += v; r[j] += v }
     this.shots = this.shots.filter(q => q.i < q.d.length)
     for (let j = 0; j < n; j++) { l[j] = soft(l[j]); r[j] = soft(r[j]); sum += l[j] * l[j] }

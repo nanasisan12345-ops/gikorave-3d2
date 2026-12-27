@@ -6,6 +6,7 @@ import { drawFigure } from './avatar.js'
 import { halo, lacquer } from './beat-cabinet.js'
 import { rich } from './rich.js'
 import { at, songs } from './dj-mix.js'
+import { amount, effects } from './dj-fx.js'
 import neon from '../assets/dj/neon.json' with { type: 'json' }
 
 const { sin, cos, abs, exp, PI, min, max } = Math
@@ -13,6 +14,8 @@ export const table = .94, deckX = .478, reach = .178
 const disc = i => ({ x: (i ? 1 : -1) * deckX - .052, y: table + .092, z: .016 })
 export const discs = [disc(0), disc(1)]
 export const crossAt = { y: table + .1, z: .226, half: .068 }
+// The large key of BEAT FX, and the X-PAD above it.
+export const fxKey = { x: .036, z: .066, r: .021 }, fxPad = { y: table + .099, z: -.052, half: .064 }
 // One turn of the record, in ms of the song: 33 1/3 rounds a minute.
 export const round = 1800
 const kinds = [1, 8, 4, 5, 11, 16, 9, 12]
@@ -21,7 +24,7 @@ const places = [[-.72, -1.84], [.74, -1.90], [-1.34, -1.62], [1.38, -1.68], [-1.
 const poses = [[9, 8], [14, 16], [23, 21], [9, 14], [23, 8], [16, 14], [9, 23], [14, 9]]
 const lamps = [[.10, .62, 1], [1, .20, .66], [1, .74, .22], [.42, .36, 1]]
 
-const labels = new Map()
+const labels = new Map(), night = new T.Color('#0a0f1c')
 // The paper in the middle of a record: its cover, or a print with its name.
 function paper(i) {
   if (labels.has(i)) return labels.get(i)
@@ -83,8 +86,18 @@ export class DjUnit {
     this.cross = put(rich('dj-fader', this.mat), 0, table + .096, crossAt.z)
     this.cross.rotation.y = PI / 2
     this.shown = ''
-    this.small = canvas(148, 92, () => {})
-    const screen = put(new T.Mesh(new T.PlaneGeometry(.070, .043).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: this.small, fog: false })), 0, table + .0982, -.16)
+    /* BEAT FX: three knobs, and the lamps of its keys */
+    this.fx = [[-.036, .002], [.036, .002], [-.036, .066]].map(([x, z]) => put(rich('dj-knob', this.mat), x, table + .096, z))
+    this.lamps = new T.InstancedMesh(new T.PlaneGeometry(1, 1).rotateX(-PI / 2), new T.MeshBasicMaterial({ fog: false }), 11)
+    const lay = new T.Matrix4()
+    for (let i = 0; i < 11; i++) this.lamps.setMatrixAt(i, lay.makeScale(i < 3 ? .021 : .0145, 1, i < 3 ? .008 : .018).setPosition(i < 3 ? -.030 + i * .030 : -.056 + (i - 3) * .016, i < 3 ? table + .0998 : table + .0989, i < 3 ? -.083 : -.052))
+    this.tint = new T.Color()
+    for (let i = 0; i < 11; i++) this.lamps.setColorAt(i, this.tint.set('#111'))
+    this.lamps.frustumCulled = false
+    this.group.add(this.lamps)
+    this.key = put(new T.Mesh(new T.CylinderGeometry(.0150, .0162, .006, 32), new T.MeshStandardMaterial({ color: '#3a2412', emissive: '#ff8a1e', emissiveIntensity: .1, roughness: .5, fog: false })), fxKey.x, table + .099, fxKey.z)
+    this.small = canvas(236, 104, () => {})
+    const screen = put(new T.Mesh(new T.PlaneGeometry(.116, .050).rotateX(-PI / 2), new T.MeshBasicMaterial({ map: this.small, fog: false })), 0, table + .0984, -.156)
     this.screen = screen
     /* in front of it */
     this.floor = put(new T.Group())
@@ -121,13 +134,15 @@ export class DjUnit {
     if (!c) return
     c.maps = [false, true].map(back => poses[c.i].map((frame, k) => { const t = canvas(156, 182, () => {}); drawFigure(t.image.getContext('2d'), c.kind, frame, false, !back && k === 0, back); t.needsUpdate = true; return t }))
   }
-  text(line, sub) {
-    if (this.shown === line + sub) return
-    this.shown = line + sub
+  text(line, name, sub, on) {
+    const key = line + name + sub + on
+    if (this.shown === key) return
+    this.shown = key
     const c = this.small.image.getContext('2d')
-    c.fillStyle = '#071b2a'; c.fillRect(0, 0, 148, 92)
-    c.textAlign = 'center'; c.fillStyle = '#7fe3ff'; c.font = '800 44px Consolas,monospace'; c.fillText(line, 74, 50, 136)
-    c.fillStyle = '#ff9ddb'; c.font = '700 22px Consolas,monospace'; c.fillText(sub, 74, 80, 136)
+    c.fillStyle = '#071b2a'; c.fillRect(0, 0, 236, 104)
+    c.textAlign = 'left'; c.fillStyle = on ? '#ffb04a' : '#ff9ddb'; c.font = '800 27px Consolas,monospace'; c.fillText(name, 10, 32, 216)
+    c.fillStyle = '#7fe3ff'; c.font = '800 46px Consolas,monospace'; c.fillText(line, 10, 88, 128)
+    c.textAlign = 'right'; c.font = '700 30px Consolas,monospace'; c.fillText(sub, 226, 86, 92)
     this.small.needsUpdate = true
   }
   // view: {decks:[{song, pos, runs, rate}], mix:[level of every knob], beat, bpm, heat, peak, people:[{x,z}]}
@@ -158,7 +173,17 @@ export class DjUnit {
       ;[.5, L[at.highA + i], L[at.midA + i], L[at.lowA + i], L[at.filterA + i]].forEach((k, j) => { d.knobs[j].rotation.y = -(k - .5) * 4.7 })
       d.vol.position.z = .175 - .09 * L[at.volA + i]
     })
-    if (view) { this.cross.position.x = (view.mix[0] * 2 - 1) * crossAt.half; this.text(live ? view.bpm.toFixed(1) : '---.-', live ? '■□□□,□■□□,□□■□,□□□■'.split(',')[((Math.floor(beat) % 4) + 4) % 4] : 'STANDBY') }
+    if (view) { this.cross.position.x = (view.mix[0] * 2 - 1) * crossAt.half; const { fx } = view, e = effects[fx.kind], turn = (o, k) => { o.rotation.y = near(o.rotation.y, -(k - .5) * 4.7, 16) }
+      this.text(live ? view.bpm.toFixed(1) : '---.-', e.name, amount(fx.kind, fx.v), fx.on)
+      turn(this.fx[0], fx.kind / (effects.length - 1)); turn(this.fx[1], [0, 1, .5][fx.to]); turn(this.fx[2], fx.depth)
+      // The key flashes while the effect is on.
+      const flash = fx.on ? .35 + 1.5 * exp(-part * 3) : .1
+      this.key.material.emissiveIntensity = flash
+      this.key.position.y = table + (fx.on ? .098 : .099)
+      const place = e.pad.indexOf(fx.v)
+      for (let i = 0; i < 11; i++) this.lamps.setColorAt(i, i < 3 ? this.tint.set(['#ff5a3c', '#ffd23a', '#4fd8ff'][i]).multiplyScalar(fx.bands >> i & 1 ? 1 : .10) : this.tint.set('#3aa0ff').lerp(night, i - 3 === place ? 0 : .80).multiplyScalar(i - 3 === place ? fx.on ? 1.1 + .8 * exp(-part * 3) : .8 : .5))
+      this.lamps.instanceColor.needsUpdate = true
+    }
     /* the floor */
     this.floor.visible = m.on > .01
     if (!this.floor.visible) return
@@ -198,6 +223,8 @@ export class DjUnit {
     this.cone.dispose(); this.pool.dispose(); this.sheet?.dispose()
     this.screen.geometry.dispose(); this.screen.material.dispose(); this.small.dispose()
     this.decks[0].print.geometry.dispose()
+    for (const o of [this.lamps, this.key]) { o.geometry.dispose(); o.material.dispose() }
+    this.lamps.dispose()
     for (const d of this.decks) d.print.material.dispose()
     for (const c of this.cats ?? []) { c.maps?.flat().forEach(t => t.dispose()); c.m.material.dispose() }
     this.mat.dispose()

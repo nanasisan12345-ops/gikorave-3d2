@@ -285,6 +285,7 @@
 - [Technics SL-1200MK7 の仕様](https://technics.com/ca/products/dj-series/sl-1200mk7.html)　幅453・高さ169・奥行353mm。レコードプレーヤー2台の大きさと、台・腕・テンポのつまみ・スタートボタンの配置。
 - [Pioneer DJ DJM-900NXS2 の仕様](https://www.pioneerdj.com/en/product/mixer/archive/djm-900nxs2/black/specifications/)　幅333・奥行414.2・高さ107.9mm。ミキサーの大きさ。つまみは2チャンネル分に減らした。
 - 町の見え方に合わせて1.15倍で作った。ロゴと製品名は写していない。レコードをのせる円盤の直径と、卓の高さは公式の数字を確かめていない。
+- BEAT FX　[DJM-900NXS2 の公式説明書](https://images.static-thomann.de/pics/atg/atgdata/document/manual/380319.pdf)（7〜8、13、15〜17ページ）と[製品ページ](https://www.pioneerdj.com/en/product/mixer/archive/djm-900nxs2/black/overview/)。効果14種類の名前と働き、拍の選び方、X-PAD はさわっている間だけかかること、低・中・高の音域ボタン、ON の点滅。TIME のつまみは入れていない。X-PAD の目盛りは、効果によって使いやすい値に変えた。
 - 画面に出るボタン（光るABCDボタン、緑の再生ボタン、目盛り付きのつまみ、溝のあるフェーダー）は、特定の1台ではなく、DJ機材によくある形に寄せた。
 - 編集元は assets/dj-booth.blend。tools/blender/dj.py で作り直せる。
 
