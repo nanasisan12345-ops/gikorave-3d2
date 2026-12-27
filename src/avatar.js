@@ -162,7 +162,7 @@ export function drawFigure(c, type, frame = 0, side = false, talk = false, back 
   c.translate(-96, -211 + shift)
   if (robe) {
     drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side, back, talk: talk && !expression, sway, rest, tilt: tiltHead,
-      frame: expression === 'smile' ? 3 : expression === 'eyes' ? 5 : frame, sit: sit || motion?.sitting > .5, part: ride?.part })
+      frame: expression === 'smile' ? 3 : expression === 'eyes' ? 5 : frame, sit: sit || motion?.sitting > .5, part: ride?.part, ride: !!ride })
     if (limbs) return
     if (motion?.flush && !back) {
       c.save()

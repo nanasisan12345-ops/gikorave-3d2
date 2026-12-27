@@ -146,6 +146,10 @@ function prepare() {
   for (const [key, d] of Object.entries(art)) art[key] = Array.isArray(d) ? d.map(p => new Path2D(p)) : new Path2D(d)
 }
 const mix = (a, b, t) => a + (b - a) * t
+// Riding, the legs grow out further to the front, above the pedals. They never get longer than this.
+const rideHip = (i, side) => { const s = i === 12 ? -1 : 1; return [side ? 107 + s * 2 : 96 + s * 20.5, 183] }
+export const longest = 27
+const reach = l => l < 17 ? l : 17 + (longest - 17) * (1 - Math.exp((17 - l) / (longest - 17)))
 // The poses of the town belong to long limbs and a small head. Here they become short arms further
 // down and short legs. A hand that holds something stays where the thing is.
 export function suitPose(p, motion, gesture, side, back, rest) {
@@ -166,8 +170,12 @@ export function suitPose(p, motion, gesture, side, back, rest) {
     p[i] = x
     p[i + 1] = y
   }
-  // On the pedals the feet stay where they are.
-  if (!motion?.ride) for (const i of [12, 14]) {
+  // The feet go round with the pedals as far as such short legs reach.
+  if (motion?.ride) for (const i of [12, 14]) {
+    const [hx, hy] = rideHip(i, side), dx = p[i] - hx, dy = p[i + 1] - hy, l = hypot(dx, dy) || 1, k = reach(l) / l
+    p[i] = hx + dx * k
+    p[i + 1] = hy + dy * k
+  } else for (const i of [12, 14]) {
     const s = i === 12 ? -1 : 1
     p[i] = side ? mix(96 + s * 3.5, 96 + (p[i] - 96) * mix(.52, .8, motion?.sitting || 0), rest ? 1 : moving) : 96 + (p[i] - 96) * .84
     p[i + 1] = Math.min(201, p[i + 1] + 2)
@@ -180,7 +188,7 @@ export function suitPose(p, motion, gesture, side, back, rest) {
 // Under water the diving mask takes the place of what is worn on the face.
 export const wornAt = (outfit, swim) => swim === 2 && outfit?.[1] ? outfit.map((n, i) => i === 1 ? 0 : n) : outfit
 
-export function drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side, back, talk, frame, sway, rest, sit, tilt, part }) {
+export function drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side, back, talk, frame, sway, rest, sit, tilt, part, ride }) {
   if (!read) prepare()
   const { fur, shadow, outfit } = character, ink = character.ink, line = 3.3, dark = outfit?.[4] ? shadow : tan
   const cheek = wardrobe[6][2][outfit?.[6]] || pink, bare = !outfit?.[2] && !outfit?.[3]
@@ -218,7 +226,7 @@ export function drawKeeper(c, { pen, fill, oval }, { p, character, clothes, side
   // A leg is one soft shape from the coat to the toes, wide where it grows out and open there, so
   // that it never looks like a part that was put on.
   function leg(i) {
-    const s = i === 12 ? -1 : 1, far = side && s > 0, color = far ? shadow : fur, hx = side ? 96 + s * 2 : 96 + s * 20.5, hy = sit && side ? 182 : 185, x = p[i], y = p[i + 1] + (sit && !side && !back ? -3 : 1.5)
+    const s = i === 12 ? -1 : 1, far = side && s > 0, color = far ? shadow : fur, [hx, hy] = ride ? rideHip(i, side) : [side ? 96 + s * 2 : 96 + s * 20.5, sit && side ? 182 : 185], x = p[i], y = p[i + 1] + (sit && !side && !back ? -3 : 1.5)
     if (sit && !side && !back) {
       // Sitting, the feet point at whoever looks.
       oval(x, y + 1, 11 + line, 9.4 + line, ink)

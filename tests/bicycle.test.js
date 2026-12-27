@@ -4,6 +4,7 @@ import { release, seatBehind, tandem } from '../worker/tandem.js'
 import { ahead, balance, behind, colorAt, colors, drive, gap, isLong, pace, parked, parts, pitch, rackBlocks, rackNear, rackPoint, racks, readBike, rideable, seatedElsewhere, second } from '../src/bicycle-plan.js'
 import { Ground, height, roomAt } from '../src/town.js'
 import { npcs } from '../src/actors.js'
+import { longest, suitPose } from '../src/keeper-look.js'
 
 const run = (p, ride, ground, wish, seconds, more, dt = 1 / 60) => {
   let edge = 0
@@ -222,4 +223,17 @@ test('the second saddle: only with a yes, close by, one at a time, and it ends w
     assert.equal(b.state.ride, undefined)
     who.state.pose = keep
   }
+})
+
+test('the short legs of the suit stay short on the pedals', () => {
+  for (const side of [true, false]) for (let a = 0; a < 6.3; a += .3) {
+    // Feet wherever the pedals may be, also far below.
+    const p = [95, 127, 0, 0, 130, 130, 95, 127, 0, 0, 130, 130, 120 + 25 * Math.sin(a), 220 + 40 * Math.cos(a), 120 - 25 * Math.sin(a), 220 - 40 * Math.cos(a)]
+    suitPose(p, { ride: { hands: [], feet: [] } }, null, side, false, 0)
+    for (const i of [12, 14]) {
+      const s = i === 12 ? -1 : 1, l = Math.hypot(p[i] - (side ? 107 + s * 2 : 96 + s * 20.5), p[i + 1] - 183)
+      assert.ok(l <= longest && Number.isFinite(l), l + '')
+    }
+  }
+  assert.ok(longest < 30)
 })

@@ -7,8 +7,9 @@ const { sin, cos, max, min, hypot } = Math
 // The paper reaches further down than for walking, for the lower foot.
 export const rows = 268
 export const paper = () => new T.PlaneGeometry(1.364, 1.59 * rows / 224).translate(0, .795 - 1.59 * rows / 448, 0)
-// How far the figure is lifted so that it sits on the saddle. The suit of the keeper reaches further down.
-export const sitAt = (size, suit) => parts.saddle[1] - (1.505 - .0070982 * (211 + ((suit ? 189 : 179) - 211) * size))
+// How far the figure is lifted so that it sits on the saddle. The suit of the keeper has
+// very short legs: it sinks in over the saddle, so that they come near the pedals.
+export const sitAt = (size, suit) => parts.saddle[1] - (1.505 - .0070982 * (211 + ((suit ? 167 : 179) - 211) * size))
 
 const v = new T.Vector3(), n = new T.Vector3(), q = new T.Vector3(), eye = new T.Vector3()
 // Where a point of the town lies on the paper, in the space of the drawing (192 across).
