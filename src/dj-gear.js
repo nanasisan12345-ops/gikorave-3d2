@@ -94,11 +94,11 @@ export class Lamps {
     this.index.push(from, from + 2, from + 1, from + 1, from + 2, from + 3)
     this.keep(name, from)
   }
-  ring(name, device, o, x, z, a, b, y, n = 40) {
+  ring(name, device, o, x, z, a, b, y, n = 40, lean = 0) {
     const from = this.at.length / 3
     for (let i = 0; i < n; i++) {
       const w = i / n * 2 * PI, j = from + i * 2, k = from + (i + 1) % n * 2
-      for (const r of [a, b]) this.at.push(...point(device, o, x + sin(w) * r, z + cos(w) * r, y).toArray())
+      for (const r of [a, b]) this.at.push(...point(device, o, x + sin(w) * r, z + cos(w) * r, y, lean).toArray())
       this.index.push(j, j + 1, k, k, j + 1, k + 1)
     }
     this.keep(name, from)

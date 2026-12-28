@@ -48,7 +48,7 @@ export class DjUnit {
     for (const g of glow) g.frustumCulled = false
     /* four players and the mixer */
     const many = (name, n) => { const m = new T.InstancedMesh(richGeometry(name), this.mat, n); m.frustumCulled = false; this.group.add(m); return m }, lay = this.lay = new T.Object3D()
-    this.lie = (m, i, x, y, z, turn = 0, a = 1, b = a, c = a) => { lay.position.set(x, y, z); lay.rotation.set(0, turn, 0); lay.scale.set(a, b, c); lay.updateMatrix(); m.setMatrixAt(i, lay.matrix); m.instanceMatrix.needsUpdate = true }
+    this.lie = (m, i, x, y, z, turn = 0, a = 1, b = a, c = a, lean = 0) => { lay.position.set(x, y, z); lay.rotation.set(lean, turn, 0); lay.scale.set(a, b, c); lay.updateMatrix(); m.setMatrixAt(i, lay.matrix); m.instanceMatrix.needsUpdate = true }
     const bodies = many('dj-player', 4)
     this.jogs = many('dj-jog', 4)
     spots.forEach(([x, z], i) => { this.lie(bodies, i, x, table, z); this.lie(this.jogs, i, x, high(player.jog[3]), z + player.jog[1] * mm) })
@@ -81,7 +81,7 @@ export class DjUnit {
       for (const n of Object.keys(player.keys)) key('player', o, n, i + n)
       for (const [n, [x, z, r, y, a, b]] of Object.entries(player.rounds)) a || b ? ring('player', o, n, i + n) : l.ring(i + n, 'player', o, x, z, .2, r - .8, y + .2, 20)
       for (const [n, z] of [['vinyl', -17.4], ['cdj', -11.8]]) l.rect(i + n, 'player', o, 135.4, z, 16, 5, player.face + 1.7)
-      l.ring(i + 'selector', 'player', o, player.dial[0], player.dial[1], player.dial[2] + .8, player.dial[2] + 2.4, player.face + 1.8)
+      l.ring(i + 'selector', 'player', o, player.dial[0], player.dial[1], player.dial[2] + .8, player.dial[2] + 2.4, player.dial[4] + .25, 40, 1)
       l.ring(i + 'jog', 'player', o, player.jog[0], player.jog[1], 105.2, 109.6, player.face + 4.1, 96)
     })
     for (const n of Object.keys(mixer.keys)) key('mixer', mixerAt, n, n)
@@ -171,9 +171,9 @@ export class DjUnit {
   spin(i, dial, jog = 0) {
     if (jog) { const d = this.decks[i]; d.angle -= jog; this.wheel(i) }
     if (jog && !dial) return
-    const [x, z] = player.dial
+    const [x, z, , foot] = player.dial, p = point('player', spots[i], x, z, foot, 1)
     this.dialAt[i] -= dial
-    this.lie(this.dials, i, spots[i][0] + x * mm, high(player.face), spots[i][1] + z * mm, this.dialAt[i])
+    this.lie(this.dials, i, p.x, p.y, p.z, this.dialAt[i], 1, 1, 1, player.tilt[2])
   }
   wheel(i) { this.lie(this.jogs, i, spots[i][0], high(player.jog[3]), spots[i][1] + player.jog[1] * mm, this.decks[i].angle) }
   // SLIP, VINYL, SYNC and MASTER round the picture in the wheel, and where the cue point lies.

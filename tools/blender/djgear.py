@@ -122,14 +122,35 @@ with at(s=mm):
     P.round('delete',86,-14.8,4.6,ring=(5.6,7.2)); P.round('memory',104,-14.8,4.0,ring=(4.3,4.9)); P.line(71,-14.8,77,-14.8); P.line(95,-14.8,98,-14.8)
     P.knob('jogfeel',91.4,15,6.2,.5,'LIGHT','HEAVY','JOG FEEL',2.5)
     P.round('reset',114.3,164.4,4.2,ring=(5.0,6.6)); P.text('TEMPO',114.3,150.2,2.4); P.text('RESET',114.3,153.4,2.4)
-    # the right column: power, rotary selector between four keys, sync, tempo
+    # the right column: power, sync, tempo; before them the rotary selector between four keys
     P.arc(143.5,-170.6,2.0,.5,5.78,.5,'w'); P.line(143.5,-173.6,143.5,-171,w=.5,color='w')
-    with at(142,F,-119,-half): plate('Island',[rounded(38,80,9,n=6)],6.0,'body',1.2,2); plate('Island rim',[rounded(35,77,8,n=6)],6.6,'keyrim',.4,1)
-    y0 = P.y; P.y = F+6.4
-    for n,x,z,l in (('back',133.4,-148.6,'BACK'),('tagtrack',150.6,-148.6,'TAG TRACK\n/ REMOVE'),('filter',133.4,-89.4,'TRACK\nFILTER'),('shortcut',150.6,-89.4,'SHORT\nCUT')): P.key(n,x,z,14.6,13.0,l,2.1,h=2.0)
-    P.y = y0
-    lathe('Selector ring',[(18.6,F+6),(18.6,F+8.4),(17.0,F+9.4),(12.6,F+9.4),(12.0,F+7)],'darkalu',44,142,0,-119,cap=False)
-    P.d['dial'] = [142,-119,10.6,F+22]
+    # The selector has a block of its own. It cuts into the edge of the screen (drawing on page 13), so
+    # it leans with the screen and stands a little higher: nothing of the screen may cover its keys.
+    cx, cz = 141.6, -119.2
+    edge = lambda u: 36+3*(1-(u/17.1)**2)
+    def block(g):
+        r = 3.0; w = 17.1+g; e = w-r; h = edge(14.1)+g-r
+        top_ = [(e+r*cos(a),h+r*sin(a)) for a in (i*half/4 for i in range(4))]+[(u,edge(u)+g) for u in (14.1-28.2*i/10 for i in range(11))]+[(-e-r*sin(a),h+r*cos(a)) for a in (half*(i+1)/4 for i in range(4))]
+        return top_+[(-u,-v) for u,v in top_]
+    def sector(sx, sv, g):
+        """A key beside the selector: its inner side follows the ring, its outer side the end of the block."""
+        a, b, R = 1.4-g, 15.3+g, 23.2-g
+        out = [(u,edge(u)-1.3+g) for u in (a+(b-1.6-a)*i/6 for i in range(7))]+[(b-.5,edge(b)-1.6+g),(b,edge(b)-3.0+g)]
+        return [(sx*u,sv*v) for u,v in out+[(u,sqrt(R*R-u*u)) for u in (b-(b-a)*i/8 for i in range(9))]]
+    with at(cx,F-.1,cz,-half): plate('Island seam',[block(1.1)],.6,'seam',.1,1)
+    with at(0,106.6,-54,tilt):
+        P.lean = 1; P.y = I = 1.6
+        with at(cx,I-21.6,cz+54,-half): plate('Island',[block(0)],21.6,'body',1.0,2)
+        with at(cx,I-.2,cz+54,-half): plate('Island face',[block(-1.0)],.35,'face',.1,1)
+        for n,sx,sv,l in (('back',-1,1,'BACK'),('tagtrack',1,1,'TAG TRACK\n/ REMOVE'),('filter',-1,-1,'TRACK\nFILTER\n– EDIT'),('shortcut',1,-1,'SHORT\nCUT')):
+            with at(cx,I,cz+54,-half): plate('Key rim',[sector(sx,sv,.8)],.9,'keyrim',.3,1); plate('Key',[sector(sx,sv,0)],2.2,'key',.7,2)
+            x, z = round(cx+sx*8.3,1), round(cz-sv*29.5,1); P.d['keys'][n] = [x,z,13.2,11.2,I+2.2,1]
+            rows = l.split('\n')
+            for i,t in enumerate(rows): P.text(t,x,round(z+(i-(len(rows)-1)/2)*2.5,2),1.75 if n=='tagtrack' else 2.1)
+        lathe('Selector ring',[(14.8,I),(14.6,I+1.0),(13.8,I+1.5),(13.2,I+1.1),(13.1,I)],'darkalu',44,cx,0,cz+54,cap=False)
+        # Middle, radius, foot of the turning part above the leaning face.
+        P.d['dial'] = [cx,cz,10.6,round(I-6.6,2),I]
+    P.lean = 0; P.y = F
     P.text('VINYL SPEED',145,-55.4,2.4); P.text('ADJUST',145,-52.0,2.4); P.knob('vinyl',145.2,-40,6.4,.35,dots=11)
     rbox('Mode rim',144,F+.4,-14.6,38,1.5,14,'keyrim',.6,1); rbox('Mode glass',135.4,F+.9,-14.6,17.4,1.2,11.6,'glass',.3,1); P.text('VINYL',135.4,-17.4,2.8,'c'); P.text('CDJ',135.4,-11.8,2.8,'g'); P.d['raised'].append([135.4,-14.6,17.4,11.6,F+1.5])
     P.key('jogmode',154,-14.6,14.6,10.6,'JOG\nMODE',2.4)

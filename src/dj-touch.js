@@ -23,8 +23,8 @@ for (const [deck, device] of [['mix', mixer], ...spots.map((_, i) => [i, player]
 }
 add('mix', 'xpad', 'pad', mixer.xpad[0], mixer.xpad[1], mixer.xpad[2] / 2, 6, mixer.xpad[4])
 spots.forEach((_, i) => {
-  const [x, z, r] = player.dial, [jx, jz, jr, jy] = player.jog, [lx, lz] = player.levers.direction, [sx, sz, sw, sh, sy] = player.screen
-  add(i, 'dial', 'dial', x, z, r + 7, r + 7, player.face + 16)
+  const [x, z, r, foot] = player.dial, [jx, jz, jr, jy] = player.jog, [lx, lz] = player.levers.direction, [sx, sz, sw, sh, sy] = player.screen
+  add(i, 'dial', 'dial', x, z, r + 5, r + 5, foot + 18, 1)
   add(i, 'direction', 'lever', lx + 8, lz, 16, 11, player.face + 6)
   add(i, 'jog', 'jog', jx, jz, jr, jr, jy, 0, { behind: 3, inner: 88 / jr })
   add(i, 'screen', 'screen', sx, sz, sw / 2, sh / 2, sy, 1, { behind: 3 })
