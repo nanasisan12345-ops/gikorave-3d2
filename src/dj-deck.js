@@ -42,6 +42,51 @@ function clapping(rate) {
   return Float32Array.from({ length: Math.round(.42 * rate) }, (_, i) => clap(i / rate))
 }
 
+/* ------- a hand on the record */
+// Mouse and finger tell only now and then where they are, a little unevenly, and what they tell comes
+// late: the sound of now is made some time before it is heard. So the record follows them at a
+// distance that is learned from how late they come, and it has a weight, like a real one: its speed
+// never jumps. Without this one hears nothing but the jumps.
+const weight = 16
+class Hand {
+  // x: the place on the record (ms of the song), v: its speed (1: as it is played)
+  constructor(x, v) { this.trail = []; this.t = null; this.x = x; this.v = v }
+  // points: the last places of the hand, [t, ms]; now: the time of the sound; lag as learned so far
+  hear(points, now, lag) {
+    const last = this.trail.at(-1)?.[0] ?? -Infinity
+    for (const [t, p] of points) {
+      const end = this.trail.at(-1)
+      if (end && t < end[0] || t < last) continue
+      if (end && t === end[0]) { end[1] = p; continue }
+      // While it moves: so long was the wait for this one. After a rest, or as it takes hold: how late it is itself.
+      lag = max(lag, min(600, (end && t - end[0] < 60 ? now - end[0] : now - t + 18) + 5))
+      this.trail.push([t, p])
+    }
+    if (this.trail.length > 90) this.trail.splice(0, 30)
+    return lag
+  }
+  place(t) {
+    const h = this.trail
+    if (t >= h.at(-1)[0]) return h.at(-1)[1]
+    let j = h.length - 1
+    while (j > 0 && h[j - 1][0] > t) j--
+    if (!j) return h[0][1]
+    const [a, p] = h[j - 1], [b, q] = h[j]
+    return p + (q - p) * (t - a) / (b - a)
+  }
+  // One block further: where it is then.
+  go(ms, goal) {
+    this.t = this.t === null || abs(goal - this.t) > 400 ? goal : this.t + ms * (1 + max(-.3, min(.3, (goal - this.t) / 80)))
+    const p = this.place(this.t)
+    // A finger on the wave of the song takes it somewhere else at once.
+    if (abs(p - this.x) > 1200) { this.x = p; this.v = 0; return p }
+    const w = 1 / weight, d = this.x - p, c = (this.v + w * d) * ms, e = exp(-w * ms)
+    this.x = p + (d + c) * e
+    this.v = (this.v - w * c) * e
+    return this.x
+  }
+}
+
 export class Decks {
   // told(kind, value): what the page wants to know.
   constructor(rate) {
@@ -49,7 +94,7 @@ export class Decks {
     this.line = new Timeline()
     this.songs = new Map()
     this.gap = this.goal = null
-    // A hand is followed this much later (ms), so that there is always a next place to go to.
+    // A hand is followed this much later (ms), so that there is always a next place to go to; see Hand.
     this.lag = 30
     // The last one is MASTER.
     this.cue = [0, 0, 0, 0, 0]
@@ -77,6 +122,14 @@ export class Decks {
     out[0] = h(l) * g
     out[1] = h(r) * g
   }
+  // Much faster than it was recorded: all that passes under the needle counts, else it hisses.
+  sweep(song, ms, step, run, out) {
+    const k = min(12, Math.ceil(abs(run) - .25))
+    if (k < 2) return this.read(song, ms, out)
+    let a = 0, b = 0
+    for (let j = 0; j < k; j++) { this.read(song, ms + step * j / k, out); a += out[0]; b += out[1] }
+    out[0] = a / k; out[1] = b / k
+  }
   // The beat the effect goes by: that of the record it lies on, else of the one that is heard.
   beat(s, to, t) {
     const one = to === 2 ? [] : chosen(s, to), i = one.length === 1 ? one[0] : heard(s, t), d = s.decks[i], song = d && this.songs.get(d.song)
@@ -102,21 +155,27 @@ export class Decks {
       q.color.aim(sw[COLOR], L('filter'), level(s, at.param, t1), 60000 / bpm)
       // The colour of an empty channel: noise, or an echo that is still ringing.
       if (!song) {
-        q.at = null; q.speed = 0; Object.assign(G, goal)
+        q.at = q.hand = null; q.speed = 0; Object.assign(G, goal)
         let peak = 0
         if (q.color.busy) for (let j = 0; j < n; j++) { const [a, b] = q.color.run(q.bands[0].run(q.color.hiss(0), G.low, G.mid, G.high), q.bands[1].run(q.color.hiss(1), G.low, G.mid, G.high)); if (this.cue[i]) { hl[j] += a; hr[j] += b } sl[j] += a * G.vol; sr[j] += b * G.vol; peak = max(peak, abs(a)) }
         q.peak = max(peak, q.peak * .93)
         continue
       }
-      const back = D.hand ? this.lag : 0
-      let p0 = place(s, i, t0 - back, song.grid), p1 = place(s, i, t1 - back, song.grid), step = (p1 - p0) / n
+      let p0, p1
+      if (D.hand) {
+        const normal = 1000 / this.rate, h = q.hand ??= new Hand(D.hand[0][1], q.at === null || q.song !== D.song ? 0 : q.step / normal)
+        this.lag = h.hear(D.hand, t0, max(24, this.lag - (t1 - t0) * .004))
+        p0 = h.x; p1 = h.go(t1 - t0, t1 - this.lag)
+        if (abs(p1 - p0) > 1200) p0 = p1
+      } else { q.hand = null; p0 = place(s, i, t0, song.grid); p1 = place(s, i, t1, song.grid) }
+      let step = (p1 - p0) / n
       // A CD player that is paused sounds on, the same few hundredths again and again.
       if (!D.m && D.ms < 0 && !D.hand) { p0 = D.p + (t0 - D.t) % 38; step = normal }
       // Over the seam of a loop: straight on for this block, the next one begins inside again.
       if (!D.hand && abs(step) > normal * 3) step = D.m ? normal : 0
       // MASTER TEMPO: at its own pitch, once it runs forwards by itself.
       const keep = kept(s, i) && !!D.m && !D.hand && !(D.ms > 0 && t0 < D.t + D.ms) && step > normal * .3 && step < normal * 2.5, pitch = pitchOf(s.key[i][1])
-      if (q.at === null || q.song !== D.song || keep !== q.kept || abs(p0 - q.at) > .5 && !(D.hand && abs(p0 - q.at) < 30)) {
+      if (q.at === null || q.song !== D.song || keep !== q.kept || abs(p0 - q.at) > .5) {
         q.old = q.at ?? p0; q.oldStep = q.at === null ? 0 : q.step; q.oldSong = this.songs.get(q.song); q.fade = 0
         ;[q.keep, q.spare] = [q.spare, q.keep]; q.oldKept = q.kept; q.oldPitch = q.pitch
         q.at = p0
@@ -129,7 +188,7 @@ export class Decks {
       let peak = 0
       for (let j = 0; j < n; j++) {
         if (keep) q.keep.run(this.read, song, q.at, run, pitch, normal, out)
-        else this.read(song, q.at, out)
+        else this.sweep(song, q.at, step, run, out)
         q.at += step
         if (q.fade < 1) {
           q.fade = min(1, q.fade + fast)

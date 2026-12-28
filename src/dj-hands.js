@@ -889,19 +889,22 @@ export function djHands({ booth, unit, hand, turnTo, toggle, locked, listen, lay
       return
     }
     // The hand is on the top: the song stands still under it, and moves with it.
-    let pos = place(s(), i, now(), grid(i)), told = 0
+    let pos = place(s(), i, now(), grid(i)), told = 0, stamp = 0
+    // When the hand was there, not when the page came to look: else the record is heard to tremble.
+    const put = (late = 0) => { stamp = max(stamp, now() - max(0, min(60, late))); booth.act([grip(stamp, i, round(pos * 10) / 10)]) }
     // It does not stop at once: VINYL SPEED ADJUST. As soon as the wheel is turned the hand has it.
     const ran = on(), slow = ran ? max(0, brake(i).stop) : 0, r0 = ran ? rateNow(s(), i, now()) : 0, begun = performance.now()
     let far = 0, was = begun
-    hand([grip(now(), i, pos)])
-    const down = slow > 30 ? setInterval(() => { const t = performance.now(), u = (t - begun) / slow; if (u >= 1 || far > .06) return clearInterval(down); pos = max(0, pos + r0 * (1 - u) * (t - was)); was = t; booth.act([grip(now(), i, round(pos * 10) / 10)]) }, 14) : 0
+    stamp = now()
+    hand([grip(stamp, i, pos)])
+    const down = slow > 30 ? setInterval(() => { const t = performance.now(), u = (t - begun) / slow; if (u >= 1 || far > .06) return clearInterval(down); pos = max(0, pos + r0 * (1 - u) * (t - was)); was = t; put() }, 14) : 0
     const turning = ev => { const by = turned(ev); far += abs(by); return by }
-    start.seek = ms => { pos = ms; booth.act([grip(now(), i, round(pos * 10) / 10)]) }
+    start.seek = ms => { pos = ms; put() }
     start.move = (dx, dy, ev) => {
       pos = max(0, min(songs[s().decks[i].song].long, pos + turning(ev) / 2 / PI * turnMs))
-      if (performance.now() - told < 13) return
-      told = performance.now()
-      booth.act([grip(now(), i, round(pos * 10) / 10)])
+      if (ev.timeStamp - told < 13) return
+      told = ev.timeStamp
+      put(performance.now() - ev.timeStamp)
     }
     start.up = () => { clearInterval(down); booth.act([ran && p.slip ? grip(now(), i, null) : settle(s(), i, now(), grid(i), pos, ran && s().decks[i].r > 0 ? brake(i).go : 0)]) }
   }

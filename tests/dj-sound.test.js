@@ -46,6 +46,35 @@ test('jumps, loops and scratches make no click', () => {
   const s = play(d, 900).out
   assert(jumpiest(s) < calm * 3 && rms(s) > .02, jumpiest(s) / calm + ' ' + rms(s))
 })
+test('a record turned back by hand is the song backwards, not noise, however late the hand is told', () => {
+  const hz = 440, rate = 48000
+  for (const [turns, late] of [[.55, 6], [.55, 45], [1.6, 45], [.55, 200]]) {
+    const d = setup(hz), sent = []
+    d.line.add([...full, ['d', 0, 0, 0, 2, 20000, 0, 1, 0, 0]])
+    // A hand on a wheel of 72 pixels, told every 16.7 ms, a little unevenly.
+    for (let k = 0, t = 400; t < 1600; k++, t += 16.7) sent.push([t + late + k * 7 % 6, ['h', Math.round(t + k * 5 % 3), 0, Math.round((20400 - turns * 1.8 * (t - 400)) * 10) / 10]])
+    const l = new Float32Array(block), r = new Float32Array(block), a = new Float32Array(block), b = new Float32Array(block), out = []
+    let still = 0, count = 0
+    for (let f = 0; f < 1.55 * rate; f += block) {
+      const t = f / rate * 1000
+      while (sent.length && sent[0][0] <= t) d.line.add([sent.shift()[1]])
+      l.fill(0); r.fill(0); a.fill(0); b.fill(0)
+      d.run(f, l, r, a, b)
+      if (t > 900) { out.push(...l); count++; if (d.d[0].step >= -.2 * turns * 1.8 * 1000 / rate) still++ }
+    }
+    assert(still < count * .02, 'it runs back all the time: ' + still + ' of ' + count)
+    // How much of the sound is the tone it should be, within 5 %.
+    const want = hz * turns * 1.8, N = 4096
+    let near = 0, all = 0
+    for (let k = 0; k + N < out.length; k += N) for (let f = 40; f < 6000; f += rate / N) {
+      let re = 0, im = 0
+      for (let i = 0; i < N; i += 2) { const w = (.5 - .5 * Math.cos(2 * Math.PI * i / N)) * out[k + i], p = 2 * Math.PI * f * i / rate; re += w * Math.cos(p); im += w * Math.sin(p) }
+      all += re * re + im * im
+      if (Math.abs(f - want) < Math.max(24, want * .05)) near += re * re + im * im
+    }
+    assert(near / all > .75, turns + ' turns, told ' + late + ' ms late: ' + near / all)
+  }
+})
 test('the bass goes when it is turned down, the rest stays; the filter does it by one knob', () => {
   for (const [hz, knob, v, least, most] of [[60, at.lowA, 0, 0, .01], [1000, at.lowA, 0, .9, 1.1], [6000, at.highA, 0, 0, .04], [900, at.midA, 0, 0, .05], [60, at.filterA, 1, 0, .02], [8000, at.filterA, 0, 0, .05], [8000, at.filterA, 1, .8, 1.4], [440, at.filterA, .5, .97, 1.03]]) {
     const d = setup(hz)
