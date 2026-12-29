@@ -457,4 +457,12 @@
 - [ホテル設計の手引き（Archgyan）](https://archgyan.com/how-to-design-a-hotel/)　車寄せの高さ4.3m以上、客室の幅4.5〜5.5m、プールは眺めのいちばん良い所。
 - 検索結果の要約だけで確かめたもの　[Andaz Miami Beach の照明](https://issuu.com/designinglighting/docs/dec_2025/40)（2700Kの間接照明）、[Sheraton Grand Mirage](https://traveler.marriott.com/?p=15867)（車寄せから海が見える）。
 - 客室ごとの家具は、部屋を作る前にもう一度、写真で調べる。
+- 1階の館内（2026-12-29の調査。次のページは文章を読み、写真も見た）
+  - [Bayerischer Hof のラウンジ（ミュンヘン、Jouin Manku）](https://www.dezeen.com/2014/03/23/nature-inspired-hotel-lounge-jouin-manku-organic-fireplace/)　天井から下がるじょうご形の煙突、楕円の石の暖炉、火を囲む曲線の長いす、うすい緑の壁。暖炉のラウンジの組み立ての参考。
+  - [BLUE OCEAN STEAK（沖縄、LSDdesign）](https://mag.tecture.jp/project/20220124-blue-ocean-steak/)　どの席からも海が見えるように壁をなくし、調理場を客席へ開く。調理場の周りのソファ席、曲線の壁と家具。
+  - [FUSAKI BEACH RESORT（石垣島）](https://www.tecture.jp/projects/6469)　写真で見た、長い台ごしに料理人が見える調理場、青いタイルの壁、上から照らす棚。
+  - [St. Regis Longboat Key（フロリダ、HBA）](https://hba.com/projects/st-regis-longboat-key/)　着いた客の目を海へ導くシャンデリアと天井、輪の模様の敷物、丸みのある白い椅子と真鍮の小机。
+- 文章だけを読んだもの　[ザ・リッツ・カールトン沖縄のロビーラウンジ](https://precious.jp/articles/-/63361)（琉球ガラスの天井の灯り、海の色の濃淡）、[Dorsett Gold Coast](https://hoteldesigns.net/industry-news/sneak-peak-inside-dorsett-gold-coast/)（波のように光るシャンデリア、受付の後ろの木の格子、バーで天井を低くする）。
+- 検索結果の要約だけで確かめたもの　[KALOS OCEAN](https://mag.tecture.jp/?p=58498)（真鍮の天井に海の光を映す）、[席の間隔](https://dimensions.com/element/banquette-seating-clearances)（机どうしは30〜60cm空ける）、[台と机の寸法](https://cdn.shopify.com/s/files/1/1426/5736/files/RFP-Space-Planning.pdf)。
+- どの写真も写していない。間取り、模様、色は、このホテルの外観と街の縮尺に合わせて決めた。
 - 完成予想の絵は tools/blender/hotel_design.py、階の図は tools/blender/hotel_floors.html から作り直せる。どちらもゲームのモデルではない。絵の後ろの街は、ゲームの画面から取り出した形が別に要る（省くとホテルだけになる）。
