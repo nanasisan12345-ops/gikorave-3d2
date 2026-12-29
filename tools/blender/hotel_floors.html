@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- 海のホテルの階の図。寸法は tools/blender/hotel_design.py と同じ数字から描く。
+     作り直し: msedge --headless --screenshot=docs/preview/hotel-floors.png --window-size=1680,1300 tools/blender/hotel_floors.html -->
+<html lang="ja"><meta charset="utf-8"><title>海のホテルの階の図</title>
+<style>
+body{margin:0;background:#f4f1ea;color:#233038;font-family:"Yu Gothic UI","Yu Gothic",sans-serif}
+h1{font-size:30px;margin:22px 32px 2px}p{margin:0 32px 8px;font-size:17px;color:#4b5a62}
+#g{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;padding:6px 32px}
+svg{background:#fff;border:1px solid #d5cfc2;display:block;width:100%}
+text{font-family:inherit;fill:#233038}
+</style>
+<h1>海のホテル　階と部屋の案</h1>
+<p>上が海（北東）。花火は正面、灯台は正面の少し左、浜と街の灯りは左手。色のついた所が入れる場所、うすい灰色は「ほかのお客さん」の部屋（灯りだけ）。</p>
+<div id="g"></div>
+<script>
+const U0=5,BW=4.6,NB=4,CV=-9,ST=.45,UE=U0+BW*NB,BACK=-12.2,OV=.95
+const FRONT=[,6.2,4,1.8,-.4,-2.6,-4.3],AX=[,12.6,10.9,9.2,7.5,5.8,4.2],pi=Math.PI
+function line(front,ax,cut=NB,arc=true){let p=[]
+  for(let i=0;i<cut;i++){const v=front+ST*i;p.push([U0+BW*i+(i?0:-1.2),v],[U0+BW*(i+1),v])}
+  if(arc){const b=front+ST*(cut-1)-CV;for(let k=1;k<=26;k++){const t=pi/2*k/26;p.push([UE+ax*Math.sin(t),CV+b*Math.cos(t)])}p.push([UE+ax*.98,-10.6],[UE+ax*.93,BACK])}
+  return p}
+const X=u=>(u+17)*13,Y=v=>(16.6-v)*12.4,P=a=>a.map(([u,v])=>X(u).toFixed(1)+','+Y(v).toFixed(1)).join(' ')
+const poly=(a,f,s='#8d8574',w=1.4)=>`<polygon points="${P(a)}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`
+const word=(u,v,s,z=15,b=400,a='middle')=>s.split('|').map((q,i)=>`<text x="${X(u)}" y="${Y(v)+i*(z+4)}" font-size="${z}" font-weight="${b}" text-anchor="${a}">${q}</text>`).join('')
+const none='#e9e7e2',room=['#f6d8b8','#cfe3ea','#d7e6cc','#ead3dc','#e5dcc0','#d3d6ec']
+const F={
+1:{t:'1階　着いて、食べる',bay:[['海のレストラン',room[0],4]],end:['暖炉の|ラウンジ',room[4]],tower:['ロビー|2階まで|吹き抜け',room[1]]},
+2:{t:'2階　手ごろな高さ、庭とプールが近い',bay:[['売店と|貸し出し',room[4],1],['',none,1],['201|船長室',room[1],1],['',none,1]],end:['202|海辺の和室',room[2]],tower:['ロビーの|吹き抜け','#fff']},
+3:{t:'3階　眺めの基準になる階',bay:[['301|絵かきの|部屋',room[3],1],['',none,1],['',none,1],['',none,1]],end:['302|緑の|サンルーム',room[2]],tower:['灯りだけ',none]},
+4:{t:'4階　ゆっくり過ごす部屋',bay:[['',none,1],['401|船小屋の|4人部屋',room[0],1],['',none,1],['402|星見の|部屋',room[5],1]],end:['',none],tower:['灯りだけ',none]},
+5:{t:'5階　スイートと、みんなの湯',bay:[['501|夕なぎスイート|居間・寝室|専用の湯',room[3],2],['502|朝なぎ|スイート',room[0],1]],end:['展望の湯|（みんな）','#a9dcd8'],tower:['丸屋根の|バー',room[5]]}}
+let h=''
+for(let f=1;f<6;f++){const e=line(FRONT[f],AX[f]),q=F[f];let s=''
+  s+=poly([...e,[U0-1.2,BACK]],'#efe6d2')
+  const gf=FRONT[f+1]-OV,ax=AX[f+1]-OV;let i=0
+  if(f<5){const b=gf+ST*3-CV,a=[[UE,BACK],[UE,CV+b]];for(let k=1;k<=20;k++){const t=pi/2*k/20;a.push([UE+ax*Math.sin(t),CV+b*Math.cos(t)])}a.push([UE+ax*.93,BACK]);s+=poly(a,q.end[1])
+    if(q.end[0])s+=word(UE+ax*.45,CV+b*.36,q.end[0],15,700)}
+  else{const bx=AX[5],by=FRONT[5]+ST*3-CV,fan=k=>Array.from({length:41},(_,n)=>{const t=-.62+(pi/2+.64)*n/40;return[UE+bx*k*Math.sin(t),CV+by*k*Math.cos(t)]});s+=poly([...fan(.8),...fan(.4).reverse()],'#7fcfca','#4c9d98');s+=word(UE+8.4,-4.2,'みんなの|展望の湯',15,700,'start')}
+  for(const [n,c,w] of q.bay){const v=(f<5?gf:FRONT[6]-.2)+ST*i,a=[[U0+BW*i,BACK]];for(let k=0;k<w;k++){const y=(f<5?gf:FRONT[6]-.2)+ST*(i+k);a.push([U0+BW*(i+k),y],[U0+BW*(i+k+1),y])}a.push([U0+BW*(i+w),BACK]);s+=poly(a,c)
+    if(n){const l=n.split('|').length;s+=word(U0+BW*(i+w/2),(v+BACK)/2+(l-1)*.7-.2,n,w>3?17:14.5,700)}
+    i+=w}
+  s+=`<line x1="${X(U0)}" x2="${X(f<5?UE:U0+BW*3)}" y1="${Y(BACK+1.6)}" y2="${Y(BACK+1.6)}" stroke="#8d8574" stroke-dasharray="4 4"/>`
+  const r=f<3?5.6:4.9;s+=`<circle cx="${X(0)}" cy="${Y(0)}" r="${r*12.7}" fill="${q.tower[1]}" stroke="#8d8574" stroke-width="1.6" ${f==2?'stroke-dasharray="6 5"':''}/>`+word(0,(q.tower[0].split('|').length-1)*.7,q.tower[0],15,700)
+  s+=poly([[3.4,-11.9],[6,-11.9],[6,-9.4],[3.4,-9.4]],'#c9bfa8')+word(2.9,-11.2,'階段と|エレベーター',12,400,'end')
+  if(f==1){const c=Math.cos(118*pi/180),n=Math.sin(118*pi/180),o=[9.6*c,9.6*n],pt=(a,b)=>[o[0]-a*n+b*c,o[1]+a*c+b*n];s+=poly([pt(-6.1,-4.2),pt(6.1,-4.2),pt(6.1,4.2),pt(-6.1,4.2)],'#dcd3bfcc');s+=word(-4.6,8.6,'車寄せ',15,700);s+=word(17,9.2,'水鏡の池・プール・浜へ下りる段',14)}
+  else s+=word(15,FRONT[f]+1.9,'テラス（外へ出られる）',13)
+  h+=`<svg viewBox="0 0 790 372"><text x="14" y="28" font-size="20" font-weight="700">${q.t}</text>${s}<text x="776" y="28" font-size="13" text-anchor="end">↑ 海・灯台・花火</text></svg>`}
+// the section, sea to the right
+const sx=v=>330+v*15,sy=y=>318-y*12,FL=[,.45,4.35,7.5,10.65,13.8,16.95];let c=''
+c+=`<rect x="${sx(20.4)}" y="${sy(-.6)}" width="${790-sx(20.4)}" height="70" fill="#9fdcdc"/><rect x="0" y="${sy(0)}" width="${sx(20.4)}" height="60" fill="#e3d8bf"/><rect x="${sx(14.8)}" y="${sy(.1)}" width="${15*4.8}" height="12" fill="#4fc3cf"/><rect x="${sx(8)}" y="${sy(.1)}" width="${15*4}" height="7" fill="#27323a"/>`
+const nm=[,'レストラン','客室','客室','客室','スイート']
+for(let f=1;f<6;f++){const g=f<5?FRONT[f+1]-OV:FRONT[6]-.2;c+=`<rect x="${sx(BACK)}" y="${sy(FL[f+1])}" width="${(g-BACK)*15}" height="${(FL[f+1]-FL[f])*12}" fill="${room[f-1]}" stroke="#8d8574"/><rect x="${sx(BACK)}" y="${sy(FL[f])-2}" width="${(FRONT[f]-BACK)*15}" height="5" fill="#b8ad95"/><text x="${sx(BACK)+10}" y="${sy(FL[f])-9}" font-size="14" font-weight="700">${f}階 ${nm[f]}</text>`}
+c+=`<text x="${sx(8.1)}" y="${sy(0)+26}" font-size="13">水鏡　　プール　　海 →</text><text x="${sx(5)}" y="${sy(10)}" font-size="15">上の階ほど 2.2m ずつ下がる。</text><text x="${sx(5)}" y="${sy(8)}" font-size="15">どの階のテラスにも空があり、</text><text x="${sx(5)}" y="${sy(6)}" font-size="15">本当に外へ出て景色を見られる。</text><text x="20" y="${sy(9)}" font-size="14">裏山（木立）</text>`
+h+=`<svg viewBox="0 0 790 372"><text x="14" y="28" font-size="20" font-weight="700">横から見た断面</text>${c}</svg>`
+document.getElementById('g').innerHTML=h
+</script></html>
