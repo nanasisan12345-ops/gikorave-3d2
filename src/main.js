@@ -15,6 +15,7 @@ import { craftRoom } from './craft-room.js'
 import { benchRoom } from './crafts.js'
 import { studioOrders } from './studio-orders.js'
 import { tackleStand } from './tackle-stand.js'
+import { hotel } from './hotel.js'
 import { bikeRacks } from './bicycle-model.js'
 import { cycling } from './bicycle.js'
 import { newYear } from './new-year.js'
@@ -213,6 +214,8 @@ floors.push(...arena.floors,...barRoof(kit,world,outside,()=>{
   if(inside?.plan?.i===12)climb({x:-5.75,z:-84.65,dir:half})
 }).floors,...(southern=southStreet(kit,world,outside)).floors)
 const angling=tackleStand(kit,world,outside)
+const resort=hotel(kit,world,outside)
+floors.push(...resort.floors)
 const bikes=bikeRacks(kit,world,outside)
 const festive=newYear(world,outside)
 kit.finish()
@@ -2634,6 +2637,7 @@ function loop(now) {
   if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, person, { ...towerTime, night: sky.night })
   if (!inside) hallFront.tick(time, lens.position, sky.lamps)
   if (!inside) southern.tick(lens.position)
+  if (resort.tick(time, lens, sky, !inside)) renderer.shadowMap.needsUpdate = true
   if (playing && !player.gallery) trail(time,player,climate)
   clap.tick(time)
   if (climate.tick(time, studyOrigin || person, renderer.getPixelRatio(), programs.now())) renderer.shadowMap.needsUpdate = true

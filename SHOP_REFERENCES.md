@@ -444,7 +444,7 @@
 - 大絵馬の大きさ　[丹生官省符神社の「未」の大絵馬](https://www.kanaloco.jp/news/culture/article-1326547.html)（高さ約2.1m、幅約3.2m。検索結果の要約で確認）を街の縮尺に合わせた。形と飾り方は、利用者が見せた令和六年の龍の大絵馬の写真（五角形の板、日の丸、墨の文字、朱の印、太い木の足）。絵は写しておらず、十二支の絵・筆文字・印は2026-12-27に ChatGPT で描いたもの（[プロンプト](docs/EMA_PROMPT.md)）。日の丸は外した。
 - 編集用ファイルは assets/new-year.blend、再生成は tools/blender/new_year.py。
 
-## 海のホテルの外観・階・部屋の案（2026-12-29、案づくりの調査。まだ建てていない）
+## 海のホテルの外観・階・部屋の案（2026-12-29の調査。外観・庭・プールを `tools/blender/hotel.py` で制作、館内はこれから）
 参考にした所　段々に下がるテラスと縁の植え込み、大きな車寄せから海の見えるロビーへ入る順番、建物が映る水面、低い位置の暖かい灯り、1階のレストランと最上階のスイート・展望の湯。どれか1軒の形や名前は写していない。次のページは文章まで読んだ。
 - [Solaz Resort（メキシコ、Sordo Madaleno）](https://www.dezeen.com/2019/05/18/solaz-resort-sordo-madaleno-los-cabos/)　斜面に沿って下がるテラス、ずらして積んだ棟、石と木、床から天井までの引き戸、黒い水面。写真も見た。
 - [Grand Park Hotel Rovinj（クロアチア、3LHD）](https://www.dezeen.com/2019/12/01/3lhd-grand-park-hotel-rovinj-croatia/)、[設計者のページ](https://www.3lhd.com/en/project/grand-park-hotel-rovinj/)　階ごとに下がる植え込みのテラス、吹き抜けのロビー、1階の飲食、上の階のスパ。

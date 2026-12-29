@@ -1,10 +1,11 @@
 import {onIsland,onWharf} from './town.js'
 import {strand} from './south-plan.js'
 import {riseAt} from './reef-plan.js'
+import {headland} from './hotel-plan.js'
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
 function smooth(a,b,x){const f=clamp((x-a)/(b-a),0,1);return f*f*(3-2*f)}
-// Shore profile is also used by the sand mesh and the sea fragment shader.
-export const strandAt=z=>26.28+6.33*smooth(16.5,28,z)*(1-smooth(40.8,52,z))-.62*smooth(36,49,Math.abs(z-5))+.41*Math.sin(.38*z)+.16*Math.sin(.92*z)
+// Shore profile is also used by the sand mesh and the sea fragment shader. In the south it goes round the point of the hotel.
+export const strandAt=z=>headland(z)+26.28+6.33*smooth(16.5,28,z)*(1-smooth(40.8,52,z))-.62*smooth(36,49,Math.abs(z-5))+.41*Math.sin(.38*z)+.16*Math.sin(.92*z)
 export const offshore={east:76,north:-44,south:73}
 export const landings=[
   {x:31.47,z:33.21,waterX:34.13,waterZ:33.21,label:'砂浜'},

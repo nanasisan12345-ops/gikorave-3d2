@@ -94,9 +94,12 @@ export function skyline(k,models) {
   }
   for(const s of [-1,1]) {
     const end=s<0?-87:76, yaw=s<0?0:Math.PI
-    k.box(-7.15,-1.31,end+s*23,55.7,2.2,46,land)
-    k.box(-9.2,-.21,end+s*2.24,56.1,.071,3.81,road)
+    // In the south the eastern half belongs to the hotel on its point (hotel.js).
+    const wide=s<0?55.7:27
+    k.box(s<0?-7.15:-21.5,-1.31,end+s*23,wide,2.2,46,land)
+    k.box(s<0?-9.2:-22,-.21,end+s*2.24,s<0?56.1:30.5,.071,3.81,road)
     for(let i=0;i<8;i++){
+      if(s>0&&i>2)break
       const x=-33+i*7.11
       building(i%3===1?1:0,x,end+s*8.74,yaw,.89+.16*(i%2))
       verge(x+2.66,end+s*4.68,yaw)
@@ -105,15 +108,13 @@ export function skyline(k,models) {
       k.ball(x,-2.24,end+s*16,5.2,3.46,3.41,'#536f56')
     }
     // Sloping dune, then a broken stone edge at the waterline.
-    for(let j=0;j<(s<0?18:20);j++){
-      const z=(s<0?-31:42)+s*(1.85+j*3.74)
-      // The southern beach takes the first thirty metres.
-      if(s>0&&z<76)continue
+    if(s<0)for(let j=0;j<18;j++){
+      const z=-31+s*(1.85+j*3.74)
       k.ball(21,-1.23,z,5.11,1.6+Math.min(2,j*.37),3.81,'#6d8e5d')
       if(j>2) k.ball(25.86,-.86,z,1.41+.54*Math.cos(j),1.29+.34*Math.sin(j),2.8,'#918678')
       if(j%2===1) stand(k,pick(['matsu-a','matsu-b'],j,s),20.8,.15+Math.min(2,j*.37),z,2.9+.9*chance(j,s),1.25+.4*chance(j,s,2))
     }
-    for(let i=0;i<8;i++)
+    for(let i=s<0?0:3;i<8;i++)
       k.ball(15-i*13,-4,end+s*(39+3*Math.sin(i)),15,10+i%3*2.76,12,'#495c69')
   }
   // The Blender shells retain matching silhouettes at both LODs. Vary

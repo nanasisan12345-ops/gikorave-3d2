@@ -303,7 +303,7 @@ export function southStreet(town, g, scene) {
   for (let i = 0; i < 12; i++) { k.ball(lane.x0 - .06, .95, 54.7 + i * .46, .16, .2, .26, green[i % 3]); if (i % 2) k.ball(lane.x0 + .08, 1.05, 54.7 + i * .46, .1, .1, .1, ['#e8637c', '#f7c6cf'][i >> 1 & 1]) }
   k.group(-16.2, 0, 76.1, 0, () => hedge(k, -25.8, 3.2, 0, 1.5, .8))
   rear.group(-16.2, 0, 76.1, 0, () => hedge(rear, 3.2, 26.2, 0, 1.5, .8))
-  for (let i = 0; i < 13; i++) if (i !== 4 && i !== 5) stand(at(-41 + i * 4.15), ['kusu', 'ichou', 'keyaki', 'sugi-a', 'momiji', 'hinoki', 'kunugi'][i % 7], -41 + i * 4.15, 0, 76.9 + .4 * (i % 2), 4.6 + 1.5 * chance(i, 61), 1.6)
+  for (let i = 0; i < 9; i++) if (i !== 4 && i !== 5) stand(at(-41 + i * 4.15), ['kusu', 'ichou', 'keyaki', 'sugi-a', 'momiji', 'hinoki', 'kunugi'][i % 7], -41 + i * 4.15, 0, 76.9 + .4 * (i % 2), 4.6 + 1.5 * chance(i, 61), 1.6)
 
   // Lamps stand between the plots, left and right in turn, tied by strings of bulbs.
   const north = [-34.85, -12.5, 2.05], southern = [-27.9, -19.2, -4.85, 9.2]
@@ -325,10 +325,10 @@ export function southStreet(town, g, scene) {
   k.ground(-42.7, 0, 64.2, 1.2, 8.4, stone)
   for (const [x, z, name] of [[-45.5, 74.4, 'keyaki'], [-49.5, 75, 'hinoki'], [-54.5, 74.6, 'ichou'], [-46.2, 53.6, 'kunugi']]) stand(k, name, x, 0, z, 5.6 + 1.4 * chance(x, 71), 1.7)
 
-  // East end: the street stops at a railing, and the sea begins behind the low dunes.
-  rail(k, 10.42, 60.1, 10.42, 68.3, 0, 7)
-  g.block(10.5, 64.2, .16, 8.6, 1.1, 0)
-  k.box(10.6, -.3, 64.2, .5, .7, 8.8, '#9c9395'); k.box(10.6, .06, 64.2, .56, .07, 8.9, cream)
+  // East end: the street stops at a railing, and the sea begins behind the low dunes. Beside it the way to the hotel begins.
+  rail(k, 10.42, 60.1, 10.42, 64.95, 0, 5)
+  g.block(10.5, 62.5, .16, 5.1, 1.1, 0)
+  k.box(10.6, -.3, 62.4, .5, .7, 5.2, '#9c9395'); k.box(10.6, .06, 62.4, .56, .07, 5.3, cream)
   bench(k, g, 8.2, 0, 64.2, half)
   lamp(k, g, 9.55, 0, 60.6)
   board(k, g, -28.3, 0, 61.2, .5, ['海の見える手すり →', '← 大きな楠'])

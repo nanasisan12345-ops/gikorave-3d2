@@ -2,6 +2,7 @@
 // server reads this file too. The measures of the parts are those of tools/blender/bicycle.py.
 import { height, isUnder, roomAt, roomOf } from './town.js'
 import { onDeck } from './bar-roof-plan.js'
+import { forWheels, isHotel } from './hotel-plan.js'
 
 const { sin, cos, abs, min, max, hypot, atan2, sqrt, PI } = Math
 export const S = .82
@@ -54,7 +55,7 @@ export function colorAt(r, p, long) {
 
 // Streets, squares, the beach and the quay. Not the stage of the club, stairs, the hill, the shrine, the island or a roof.
 const open = new Set(['street', 'plaza', 'arcade', 'sea'])
-export const rideable = p => open.has(roomOf(p)) && !onDeck(p.x, p.z)
+export const rideable = p => open.has(roomOf(p)) && !onDeck(p.x, p.z) && (!isHotel(p.x, p.z) || forWheels(p.x, p.z))
 // Everything during which nobody can sit on a bicycle.
 export const seatedElsewhere = p => !!(p.room === 'inside' || p.seat || p.swim || p.gear || p.ticket || p.activity || p.gallery || p.rod || p.tipsy || p.action === 'sit' || p.action === 'dance')
 

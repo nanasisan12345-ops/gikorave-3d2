@@ -2,6 +2,7 @@ import { T } from './art.js'
 import { glare } from './night-light.js'
 import { LAST, RISE, colorOf, companions, sparkMaterial, sparks } from './fireworks-show.js'
 import { festival,burst } from './almanac.js'
+import { isHotel } from './hotel-plan.js'
 import { actor } from './actors.js'
 import { occupied, sitDown,stepSeat } from './seating.js'
 
@@ -61,7 +62,7 @@ export function display(root,sky){
     const event=festival(ms)
     const distance=Math.hypot(p.x-burst.x,p.z-burst.z)
     cloud.visible=false;sky.fire.w=0;glare(0,0,0)
-    if(!event||distance>91||p.room==='inside'||p.swim===2)return null
+    if(!event||distance>(isHotel(p.x,p.z)?125:91)||p.room==='inside'||p.swim===2)return null
     const {shape,t,n}=event
     if(t<0||t>LAST)return event
     if(stamp!==n){

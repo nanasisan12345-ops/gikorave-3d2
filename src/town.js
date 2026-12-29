@@ -6,6 +6,7 @@ import { raised, inInlet, onLink, link } from './quarter.js'
 import { inShrine, isShrine, shrineLevel, inFestival, isBrook, isStadium } from './shrine-plan.js'
 import { atSilo } from './silo-plan.js'
 import { inLane, inSouth, isSouth, strand } from './south-plan.js'
+import { hotelLevel, hotelPlace, isHotel, onHotel } from './hotel-plan.js'
 // Metres. North is -Z. Main street, plaza, west arcade, hillside and foreshore.
 export const places = [
   ['street', '開発局通り', 0, 13, 0, '局舎・西の商店街・海へ続く並木道'],
@@ -67,7 +68,7 @@ export const southWay = {
   id: 'street', name: '南通り', x: -21.5, z: 62.4, yaw: 2.8, pitch: .2, zoom: 7.5,
   hint: '西の商店街の南。銀行、緑の店、西の端にボウリング場、東の端に海',
 }
-export const destinations = [...places, harbor, fair, brook, mill, arena, southWay]
+export const destinations = [...places, harbor, hotelPlace, fair, brook, mill, arena, southWay]
 export const wharf = {
   shore: 23.6, north: -25.9, seaEdge: 42,
   start: 24, joint: 30, end: 42, z: 11, throat: 2.2, span: 5, level: -0.47, turn: 36, tip: 28,
@@ -83,6 +84,7 @@ export function onWharf(x, z, margin = 0) {
 export function destinationOf(p) {
   if (p.room === 'island') return island
   if (p.room === 'sea' && onWharf(p.x, p.z)) return harbor
+  if (p.room === 'sea' && isHotel(p.x, p.z)) return hotelPlace
   if (p.room === 'jinja' && inFestival(p.x, p.z)) return fair
   if (p.room === 'jinja' && atSilo(p.x, p.z)) return mill
   if (p.room === 'jinja' && isStadium(p.x, p.z)) return arena
@@ -123,6 +125,8 @@ export function roomAt(x, z) {
   if (x > 47 && onIsland(x, z)) return 'island'
   if (z < -80) return 'inside'
   if (isShrine(x, z)) return 'jinja'
+  // So are the grounds of the hotel, which share the chat list of the shore.
+  if (isHotel(x, z)) return 'sea'
   // The south street is one place although the zone of the arcade would reach into it.
   if (z > 46 && x < 11.2) return 'street'
   if (x < -22.5) return 'arcade'
@@ -140,6 +144,7 @@ export function height(x, z) {
   if (id === 'island') return .18 - .65 * Math.min(1, Math.max(0, (z + 19.15) / 2.55))
   if (id === 'hill') return 4.5
   if (id === 'stairs') return (x - 5) * 0.5
+  if (id === 'sea' && isHotel(x, z)) return hotelLevel(x, z)
   const level = id === 'sea' && x >= link.x0 && raised(x, z)
   if (level) return level
   if (id === 'sea' && onWharf(x, z)) return wharf.level
@@ -163,8 +168,10 @@ export class Ground {
   camera = []
   seats = []
   // Keep walkable space under eaves and foliage. Camera rays ignore low furniture.
-  overhead(x, z, w, d, h, y) {
+  // `turn`: a box that stands askew, as the hotel does. It only stops eyes and cameras.
+  overhead(x, z, w, d, h, y, turn) {
     const box = { x, z, w: w / 2, d: d / 2, h: h + y, base: y }
+    if (turn) Object.assign(box, { cos: Math.cos(turn), sin: Math.sin(turn) })
     this.sight.push(box)
     if (h >= 1.4 || box.h - height(x, z) >= 1.4) this.camera.push(box)
     return box
@@ -251,7 +258,7 @@ export class Ground {
         z > -31 + r &&
         (z < 41 - r || x > strand.x + r && z < strand.z1 - r) &&
         (z < -0.67 - r || z > 7.63 + r || x > 22.15 + r || mouth)) ||
-      onWharf(x, z, r) || onLink(x, z, r)
+      onWharf(x, z, r) || onLink(x, z, r) || onHotel(x, z, r)
     if (x > 4.98 && x < 14 && z > -0.68 && z < 6.25 && !path) return false
     if (!(town || path || lookout || beach)) return false
     return !this.solids.some(under ? b => b.base < 3 && blocked(b) : blocked)
@@ -284,9 +291,15 @@ export class Ground {
     return Math.hypot(p.x - ox, p.z - oz)
   }
   // First obstruction along a sight line, including objects above the path.
-  obstruct(a, b, pad = 0.16, camera = false) {
+  obstruct(from, to, pad = 0.16, camera = false) {
     let nearest = 1
     for (const box of camera ? this.camera : this.sight) {
+      let a = from, b = to
+      if (box.sin) {
+        const spin = p => { const x = p.x - box.x, z = p.z - box.z; return { x: box.x + x * box.cos + z * box.sin, y: p.y, z: box.z + z * box.cos - x * box.sin } }
+        a = spin(from)
+        b = spin(to)
+      }
       if ((a.x < box.x - box.w - pad && b.x < box.x - box.w - pad) ||
           (a.x > box.x + box.w + pad && b.x > box.x + box.w + pad) ||
           (a.z < box.z - box.d - pad && b.z < box.z - box.d - pad) ||
@@ -330,7 +343,7 @@ export class Ground {
     const room = this.bounds, indoor = !!room || from.z < -80, far = Math.ceil(Math.max(9, room?.z ?? 0) * 2)
     if (!g.size)
       for (let i = islet ? 95 : indoor ? -24 : -160; i <= (islet ? 125 : indoor ? 25 : 89); i++)
-        for (let j = islet ? -68 : indoor ? Math.min(-180-far,this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? far-180 : 146); j++) {
+        for (let j = islet ? -68 : indoor ? Math.min(-180-far,this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? far-180 : i >= -42 ? 232 : 146); j++) {
           const x = i * 0.5,
             z = j * 0.5
           if (onDeck(x, z) === roof && this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })

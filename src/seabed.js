@@ -12,7 +12,8 @@ export function seabed(root, sand) {
   across.push(38, 41, 45, 50, 57, 66, 80, 110)
   const along = [-130, -100, -80, -70]
   for (let z = -62; z <= 80; z += 1.15) along.push(z)
-  along.push(86, 96, 115, 150)
+  for (let z = 82.4; z <= 127; z += 2.3) along.push(z)
+  along.push(133, 150)
   const heads = reefHeads(), w = across.length, h = along.length
   const position = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), weed = new Float32Array(w * h), index = []
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {

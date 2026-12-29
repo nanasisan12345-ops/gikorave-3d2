@@ -122,8 +122,8 @@ export function atmosphere(scene, k, models) {
   void main(){
    vec2 p=v.xz; float t=time*.88+travel;
    if(p.x < -20. && p.x > -32. && p.y>0. && p.y<16.) discard; // below the subway opening
-   float shore=1.-smoothstep(0.,8.,max(-39.-p.y,p.y-75.));
-   float beach=26.28+6.33*smoothstep(16.5,28.,p.y)*(1.-smoothstep(40.8,52.,p.y))-.62*smoothstep(36.,49.,abs(p.y-5.))+.41*sin(.38*p.y)+.16*sin(.92*p.y);
+   float shore=1.-smoothstep(0.,8.,max(-39.-p.y,p.y-124.));
+   float beach=15.*smoothstep(78.,95.,p.y)*(1.-smoothstep(102.,126.,p.y))+26.28+6.33*smoothstep(16.5,28.,p.y)*(1.-smoothstep(40.8,52.,p.y))-.62*smoothstep(36.,49.,abs(p.y-5.))+.41*sin(.38*p.y)+.16*sin(.92*p.y);
    float wash=.38*sin(t*1.27+.22*p.y)+.18*sin(p.y*.84+t*.6)+.13*sin(p.y*1.42+t*.44);
    float edge=mix(21.,p.x-beach+wash,shore);
    float n=noise(p*vec2(3.1,.48)+vec2(t*.81,t*.1));
@@ -146,7 +146,7 @@ export function atmosphere(scene, k, models) {
    float isle=length(p-vec2(55.,-26.4));
    float deep=min(min(.06+1.25*(1.-exp(-max(0.,edge-.7)*2.4))+max(0.,edge-.7)*.62,4.3+7.*smoothstep(15.,34.,seaward)),2.+max(0.,isle-6.)*1.44);
    deep=mix(11.3,deep,shore);
-   float outer=max(max(smoothstep(62.,88.,p.x),smoothstep(60.,80.,p.y)*smoothstep(40.,56.,p.x)),1.-shore);
+   float outer=max(max(smoothstep(62.,88.,p.x),smoothstep(104.,126.,p.y)*smoothstep(40.,56.,p.x)),1.-shore);
    float clear=1.-smoothstep(3.,10.,deep);
    vec3 col=mix(vec3(.62,.95,.88),vec3(.07,.80,.79),smoothstep(.15,3.4,deep));
    col=mix(col,vec3(.02,.53,.80),smoothstep(4.6,10.6,deep));
@@ -343,6 +343,7 @@ export function atmosphere(scene, k, models) {
     progress = 0,
     duration = 0,
     lastShadow = -1,
+    south = false,
     dirty = true
   function set(i, seconds = 1.55) {
     // Snapshot the visible sky so rapid taps never jump to an old target.
@@ -455,7 +456,16 @@ export function atmosphere(scene, k, models) {
       uniforms.time.value = t
       uniforms.travel.value += Math.min(elapsed, 1) * profile.wind
       sky.position.copy(camera.position)
-      const changed = daylight(elapsed)
+      // The shadows follow whoever goes down to the hotel, which lies beyond their usual reach.
+      const there = !indoors && camera.position.z > (south ? 44 : 50)
+      const moved = there !== south
+      if (moved) {
+        south = there
+        sun.target.position.z = south ? 44 : -12
+        sun.position.copy(state.direction).add(sun.target.position)
+        sun.shadow.needsUpdate = true
+      }
+      const changed = daylight(elapsed) || moved
       const cloud = indoors ? 0 : profile.cloud
       const outdoors = indoors || camera.position.y < -1 ? 0 : 1, fall = Math.max(0, Math.min(1, (state.night - .25) / .75)), dim = outdoors * fall * fall * (3 - 2 * fall)
       if (outdoors) lightTown(k.root)

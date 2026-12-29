@@ -308,7 +308,7 @@ export class Town extends DurableObject {
         ![x, z, dir].every(Number.isFinite) ||
         Math.abs(x) > 80 ||
         z < -110 ||
-        z > 80 ||
+        z > 120 || // the point of the hotel
         Math.abs(dir) > 100 ||
         (state.room.startsWith('door')
           ? !(plan?.i === balcony.room && onBalcony(balcony,x,z)) &&
