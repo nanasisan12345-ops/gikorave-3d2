@@ -45,7 +45,8 @@ const page = (await read('src/index.html'))
   .replace('<!-- license -->', () => '<!--\n' + license + '\n-->')
 await mkdir('dist', { recursive: true })
 const { publishSite } = await import('./site.mjs')
-await publishSite(page)
+const githubPages = process.argv.includes('--github-pages')
+await publishSite(page, { githubPages })
 const models = {
   fountain: await loadModel('studies/fountain'),
   soda: await loadModel('studies/soda'),
@@ -53,7 +54,7 @@ const models = {
 await writeFile('dist/studies.html', page.replace('</head>',
   '<script>globalThis.propStudies=' + JSON.stringify(models) + '</script></head>'))
 await writeFile('dist/.nojekyll', '')
-console.log('dist/play/index.html', Math.round(Buffer.byteLength(page) / 1024), 'KiB')
+console.log(githubPages ? 'dist/index.html' : 'dist/play/index.html', Math.round(Buffer.byteLength(page) / 1024), 'KiB')
 await build({
   entryPoints: ['src/ai/worker.js'],
   outfile: 'dist/npc-worker.js',

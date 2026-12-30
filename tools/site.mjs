@@ -35,8 +35,9 @@ const spots = [
 ]
 const arrow = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
 const logo = `<svg viewBox="0 0 48 42" width="42" height="37" aria-hidden="true"><path fill="currentColor" d="M3 30 9 3l13 10h5L40 3l6 27Q45 40 24 40T3 30"/><path stroke="#0b1427" stroke-width="2.8" fill="none" d="M14 22v5m20-5v5M20 31l4-6 4 6Z"/></svg>gikorave<span>-3d2</span>`
-function shell(path, content) {
+function shell(path, content, githubPages = false) {
   const root = path ? '../' : './'
+  const play = githubPages ? root : root + 'play/'
   return `<!doctype html><html lang="ja"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#12192b">
@@ -44,11 +45,11 @@ ${meta(path)}
 <link rel="stylesheet" href="${root}guide.css"><script defer src="${root}guide.js"></script>
 </head><body>
 <header><nav class="wrap"><a class="brand" href="${root}">${logo}</a>
-<a class="places" href="${root}#spots">街の見どころ</a>
-<a href="${path ? root : './help/'}">${path ? 'トップ' : 'ヘルプ'}</a>
-<a class="mini" href="${root}play/">街へ入る ${arrow}</a></nav></header>
+<a class="places" href="${githubPages ? url : root}#spots">街の見どころ</a>
+${githubPages ? '' : `<a href="${path ? root : './help/'}">${path ? 'トップ' : 'ヘルプ'}</a>`}
+<a class="mini" href="${play}">街へ入る ${arrow}</a></nav></header>
 <main>${content}</main>
-<footer class="wrap"><a class="brand" href="${root}">${logo}</a><a href="${root}help/#privacy">年齢制限とプライバシー</a><a href="${root}play/">ゲームを開く ↗</a></footer>
+<footer class="wrap"><a class="brand" href="${root}">${logo}</a><a href="${root}help/#privacy">年齢制限とプライバシー</a><a href="${play}">ゲームを開く ↗</a></footer>
 </body></html>`
 }
 const home = `
@@ -77,18 +78,30 @@ function help() {
 <div class="answers">${sections.map(([id,title,...topics])=>`<section id="${id}"><h2>${title}</h2>${topics.map(([q,a])=>`<article><h3>${q}</h3><p>${a}</p></article>`).join('')}<a href="#q">↑ 検索に戻る</a></section>`).join('')}</div></div></div>`
 }
 
-export async function publishSite(game) {
+export async function publishSite(game, { githubPages = false } = {}) {
   for (const dir of ['play','help']) await mkdir('dist/' + dir, {recursive:true})
-  // The original game and both deployment formats resolve assets from the site root.
-  await writeFile('dist/play/index.html', game.replace('<title>gikorave-3d2</title>', () => '<base href="../">' + meta('play/')))
+  // Keep a single copy of the game. The original GitHub URL remains the entry point.
+  const base = githubPages ? '' : '<base href="../">'
+  const entry = game.replace('<title>gikorave-3d2</title>', () => base + meta('play/'))
+  const guide = shell('help/',help(),githubPages)
+  await writeFile('dist/help/index.html', githubPages ? guide.replaceAll('href="../play/"','href="../"') : guide)
+  for (const f of ['guide.css','guide.js']) await copyFile('tools/'+f,'dist/'+f)
+  if (githubPages) {
+    await writeFile('dist/index.html', entry)
+    await writeFile('dist/play/index.html', `<!doctype html><html lang="ja"><meta charset="utf-8">
+${meta('play/')}
+<script>location.replace('../' + location.search + location.hash)</script>
+<noscript><meta http-equiv="refresh" content="0;url=../"></noscript>
+<a href="../">街へ入る</a></html>`)
+    return
+  }
+  await writeFile('dist/play/index.html', entry)
   await writeFile('dist/index.html', shell('',home))
-  await writeFile('dist/help/index.html', shell('help/',help()))
   await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${Object.keys(pages).map(p=>'<url><loc>'+url+p+'</loc></url>').join('\n')}
 </urlset>`)
   await writeFile('dist/robots.txt','User-agent: *\nAllow: /\nSitemap: '+url+'sitemap.xml\n')
-  for (const f of ['guide.css','guide.js']) await copyFile('tools/'+f,'dist/'+f)
   for (const [id] of spots) await copyFile('docs/preview/'+(['cruise','piano-dusk'].includes(id)?'harbor/':'')+id+'.jpg','dist/'+id+'.jpg')
   await copyFile('docs/preview/harbor/hill-night.jpg','dist/night.jpg')
 }
