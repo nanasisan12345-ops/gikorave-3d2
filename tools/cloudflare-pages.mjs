@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto'
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises'
 
-const pages = ['dist/index.html', 'dist/studies.html']
+const pages = ['dist/play/index.html', 'dist/studies.html']
 const html = await readFile(pages[0], 'utf8')
 const start = html.lastIndexOf('<script>')
 const end = html.lastIndexOf('</script>')
