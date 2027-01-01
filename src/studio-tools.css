@@ -161,13 +161,15 @@
 #deskReply span { flex:1; font-size:12px; color:#c0cdd7; }
 #deskList #deskReply .send { background:#b9efdb; color:#143534; }
 #deskList blockquote { margin:11px 0 3px; padding:9px 13px; border-radius:9px; background:#1d4045; border-left:3px solid #ffd18c; }
-.entryTools { position:absolute; top:var(--panel-pad); right:var(--panel-pad); display:flex; gap:6px; }
+/* One row with the title, in the flow: nothing above or below it can slide under the buttons. */
+.entryTop { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 10px; }
+.entryTools { display:flex; gap:6px; margin-bottom:8px; }
+.groups { flex-wrap:wrap; }
+.groups button { white-space:nowrap; }
 .entryTools button { min-height:34px; padding:5px 12px; border:1px solid #ffffff3d; border-radius:30px; background:#ffffff12; font-size:12px; white-space:nowrap; }
 .entryTools button:hover { border-color:#ffd18c; color:#ffd18c; }
-/* Beside the title on a narrow screen, where the line above it has no room to spare. */
-@media (max-width:524px) { .entryTools { top:calc(var(--panel-pad) + 18px); gap:5px; } .entryTools button { padding:4px 9px; font-size:11px; } }
-@media (max-width:524px) and (max-height:660px) { .entryTools { top:calc(var(--panel-pad) - 1px); } }
-@media (max-width:359px) { .entryTools { position:static; margin-bottom:8px; } }
+@media (max-width:524px) { .entryTools { gap:5px; } .entryTools button { padding:4px 9px; font-size:11px; } }
+@media (max-height:560px) and (min-width:525px) { .entryTop { float:left; } .entryTools { margin-bottom:0; } }
 html[lang=en] #enter { font-size:clamp(13px, 3.4vw, 16px); padding-right:26px; }
 .dest { white-space:normal; gap:12px; }
 .dest div { min-width:0; }

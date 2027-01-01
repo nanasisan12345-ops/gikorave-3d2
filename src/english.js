@@ -4,7 +4,7 @@
 const words = {
   /* ------------------------------------------------------------ entry */
   '海辺の町　/　みんなと遊ぶ': 'A seaside town　/　Play together',
-  'AAキャラ': 'AA characters', '季節・小物': 'Seasons & props', 'どうぶつ': 'Animals', '管理人': 'Keeper',
+  'AAキャラ': 'AA', '季節・小物': 'Seasonal', 'どうぶつ': 'Animals', '管理人': 'Keeper',
   '正面': 'Front', '右向き': 'Right', '後ろ': 'Back', '左向き': 'Left',
   '着せ替え': 'Outfit', '帽子・めがね・服': 'Hats & glasses',
   '近くの配信を自動受信する': 'Automatically receive nearby streams',
