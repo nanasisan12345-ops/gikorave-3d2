@@ -190,7 +190,6 @@ URL・連絡先・個人情報は書かないでください。 | Please do not 
 海岸で波音を流す | Waves at the beach
 噴水の近くで水音を流す | Water near the fountain
 時計塔の鐘・夕方のチャイム | Clock tower bell and evening chime
-高精細表示 | High resolution
 操作ガイド | Guide to the controls
 玉#個から | From $1 balls
 小判 | Koban

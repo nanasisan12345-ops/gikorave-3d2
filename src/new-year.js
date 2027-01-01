@@ -1,6 +1,7 @@
 // The town in its New Year dress: pines beside the doors, straw rings above them, rice cakes in the plaza.
 // The shapes come from tools/blender/new_year.py. Outside the season nothing of it is unpacked or drawn.
 import { T, canvas, lampTex, shadowMat } from './art.js'
+import { hold } from './lean.js'
 import { richGeometry, richMaterial } from './rich.js'
 import { townLit } from './night-light.js'
 import { outdoors } from './bicycle-model.js'
@@ -129,7 +130,7 @@ function dress(world, outside) {
       if (picture.userData.year === year) return
       const name = nameOf(year)
       let sheet
-      const map = canvas(...size, c => paintTablet(sheet = c, name), true)
+      const map = hold(canvas(...size, c => paintTablet(sheet = c, name), true))
       // The painting follows as soon as it is unpacked.
       pictureOf(name.animal)?.then(art => {
         if (picture.userData.year !== year) return

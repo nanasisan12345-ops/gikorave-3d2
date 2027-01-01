@@ -1,6 +1,13 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['街を軽くしました', [
+    '見た目はそのままで、使うメモリーを大きく減らしました。スマホでゲームセンターに入ると落ちる問題への対策です',
+    '設定の「画面」で、画質を「きれい・ふつう・軽い」から選べます',
+  ]], en: ['A lighter town', [
+    'The town looks the same but needs far less memory. This is meant to stop phones from crashing in the Game Center',
+    'Choose the picture quality under Display in Settings: High, Medium or Light',
+  ]] },
   { date: '2027-01-02', ja: ['チャットの自動翻訳と、新しい設定画面', [
     '日本語と英語の発言に、自動で訳が付きます。設定の「チャット」でオフにできます',
     '設定画面を「全般・画面・音・時間と天気・チャット」のタブに分けました',

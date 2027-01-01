@@ -109,6 +109,6 @@ pnpm dev
 
 ## ビルドと公開
 
-Cloudflare Pages はトップが街の紹介、`play/` がゲームです。GitHub Pages は `pnpm build --github-pages` でトップにゲームを配置し、以前の `play/` からも転送します。`help/` は両方で利用できます。紹介とヘルプは `tools/site.mjs` と `tools/guide.mjs`（英語は `tools/guide-en.mjs`、`en/` と `en/help/`）から生成します。更新情報は `src/updates.js` に日本語と英語を1回書くと、紹介ページとゲームの両方に出ます。Cloudflare Pages は main で `pnpm build && node tools/cloudflare-pages.mjs` を実行し、ゲームの大きなスクリプトを分割して dist を公開します。
+モデルと絵はページの横の `town-<ハッシュ>.bin` に分けて読み込みます（`tools/pack.mjs`）。そのため `dist` の HTML を直接開いても動きません。`pnpm dev` で開いてください。Cloudflare Pages はトップが街の紹介、`play/` がゲームです。GitHub Pages は `pnpm build --github-pages` でトップにゲームを配置し、以前の `play/` からも転送します。`help/` は両方で利用できます。紹介とヘルプは `tools/site.mjs` と `tools/guide.mjs`（英語は `tools/guide-en.mjs`、`en/` と `en/help/`）から生成します。更新情報は `src/updates.js` に日本語と英語を1回書くと、紹介ページとゲームの両方に出ます。Cloudflare Pages は main で `pnpm build && node tools/cloudflare-pages.mjs` を実行し、ゲームの大きなスクリプトを分割して dist を公開します。
 
 初回は pnpm install --frozen-lockfile、pnpm test、pnpm build、pnpm dev の順で実行する。Node.js 22以降を想定。ビルドは [会場](assets/music/playlist.json) と [高台](assets/radio/playlist.json) に登録したローカルMP3のみを dist にコピーする。音源の取得にネット接続は不要。GIKO BEAT の曲は [assets/beat/songs.json](assets/beat/songs.json) の範囲を切り出して dist/beat に置く。新曲の受け渡しは [音源の追加手順](docs/MUSIC.md) を参照。通信できない場合も街の散策とNPC会話を続けられる。AIを試すときは開発サーバーまたは公開URLを使う。main への push で [GitHub Actions](.github/workflows/pages.yml) が dist を GitHub Pages へ公開する。旧版の配布先は使用しない。

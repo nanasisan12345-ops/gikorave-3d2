@@ -4,13 +4,17 @@ import { T, canvas } from './art.js'
 
 const library = typeof embeddedRich === 'undefined' ? null : embeddedRich
 const shapes = new Map()
-const bytes = text => Uint8Array.from(atob(text), c => c.charCodeAt(0)).buffer
+// The lists are views into one file; where a model comes straight from tools/model.mjs, they are text.
+const view = (list, Kind) => {
+  const b = typeof list === 'string' ? Uint8Array.from(atob(list), c => c.charCodeAt(0)) : list
+  return new Kind(b.buffer, b.byteOffset, b.byteLength / Kind.BYTES_PER_ELEMENT)
+}
 
 export function richGeometry(name) {
   if (shapes.has(name)) return shapes.get(name)
   const model = library?.[name], geo = model ? new T.BufferGeometry() : new T.BoxGeometry(.1, .1, .1)
   if (model) {
-    const place = new Int16Array(bytes(model.place)), kind = new Uint8Array(bytes(model.kind)), count = kind.length
+    const place = view(model.place, Int16Array), kind = view(model.kind, Uint8Array), count = kind.length
     const at = new Float32Array(count * 3), color = new Uint16Array(count * 3), finish = new Uint8Array(count * 3)
     for (let i = 0; i < at.length; i++) at[i] = place[i] * model.step
     const paints = model.finish.map(([c]) => new T.Color(c).toArray().map(v => Math.round(v * 65535)))
@@ -20,14 +24,19 @@ export function richGeometry(name) {
       finish.set([metal * 255, rough * 255, glow * 255], i * 3)
     }
     geo.setAttribute('position', new T.BufferAttribute(at, 3))
-    geo.setAttribute('normal', new T.BufferAttribute(new Int8Array(bytes(model.normal)), 3, true))
+    geo.setAttribute('normal', new T.BufferAttribute(view(model.normal, Int8Array), 3, true))
     geo.setAttribute('color', new T.BufferAttribute(color, 3, true))
     geo.setAttribute('finish', new T.BufferAttribute(finish, 3, true))
-    if (model.light) geo.setAttribute('light', new T.BufferAttribute(new Uint8Array(bytes(model.light)), 4, true))
-    geo.setIndex(new T.BufferAttribute(new (model.wide ? Uint32Array : Uint16Array)(bytes(model.index)), 1))
+    if (model.light) geo.setAttribute('light', new T.BufferAttribute(view(model.light, Uint8Array), 4, true))
+    geo.setIndex(new T.BufferAttribute(view(model.index, model.wide ? Uint32Array : Uint16Array), 1))
   } else for (const n of ['color', 'finish']) geo.setAttribute(n, new T.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(.5), 3))
   shapes.set(name, geo)
   return geo
+}
+
+// A phone does not keep the shapes of a room that nobody is in. They are unpacked again at the next visit.
+export function forget(gone) {
+  for (const [name, geo] of shapes) if (gone.has(geo)) shapes.delete(name)
 }
 
 // Several models in fixed places as one, under a name of its own.

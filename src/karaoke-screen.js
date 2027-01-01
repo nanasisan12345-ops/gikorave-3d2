@@ -1,6 +1,7 @@
 // What the large screen of the karaoke box shows when no film lies on it: the songs of the town
 // with their words, who is next, and an invitation. Drawn in units of 640 x 360.
 import { canvas, flat } from './art.js'
+import { hold } from './lean.js'
 import { sans } from './origin-parts.js'
 import { songs, score, Backing } from './karaoke-songs.js'
 import { Claps } from './karaoke-beat.js'
@@ -159,7 +160,7 @@ export function setting(lines, wide) {
 export class KaraokeUnit {
   constructor() {
     this.fine = typeof innerWidth === 'number' && innerWidth > 900 ? 2 : 1
-    this.map = canvas(W * this.fine, H * this.fine, c => { this.c = c; c.scale?.(this.fine, this.fine) })
+    this.map = hold(canvas(W * this.fine, H * this.fine, c => { this.c = c; c.scale?.(this.fine, this.fine) }))
     this.material = flat(0xffffff, { map: this.map, fog: false })
     this.last = -1
     this.state = { now: null, queue: [] }

@@ -98,6 +98,9 @@ import { createLife, resumePatrol, visitPoint } from './ai/life.js'
 import { profiles, visits } from './ai/neighbors.js'
 import { room, category } from './inside.js'
 import { T, Kit, half } from './art.js'
+import { putAway, rest } from './lean.js'
+import { pictureQuality } from './quality.js'
+import { forget } from './rich.js'
 import { placeName } from './shrine-plan.js'
 import { riseFor, standIn } from './show-view.js'
 import { shrineQuarter } from './shrine.js'
@@ -171,9 +174,9 @@ filmStudio.small = matchMedia('(pointer: coarse)').matches
 renderer.shadowMap.type = T.PCFSoftShadowMap
 renderer.shadowMap.autoUpdate = false
 renderer.shadowMap.needsUpdate = true
-let quality = 1.55
+const picture = pictureQuality(() => { resize(); sky.shadows(picture.shadow) }, () => toast('動きが重いときは、設定の「画面」で画質を下げられます'))
 function resize() {
-  renderer.setPixelRatio(Math.min(quality, devicePixelRatio))
+  renderer.setPixelRatio(Math.min(picture.ratio, devicePixelRatio))
   renderer.setSize(innerWidth, innerHeight, false)
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
@@ -185,6 +188,7 @@ const outside = new T.Group(),
   kit = new Kit(outside),
   sky = atmosphere(scene, kit, embeddedWaterfront.skyline)
 scene.add(outside)
+sky.shadows(picture.shadow)
 let ground = world,
   inside = null,
   entrance = null,
@@ -244,7 +248,7 @@ const panes=lookout({renderer,scene,small:Math.min(innerWidth,innerHeight)<600,p
   }})
 const bikes=bikeRacks(kit,world,outside)
 const festive=newYear(world,outside)
-kit.finish()
+kit.finish(36)
 const climate = localClimate(outside, kit, sky)
 const forecast = weatherFeed(climate)
 const view = viewSettings()
@@ -825,6 +829,7 @@ const enter = () => {
   combing.start(ownPurse)
   street.start()
   playing = true
+  rest(outside)
   onlineChat.enter()
   $('arrival').hidden = $('arrivalTip').hidden = true
   $('game').hidden = $('leaveTop').hidden = false
@@ -1039,7 +1044,7 @@ $('options').onclick = () => {
       : '') +
       '<label>言語 / Language<select id="languageChoice" data-own><option value="ja">日本語</option><option value="en">English</option></select></label>' +
       '<label>操作ガイド<input type="checkbox" id="guide"' + (!$('tips').hidden ? ' checked' : '') + '></label>' + '<button id="showUpdates">更新情報</button>',
-    display: '<label>高精細表示<input type="checkbox" id="detail"' + (quality > 1 ? ' checked' : '') + '></label>' + '<section id="viewSettings"></section>',
+    display: picture.html() + '<section id="viewSettings"></section>',
     sound: volume('master', '音楽の音量', music.volume) + volume('ambient', '環境音の音量', music.ambientVolume) +
       '<label>海岸で波音を流す<input type="checkbox" id="waves"' + (wavesEnabled ? ' checked' : '') + '></label>' + '<label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound"' + (fountainEnabled ? ' checked' : '') + '></label>' + '<label>時計塔の鐘・夕方のチャイム<input type="checkbox" id="bells"' + (bells ? ' checked' : '') + '></label>' +
       '<small>ピアノ音源 <a href="piano/CREDITS.txt" target="_blank" rel="noopener">Salamander Grand Piano</a> ／ Alexander Holm（<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>）</small>',
@@ -1108,10 +1113,7 @@ $('options').onclick = () => {
   }
   $('ambient').oninput = (e) => music.setAmbience(+e.target.value / 100)
   $('master').oninput = (e) => setVolume(e.target.value)
-  $('detail').onchange = (e) => {
-    quality = e.target.checked ? 1.55 : 0.87
-    resize()
-  }
+  $('picture').onchange = (e) => picture.choose(e.target.value)
   $('guide').onchange = (e) => ($('tips').hidden = !e.target.checked)
   for (const p of npcs) {
     if (((p.clerk || p.visitor) && !inside) || (p.visitor && !ai.enabled)) continue
@@ -1759,6 +1761,8 @@ function moveDoor(x, z, dir, where) {
 }
 function closeInterior() {
   inside.group.visible = false
+  const gone=putAway(inside.group,outside)
+  if(inside.dispose)forget(gone)
   inside.dispose?.()
   if (inside.plan?.i === hotelRoom) panes.close()
   inside = entrance = null
@@ -2620,6 +2624,7 @@ function loop(now) {
   const elapsed = Math.max(0.0001, (now - last) / 1000)
   last = now
   const sharedTime=programs.now()
+  if (playing) picture.watch(elapsed)
   // The purse alone says who the keeper of the town is, not the name.
   const keeper = playing && !!ownPurse?.endless
   if (playing && ownPurse?.online) robe.know(purseName, keeper)

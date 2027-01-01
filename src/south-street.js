@@ -320,6 +320,6 @@ export function southStreet(town, g, scene) {
   // A dinghy lies keel up on two logs, as fishermen leave them for the winter.
   k.group(20.9, -.6, 56.6, .42, () => { if (typeof embeddedCampus !== 'undefined') k.model(embeddedCampus['shore-boat']) }); k.shade(20.9, -.585, 56.6, 3.9, 2.6)
   for (const u of [-.75, 0, .75]) g.round(20.9 + u * cos(.42), 56.6 - u * sin(.42), .62, .75, -.6)
-  k.finish(); rear.finish()
+  k.finish(36); rear.finish(36)
   return { floors, tick: eye => { behind.visible = seesEast(eye) } }
 }

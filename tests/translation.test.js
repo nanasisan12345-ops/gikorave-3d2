@@ -147,6 +147,6 @@ test('the settings are in tabs, each with its own fields, in both languages', ()
     assert.ok(!/[ぁ-ん一-龯ァ-ヶ]/.test(english(name)), name)
   }
   const main = read('src/main.js')
-  for (const id of ['changeLook', 'languageChoice', 'showUpdates', 'guide', 'detail', 'viewSettings', 'master', 'ambient', 'waves', 'fountainSound', 'bells', 'clockMode', 'towerTime', 'weather', 'season', 'density', 'translateChat', 'settingAuto', 'aiBox', 'mutelist'])
+  for (const id of ['changeLook', 'languageChoice', 'showUpdates', 'guide', 'viewSettings', 'master', 'ambient', 'waves', 'fountainSound', 'bells', 'clockMode', 'towerTime', 'weather', 'season', 'density', 'translateChat', 'settingAuto', 'aiBox', 'mutelist'])
     assert.ok(main.includes(`id="${id}"`) || main.includes(`volume('${id}'`), id)
 })

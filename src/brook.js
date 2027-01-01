@@ -2,6 +2,7 @@
 // idoA and idoB. Models come from tools/blender/brook.py. The ground is one
 // height field with its drawing repainted when the season of the town changes.
 import {T,Kit,half,flat,canvas,label,lampTex} from './art.js'
+import { renew } from './lean.js'
 import {tree} from './props.js'
 import {plant} from './woods.js'
 import {meadow,gate,field,bridge,wells,wellSize,bench,shoreStone,maple,cherry,roads,stream,water,waterLevel,fromStream,lawn} from './brook-plan.js'
@@ -72,7 +73,8 @@ const repeat=map=>{map.wrapS=map.wrapT=T.RepeatWrapping;return map}
 export function brookside(town,g,root,{put,share}){
   const group=()=>{const o=new T.Group(),k=share(new Kit(o));root.add(o);return [o,k]}
   const [base,k]=group(),seasonal=Object.fromEntries(Object.keys(looks).map(n=>[n,group()]))
-  const drawing=canvas(2048,1410,c=>paintField(c,'春'),true),floor=terrain(base,drawing)
+  let season
+  const drawing=canvas(2048,1410,c=>paintField(c,season??'春'),true,true),floor=terrain(base,drawing)
   // Water: soft ripples, and a faster white sheet over the little fall.
   const flow=repeat(canvas(256,512,(c,w,h)=>{
     c.fillStyle='#ffffff';c.fillRect(0,0,w,h)
@@ -176,10 +178,10 @@ export function brookside(town,g,root,{put,share}){
   // Fireflies on summer nights, drifting low over the water and the wells.
   const count=64,spots=new Float32Array(count*3),glow=new T.PointsMaterial({map:lampTex,color:0xd8ff6a,size:.55,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})
   const cloud=new T.BufferGeometry();cloud.setAttribute('position',new T.BufferAttribute(spots,3));const flies=new T.Points(cloud,glow);flies.frustumCulled=false;root.add(flies)
-  let season,last=0
+  let last=0
   return {floors:[floor,tap],get season(){return season},tick(time,now,night){
     if(now&&now!==season&&looks[now]){
-      season=now;paintField(drawing.image.getContext('2d'),season);drawing.needsUpdate=true;surface.color.set(looks[season].water)
+      season=now;renew(drawing);surface.color.set(looks[season].water)
       for(const [n,[o]] of Object.entries(seasonal))o.visible=n===season
     }
     const dt=Math.min(.1,Math.max(0,time-last));last=time

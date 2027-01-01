@@ -2,12 +2,29 @@ import { samples } from '../src/piano-pieces.js'
 import { publishMusic } from './music.mjs'
 import { publishBeat } from './beat/cut.mjs'
 import { loadModel, originModels, waterfrontModels, richModels, symbolSheet, moneyPictures, emaPictures, wearPictures } from './model.mjs'
+import { loader, publishPacks } from './pack.mjs'
 import { build } from 'esbuild'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 // The sound thread of the DJ booth travels the same way.
 const { outputFiles: [decks] } = await build({ entryPoints: ['src/dj-worklet.js'], bundle: true, minify: true, write: false, target: 'es2022' })
 // The shogi opponent thinks in a worker that travels inside the page.
 const { outputFiles: [mind] } = await build({ entryPoints: ['src/shogi-worker.js'], bundle: true, minify: true, write: false, target: 'es2022' })
+// Every model and picture of the town. They travel beside the page (tools/pack.mjs).
+const rest = {
+  embeddedSymbols: await symbolSheet(),
+  embeddedPoi: await moneyPictures(),
+  embeddedEma: await emaPictures(),
+  embeddedWear: await wearPictures(),
+  embeddedOrigin: await originModels(),
+  embeddedWaterfront: await waterfrontModels(),
+  embeddedCampus: Object.fromEntries(await Promise.all([...['bench','bin','bollard','shelter','sign'].map(n=>'stop-'+n),...['camera','clock','cone','endbox','fence','gate','goal','hurdle','light','marker'].map(n=>'stad-'+n),...['fish','catface','cateye','catpupil','catwink','whisker','winkstar','octohead','octoband','octomouth','octoeye','octopupil','octoarms','octohand','specseye','specspupil','disc','tonearm','hourhand','minutehand','cuckoo','shutter','pendulum','bladea','bladeb','swirlin','swirlout','vane','dome','bubble','dot','sticks','noodles','bankleaf','bankhour','bankminute','bankcoin','spycam','spyfan','spydish','spyled','bowlbig','bowlball','bowlpin'].map(n=>'move-'+n),'tackle-cart','tackle-vane','shore-boat','front-arcade','front-karaoke','front-bowling','academy','gymhall','catclock','yard-animal','yard-coop','yard-fence','yard-flag','yard-gate','yard-hen','yard-jungle','yard-lamp','yard-mikan','yard-platform','yard-sandpit','yard-swing','yard-swingseat','yard-trough','yard-walkway','yard-wall','cubbies','pupildesk','basket',...['nanashi','bar774','enkai','yojo','hacker','bar','giko','mart','gyudon','mona','shashin','hatoya','megane','ginga','yoimachi','koban','hana','yuzuki','kingyo','sabo','hiyori','tenmon','mizuiro','radio','yofukashi','udon','rihatsu','shiranami','coffee','hoshimi','kaihatsu','tsukimi','ramune','umikaze','nichiyo','wagashi','castella','kosho','seika','kazami','tokei','tako','midori','yubae','record','bank'].map(n=>'front-'+n),'silo-body','silo-turbine','silo-rotor','silo-piano','silo-bench','schoolslide','schoolwindow',...['bamboofence','banner','bell','ema','fence','fox','hall','house','komainu','lantern','office','omikuji','rocks','sasa','seat','stakes','stele','stool','ban','komadai','tray','koma','take','take-b','tearai','torii','tree','whitewall'].map(n=>'shrine-'+n),...['bench','counter','float','frame','guns','horn','jaga','kakigori','kuji','kujishelf','kyuri','lamp-red','lamp-white','nebuta','pool','prize-a','prize-b','prize-c','prize-d','prize-e','prize-f','taiyaki','tako','tiers','wataame','yakisoba'].map(n=>'fest-'+n),...['bench','bench-snow','bridge','bridge-snow','clover','cosmos','dandelion','flowers','grass','pampas','seatstone','stones-a','stones-b','stones-c','stool','tall','well','well-snow'].map(n=>'brook-'+n),...['sakura-a','sakura-b','shidare','keyaki','ichou','momiji','kunugi','shirakaba','yanagi','kusu','matsu-a','matsu-b','sugi-a','sugi-b','hinoki','momi'].map(n=>'tree-'+n)].map(async n=>[n,await loadModel(n)]))),
+  embeddedRail: Object.fromEntries(await Promise.all(['bay','portal','leaves','gate','stair','machine','access'].map(async n=>[n,await loadModel('rail-'+n)]))),
+  embeddedShop: Object.fromEntries(await Promise.all(['kissacup','pendant','chochin','kyusu','horn','bellows','udon','barber','refractor','longcase','rose'].map(async n=>[n,await loadModel(n)]))),
+  embeddedViewer: await loadModel('lookout'),
+  embeddedSpeaker: await loadModel('speaker'),
+  embeddedBoard: await loadModel('reversi'),
+  embeddedDisc: await loadModel('reversi-stone'),
+}
 const {
   outputFiles: [js],
 } = await build({
@@ -15,35 +32,25 @@ const {
   define: {
     embeddedMind: JSON.stringify(mind.text),
     embeddedDecks: JSON.stringify(decks.text),
-    embeddedRich: JSON.stringify(await richModels()),
-    embeddedSymbols: JSON.stringify(await symbolSheet()),
-    embeddedPoi: JSON.stringify(await moneyPictures()),
-    embeddedEma: JSON.stringify(await emaPictures()),
-    embeddedWear: JSON.stringify(await wearPictures()),
-    embeddedOrigin: JSON.stringify(await originModels()),
-    embeddedWaterfront: JSON.stringify(await waterfrontModels()),
-    embeddedCampus: JSON.stringify(Object.fromEntries(await Promise.all([...['bench','bin','bollard','shelter','sign'].map(n=>'stop-'+n),...['camera','clock','cone','endbox','fence','gate','goal','hurdle','light','marker'].map(n=>'stad-'+n),...['fish','catface','cateye','catpupil','catwink','whisker','winkstar','octohead','octoband','octomouth','octoeye','octopupil','octoarms','octohand','specseye','specspupil','disc','tonearm','hourhand','minutehand','cuckoo','shutter','pendulum','bladea','bladeb','swirlin','swirlout','vane','dome','bubble','dot','sticks','noodles','bankleaf','bankhour','bankminute','bankcoin','spycam','spyfan','spydish','spyled','bowlbig','bowlball','bowlpin'].map(n=>'move-'+n),'tackle-cart','tackle-vane','shore-boat','front-arcade','front-karaoke','front-bowling','academy','gymhall','catclock','yard-animal','yard-coop','yard-fence','yard-flag','yard-gate','yard-hen','yard-jungle','yard-lamp','yard-mikan','yard-platform','yard-sandpit','yard-swing','yard-swingseat','yard-trough','yard-walkway','yard-wall','cubbies','pupildesk','basket',...['nanashi','bar774','enkai','yojo','hacker','bar','giko','mart','gyudon','mona','shashin','hatoya','megane','ginga','yoimachi','koban','hana','yuzuki','kingyo','sabo','hiyori','tenmon','mizuiro','radio','yofukashi','udon','rihatsu','shiranami','coffee','hoshimi','kaihatsu','tsukimi','ramune','umikaze','nichiyo','wagashi','castella','kosho','seika','kazami','tokei','tako','midori','yubae','record','bank'].map(n=>'front-'+n),'silo-body','silo-turbine','silo-rotor','silo-piano','silo-bench','schoolslide','schoolwindow',...['bamboofence','banner','bell','ema','fence','fox','hall','house','komainu','lantern','office','omikuji','rocks','sasa','seat','stakes','stele','stool','ban','komadai','tray','koma','take','take-b','tearai','torii','tree','whitewall'].map(n=>'shrine-'+n),...['bench','counter','float','frame','guns','horn','jaga','kakigori','kuji','kujishelf','kyuri','lamp-red','lamp-white','nebuta','pool','prize-a','prize-b','prize-c','prize-d','prize-e','prize-f','taiyaki','tako','tiers','wataame','yakisoba'].map(n=>'fest-'+n),...['bench','bench-snow','bridge','bridge-snow','clover','cosmos','dandelion','flowers','grass','pampas','seatstone','stones-a','stones-b','stones-c','stool','tall','well','well-snow'].map(n=>'brook-'+n),...['sakura-a','sakura-b','shidare','keyaki','ichou','momiji','kunugi','shirakaba','yanagi','kusu','matsu-a','matsu-b','sugi-a','sugi-b','hinoki','momi'].map(n=>'tree-'+n)].map(async n=>[n,await loadModel(n)])))),
-    embeddedRail: JSON.stringify(Object.fromEntries(await Promise.all(['bay','portal','leaves','gate','stair','machine','access'].map(async n=>[n,await loadModel('rail-'+n)])))),
-    embeddedShop: JSON.stringify(Object.fromEntries(await Promise.all(['kissacup','pendant','chochin','kyusu','horn','bellows','udon','barber','refractor','longcase','rose'].map(async n=>[n,await loadModel(n)])))),
-    embeddedViewer: JSON.stringify(await loadModel('lookout')),
-    embeddedSpeaker: JSON.stringify(await loadModel('speaker')),
-    embeddedBoard: JSON.stringify(await loadModel('reversi')),
-    embeddedDisc: JSON.stringify(await loadModel('reversi-stone')),
   },
   bundle: true,
   minify: true,
   write: false,
   legalComments: 'inline',
   target: 'es2022',
+  // The town opens when its models are there (src/load.js).
+  banner: { js: 'globalThis.openTown=()=>{' },
+  footer: { js: '}' },
 })
 const read = (p) => readFile(p, 'utf8')
 const styles = await read('src/style.css') + '\n' + await read('src/studio-tools.css') + '\n' + await read('src/match.css') + '\n' + await read('src/arcade.css') + '\n' + await read('src/shogi.css') + '\n' + await read('src/stars.css') + '\n' + await read('src/den.css') + '\n' + await read('src/karaoke.css') + '\n' + await read('src/bowling.css') + '\n' + await read('src/dj.css'),
   license = await read('node_modules/three/LICENSE')
+await mkdir('dist', { recursive: true })
+const game = js.text + '\n' + await loader(await publishPacks({ rich: await richModels(), rest }))
 const page = (await read('src/index.html'))
   .replace('/* style */', () => styles)
-  .replace('/* main */', () => js.text.replaceAll('</script', '<\\/script'))
+  .replace('/* main */', () => game.replaceAll('</script', '<\\/script'))
   .replace('<!-- license -->', () => '<!--\n' + license + '\n-->')
-await mkdir('dist', { recursive: true })
 const { publishSite } = await import('./site.mjs')
 const githubPages = process.argv.includes('--github-pages')
 await publishSite(page, { githubPages })

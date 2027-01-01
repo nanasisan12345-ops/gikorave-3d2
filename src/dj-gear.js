@@ -3,6 +3,7 @@
 // Everything is found by assets/dj/gear.json: millimetres from the middle of each device, seen from
 // above by the DJ (x right, z towards the DJ), and heights above the table.
 import { T, canvas } from './art.js'
+import { hold } from './lean.js'
 import { beatOf, msOf, songs } from './dj-mix.js'
 import { ranges } from './dj-moves.js'
 import { keyName, match } from './dj-keys.js'
@@ -146,6 +147,7 @@ export function cover(i) {
     map_image.set(i, null)
     if (s.cover) { const img = new Image(); img.onload = () => { draw(img); map.needsUpdate = true; map_image.set(i, img) }; img.src = s.cover }
   }, true)
+  if (s.cover) hold(map)
   covers.set(i, map)
   return map
 }

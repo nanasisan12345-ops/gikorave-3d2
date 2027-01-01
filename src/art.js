@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { compact, spare, squares } from './lean.js'
 export { T }
 let seed = 57317
 export const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -26,16 +27,21 @@ function centred(c) {
   }
   return c
 }
-export function canvas(w, h, draw, raw = false) {
-  const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  const context = c.getContext('2d')
-  draw(raw ? context : centred(context), w, h)
-  const t = new T.CanvasTexture(c)
+// With `later` nothing is drawn before the picture comes into sight. Only for drawings that always come
+// out the same: no shared random numbers, nothing that changes in the meantime.
+export function canvas(w, h, draw, raw = false, later = false) {
+  const paint = () => {
+    const c = document.createElement('canvas')
+    c.width = w
+    c.height = h
+    const context = c.getContext('2d')
+    draw(raw ? context : centred(context), w, h)
+    return c
+  }
+  const t = new T.CanvasTexture(later ? null : paint())
   t.colorSpace = T.SRGBColorSpace
   t.anisotropy = 4
-  return t
+  return spare(t, paint)
 }
 export const flat = (color, props) => new T.MeshBasicMaterial({ color, ...props })
 export const lampTex = canvas(128, 128, (c) => {
@@ -122,6 +128,7 @@ export function label(txt, fg = '#fff4cf', bg = '#292935', size = 70, ratio) {
         c.fillText(txt, w / 2, h * (ratio === false ? 0.54 : 0.5), w * 0.93)
       },
       ratio === false,
+      true,
     )
     const material = flat(0xffffff, { fog:false, map: tex, transparent: bg === 'transparent', depthWrite: bg !== 'transparent' })
     if (ratio !== false) material.userData.fit = (r) => {
@@ -181,6 +188,7 @@ export class Kit {
     this.solid = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })
     this.unlit = flat(0xffffff, { vertexColors: true })
     this.hot = new Map()
+    for (const m of [this.solid, this.unlit, this.lanterns]) m.userData.plain = true
     nearCutaway(this.solid)
     nearCutaway(this.unlit)
   }
@@ -376,9 +384,13 @@ export class Kit {
     )
     this.box(...p.lerp(q, 0.5).toArray(), t, v.length(), t, c, e.y, e.x, e.z)
   }
-  finish() {
-    for (const [mat, list] of this.batches) {
-      const obj = new T.Mesh(mergeGeometries(list), mat)
+  // With a length, every material is cut into squares of the town of that size. What is seen through,
+  // like glass and the glow of the lamps, stays in one piece: its order matters.
+  finish(side = 0) {
+    for (const [mat, all] of this.batches) for (const list of side && !mat.transparent ? squares(all, side) : [all]) {
+      const plain = !!mat.userData.plain
+      const obj = new T.Mesh(compact(mergeGeometries(list), { plain, flat: plain && !!mat.isMeshBasicMaterial }), mat)
+      if (side) obj.matrixAutoUpdate = false
       const deciduous = this.trees.includes(mat)
       const evergreen = this.needles.includes(mat)
       const frost = deciduous || evergreen || mat === this.bark

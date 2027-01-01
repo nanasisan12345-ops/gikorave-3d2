@@ -28,9 +28,9 @@ for (const { id } of songs) files.set('/dj/' + id + '.json', 'dj/' + id + '.json
 createServer(async (req, res) => {
   const path = req.url.split('?')[0].replace(/^\/gikorave-3d2\//, '/')
   if (['/play','/help','/en','/en/help'].includes(path)) return res.writeHead(301, {Location: req.url.split('?')[0] + '/'}).end()
-  const name = files.get(path) ?? (/^\/game-[a-f0-9]{20}\.js$/.test(path) ? path.slice(1) : undefined)
+  const name = files.get(path) ?? (/^\/(game-[a-f0-9]{20}\.js|town-[a-f0-9]{20}\.bin)$/.test(path) ? path.slice(1) : undefined)
   if (!name) return res.writeHead(404).end()
-  const mime = name.endsWith('.js') ? 'text/javascript' : name.endsWith('.json') ? 'application/json' : name.endsWith('.txt') ? 'text/plain' : 'text/html'
+  const mime = name.endsWith('.bin') ? 'application/octet-stream' : name.endsWith('.js') ? 'text/javascript' : name.endsWith('.json') ? 'application/json' : name.endsWith('.txt') ? 'text/plain' : 'text/html'
   try {
     const bytes = await readFile('dist/' + name)
     const audio = name.endsWith('.mp3')

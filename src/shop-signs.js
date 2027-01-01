@@ -97,7 +97,7 @@ export function plaque(name, fallback, ratio = 4) {
       case 'fuji':dot(0,0,36);line('M-26 15L-8 -4H9L26 15',bg);glyph('♨\ufe0e',0,-18,23,bg);break
       default:glyph(mark)
     }
-  })
+  },false,true)
   const material=flat(0xffffff,{map,fog:false})
   material.userData.fit=r=>{const next=Math.round(r*10)/10;return Math.abs(next/ratio-1)<.06?material:plaque(name,undefined,next)}
   enamel.set(key+ratio,material)

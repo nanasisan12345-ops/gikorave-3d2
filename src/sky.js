@@ -223,7 +223,6 @@ export function atmosphere(scene, k, models) {
   const sun = new T.DirectionalLight(0xffc299, 2.2)
   sun.position.set(24, 32, 12)
   sun.castShadow = true
-  sun.shadow.mapSize.set(3072, 3072)
   Object.assign(sun.shadow.camera, { left: -63, right: 63, top: 61, bottom: -59, near: 0.5, far: 170 })
   sun.shadow.bias = -0.00023
   sun.shadow.normalBias = 0.026
@@ -446,6 +445,14 @@ export function atmosphere(scene, k, models) {
       uniforms.cloudiness.value = value.cloud
       uniforms.wind.value = value.wind
       uniforms.haze.value = Math.min(1, value.haze * 15)
+    },
+    // The side of the shadow map. 0 leaves the shadows of the sun out.
+    shadows(size) {
+      sun.castShadow = size > 0
+      if (size) sun.shadow.mapSize.set(size, size)
+      sun.shadow.map?.dispose()
+      sun.shadow.map = null
+      sun.shadow.needsUpdate = dirty = true
     },
     tick: (t, camera, elapsed, indoors, gallery = false, ms=Date.now()) => {
       sea.visible=!indoors
