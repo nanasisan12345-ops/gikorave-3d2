@@ -7,7 +7,7 @@
 
 絵は Blender で時間をかけて描いた完成予想で、ゲームの画面ではない。ゲームでは影と映り込みが簡単になり、街と同じ色合いになる。
 
-## 1段目（外観・庭・プール・岬）　2026-12-29に試作。まだ公開していない
+## 1段目（外観・庭・プール・岬）　2026-12-29に試作、2027-01-02に公開済み
 ゲームの画面は [PC](preview/hotel-game.jpg) と [スマホ縦](preview/hotel-game-mobile.jpg)。
 
 - モデルは `tools/blender/hotel.py` で作り、編集用は `assets/hotel.blend`、ゲーム用は `assets/hotel-*.glb`。場所と寸法は `src/hotel-plan.js` の1か所にまとめ、ページ・道順・Worker・Blender が同じ数字を使う。画面側は `src/hotel.js`。
@@ -33,7 +33,7 @@
 - 描く回数は目標（30以内）に収まった。三角形は、ホテルの近くで最大6.5万増え、目標の5万を少し超えた。60m より離れると簡単な形に替わる。
 - 読み込むデータは約4MB増えた。実機のスマホの速さは測っていない。
 
-## 広くした所（2027-01-02）
+## 広くした所（2027-01-02に公開済み）
 画面は [入口の昼と夜](preview/hotel-entrance.jpg)、[上から](preview/hotel-entrance-air.jpg)、[館内とプール](preview/hotel-roomy.jpg)。
 
 - 入口　南通りの石庭と砂の庭をなくし、通りから扉までまっすぐの広場にした。両側の植え込み（ヤシ2本ずつ、縁の下に灯り）の間は約10m。中央の石の帯が扉へ向かう。左の植え込みに「海のホテル」の石の看板。
@@ -51,7 +51,7 @@
 - そのために、プールの手前の縁を1.6m沖へ寄せ、火の島も動かした。レストランの丸いソファーは4つから3つ、窓辺の1組と暖炉のソファーの一部を減らした。受付の机の裏から窓辺へは、今も通れない。いちばん奥の東屋の横は0.8mのまま。
 - テスト `tests/hotel.test.js` と `tests/hotel-inside.test.js` が、この幅を見張る。
 
-## 2段目（1階の館内）　2027-01-02に試作。まだ公開していない
+## 2段目（1階の館内）　2027-01-02に公開済み
 ゲームの画面は [全景とプール](preview/hotel-game-air.jpg)、[館内](preview/hotel-game-inside.jpg)、[スマホ縦と英語](preview/hotel-game-inside-mobile.jpg)。
 
 - 間取りと寸法は `src/hotel-ground-plan.js` の1か所。ページ・道順・Blender が同じ数字を使う。モデルは `tools/blender/hotel_ground.py`、編集用は `assets/hotel-ground.blend`、ゲーム用は `assets/hotel-in-*.glb`。画面側は `src/hotel-hall.js`、仕上げは `src/hotel-finish.js`、窓の外の絵は `src/hotel-window.js`。部屋の番号は41。
