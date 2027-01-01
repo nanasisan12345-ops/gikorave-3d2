@@ -464,5 +464,9 @@
   - [St. Regis Longboat Key（フロリダ、HBA）](https://hba.com/projects/st-regis-longboat-key/)　着いた客の目を海へ導くシャンデリアと天井、輪の模様の敷物、丸みのある白い椅子と真鍮の小机。
 - 文章だけを読んだもの　[ザ・リッツ・カールトン沖縄のロビーラウンジ](https://precious.jp/articles/-/63361)（琉球ガラスの天井の灯り、海の色の濃淡）、[Dorsett Gold Coast](https://hoteldesigns.net/industry-news/sneak-peak-inside-dorsett-gold-coast/)（波のように光るシャンデリア、受付の後ろの木の格子、バーで天井を低くする）。
 - 検索結果の要約だけで確かめたもの　[KALOS OCEAN](https://mag.tecture.jp/?p=58498)（真鍮の天井に海の光を映す）、[席の間隔](https://dimensions.com/element/banquette-seating-clearances)（机どうしは30〜60cm空ける）、[台と机の寸法](https://cdn.shopify.com/s/files/1/1426/5736/files/RFP-Space-Planning.pdf)。
+- 入口の広場（2027-01-02。検索結果の要約だけで確かめ、ページと図面は開いていない。寸法は街の縮尺から決めた）
+  - [ホテルの入口の作り方（Yellowstone Landscape）](https://www.yellowstonelandscape.com/blog/the-ultimate-guide-to-hotel-entrance-design)　遠くから見える車寄せを正面の主役にする。
+  - [Swan & Dolphin の造園](https://www.wdwinfo.com/walt-disney-world/the-swan-dolphin-resorts-landscaping-breaking-new-ground-part-two/)　ヤシと両側の緑で縁どった、改まった到着の道。
+  - [The Standard Pattaya の庭](https://worldlandscapearchitect.com/a-coastal-retreat-at-the-standard-pattaya-na-jomtien/)　海辺のホテルの、ヤシの並ぶ入口。
 - どの写真も写していない。間取り、模様、色は、このホテルの外観と街の縮尺に合わせて決めた。
 - 完成予想の絵は tools/blender/hotel_design.py、階の図は tools/blender/hotel_floors.html から作り直せる。どちらもゲームのモデルではない。絵の後ろの街は、ゲームの画面から取り出した形が別に要る（省くとホテルだけになる）。

@@ -59,9 +59,9 @@ test('the bank can be seen from the shopping street through the arch', () => {
   for (const z of [30, 36, 42]) assert.equal(g.obstruct({ x: -25.2, z, y: 2 }, { x: bankSite.x, z: bankSite.z - .4, y: 2 }, 0, true), 1, 'from z ' + z)
 })
 
-test('thirteen plots of one size lie side by side without touching', () => {
-  assert.equal(plots.length, 13)
-  assert.equal(new Set(plots.map(p => p.use)).size, 13)
+test('eleven plots of one size lie side by side without touching', () => {
+  assert.equal(plots.length, 11)
+  assert.equal(new Set(plots.map(p => p.use)).size, 11)
   for (const side of ['north', 'south']) {
     const row = plots.filter(p => p.side === side).sort((a, b) => a.x - b.x)
     assert.ok(row[0].x - plotSize.wide / 2 >= south.x0 - .2)

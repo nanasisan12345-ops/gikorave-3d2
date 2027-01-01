@@ -50,12 +50,13 @@ const court = pill(...port.court, 3).map(p => portPoint(...p))
 
 // ---- The headland, its garden and its water
 // Towards the town it ends behind the gardens of the south street; the sea side is a curve.
-export const land = [...fromTown([[-9.4, 76.6], [10.3, 76.6], [10.3, 73.4], [15, 73.4]]), ...smoothLine([[6, 20.6], [13, 20.8], [22, 21.2], [30, 19.6], [36.4, 14.4], [39.6, 6], [40.2, -4], [37.5, -14], [30, -23], [16, -27], [-2, -26], [-16, -20], [-19, -5]], 6)]
+export const land = [...fromTown([[-9.4, 76.6], [-4.85, 76.6], [10.3, 76.6], [10.3, 73.4], [15, 73.4]]), ...smoothLine([[6, 20.6], [13, 20.8], [22, 21.2], [30, 19.6], [36.4, 14.4], [39.6, 6], [40.2, -4], [37.5, -14], [30, -23], [16, -27], [-2, -26], [-16, -20], [-19, -5]], 6)]
 const deck = smoothLine([[3.4, 12.9], [3.4, 20], [13, 20.25], [22, 20.6], [29.6, 19.1], [35.6, 14], [38.6, 5.8], [38.8, -3], [35.5, -3], [35.4, 4], [33.4, 8.6], [29.5, 12.7]], 6, true)
 // The still black water before the restaurant, and the long pool whose far side is the edge of the sea.
 export const mirror = [[6.6, 8.3], [18.6, 9.2], [23.2, 9.6], [27, 9.3], [27.6, 10.4], [26.8, 11.9], [23.4, 12.4], [6.6, 11.8]]
-const curve = smoothLine([[27.2, 15], [29.4, 15.3], [30.8, 16.2], [29.9, 17.9], [26.8, 19.35], [22, 20.12]], 6)
-export const pool = [[8.6, 15], ...curve, [13, 19.95], [8.6, 19.85]]
+// Its near side leaves a broad way between the water and the feet of the loungers.
+const curve = smoothLine([[26.6, 16.6], [28.4, 16.8], [29.4, 17.5], [28.5, 18.7], [26, 19.6], [22, 20.12]], 6)
+export const pool = [[8.6, 16.6], ...curve, [13, 19.95], [8.6, 19.85]]
 export const swell = (list, d) => { // a line round the outside of a polygon, d away from it
   const n = list.length, turn = list.reduce((s, [a, b], i) => { const [c, e] = list[(i + 1) % n]; return s + a * e - c * b }, 0) > 0 ? 1 : -1
   return list.map((p, i) => {
@@ -64,18 +65,24 @@ export const swell = (list, d) => { // a line round the outside of a polygon, d 
     return [p[0] + x * k * d * turn, p[1] + y * k * d * turn]
   })
 }
+// The place before the entrance: open paving from the south street to the drive, between two long raised beds.
+// It counts as the street (name, chat, server); the grounds of the hotel begin at the drive.
+export const arrival = { x0: -4.65, x1: 10.3, z0: 68.4, walk: 2.7, beds: [{ x: -3.05, z: 72.4, w: 3.2, d: 5.6, r: 1.2 }, { x: 9.65, z: 72.4, w: 1.1, d: 5.6, r: .55 }] }
+export const bedEdges = arrival.beds.map(({ x, z, w, d, r }) => fromTown(pill(w, d, r).map(([a, b]) => [x + a, z + b])))
+// It reaches well into the street and the drive, so that nobody is stopped at a seam.
+const fore = fromTown([[arrival.x0, 66.9], [11.6, 66.9], [11.6, 78.6], [arrival.x0, 78.6]])
 // Ways that climb: from one point to another, half as wide as `half`, level y0 to y1.
 // The first pair crosses the black water on stepping stones.
 const brink = u => front[1] + row.step * max(0, min(row.rooms - 1, Math.floor((u - row.u0) / row.wide)))
-export const crossings = [9.8, 20.9]
+export const crossings = [10.8, 20.9]
 export const stoneLevel = .2
 const rim = t => [row.end + round[1] * sin(t), row.cv + (front[1] + 3 * row.step - row.cv) * cos(t)]
 const east = (() => { const [u, v] = rim(.86), a = .62; return { from: [u - .5 * sin(a), v - .5 * cos(a)], to: [u + 1.2 * sin(a), v + 1.2 * cos(a)], half: 1.2, y0: floor, y1: deckLevel, a } })()
 export const slopes = [
   ...crossings.flatMap(u => [
-    { from: [u, brink(u)], to: [u, brink(u) + .9], half: 1.15, y0: floor, y1: stoneLevel },
-    { from: [u, brink(u) + .9], to: [u, 12.6], half: .8, y0: stoneLevel, y1: stoneLevel },
-    { from: [u, 12.6], to: [u, 13], half: .8, y0: stoneLevel, y1: deckLevel },
+    { from: [u, brink(u)], to: [u, brink(u) + .9], half: 1.2, y0: floor, y1: stoneLevel },
+    { from: [u, brink(u) + .9], to: [u, 12.6], half: 1.1, y0: stoneLevel, y1: stoneLevel },
+    { from: [u, 12.6], to: [u, 13], half: 1.1, y0: stoneLevel, y1: deckLevel },
   ]),
   { from: portPoint(0, -port.out + 8), to: portPoint(0, -port.out + 8.95), half: 3.1, y0: floor, y1: 0, door: true },
   east,
@@ -98,17 +105,17 @@ const way = fromTown([[9.4, walk.z0], [walk.x1, walk.z0], [walk.x1, walk.z1], [w
 const sandWay = fromTown([[18.8, 71.6], [25, 71.6], [25, 77.4], [22, 76.2], [18.8, 74.4]])
 const path = [[33.2, -.2], [36, 1.6], [35.6, 6], [33.6, 5.6], [32, 3.2]]
 // The lawn between the terrace and the pavilions, and a little over the paving round it.
-const lawn = [[35.6, -3], [36.4, -3], [36.4, 4.4], [34.2, 9.4], [30.4, 13.3], [29.2, 13.2], [30.4, 9.4], [32.2, 6.4], [33.6, 3], [35, .4]]
+const lawn = [[35.6, -3], [37, -3], [37, 4.7], [34.8, 9.8], [31.4, 14.7], [29.5, 14.6], [29.2, 13.2], [30.4, 9.4], [32.2, 6.4], [33.6, 3], [35, .4]]
 const circle = (r, n = 40) => Array.from({ length: n }, (_, i) => [r * cos(2 * PI * i / n), r * sin(2 * PI * i / n)])
 export const areas = [
-  { name: 'way', edge: way }, { name: 'court', edge: court, holes: [circle(tower.base), ...cheeks(slopes.find(s => s.door))] },
+  { name: 'way', edge: way, holes: [bedEdges[1]] }, { name: 'fore', edge: fore, holes: bedEdges }, { name: 'court', edge: court, holes: [circle(tower.base), ...cheeks(slopes.find(s => s.door))] },
   { name: 'door', edge: strip(slopes.find(s => s.door), 1) }, // the only way up to the round base from the drive; it reaches well into both
   { name: 'base', edge: circle(tower.base), holes: [circle(tower.radius + .72)], from: -4.5 },
   { name: 'terrace', edge: terrace, holes: [glass], from: -8 },
   { name: 'deck', edge: deck, holes: [swell(pool, .35), swell(mirror, .3)] },
   { name: 'path', edge: path, holes: cheeks(east) }, { name: 'lawn', edge: lawn, holes: cheeks(east) },
-  ...crossings.map(u => ({ name: 'stones', edge: strip({ from: [u, brink(u) - .4], to: [u, 13.6], half: .8 }) })),
-  { name: 'east', edge: strip(east, .8) },
+  ...crossings.map(u => ({ name: 'stones', edge: strip({ from: [u, brink(u) - 1.3], to: [u, 14.4], half: 1.1 }) })),
+  { name: 'east', edge: strip(east, 1.3) },
   { name: 'steps', edge: strip({ from: [6.9, 19.4], to: [6.9, 25.4], half: 1.5 }) },
   { name: 'sand', edge: sandWay },
 ]
@@ -131,7 +138,7 @@ export function away(list, u, v) { // how far from the line round a polygon
   }
   return best
 }
-const near = (x, z) => x > 9.3 && z > 65 && x < 14.7 || z > 71.5 && z < 124 && x > -21 && x < 43
+const near = (x, z) => x > 9.3 && z > 65 && x < 14.7 || z > 66.8 && z < 72 && x > -4.7 && x < 12 || z > 71.5 && z < 124 && x > -21 && x < 43
 const standsOn = (a, u, v, r) => {
   const [u0, u1, v0, v1] = a.box
   return u > u0 && u < u1 && v > max(v0, a.from ?? -99) && v < v1 && within(a.edge, u, v) && away(a.edge, u, v) > r && !a.holes?.some(h => within(h, u, v) || away(h, u, v) < r)
@@ -176,10 +183,12 @@ const smooth = (a, b, x) => { const f = max(0, min(1, (x - a) / (b - a))); retur
 export const headland = z => 15 * smooth(78, 95, z) * (1 - smooth(102, 126, z))
 
 // ---- What stands in the garden: the page, the seats and the models go by the same places.
-export const loungers = [[5.9, 1, 0, 17.2], [12.8, 1, -1], [15.5, 0, 1], [23.6, 0, -1], [26.4, 1, 1]].map(([u, shade, side, v = 13.72]) => ({ u, v, shade, side })) // side: where one gets on, if only one side is free
+export const loungers = [[5.4, 1, 0, 17.2], [13, 1, -1], [15.5, 0, 1], [23.6, 0, -1], [26.4, 1, 1]].map(([u, shade, side, v = 13.72]) => ({ u, v, shade, side })) // side: where one gets on, if only one side is free
 export const cabanas = [[33.6, 11.4, .85], [36.3, 7, 1.15], [37, 2.2, 1.42, -1]].map(([u, v, a, side = 0]) => ({ u, v, a, side }))
-export const fire = { u: 18.5, v: 17.3 }
-export const palms = [[5.2, 13.4, 1, 1.15], [4.4, 18.9, 0, .95], [28.5, 11.7, 2, 1.1], [32.6, 14.9, 0, 1], [38.4, -1.6, 1, .95], [36.4, -8.6, 2, 1.1], [34.7, 9.9, 1, .9], [-9.5, 13.5, 0, 1.05], [-1.2, 15.8, 2, 1.05], [12.6, -16.4, 1, 1.2], [24, -17, 0, 1.15]].map(([u, v, kind, s]) => ({ u, v, kind, s }))
-export const lampPosts = [[4.4, 13.1], [8, 13.1], [14.15, 13.1], [22, 13.1], [31.4, 13.5], [33, 9.4], [34.4, 4.6], [35, -1.4], [-2.6, 14.6], [6.9 - 1.8, 20], [6.9 + 1.8, 20.1]].map(([u, v]) => ({ u, v }))
+export const fire = { u: 18.5, v: 18.15 }
+export const palms = [[5.2, 13.4, 1, 1.15], [4.4, 18.9, 0, .95], [28.5, 11.7, 2, 1.1], [32.6, 14.9, 0, 1], [38.4, -1.6, 1, .95], [36.4, -8.6, 2, 1.1], [35.4, 9.5, 1, .9], [12.6, -16.4, 1, 1.2], [24, -17, 0, 1.15]].map(([u, v, kind, s]) => ({ u, v, kind, s }))
+// Two pairs stand in the beds before the entrance.
+for (const [x, z, kind, s] of [[-2.7, 71.5, 1, 1.05], [-3.3, 74.2, 0, .95], [9.65, 71.5, 0, 1], [9.65, 74.2, 1, .92]]) palms.push({ ...toHouse(x, z), kind, s, raised: true })
+export const lampPosts = [[4.4, 13.1], [8, 13.1], [14.15, 13.1], [22.35, 13.1], [29.2, 12.9], [33.6, 9.2], [35.2, 4.5], [35, -1.4], [6.9 - 1.8, 20], [6.9 + 1.8, 20.1]].map(([u, v]) => ({ u, v }))
 export const wayLamps = [66.5, 69.7, 72.9, 76].map((z, i) => ({ x: i % 2 ? walk.x0 + .1 : walk.x1 - .1, z }))
 export const benches = [[13.35, 68.4], [13.35, 72.2]].map(([x, z]) => ({ x, z }))

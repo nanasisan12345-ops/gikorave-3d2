@@ -8,6 +8,17 @@ export const updates = [
     'Messages in Japanese and English are translated automatically. You can turn this off under Chat in Settings',
     'The settings now have tabs: General, Display, Sound, Weather and Chat',
   ]] },
+  { date: '2027-01-02', ja: ['海のホテルを歩きやすく', [
+    '入口の前を広場にしました。南通りからまっすぐ入れます',
+    'プールのまわり、飛び石、レストランとラウンジの通路を広げました',
+    'ホテルのいすは、近くまで歩いてからもう一度押すと座ります',
+    'エレベーターの前でカメラを回すと画面が白くなる不具合を直しました',
+  ]], en: ['More room at the Hotel by the Sea', [
+    'An open forecourt now leads straight from South Street to the entrance',
+    'Wider ways around the pool, over the stepping stones, and through the restaurant and the lounge',
+    'In the hotel, the first tap walks you to a seat and a second tap sits you down',
+    'Fixed the screen turning white when the camera moved in front of the lifts',
+  ]] },
   { date: '2027-01-02', ja: ['海のホテル、1階が開業', [
     '南の岬に、テラスとプールのある「海のホテル」が建ちました',
     '1階のロビー・海のレストラン・暖炉のラウンジ・バーに入れます',

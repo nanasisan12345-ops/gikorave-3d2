@@ -145,35 +145,6 @@ const gardens = {
     for (const s of [-1, 1]) { k.beam([-2.9 + s * .4, 0, 1.5], [-2.9, 1, 1.6], .06, '#b98a54'); k.beam([-1.5 + s * .4, 0, 1.5], [-1.5, 1, 1.6], .06, '#b98a54') }
     k.box(-2.2, 1.03, 1.6, 2, .07, .22, '#e2c08c')
   },
-  stones(k) {
-    lawn(k, '#d8d2c2')
-    stoneWall(k, -3.6, 3.6, .24, '#6b7175', '#e9e2d2')
-    for (const [x, z, r] of [[-1.5, 3.6, 1], [1.7, 4.9, .8]]) for (let j = 1; j < 5; j++) for (let i = 0; i < 20; i++) {
-      const a = i * TAU / 20, q = r + j * .3
-      k.box(x + q * cos(a), .018, z + q * .8 * sin(a), .3 * q * .98, .02, .06, '#b9b2a0', half - a)
-    }
-    k.ball(-1.5, .28, 3.6, .74, .62, .55, '#7c7f80'); k.ball(-.8, .14, 3.9, .4, .3, .36, '#8f9190'); k.ball(1.7, .2, 4.9, .58, .4, .48, '#85888a')
-    for (const [x, z] of [[-1.5, 3], [1.4, 5.4], [-2.6, 6.4]]) k.ball(x, .05, z, .6, .14, .4, '#7f9e5a')
-    stand(k, 'momiji', 2.5, 0, 2.3, 3.9, 1.5)
-    // Stone lantern with a small light in it.
-    k.cyl(-2.8, .5, 1.6, .13, 1, '#8f9190', 8); k.box(-2.8, 1.04, 1.6, .52, .1, .52, '#a3a5a2'); k.box(-2.8, 1.25, 1.6, .28, .3, .28, '!#ffd98a'); k.cyl(-2.8, 1.52, 1.6, .44, .26, '#8f9190', 4, .1); k.glow(-2.8, 1.25, 1.6, 1.8, 0xffc060, .4); k.light(-2.8, .02, 1.5, 3, 3, 0xffc060, .4)
-  },
-  dune(k) {
-    lawn(k, '#dcc79c')
-    for (let i = 0; i < 8; i++) { k.cyl(-3.5 + i, .3 + .06 * (i % 2), .24, .075, .62 + .12 * (i % 2), '#a99c8a', 7); if (i < 7) k.beam([-3.5 + i, .46, .24], [-2.5 + i, .46, .24], .04, '#e8dcc0') }
-    for (const [x, z, a, h] of [[-1.7, 5.2, 1.7, .7], [1.9, 3.6, 1.5, .5], [1.2, 6.8, 2, .6]]) k.ball(x, 0, z, a, h, a * .7, '#e3d0a6', 1)
-    for (let i = 0; i < 34; i++) {
-      const x = -3.3 + 6.6 * chance(i, 31), z = 1.2 + 5.8 * chance(i, 32)
-      for (let j = 0; j < 3; j++) k.beam([x, .1, z], [x + .24 * cos(j * 2.1 + i), .85 + .2 * chance(i, j + 40), z + .24 * sin(j * 2.1 + i)], .03, ['#a9b06a', '#c3b878', '#8f9f5c'][j])
-    }
-    stand(k, 'matsu-b', -1.9, .3, 3.2, 4, 1.7)
-    // An old rowing boat, planted with thrift.
-    k.group(1.6, .28, 2, .5, () => {
-      for (let i = 0; i < 7; i++) { const t = i / 6 * 2 - 1, w = .52 * Math.sqrt(1 - t * t * .86); for (const s of [-1, 1]) k.box(t * 1.35, 0, s * w, .48, .4, .06, i % 2 ? '#3f7f96' : '#f3efe4', s * t * .5) }
-      k.box(0, -.12, 0, 2.1, .1, .7, '#8a6a4a')
-      for (let i = 0; i < 9; i++) bloom(k, -1 + i * .25, .16 * sin(i * 2), .8, ['#f08a9c', '#fff1e6'][i % 2])
-    })
-  },
 }
 
 // What the backs of the south row show now that somebody can look at them.
@@ -294,7 +265,7 @@ export function southStreet(town, g, scene) {
     at(x).group(x, 0, z, north ? Math.PI : 0, () => gardens[use](at(x)))
   }
   // Partings between the plots, and the line of hedges behind the south side.
-  for (const [x, a] of [[-34.85, 0], [-27.52, 0], [-12.48, 0], [-5.25, 0], [2.05, 0], [-34.85, 1], [-27.72, 1], [-19.3, 1], [-12.15, 1], [-4.85, 1], [2.45, 1]]) {
+  for (const [x, a] of [[-34.85, 0], [-27.52, 0], [-12.48, 0], [-5.25, 0], [2.05, 0], [-34.85, 1], [-27.72, 1], [-19.3, 1], [-12.15, 1], [-4.85, 1]]) {
     const z = a ? 72.3 : 56.2
     k.box(x, .42, z, .12, .84, 7.2, '#b5a68e'); k.box(x, .86, z, .2, .07, 7.24, '#d9cdb8')
     g.block(x, z, .2, 7.4, .9)
@@ -302,7 +273,7 @@ export function southStreet(town, g, scene) {
   // The garden beside the lane is seen from the shopping street: roses climb on its rail.
   for (let i = 0; i < 12; i++) { k.ball(lane.x0 - .06, .95, 54.7 + i * .46, .16, .2, .26, green[i % 3]); if (i % 2) k.ball(lane.x0 + .08, 1.05, 54.7 + i * .46, .1, .1, .1, ['#e8637c', '#f7c6cf'][i >> 1 & 1]) }
   k.group(-16.2, 0, 76.1, 0, () => hedge(k, -25.8, 3.2, 0, 1.5, .8))
-  rear.group(-16.2, 0, 76.1, 0, () => hedge(rear, 3.2, 26.2, 0, 1.5, .8))
+  rear.group(-16.2, 0, 76.1, 0, () => hedge(rear, 3.2, 11.2, 0, 1.5, .8))
   for (let i = 0; i < 9; i++) if (i !== 4 && i !== 5) stand(at(-41 + i * 4.15), ['kusu', 'ichou', 'keyaki', 'sugi-a', 'momiji', 'hinoki', 'kunugi'][i % 7], -41 + i * 4.15, 0, 76.9 + .4 * (i % 2), 4.6 + 1.5 * chance(i, 61), 1.6)
 
   // Lamps stand between the plots, left and right in turn, tied by strings of bulbs.

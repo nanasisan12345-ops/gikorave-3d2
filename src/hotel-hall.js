@@ -65,7 +65,7 @@ function shell(p, updates) {
   for (const s of plan.seats) {
     const q = spot(s.u, s.v)
     g.seat({ x: q.x, z: q.z, dir: plan.dirOf(s.a), kind: s.kind, height: s.height, ...(s.forward && { forward: s.forward }) })
-    if (s.by) Object.assign(g.seats.at(-1), spot(...s.by))
+    Object.assign(g.seats.at(-1), { calm: true }, s.by && spot(...s.by))
   }
 
   const seen = new T.Frustum(), m4 = new T.Matrix4(), day = new T.Color('#eef4ff'), dusk = new T.Color('#ffb78a'), dark = new T.Color('#7f9ee0'), exit = spot(...door)

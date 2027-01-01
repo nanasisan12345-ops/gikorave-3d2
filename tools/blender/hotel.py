@@ -376,7 +376,7 @@ def yard(D):
         for s in slopes:
             (a,b),(c,d),h,y0,y1 = s['from'],s['to'],s['half'],s['y0'],s['y1']; L = math.hypot(c-a,d-b); t_ = atan2(d-b,c-a)-pi/2; X = lambda t: (a+(c-a)*t/L,b+(d-b)*t/L)
             if y0 == y1:   # stepping stones over the black water
-                for k in range(4): x, y = X(.42+k*(L-.7)/3); box('band',x,y,-.2,1.7,min(.86,(L-.7)/3-.12),y0+.2,t_)
+                for k in range(4): x, y = X(.42+k*(L-.7)/3); box('band',x,y,-.2,h*2+.1,min(.86,(L-.7)/3-.12),y0+.2,t_)
                 continue
             k_ = max(1,round((y0-y1)/.13)); beach = s.get('beach')
             for k in range(k_):
@@ -389,9 +389,9 @@ def yard(D):
             for t in (-1,1): box('brass',x-s*.5*sa+t*.25*ca,y+s*.5*ca+t*.25*sa,.05,.03,.03,1.65,AR,False)
         for s in (-1,1): x, y = port(s*3.7,-1.45); lathe('stone',[(.30,0),(.42,.62),(.36,.66),(.33,.60),(0,.60)],x,y,.0,12)
         # the pool: an island of fire, loungers and parasols, three pavilions with curtains
-        F = P['fire']; slab('band',[(F['u']-1.3,16.5),(F['u']+1.3,16.5),(F['u']+1.3,18.7),(F['u']-1.3,18.7)],-.9,1.05,False); box('stone',F['u'],18.45,.15,2.6,.5,.36,0,False); box('cushion',F['u'],18.42,.51,2.4,.6,.10,0,False); lathe('dark',[(.34,.0),(.5,.28),(.44,.3),(.36,.2),(0,.2)],F['u'],F['v'],.15,14); light(F['u'],F['v'],.95,18,(255,128,51),.2)
-        box('band',F['u'],15.55,-.05,1.3,2.0,.17,0,False)
-        for i in range(10): light(9.8+i*2.0,17.4,.2,2.6,(115,242,255),.2)
+        F = P['fire']; slab('band',[(F['u']-1.3,F['v']-.8),(F['u']+1.3,F['v']-.8),(F['u']+1.3,F['v']+1.4),(F['u']-1.3,F['v']+1.4)],-.9,1.05,False); box('stone',F['u'],F['v']+1.15,.15,2.6,.5,.36,0,False); box('cushion',F['u'],F['v']+1.12,.51,2.4,.6,.10,0,False); lathe('dark',[(.34,.0),(.5,.28),(.44,.3),(.36,.2),(0,.2)],F['u'],F['v'],.15,14); light(F['u'],F['v'],.95,18,(255,128,51),.2)
+        box('band',F['u'],F['v']-1.25,-.05,1.3,1.2,.17,0,False)
+        for i in range(10): light(9.8+i*2.0,18.2,.2,2.6,(115,242,255),.2)
         for q in P['loungers']:
             u, v = q['u'], q['v']
             for s in (-.5,.5):
@@ -428,12 +428,24 @@ def ground():
     flat('lawn',L,0,[pool,mir]); flat('paving',plan['deck'],.05,[rim]); n = len(plan['deck']); d = plan['deck']; ribbon('band',[*d,d[0]] if area(d) < 0 else [*d,d[0]][::-1],0,.05)
     flat('sett',plan['court'],.015); flat('paving',plan['path'],.045)
     way = [house_at(*p) for p in ((10.3,65.0),(14.7,65.0),(14.7,77.4),(10.3,77.4))]; slab('sett',way,-1.2,1.18,False,'stone'); flat('sett',way,.054)
+    # the place before the entrance: a broad walk straight to the door, setts beside it, two raised beds
+    F = P['arrival']; nz = lambda p,q: T0[1]+port(p,q)[0]*sin(TURN)-port(p,q)[1]*cos(TURN); nx = lambda p,q: T0[0]+port(p,q)[0]*cos(TURN)+port(p,q)[1]*sin(TURN); Q = 3.9
+    far = lambda p: port(p,(F['z0']-nz(p,0))/(nz(0,1)-nz(0,0))); side = lambda x: port((x-nx(0,Q))/(nx(1,Q)-nx(0,Q)),Q); W = F['walk']
+    parts = [('paving',[port(-W,Q),port(W,Q),far(W),far(-W)]),('sett',[port(W+.3,Q),side(F['x0']-.2),house_at(F['x0']-.2,F['z0']),far(W+.3)]),('sett',[port(-W-.3,Q),far(-W-.3),house_at(F['x1'],F['z0']),side(F['x1'])])]+[('band',[port(s*W,Q),port(s*(W+.3),Q),far(s*(W+.3)),far(s*W)]) for s in (-1,1)]
+    slab('sett',[side(F['x0']-.2),house_at(F['x0']-.2,F['z0']),house_at(F['x1'],F['z0']),side(F['x1'])],-.5,.531,False,'stone')
+    for m,l in parts: flat(m,l,.032)
+    for e in P['bedEdges']:
+        slab('stone',grow(e,-.12),-.1,.46,False); slab('band',e,.34,.11); flat('lawn',grow(e,-.26),.47); rim_ = grow(e,-.10); ribbon('bulb',[*rim_,rim_[0]][::-1],.27,.32)
+        for x,y,_ in along([*grow(e,.12),grow(e,.12)[0]],1.1): light(x,y,.24,3.2,(255,178,102),.08)
+    for q in P['palms'][-4:]: light(q['u']+.3,q['v']+.3,.75,9,(255,184,107),.25)
+    n_ = F['beds'][0]; x, y = house_at(n_['x'],n_['z']-2.3); box('stone',x,y,.45,2.5,.30,.66,TURN); box('band',x,y,1.11,2.62,.38,.07,TURN); light(*house_at(n_['x'],n_['z']-3.1),.5,5,(255,190,120),.2)
     bord = [house_at(*p) for p in ((10.3,69.0),(14.7,65.0),(14.7,74.4),(10.3,75.4))]
-    for a, b in ((0,3),(1,2)): (x0,y0),(x1,y1) = bord[a], bord[b]; l = [(x0,y0),(x1,y1)]; q = offset(l,.16); k = [l[0],l[1],q[1],q[0]] if a == 0 else [l[0],l[1],*[(2*p[0]-r[0],2*p[1]-r[1]) for p,r in zip(l,q)][::-1]]; slab('band',k,-1.2,1.30,False)
+    for a, b in ((1,2),): (x0,y0),(x1,y1) = bord[a], bord[b]; l = [(x0,y0),(x1,y1)]; q = offset(l,.16); k = [l[0],l[1],q[1],q[0]] if a == 0 else [l[0],l[1],*[(2*p[0]-r[0],2*p[1]-r[1]) for p,r in zip(l,q)][::-1]]; slab('band',k,-1.2,1.30,False)
     # the edge of the land: a cap of pale stone, a wall, and rock into the water
     ring = L if area(L) > 0 else L[::-1]; out = grow(ring,.18); k = len(ring)
-    put('band',[(x,y,.05) for x,y in ring]+[(x,y,.05) for x,y in out],[(i,i+k,(i+1)%k+k,(i+1)%k) for i in range(k)]); inn = grow(ring,-.22); put('band',[(x,y,.0) for x,y in inn]+[(x,y,.05) for x,y in inn]+[(x,y,.05) for x,y in ring],[t for i in range(k) for t in ((i,i+k,(i+1)%k+k,(i+1)%k),(i+k,i+2*k,(i+1)%k+2*k,(i+1)%k+k))])
-    foot = grow(ring,.7); deep = grow(ring,1.9); put('stone',[(x,y,.05) for x,y in out]+[(x,y,-.7) for x,y in out],[(i,i+k,(i+1)%k+k,(i+1)%k) for i in range(k)]); put('rock',[(x,y,-.62) for x,y in out]+[(x,y,-.95) for x,y in foot]+[(x,y,-4.2) for x,y in deep],[t for i in range(k) for t in ((i,i+k,(i+1)%k+k,(i+1)%k),(i+k,i+2*k,(i+1)%k+2*k,(i+1)%k+k))],True)
+    cap = [i for i in range(k) if not all(abs(T0[1]+p[0]*sin(TURN)-p[1]*cos(TURN)-76.6) < .01 and T0[0]+p[0]*cos(TURN)+p[1]*sin(TURN) > -4.9 for p in (ring[i],ring[(i+1)%k]))]; assert len(cap) == k-1   # none across the entrance
+    put('band',[(x,y,.05) for x,y in ring]+[(x,y,.05) for x,y in out],[(i,i+k,(i+1)%k+k,(i+1)%k) for i in cap]); inn = grow(ring,-.22); put('band',[(x,y,.0) for x,y in inn]+[(x,y,.05) for x,y in inn]+[(x,y,.05) for x,y in ring],[t for i in cap for t in ((i,i+k,(i+1)%k+k,(i+1)%k),(i+k,i+2*k,(i+1)%k+2*k,(i+1)%k+k))])
+    foot = grow(ring,.7); deep = grow(ring,1.9); put('stone',[(x,y,.05) for x,y in out]+[(x,y,-.7) for x,y in out],[(i,i+k,(i+1)%k+k,(i+1)%k) for i in cap]); put('rock',[(x,y,-.62) for x,y in out]+[(x,y,-.95) for x,y in foot]+[(x,y,-4.2) for x,y in deep],[t for i in range(k) for t in ((i,i+k,(i+1)%k+k,(i+1)%k),(i+k,i+2*k,(i+1)%k+2*k,(i+1)%k+k))],True)
     sea = [p for p in ring if p[1] > 14.5 and p[0] > 10 or p[0] > 33 or p[0] > 18 and p[1] < -20]
     sea.sort(key=lambda p: -atan2(p[1]+3,p[0]-14))
     for x,y,_ in along(sea,1.5,.4):
