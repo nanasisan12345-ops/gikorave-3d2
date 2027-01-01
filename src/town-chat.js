@@ -1,7 +1,8 @@
 import { visitors } from './visitors.js'
 import { roomBroadcast } from './room-broadcast.js'
 import { areaOf, areaName } from './chat-area.js'
-import { t } from './language.js'
+import { language, t } from './language.js'
+import { setWantsWords, wantsWords } from './tongues.js'
 const $ = (id) => document.getElementById(id)
 const endpoint = 'wss://gikorave-multiplayer.dropvault.workers.dev/town'
 
@@ -33,6 +34,9 @@ export function townChat(player, scene, onExit, options) {
     nextLook = 0
   // Who the server says is the keeper of the town: a name in gold.
   const wardens = new Set()
+  // What was said lately, to put its translation below it.
+  const spoken = new Map()
+  let canTranslate = false, asked, askLater
   // The room of everybody, as the server knows it. An older one does not tell.
   const rooms = new Map()
   function crown(id, on) {
@@ -42,6 +46,29 @@ export function townChat(player, scene, onExit, options) {
   }
   const guests = visitors(scene, player, peers, muted, send, options.view, options.cruise, options.seaside)
   const live = roomBroadcast(send, peers, { player, find: guests.find, ...options })
+  // Tells the server in which language one reads, once the choice has settled.
+  function askWords() {
+    panel.classList.toggle('noWords', !wantsWords())
+    clearTimeout(askLater)
+    askLater = setTimeout(() => {
+      const to = wantsWords() ? language() : ''
+      if (!self || !canTranslate || to === asked) return
+      asked = to
+      send({ type: 'tongue', to })
+    }, 400)
+  }
+  function translated(m) {
+    const said = spoken.get(m.key)
+    if (!wantsWords() || m.to !== language() || !said?.row.isConnected || muted.has(m.id)) return
+    const log = said.row.parentElement, low = log.scrollHeight - log.scrollTop - log.clientHeight < 24
+    const words = document.createElement('small')
+    words.className = 'inWords'
+    words.lang = m.to
+    words.textContent = m.text
+    said.row.append(words)
+    if (low) log.scrollTop = log.scrollHeight
+    guests.sayAgain(m.id, said.text, '🌐 ' + m.text)
+  }
   const area = () => areaOf(room, player.x, player.z)
   const place = () => door || areaName(area()) || 'この場所'
   function select(next) {
@@ -154,6 +181,10 @@ export function townChat(player, scene, onExit, options) {
     if (post?.warden) row.firstChild.classList.add('wardenName')
     row.append(text)
     log.append(row)
+    if (post?.key) {
+      spoken.set(post.key, { row, text })
+      if (spoken.size > 60) spoken.delete(spoken.keys().next().value)
+    }
     while (log.childElementCount > 80) log.firstChild.remove()
     log.scrollTop = log.scrollHeight
   }
@@ -165,6 +196,8 @@ export function townChat(player, scene, onExit, options) {
   function reset() {
     clearTimeout(timer)
     clearInterval(pulse)
+    clearTimeout(askLater)
+    spoken.clear()
     guests.disconnect()
     options.notices?.receive(null,null)
     options.bank?.disconnect()
@@ -265,6 +298,9 @@ export function townChat(player, scene, onExit, options) {
         for (const id in m.places) rooms.set(id, m.places[id])
         // A server from before the longer lines would turn them away.
         input.maxLength = m.say ?? 80
+        canTranslate = !!m.tongue
+        asked = undefined
+        askWords()
         live.connect(self.id)
         // A town server from before the purses would not understand.
         if (m.bank) options.bank?.connect(send)
@@ -356,6 +392,9 @@ export function townChat(player, scene, onExit, options) {
         guests.say(m.id, m.text)
         if (peers.has(m.id) && !muted.has(m.id)) options.easel?.posted({ id: m.id, name: peers.get(m.id), text: m.text, scope: m.scope })
         line(m.text, m, m.scope === 'here' ? 'here' : 'all')
+      } else if (m.type === 'words') {
+        if (!m.rest) translated(m)
+        else if (wantsWords()) line('今日の自動翻訳はここまでです。日本時間の朝9時にまた使えます。', null, scope)
       } else if (m.type === 'notice') {
         line(m.text, null, scope)
         if (m.music || m.drink) options.toast?.(m.text)
@@ -387,6 +426,8 @@ export function townChat(player, scene, onExit, options) {
   return {
     requestExit,
     get online() { return !!self },
+    // The switch in the settings, and the language when it changes.
+    words: { get on() { return wantsWords() }, set on(v) { setWantsWords(v); askWords() }, ask: askWords },
     // Everybody but oneself: in which room, and where there.
     people: () => [...peers.keys()].filter(id => id !== self?.id).map(id => {
       const at = guests.target(id), room = rooms.get(id) ?? at?.room

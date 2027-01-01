@@ -926,6 +926,18 @@ h2 {
   cursor: pointer;
   flex: none;
 }
+/* The tabs of the settings stay in sight while their page scrolls. */
+.setTabs { position:sticky; top:-1px; z-index:2; display:flex; gap:3px; margin:0 0 8px; padding:6px 0 0; background:#171f33; border-bottom:1px solid var(--line); }
+#contents .setTabs button { flex:1 1 auto; min-width:0; min-height:44px; padding:8px 5px; font-size:13px; font-weight:700; color:#b9c6dc; background:none; border-radius:10px 10px 0 0; border-bottom:3px solid transparent; }
+#contents .setTabs button:hover { background:#ffffff12; }
+#contents .setTabs button[aria-selected=true] { color:#fff; background:#ffffff14; border-bottom-color:var(--gold); }
+.setPage { min-height:min(48dvh,400px); }
+.setPage[hidden] { display:none; }
+.setPage > #viewSettings { margin-top:8px; }
+.setPage > #aiBox { margin-top:14px; }
+/* A translation, below the line it belongs to. */
+.townLog .inWords { display:block; margin:0 0 4px; padding-left:9px; border-left:2px solid #92efd288; color:#bfeadd; font-size:12px; overflow-wrap:anywhere; }
+.noWords .inWords { display:none; }
 #contents label input[type='range'] {
   width: 38%;
 }

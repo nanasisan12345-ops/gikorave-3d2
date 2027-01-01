@@ -87,6 +87,7 @@ import { localClimate } from './weather.js'
 import { tokyo } from './tokyo.js'
 import { weatherFeed } from './weather-feed.js'
 import { viewSettings } from './visibility.js'
+import { mountTabs, settingsHtml } from './settings-tabs.js'
 import { showPrizes } from './prize-list.js'
 import { weatherTypes, seasons, japanCalendar } from './climate.js'
 import { japanTime, strikes, DayCycle, periods } from './daycycle.js'
@@ -1031,35 +1032,32 @@ $('full').onclick = async () => {
   }
 }
 $('options').onclick = () => {
-  panel(
-    '設定',
-    (playing
+  const volume = (id, name, value) => '<label>' + name + '<input type="range" id="' + id + '" value="' + Math.round(value * 100) + '"></label>'
+  panel('設定', settingsHtml({
+    general: (playing
       ? '<button id="changeLook">着せ替え</button><div id="session"><strong id="myName"></strong><button id="rename">ニックネーム変更</button><button id="leaveTown">街を出る</button></div>'
       : '') +
-      '<label>言語 / Language<select id="languageChoice" data-own><option value="ja">日本語</option><option value="en">English</option></select></label><button id="showUpdates">更新情報</button>' +
-      '<label>配信を自動受信する<input type="checkbox" id="settingAuto"></label>' +
-      '<small>近くの配信に接続します。直接接続では相手にIPアドレスが伝わる場合があります。</small>' +
-      '<label>音楽の音量<input type="range" id="master" value="' +
-      Math.round(music.volume * 100) +
-      '"></label><label>環境音の音量<input type="range" id="ambient" value="' +
-      Math.round(music.ambientVolume * 100) +
-      '"></label><small>ピアノ音源 <a href="piano/CREDITS.txt" target="_blank" rel="noopener">Salamander Grand Piano</a> ／ Alexander Holm（<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>）</small><label>海岸で波音を流す<input type="checkbox" id="waves" ' +
-      (wavesEnabled ? 'checked' : '') +
-      '></label><label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound" ' +
-      (fountainEnabled ? 'checked' : '') +
-      '></label><label>時計塔の鐘・夕方のチャイム<input type="checkbox" id="bells" ' +
-      (bells ? 'checked' : '') +
-      '></label><label>街の時間<select id="clockMode"><option value="japan">日本時間に合わせる</option><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。<br>時計塔は常に日本時間です。<time id="towerTime"></time></small>' +
+      '<label>言語 / Language<select id="languageChoice" data-own><option value="ja">日本語</option><option value="en">English</option></select></label>' +
+      '<label>操作ガイド<input type="checkbox" id="guide"' + (!$('tips').hidden ? ' checked' : '') + '></label>' + '<button id="showUpdates">更新情報</button>',
+    display: '<label>高精細表示<input type="checkbox" id="detail"' + (quality > 1 ? ' checked' : '') + '></label>' + '<section id="viewSettings"></section>',
+    sound: volume('master', '音楽の音量', music.volume) + volume('ambient', '環境音の音量', music.ambientVolume) +
+      '<label>海岸で波音を流す<input type="checkbox" id="waves"' + (wavesEnabled ? ' checked' : '') + '></label>' + '<label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound"' + (fountainEnabled ? ' checked' : '') + '></label>' + '<label>時計塔の鐘・夕方のチャイム<input type="checkbox" id="bells"' + (bells ? ' checked' : '') + '></label>' +
+      '<small>ピアノ音源 <a href="piano/CREDITS.txt" target="_blank" rel="noopener">Salamander Grand Piano</a> ／ Alexander Holm（<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>）</small>',
+    sky: '<label>街の時間<select id="clockMode"><option value="japan">日本時間に合わせる</option><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。<br>時計塔は常に日本時間です。<time id="towerTime"></time></small>' +
       '<h3>天気と季節</h3><strong id="weatherNow" role="status"></strong><small id="weatherDetail"></small>' +
       '<label>天気<select id="weather"></select></label>' +
       '<small>明るいうちに雨から晴れに変えると北の空に虹が出ます。晴れた夜は偶数分の始まりに北の空へ流れ星が現れます。</small>' +
       '<small>東京駅付近の気象データを15分ごとに更新。手動は自分の画面だけに反映します。<br>出典 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）を街の表示用に加工</small>' +
-      '<label>季節<select id="season"></select></label><label>雨・雪・花びらの量<select id="density"></select></label><section id="viewSettings"></section><section id="aiBox"></section><label>高精細表示<input type="checkbox" id="detail" ' +
-      (quality > 1 ? 'checked' : '') +
-      '></label><label>操作ガイド<input id="guide" type="checkbox" ' +
-      ($('tips').hidden ? '' : 'checked') +
-      '></label><p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>NPCとの会話はほかの人には見えません。AIを無効にしても通常の会話で遊べます。</small>',
-  )
+      '<label>季節<select id="season"></select></label><label>雨・雪・花びらの量<select id="density"></select></label>',
+    chat: '<label>チャットの自動翻訳<input type="checkbox" id="translateChat"' + (onlineChat.words.on ? ' checked' : '') + '></label>' +
+      '<small>ほかの人の発言の下に、いま表示している言語の訳を添えます（日本語と英語）。訳はAIが作るので、まちがうことがあります。だれかが翻訳を使っているときは、発言の文がCloudflareのAIに送られます。</small>' +
+      '<label>配信を自動受信する<input type="checkbox" id="settingAuto"></label>' +
+      '<small>近くの配信に接続します。直接接続では相手にIPアドレスが伝わる場合があります。</small>' +
+      '<section id="aiBox"></section>' +
+      '<p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>NPCとの会話はほかの人には見えません。AIを無効にしても通常の会話で遊べます。</small>',
+  }))
+  mountTabs($('contents'), modal)
+  $('translateChat').onchange = e => (onlineChat.words.on = e.target.checked)
   if (playing) {
     $('myName').textContent = player.name
     $('changeLook').onclick = openCloset
@@ -1069,7 +1067,7 @@ $('options').onclick = () => {
   onlineChat.bindLive($('settingAuto'))
   $('showUpdates').onclick = showUpdates
   $('languageChoice').value = language()
-  $('languageChoice').onchange = e => { setLanguage(e.target.value); otherLanguage() }
+  $('languageChoice').onchange = e => { setLanguage(e.target.value); otherLanguage(); onlineChat.words.ask() }
   view.mount($('viewSettings'))
   showTowerTime()
   mountAI()

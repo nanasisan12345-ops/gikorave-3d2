@@ -143,6 +143,11 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
       const other = others.get(id)
       if (other && !muted.has(id)) Object.assign(other.person, { message: text, until: clock + 5 })
     },
+    // The balloon is small, so it turns into the translation; the chat keeps both.
+    sayAgain(id, text, words) {
+      const other = others.get(id)
+      if (other && !muted.has(id) && other.person.message === text) Object.assign(other.person, { message: words, until: clock + 6 })
+    },
     gesture(id, kind) {
       const other = others.get(id)
       if (other && !muted.has(id) && validGesture(kind)) {

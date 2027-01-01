@@ -15,6 +15,8 @@ export function say(town, ws, state, msg, text, notice) {
   whole.set(key, text)
   town.lines?.set(state.id, whole)
   ws.serializeAttachment(state)
-  town.broadcast({ type: 'post', id: state.id, key, text, scope: here ? 'here' : undefined, warden: town.bank?.asWarden(state) || undefined }, undefined,
-    here ? (m) => placeOf(m) === area : undefined)
+  const only = here ? (m) => placeOf(m) === area : undefined
+  town.broadcast({ type: 'post', id: state.id, key, text, scope: here ? 'here' : undefined, warden: town.bank?.asWarden(state) || undefined }, undefined, only)
+  // The line itself never waits for its translation.
+  return town.words?.hear(ws, state, key, text, only)
 }

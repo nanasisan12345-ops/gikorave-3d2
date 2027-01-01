@@ -33,6 +33,7 @@ import { Hideout } from './hideout.js'
 import { Karaoke } from './karaoke.js'
 import { DjBooth } from './booth.js'
 import { Bikes } from './bikes.js'
+import { Interpreter } from './interpret.js'
 import { sayLimit } from '../src/chat-area.js'
 import { roomAt, galleryPoint } from '../src/town.js'
 import { canChoose, programAt, snapshot, venues } from '../src/venue-program.js'
@@ -71,6 +72,7 @@ export class Town extends DurableObject {
 
   constructor(ctx, env) {
     super(ctx, env)
+    this.words = new Interpreter(this, ctx.storage.kv, env?.AI)
     this.departure = ctx.storage.kv.get('departure') ?? 0
     this.wall = new NoticeWall(ctx.storage)
     ctx.blockConcurrencyWhile(async () => {
@@ -260,6 +262,12 @@ export class Town extends DurableObject {
       if (raw.length > 160 || state.tableActions > 40) return
       return this.bikes.handle(ws, state, msg, now)
     }
+    if (state.id && msg?.type === 'tongue') {
+      state.tableActions = (state.tableActions || 0) + 1
+      ws.serializeAttachment(state)
+      if (raw.length > 64 || state.tableActions > 24) return
+      return this.words.listen(ws, state, msg.to)
+    }
     // Turning records means many small packets: five a second, each with a few moves in it.
     if (state.id && msg?.type === 'booth') {
       state.mixes = (state.mixes || 0) + 1
@@ -432,7 +440,7 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, bowling: true, easel: true, desk: true, dome: true, hideout: true, karaoke: true, booth: true, say: sayLimit, reply: true, bikes: this.bikes.all(state, now), places: this.live.places(), pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, bowling: true, easel: true, desk: true, dome: true, hideout: true, karaoke: true, booth: true, say: sayLimit, reply: true, tongue: this.words.ready || undefined, bikes: this.bikes.all(state, now), places: this.live.places(), pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
         match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose
@@ -464,6 +472,6 @@ export class Town extends DurableObject {
     if (msg?.type !== 'say') return this.remove(ws, 1008)
     const text = clean(msg.text, sayLimit)
     if (!text) return notice('内容を確認して' + sayLimit + '文字以内で送ってください')
-    say(this, ws, state, msg, text, notice)
+    return say(this, ws, state, msg, text, notice)
   }
 }
