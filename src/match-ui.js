@@ -5,6 +5,7 @@ import { makeVisual } from './avatar.js'
 import { seated, sitDown } from './seating.js'
 import { table, cell, lens, opening, flipDuration } from './board-view.js'
 import { choose, move, options, score, startGame } from './reversi.js'
+import { t } from './language.js'
 
 const $ = id => document.getElementById(id)
 const roster = [
@@ -198,7 +199,7 @@ export function matchUI({world,scene,board,player,npcs,online,view,panel,toast,p
   function stop(confirmQuit = true) {
     if (!session) return
     if (confirmQuit && !session.game.turn) return result()
-    if (confirmQuit && session.me && session.game.turn && !confirm('対局を途中でやめますか？')) return
+    if (confirmQuit && session.me && session.game.turn && !confirm(t('対局を途中でやめますか？'))) return
     if (session.id && session.me) send('leave')
     release()
   }

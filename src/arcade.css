@@ -146,6 +146,8 @@
 .gtChip canvas { width:100%; height:100%; display:block; border-radius:50%; }
 .gtChips .gtChip[aria-pressed=true] { transform:translateY(-5px) scale(1.08); box-shadow:0 0 0 3px #ffe08a,0 6px 12px #000a; }
 .gtKeys button, .gtActs button { flex:1; min-height:54px; padding:0 10px; font-size:15px; font-weight:bold; color:#ffe6b8; background:#1b1420ea; white-space:nowrap; }
+/* English words are longer: two lines rather than over the edge. */
+html[lang=en] .gtKeys button, html[lang=en] .gtActs button { min-width:0; padding:0 5px; font-size:14px; line-height:1.15; white-space:normal; }
 .gtBar .gtMain { flex:2; font-size:19px; color:#5a0f17; background:linear-gradient(#ffe9a6,#f0ab3a 55%,#d98a25); box-shadow:inset 0 1px 0 #fffbe0,0 3px 0 #8c4d12; }
 .gtActs .gtMain { flex:1.2; font-size:16px; }
 .gtBar .gtMain:active { transform:translateY(2px); box-shadow:inset 0 1px 0 #fffbe0,0 1px 0 #8c4d12; }

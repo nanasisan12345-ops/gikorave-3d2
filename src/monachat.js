@@ -1,6 +1,7 @@
 // もなちゃと, the page's side: who has said something, the drawings on the screen, and the pad on
 // which one draws. The room itself is src/mona-lounge.js.
 import { board, cost, easelRoom, encode, eraser, inks, life, most, paint, decode, pens, seen, showing } from './easel.js'
+import { t } from './language.js'
 
 export const chatRoom = 17
 const names = ['くろ', 'あか', 'だいだい', 'きいろ', 'みどり', 'あお', 'むらさき', 'もも', '消しゴム'], widths = ['ほそい', 'ふつう', 'ふとい']
@@ -50,7 +51,7 @@ export function monachat({ player, panel, modal, toast, send, muted, nearby, spe
       b.textContent = mine ? '消す' : '通報して隠す'
       b.onclick = () => {
         if (p.own) { items = items.filter(q => q !== p); return gallery() }
-        if (!mine && !confirm('この絵を通報して、画面から隠しますか？')) return
+        if (!mine && !confirm(t('この絵を通報して、画面から隠しますか？'))) return
         send({ act: mine ? 'wipe' : 'report', id: p.id })
       }
       card.append(art, who, rest, b)

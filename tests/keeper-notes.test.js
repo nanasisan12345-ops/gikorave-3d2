@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Desk } from '../worker/desk.js'
 import { NoticeWall } from '../worker/notices.js'
-import { checkReport, reportKinds, reportLimit, reportPause, reportsADay, reportsEach, reportsMost, tidyReport } from '../src/keeper-notes.js'
+import { checkReply, checkReport, reportKinds, reportLimit, reportPause, reportsADay, reportsEach, reportsMost, tidyReport } from '../src/keeper-notes.js'
 import { checkNote, lifetime } from '../src/notices.js'
 
 const day = 86400000, post = { act: 'post', kind: '不具合', text: '観覧車から降りると\n橋の下に出ます' }
@@ -32,6 +32,7 @@ test('a report may have several lines, and says what is wrong with it otherwise'
   assert.equal(tidyReport({}), '')
   assert.equal(checkReport('要望', 'あ'.repeat(reportLimit)), '')
   assert.equal(checkReport('不具合', post.text), '')
+  assert.equal(checkReply('Hi! The camera is smoother now, and you can switch to English in Settings. Thanks for the ideas!'), '')
   for (const [kind, text] of [['ひとこと', 'あ'], ['要望', ''], ['要望', 'あ'.repeat(reportLimit + 1)], ['要望', 'くわしくは\nhttps://test'], ['要望', '090-1234-\n5678'], ['要望', '死\nね']])
     assert.ok(checkReport(kind, text), text.slice(0, 20))
   // The notices of a day keep their own limits.

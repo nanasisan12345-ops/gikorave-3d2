@@ -8,6 +8,7 @@ import { filmId, genres, library, search, seek } from './karaoke-list.js'
 import { songs } from './karaoke-songs.js'
 import { cheers, highest, ownLong, position, rates, refusals, Stage, songOf, standIn } from './karaoke-stage.js'
 import { crowd } from './karaoke-crowd.js'
+import { t as translate } from './language.js'
 
 const smallest = 200, gone = new Set([2, 5, 100, 101, 150]), shut = new Set([100, 101, 150])
 // Others hear the voice of the singer a moment late: for them the music waits as long.
@@ -395,7 +396,7 @@ export function karaokeRoom({ player, box, online, now, sound, volume, voiceGain
   function skip() {
     const song = state.now
     if (!song) return
-    if (!mine(song) && song.host && !confirm('「' + song.title + '」をとばすことに賛成しますか？\n' + song.need + '人が賛成すると、つぎの曲へ進みます。')) return
+    if (!mine(song) && song.host && !confirm(translate('「' + song.title + '」をとばすことに賛成しますか？\n' + song.need + '人が賛成すると、つぎの曲へ進みます。'))) return
     tell({ op: 'skip', key: song.key })
   }
 

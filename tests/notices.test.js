@@ -17,6 +17,11 @@ test('wall validates text, reader data and the location whitelist on the server'
   for (const s of ['０９０－１２３４－５６７８','e x a m p l e . c o m','test＠mail','死　ね','a'.repeat(81),
     '住所を書いて','○○市桜町2丁目','LINE 交換','https://test','12.34.56.78',{},'きた\nね']) assert.ok(checkNote(s))
   assert.equal(checkNote(post.text),'')
+  // English has a space after a full stop, and words with "line" in them.
+  for (const s of ['Hi! It is in Settings. Thanks!','See you. Bye','I am online now. I like it','Plan B. Good night','Wait for the finish line','e.g. the pier'])
+    assert.equal(checkNote(s),'',s)
+  for (const s of ['example. com','go to example. com now','e x a m p l e. c o m','my LINE ID is abc','L I N E 交換','LINEで話そう','line: abc','see test.example','example.com. Thanks'])
+    assert.ok(checkNote(s),s)
   const {wall} = await setup()
   for (const invalid of [{text:'http://test'},{place:'constructor'},{kind:'photo'}])
     assert.ok(await wall.change(user(0),{...post,...invalid},10))

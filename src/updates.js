@@ -3,6 +3,7 @@
 export const updates = [
   { date: '2027-01-02', ja: ['街をもっと遊びやすく', [
     'English表示に切り替えられるようになりました（入室画面・設定・ヘルプ）',
+    'お知らせ・お店・自販機・ゲームの画面も、Englishで読めます',
     'ルーラと室内の一覧に、いまいる人の数と配信中の人の数が出ます',
     '自転車は、降りた場所にしばらく置いておけます。またそこから乗れます',
     'チャットは160文字まで書けます',
@@ -13,6 +14,7 @@ export const updates = [
     'カメラ映像の配信はお休みにして、音声だけの配信にしました',
   ]], en: ['A town that is easier to enjoy', [
     'You can switch to English on the entry screen, in Settings and in Help',
+    'Notices, shops, vending machines and games can be read in English too',
     'The Warp and indoor lists show how many people are in each place, and how many are live',
     'Get off your bicycle anywhere: it stays there for a while, ready to ride again',
     'Chat messages can be up to 160 characters long',
