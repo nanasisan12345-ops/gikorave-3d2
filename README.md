@@ -4,7 +4,9 @@
 
 ## 公開URL
 
-[https://nanasisan12345-ops.github.io/gikorave-3d2/](https://nanasisan12345-ops.github.io/gikorave-3d2/)
+[町の紹介](https://gikorave-3d2.pages.dev/) ・ [直接ゲームへ](https://gikorave-3d2.pages.dev/play/) ・ [遊び方・ヘルプ](https://gikorave-3d2.pages.dev/help/)
+
+[GitHub Pages 版](https://nanasisan12345-ops.github.io/gikorave-3d2/) はトップから直接ゲームが開き、同じ街につながります。設定や記録はブラウザと公開先ごとに分かれるので、いつもの公開先の入室画面をブックマークしてください。
 
 ## 現在の状態
 
@@ -32,9 +34,11 @@ pnpm dev
 
 ## 伝言板とオセロ
 
-「ルーラ」から街の伝言板とオセロを開けます。噴水広場と高台には24時間で消える伝言板があります。「管理人へ」のタブには、消えない報告と要望を書けます。開発局通りの盤ではNPC対戦、対戦相手の募集、招待、観戦ができます。[操作方法・盤の比較とスマホ画面](docs/STAGE4.md)
+「ルーラ」から街の伝言板とオセロを開けます。噴水広場と高台には24時間で消える伝言板があります。「管理人へ」のタブには、消えない報告と要望を書けます。管理人の返事は、元の書きこみの下に付きます。開発局通りの盤ではNPC対戦、対戦相手の募集、招待、観戦ができます。[操作方法・盤の比較とスマホ画面](docs/STAGE4.md)
 
 ## 写真と着せ替え
+
+入室画面の「English」か、歯車の「言語 / Language」で、入室・操作・ヘルプ・場所の名前などを英語にできます（住人の言葉と各ゲームの細かい説明は日本語のまま）。「更新情報」は紹介ページ・入室画面・歯車・操作方法から読めます。
 
 入室画面の「着せ替え」ボタンか、入室後の歯車から「着せ替え」を開けます。下のカメラボタンか P キーで写真を撮れます。[写真の操作・着せ替え・街の試作比較](docs/STAGE5.md) に、保存方法と噴水・自販機の比較画像を載せています。
 
@@ -67,7 +71,7 @@ pnpm dev
 - [アバター24種類と海岸の休み方](docs/AVATARS.md)。「季節・小物」にはりんご耳とサンタ帽の3種類がいます。プレビューを左右にドラッグして向きを変えられます。選択した姿はブラウザに保存されます。
 - 海岸のパラソルの下では、椅子の足元か外側から「寝そべる」または C で休憩。「起きる」か移動操作で砂浜に戻れます。
 - WASD・矢印キー・地面のクリックで移動、Shiftで早歩き。ドラッグまたはQとRでカメラを回し、ホイールでズーム。タップとスワイプにも対応。
-- 名前またはNPCを押して会話相手を選び、Enterで発言、Escで入力を解除。Eは扉の出入り、Cは座る・立つ、Mはルーラ、Hはヘルプ。名前は12文字まで、発言は80文字まで、送信間隔は1.8秒以上。UIから住人を非表示にできる。
+- 名前またはNPCを押して会話相手を選び、Enterで発言、Escで入力を解除。Eは扉の出入り、Cは座る・立つ、Mはルーラ、Hはヘルプ。名前は12文字まで、発言は160文字まで、送信間隔は1.8秒以上。UIから住人を非表示にできる。
 - ベンチや椅子を押すと近づいて座ります。近くでは金色のボタンかCでも着席できます。座ったまま視点を回したり、隣の住人の名前を押して話しかけたりできます。「立つ」、C、移動操作で立ち上がります。
 - [開発局通り](docs/preview/street.jpg)から北へ進むと[噴水広場](docs/preview/plaza.jpg)。西の商店街と南の交差点を通る周回路がある。右手の[石段](docs/preview/steps.jpg)を上ると[高台](docs/preview/hill.jpg)。[展望台の変更前後と昼・夕方・夜の比較](docs/LOOKOUT.md)も参照。広場と交差点から坂道で[海岸](docs/preview/sea.jpg)へ行ける。
 - 西の商店街の南、「南通り」のアーチを抜けると新しい通りに出る。正面が[しおかぜ銀行](docs/preview/south-street.jpg)、向かいに緑の店、東の端に海の見える手すりがある。空いた区画は庭になっている。
@@ -104,5 +108,7 @@ pnpm dev
 - [旧Unityの調査と判断](docs/audit/README.md) ・ [参照ステージの調査表](docs/audit/STAGES.md) ・ [画面集](docs/preview/)
 
 ## ビルドと公開
+
+Cloudflare Pages はトップが街の紹介、`play/` がゲームです。GitHub Pages は `pnpm build --github-pages` でトップにゲームを配置し、以前の `play/` からも転送します。`help/` は両方で利用できます。紹介とヘルプは `tools/site.mjs` と `tools/guide.mjs`（英語は `tools/guide-en.mjs`、`en/` と `en/help/`）から生成します。更新情報は `src/updates.js` に日本語と英語を1回書くと、紹介ページとゲームの両方に出ます。Cloudflare Pages は main で `pnpm build && node tools/cloudflare-pages.mjs` を実行し、ゲームの大きなスクリプトを分割して dist を公開します。
 
 初回は pnpm install --frozen-lockfile、pnpm test、pnpm build、pnpm dev の順で実行する。Node.js 22以降を想定。ビルドは [会場](assets/music/playlist.json) と [高台](assets/radio/playlist.json) に登録したローカルMP3のみを dist にコピーする。音源の取得にネット接続は不要。GIKO BEAT の曲は [assets/beat/songs.json](assets/beat/songs.json) の範囲を切り出して dist/beat に置く。新曲の受け渡しは [音源の追加手順](docs/MUSIC.md) を参照。通信できない場合も街の散策とNPC会話を続けられる。AIを試すときは開発サーバーまたは公開URLを使う。main への push で [GitHub Actions](.github/workflows/pages.yml) が dist を GitHub Pages へ公開する。旧版の配布先は使用しない。

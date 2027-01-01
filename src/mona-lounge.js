@@ -45,7 +45,7 @@ function write(c, { name, text }, colour) {
   for (let size = 86; ; size -= 6) {
     c.font = '800 ' + size + 'px "BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif'
     const lines = wrap(text, W - 96, s => c.measureText(s).width)
-    if (lines.length * size * 1.2 > high && size > 32) continue
+    if (lines.length * size * 1.2 > high && size > 26) continue
     lines.forEach((line, i) => c.fillText(line, W / 2, y + (i - (lines.length - 1) / 2) * size * 1.2, W - 60))
     break
   }

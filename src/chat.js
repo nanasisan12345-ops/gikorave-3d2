@@ -1,5 +1,6 @@
 import { reunion, returningGreeting, aboutVisit } from './ai/memory.js'
 import { moves } from './steps.js'
+import { sayLimit } from './chat-area.js'
 import { reply, smallTalk, introduction, recentLines } from './dialogue.js'
 import { createEncounters } from './ai/encounters.js'
 export function localChat(player, npcs, clock, ai, now = () => performance.now()) {
@@ -126,7 +127,7 @@ export function localChat(player, npcs, clock, ai, now = () => performance.now()
   }
   document.querySelector('#say').onsubmit = (e) => {
     e.preventDefault()
-    const line = input.value.trim().slice(0, 80)
+    const line = input.value.trim().slice(0, sayLimit)
     if (line && ai.busy && !ai.background) {
       input.setCustomValidity(ai.snapshot().speaker + 'が考え中です。待つかキャンセルしてください。')
       input.reportValidity()

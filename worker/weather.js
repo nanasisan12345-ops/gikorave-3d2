@@ -40,7 +40,6 @@ export class TokyoCache {
     const entry = await this.get()
     const seconds = Math.max(0, Math.floor((entry.next - Date.now()) / 1000))
     return Response.json(entry, { headers: {
-      'Access-Control-Allow-Origin': 'https://nanasisan12345-ops.github.io',
       'Cache-Control': 'public, max-age=' + seconds,
     } })
   }

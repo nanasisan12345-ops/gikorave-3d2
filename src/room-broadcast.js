@@ -1,5 +1,5 @@
 import { captureHint } from './capture-hint.js'
-import { venue, venues, viewerLimit, listenRadius, leaveRadius } from './live-rooms.js'
+import { venue, venues, viewerLimit, listenRadius, leaveRadius, videoAllowed } from './live-rooms.js'
 import { livePeer } from './live-peer.js'
 import { listen, soundPath } from './live-mix.js'
 
@@ -289,7 +289,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
     }
     selector.hidden = !free.length || !!cast
     for (const b of [$('cast'), $('cameraCast')]) {
-      b.hidden = !!cast
+      b.hidden = !!cast || b === $('cameraCast') && !videoAllowed
       b.disabled = !free.length
     }
     $('mic').hidden = !cast?.stream
@@ -371,7 +371,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
     render()
   }
   $('cast').onclick = () => start(false)
-  $('cameraCast').onclick = () => start(true)
+  $('cameraCast').onclick = () => videoAllowed && start(true)
   $('endCast').onclick = () => end('配信を終了しました')
   $('mic').onclick = () => {
     const track = cast?.stream?.getAudioTracks()[0]
@@ -386,6 +386,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
   }
   return {
     frame, receive, directory, bind,
+    hosts: () => channels.map(c => c.host),
     // For the karaoke box: one button there instead of the panel.
     sing: headphones => start(false, { headphones }),
     hush: () => cast && end('マイクを切りました'),

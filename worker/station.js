@@ -2,14 +2,21 @@ import { DurableObject } from 'cloudflare:workers'
 import { program, live } from '../src/broadcast.js'
 export { Town } from './town.js'
 
+const sites = new Set(['https://nanasisan12345-ops.github.io', 'https://gikorave-3d2.pages.dev'])
+
 export default {
-  fetch(request, env) {
+  async fetch(request, env) {
     const url = new URL(request.url)
+    const origin = request.headers.get('Origin')
     if (url.pathname === '/weather' && request.method === 'GET') {
-      return env.TOWN.getByName('tokyo-weather').fetch(request)
+      const weather = await env.TOWN.getByName('tokyo-weather').fetch(request)
+      const response = new Response(weather.body, weather)
+      response.headers.append('Vary', 'Origin')
+      if (sites.has(origin)) response.headers.set('Access-Control-Allow-Origin', origin)
+      return response
     }
     if (!['/studio', '/town'].includes(url.pathname) || request.method !== 'GET') return new Response(null, { status: 404 })
-    if (request.headers.get('Origin') !== 'https://nanasisan12345-ops.github.io')
+    if (!sites.has(origin))
       return new Response(null, { status: 403 })
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
       return new Response(null, { status: 426 })

@@ -3,6 +3,7 @@
 // yard are one place although the arcade's zone reaches into them, and that the south street is
 // a place of its own, and so is the garden of the hotel.
 import { isHotel } from './hotel-plan.js'
+export const sayLimit = 160
 const names = {
   street: '開発局通り', plaza: '噴水広場', north: '北通り・学校', south: '南通り', stairs: '高台の階段', hill: '高台',
   sea: '海岸・ギコシーサイド', club: 'Neon Club', arcade: '西の商店街', jinja: '神社のまわり', island: '灯台の島', hotel: '海のホテル',

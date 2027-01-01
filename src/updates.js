@@ -1,0 +1,62 @@
+// What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
+// town itself all show this list. Write both languages, and nothing that is meant to be discovered.
+export const updates = [
+  { date: '2027-01-02', ja: ['街をもっと遊びやすく', [
+    'English表示に切り替えられるようになりました（入室画面・設定・ヘルプ）',
+    'ルーラと室内の一覧に、いまいる人の数と配信中の人の数が出ます',
+    '自転車は、降りた場所にしばらく置いておけます。またそこから乗れます',
+    'チャットは160文字まで書けます',
+    '伝言板の「管理人へ」に、管理人からの返事が付くようになりました',
+    'カメラの動きをなめらかにしました',
+    '音楽の鳴る部屋に入ると、曲の出だしがくり返す不具合を直しました',
+    '場所によって、落ちているゲームカセットを拾えない不具合を直しました',
+    'カメラ映像の配信はお休みにして、音声だけの配信にしました',
+  ]], en: ['A town that is easier to enjoy', [
+    'You can switch to English on the entry screen, in Settings and in Help',
+    'The Warp and indoor lists show how many people are in each place, and how many are live',
+    'Get off your bicycle anywhere: it stays there for a while, ready to ride again',
+    'Chat messages can be up to 160 characters long',
+    'The keeper of the town can now reply to reports and requests on the notice board',
+    'The camera moves more smoothly',
+    'Fixed: the start of a song repeated when you entered a room with music',
+    'Fixed: some game cartridges could not be picked up',
+    'Video streaming is taking a break. You can still stream audio',
+  ]] },
+  { date: '2026-12-30', ja: ['紹介ページとヘルプ', ['街の紹介ページと、言葉で探せるヘルプを作りました']],
+    en: ['Tour page and Help', ['A page that introduces the town, and a Help page you can search']] },
+  { date: '2026-12-28', ja: ['ゲームコーナーのDJブース', ['曲をつないで、その場のみんなに聞かせられます。初めてなら「おまかせ」で', '本物そっくりのプレーヤー4台とミキサー。つまみもボタンも動きます', '自転車の駐輪場を、噴水広場の1か所にまとめました']],
+    en: ['DJ booth in the Game Corner', ['Mix songs for everybody in the room. New to it? Let Auto do the mixing', 'Four players and a mixer modeled on real gear, with working knobs and buttons', 'The bicycle rack is now in one place, at Fountain Square']] },
+  { date: '2026-12-27', ja: ['冬の大きな更新', ['自転車と、2人でこぐタンデム自転車', '南通りに、ボウリング場「しおさいボウル」', 'カラオケボックスで本当に歌えるように（予約・歌詞・マイク・拍手）', '星空シネマが5部屋・107本に', '天文堂に望遠鏡とプラネタリウムと今夜の星図', 'ハッカーのアジトに、掲示板・監視カメラ・レトロゲーム', 'パチンコが3つの違う機種に。ネコジャラに役とネココイン', '灯台の展望台から、海の向こうの港町が見えるように', 'お正月の飾りと神社の大絵馬、新しい帽子とめがね', '伝言板に「管理人へ」の欄']],
+    en: ['The big winter update', ['Bicycles, and a tandem for two', 'Shiosai Bowl, a bowling alley on South Street', 'Karaoke you can really sing: a queue, lyrics, the microphone and applause', 'Starlight Cinema now has 5 screens and 107 films', 'A telescope, a planetarium and tonight\'s star chart at Tenmondo', 'A bulletin board, security cameras and retro games in the Hackers\' Den', 'Three different pachinko machines, and winning hands and Neko Coins in Neko-jara', 'A port town across the sea, seen from the lighthouse gallery', 'New Year decorations, a great votive tablet at the shrine, new hats and glasses', 'A "To the keeper" page on the notice board']] },
+  { date: '2026-12-26', ja: ['海と食卓とカードゲーム', ['釣りと貝殻拾い。ビーチも南へ広がりました', '沖縄のように透きとおった海と、海の中の生き物', '釣った魚を囲炉裏で焼いて食べられます', '大貧民・UNO・ネコジャラ', '頼まれごと・写真館の注文・ピアノのチップ・小物づくりでポイを稼げるように', 'もなちゃとの大きな吹き出しとお絵描き、吉野家の常連さん', '映画館「星空シネマ」が開館']],
+    en: ['Sea, supper and card games', ['Fishing and beachcombing, on a beach that now stretches further south', 'A sea as clear as Okinawa\'s, full of life', 'Grill your catch at the hearth', 'Daihinmin, UNO and Neko-jara', 'Earn Poi with errands, photo orders, piano tips and crafts', 'Big speech bubbles and a shared drawing screen in Mona Chat, and a regular at Yoshinoya', 'Starlight Cinema opens']] },
+  { date: '2026-12-25', ja: ['夜の街と南通り', ['神社で将棋（住人とも、人とも指せます）', 'ルーレット・ブラックジャック・メダル落とし・パチンコ・クレーンゲーム', '音楽ゲーム「GIKO BEAT」と、バー774のダーツ', '南通りのしおかぜ銀行とコンビニATM。ポイを近くの人へ手渡し', '夜の灯りと花火を作り直し、高台の下に抜け道', '曲を選べるジュークボックスとバーの屋上、お酒と酔い', 'チャットを「街全体」と「この場所」に分けました']],
+    en: ['The town at night, and South Street', ['Shogi at the shrine, against residents or other visitors', 'Roulette, blackjack, a medal pusher, pachinko and a crane game', 'The rhythm game GIKO BEAT, and darts at Bar 774', 'Shiokaze Bank on South Street, a convenience store ATM, and handing Poi to people nearby', 'New night lights and fireworks, and a brick passage under the hill', 'A jukebox, a rooftop over the bar, and drinks that make you tipsy', 'Chat is now split into "Whole town" and "Here"']] },
+  { date: '2026-12-24', ja: ['街がぐっと広く', ['神社・祭屋台・小川と井戸・サイロと風車・競技場', 'ゲームセンターとスロット「ネコポイ777」、街のお金「ポイ」', 'カラオケボックス、バス停、屋根の上', 'お店35軒を、1軒ずつ違う建物に。部屋の中も作り直し', 'ギコシーサイドを、はね橋と赤レンガ倉庫のある港町に']],
+    en: ['A much bigger town', ['The shrine, festival stalls, a brook and wells, a silo with a windmill, and a stadium', 'The Game Center with the slot machine Neko Poi 777, and Poi, the money of the town', 'The Karaoke Box, a bus stop and the rooftops', 'Each of the 35 shops has a building of its own, and the rooms were rebuilt', 'Giko Seaside became a harbor with a drawbridge and red-brick warehouses']] },
+  { date: '2026-12-23', ja: ['歩いてつながる街', ['北通りと学校、地下の駅へ歩いて行けるように', 'ビーチを広げ、サーフィンと沖での素もぐりを追加', 'お店の中を作り直し、金魚が泳ぐように']],
+    en: ['A town you can walk through', ['Walk to North Street, the school and the underground station', 'A wider beach, with surfing and diving in open water', 'Shop interiors were rebuilt, and the goldfish swim']] },
+  { date: '2026-12-22', ja: ['お店と部屋と海', ['28軒のお店に入れるように。28の部屋と地下街もつながりました', '海で泳ぐ・潜る。みんなで見る海の花火', '着せ替えが24種類のアバター全部に合うように', '高台ラヂヲに6曲追加']],
+    en: ['Shops, rooms and the sea', ['28 shops to enter, 28 connected rooms and an underground arcade', 'Swim and dive, and watch fireworks over the sea together', 'Outfits fit all 24 avatars', 'Six new songs on Hilltop Radio']] },
+  { date: '2026-12-18', ja: ['ギコシーサイド開業', ['観覧車・ストリートピアノ・海辺の遊歩道', '灯台での記念撮影、遊覧船とカモメ']],
+    en: ['Giko Seaside opens', ['A Ferris wheel, a street piano and a promenade by the sea', 'Photos at the lighthouse, sightseeing boats and gulls']] },
+  { date: '2026-12-17', ja: ['港と灯台', ['みんなで船に乗って灯台の島へ。展望台にも上がれます', '汐見の港と、L字の桟橋']],
+    en: ['Harbor and lighthouse', ['Sail to Lighthouse Island together, and go up to the gallery', 'A fishing harbor and an L-shaped pier']] },
+  { date: '2026-12-16', ja: ['みんなと過ごす街へ', ['オセロ、伝言板、写真モード、着せ替え、12のしぐさ', '自販機・届けもの・街の猫', '東京の天気と連動。季節の木々と、雨上がりの虹', '高台ラヂヲとNeon Clubの音楽が全員で同じに']],
+    en: ['A town to share', ['Othello, notice boards, photo mode, outfits and 12 gestures', 'Vending machines, deliveries and street cats', 'Weather linked to Tokyo, seasonal trees, and a rainbow after the rain', 'Hilltop Radio and Neon Club play the same music for everybody']] },
+  { date: '2026-12-15', ja: ['歩きやすく、聴きやすく', ['道とカメラと名前の見え方を直しました', '高台ラヂヲに8曲追加']],
+    en: ['Easier to walk, better to hear', ['Clearer paths, camera and name tags', 'Eight new songs on Hilltop Radio']] },
+  { date: '2026-12-14', ja: ['音楽と、街のチャット', ['高台ラヂヲとラヂヲ局、Neon Clubの新しい舞台', '街のチャットとライブ配信が始まりました', '朝・昼・夕・夜の移り変わりと、季節と天気']],
+    en: ['Music and town chat', ['Hilltop Radio, the radio station and a new stage for Neon Club', 'Town chat and live streams begin', 'Morning, day, evening and night, with seasons and weather']] },
+  { date: '2026-12-13', ja: ['街ができました', ['海辺の小さな街と住人たち、ダンスフロア', '24種類のアバターと、座れるベンチや寝そべれるビーチチェア']],
+    en: ['The town is born', ['A small seaside town with its residents and a dance floor', '24 avatars, benches to sit on and beach chairs to lie down on']] },
+]
+const escape = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+export const dayText = (date, lang) => {
+  const [y, m, d] = date.split('-').map(Number)
+  return lang === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] + ' ' + d + ', ' + y : y + '年' + m + '月' + d + '日'
+}
+export const updatesHtml = (lang, from = 0, to = updates.length) => '<div class="updates" data-own>' + updates.slice(from, to).map(u => {
+  const [title, lines] = u[lang]
+  return '<article><time datetime="' + u.date + '">' + dayText(u.date, lang) + '</time><h3>' + escape(title) + '</h3><ul>' + lines.map(l => '<li>' + escape(l) + '</li>').join('') + '</ul></article>'
+}).join('') + '</div>'
