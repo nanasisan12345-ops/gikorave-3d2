@@ -16,6 +16,9 @@ import { benchRoom } from './crafts.js'
 import { studioOrders } from './studio-orders.js'
 import { tackleStand } from './tackle-stand.js'
 import { hotel } from './hotel.js'
+import { lookout } from './hotel-window.js'
+import { areaOf as hotelArea, exits as hotelExits, fromRoom } from './hotel-ground-plan.js'
+import { facing as outOfHotel, floor as hotelFloor, toTown as fromHotel } from './hotel-plan.js'
 import { bikeRacks } from './bicycle-model.js'
 import { cycling } from './bicycle.js'
 import { newYear } from './new-year.js'
@@ -61,7 +64,7 @@ import { theatre, plans as filmRooms } from './cinema-rooms.js'
 import { studio as filmStudio } from './manners.js'
 import { roomSound } from './cinema-sound.js'
 import { clock as filmClock } from './cinema-films.js'
-import { rooms, streetExit, wings, unlisted, cinemaFirst, isCinema } from './room-list.js'
+import { rooms, streetExit, wings, unlisted, cinemaFirst, isCinema, hotelRoom } from './room-list.js'
 import { alleyRoom } from './bowling-room.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
@@ -221,6 +224,23 @@ floors.push(...arena.floors,...barRoof(kit,world,outside,()=>{
 const angling=tackleStand(kit,world,outside)
 const resort=hotel(kit,world,outside)
 floors.push(...resort.floors)
+for(const {arrive,...door} of resort.doors)world.doors.push(arrive?{...door,use:()=>visitRoom(hotelRoom,arrive)}:door)
+// The windows of the hotel show pictures of the town, drawn from just outside them.
+const panes=lookout({renderer,scene,small:Math.min(innerWidth,innerHeight)<600,place:(u,v)=>({...fromHotel(u,v),floor:hotelFloor}),
+  before(lens,view){
+    outside.visible=true
+    inside.group.visible=false
+    sky.tick(time,lens,0,false,false,programs.now())
+    resort.tick(time,lens,sky,true)
+    // From the restaurant and the lounge the house does not see itself.
+    if(view)for(const n of ['house','low','glass'])resort.root.getObjectByName('hotel-'+n).visible=false
+  },
+  after(){
+    outside.visible=false
+    inside.group.visible=true
+    sky.tick(time,camera,0,true,false,programs.now())
+    resort.tick(time,camera,sky,false)
+  }})
 const bikes=bikeRacks(kit,world,outside)
 const festive=newYear(world,outside)
 kit.finish()
@@ -572,7 +592,7 @@ const teller=banking({panel,toast,wallet:()=>ownPurse,line:bank,modal})
 const paidFor=(work,result)=>thanksFor(ownPurse.work(work,result))
 const picker = avatarPicker(player, robe, worn), openCloset = closet(player, panel, picker.redraw, toast, worn)
 const barAudio=()=>{if(music.volume)music.unlock();return music.ctx},barLevel=()=>music.mutedByUser?0:music.volume
-const barman=()=>keepers.people.find(p=>p.indoor&&!p.hidden)
+const barman=()=>keepers.people.filter(p=>p.indoor&&!p.hidden).sort((a,b)=>Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z))[0]
 const glasses=barDrinks({player,sound:barAudio,volume:barLevel,keeper:barman})
 const stood=bikesLeft({root:outside,world,toast:(...a)=>toast(...a),send:m=>onlineChat.bikes(m)})
 const cycle=cycling({left:stood,player,world,toast,audio:barAudio,volume:barLevel,halt(){path=[];keyboard.clear();ring.visible=false},online:onlineChat})
@@ -955,7 +975,7 @@ $('rooms').onclick = () => {
       '地点。歩いて移動することもできます。</small></p>',
   )
   if ($('indoorList')) $('indoorList').onclick=()=>{
-    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。ゲームセンターは、たこ焼き屋の並ぶ南の路地の西の突き当たりです。その手前のアーチを抜けると南通り、正面が銀行、右へ行った突き当たりがボウリング場です。</p><div class="roomGrid">'+rooms.filter(r=>!unlisted.has(r.i)).map(r=>
+    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。ゲームセンターは、たこ焼き屋の並ぶ南の路地の西の突き当たりです。その手前のアーチを抜けると南通り、正面が銀行、右へ行った突き当たりがボウリング場です。その南の並木道の先、岬に海のホテルがあります。</p><div class="roomGrid">'+rooms.filter(r=>!unlisted.has(r.i)).map(r=>
       '<button data-room="'+r.i+'">'+r.name.replace('地下街 居酒屋 名無し','地下街<br><span>居酒屋 名無し</span>')+(r.count?' <small>'+r.count+'席</small>':'')+'<em></em></button>').join('')+'</div><p><small id="shopCount"></small></p>')
     countPlaces()
     document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>visitRoom(+b.dataset.room))
@@ -1440,6 +1460,7 @@ function visitRoom(index,arrive){
     else if(link.dj)link.use=djs.use
     else if(link.juke){inside.machines[0].unit.connect(jukebox);link.use=jukeMenu.open}
     else if(link.roof)link.use=climbOut
+    else if(link.out)link.use=()=>leaveHotel(link.out)
     else if(link.to)link.use=()=>climb(link.to)
     else if(link.record)link.use=()=>{if(music.volume)music.unlock();toast(inside.machines[0].unit.turn(music.ctx,()=>music.mutedByUser?0:music.volume),true)}
     else if(link.game){
@@ -1452,7 +1473,7 @@ function visitRoom(index,arrive){
   }
   const {x,z}=inside.start
   const guide=index===10||index===32?ground.seats.find(s=>s.kind!=='スツール'):ground.seats.find(s=>s.z<z-2 && Math.abs(s.x)>1.5)
-  if(guide && index!==33 && index!==40 && !muted.has('文')){
+  if(guide && index!==33 && index!==40 && index!==hotelRoom && !muted.has('文')){
     Object.assign(clerk,actor('文',[12,13,15,16,19,2][index%6],guide.x,guide.z,{npc:true,clerk:true,hidden:false,met:false,memory:null}))
     sitDown(clerk,guide)
     stepSeat(clerk,1)
@@ -1463,9 +1484,15 @@ function visitRoom(index,arrive){
   if(arrive){
     moveDoor(arrive.x,arrive.z,arrive.dir,'inside')
     yaw=arrive.yaw
-  }else moveDoor(x,z,index===28?Math.PI:index===11?.2:0,'inside')
+  }else moveDoor(x,z,inside.start.dir??(index===28?Math.PI:index===11?.2:0),'inside')
   pitch=.29
   zoom=inside.zoom?.[camera.aspect<.8?1:0]??(camera.aspect<.8?6.8:7.7)
+}
+// The hotel has a door to the drive, one to the terrace and one to the garden.
+function leaveHotel(way){
+  const {at:[u,v],out}=hotelExits[way],{x,z}=fromHotel(u,v),dir=outOfHotel(Math.PI/2-out)
+  closeInterior()
+  moveDoor(x,z,dir,roomAt(x,z))
 }
 // Out of a film room, into the lobby before its door.
 function toLobby(shows){
@@ -1693,7 +1720,7 @@ function locateDoor() {
   if(kind && $('bikeOther').textContent!==kind.label)$('bikeOther').textContent=kind.label
   $('rideYes').hidden=$('rideNo').hidden=!guest
   if(guest && $('rideYes').textContent!==guest.name+' さんを乗せる')$('rideYes').textContent=guest.name+' さんを乗せる'
-  const playingShop=shopsUI.update(inside?shopKey(entrance.name):'',!!inside?.plan || !!link)
+  const playingShop=shopsUI.update(inside?inside.counter?inside.counter(player.x,player.z):shopKey(entrance.name):'',!!inside?.plan || !!link)
   const found = inside && buyers.find(b => b.room === place), buys = found?.kind === 'craft' && !ownPurse?.crafts.length ? null : found, shoots = place === 'door4', makes = !!inside && place === benchRoom, stop = inside && street.favor.here() !== undefined, asks = !metro && !player.swim && !player.activity && street.asks(inside && entrance?.name), waits = stop || asks && asks !== d
   const waiting = stop ? '頼まれものを受け取る' : asks?.label
   if (waits && favorHere.textContent !== waiting) favorHere.textContent = waiting
@@ -1735,6 +1762,7 @@ function moveDoor(x, z, dir, where) {
 function closeInterior() {
   inside.group.visible = false
   inside.dispose?.()
+  if (inside.plan?.i === hotelRoom) panes.close()
   inside = entrance = null
   ground = world
   outside.visible = true
@@ -2427,7 +2455,7 @@ function follow(dt) {
     look.z-=shift*cos
     look.x-=shift*sin
   }
-  if(inside?.plan?.i!==11 && inside?.plan && !stairs && z>inside.start.z-2){
+  if(inside?.plan?.i!==11 && inside?.plan && !inside.roomy && !stairs && z>inside.start.z-2){
     const offset=Math.min(1,(z-inside.start.z+2)*.5)
     look.z-=offset*Math.cos(angle)*1.75
     look.x-=offset*Math.sin(angle)*1.75
@@ -2513,6 +2541,7 @@ function follow(dt) {
     // Before a screen, and under the ceiling.
     if(inside.film)eye.set(eye.x,Math.min(eye.y,inside.film.top),Math.max(eye.z,inside.film.screen.z+.55))
   }
+  if(inside?.above)eye.y=Math.min(eye.y,inside.above(x,z))
   const aimHeight = look.y
   // Cast from below the eaves, and keep the entire figure in a short view.
   look.y = Math.min(aimHeight, y + 1.1)
@@ -2740,7 +2769,11 @@ function loop(now) {
     music.ambience?.chime(player, mode === 0, climate.season)
   lastMinute = minute
   core.tick(time, towerTime.second, climate, sky.night)
-  inside?.animate?.(time,sky.night,sky.lamps,climate.weather,player,climate.season,camera.position)
+  inside?.animate?.(time,sky.night,sky.lamps,climate.weather,player,climate.season,camera.position,lens)
+  if(inside?.plan?.i===hotelRoom){
+    const near=hotelArea(fromRoom(player.x,player.z+90).u)
+    panes.tick([sky.night,sky.lamps,climate.weather==='晴れ'?0:1,climate.season==='冬'?1:0],near==='lobby'?0:near==='restaurant'?1:2,elapsed)
+  }
   inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   if (!inside) mural.tick(time, beat, music.playing, music.spectrum(), sky.night, camera.position)

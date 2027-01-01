@@ -38,8 +38,8 @@ test('outside, sellers stand in their bay at the height of the street in front',
     assert(floor > .05 && floor < .3, s.name + ' ' + floor)
     assert(Math.hypot(p.x - front.x, p.z - front.z) < 2.3, s.name)
   }
-  // Those in the open: two at the pier of the mall, one beside the tackle stand.
-  assert.equal(ground.solids.length, 3)
+  // Those in the open: two at the pier of the mall, one beside the tackle stand, the doorman of the hotel.
+  assert.equal(ground.solids.length, 4)
 })
 
 test('inside, only the keepers of the open room are shown and their space is taken once', () => {

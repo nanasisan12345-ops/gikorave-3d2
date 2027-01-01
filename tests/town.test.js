@@ -389,8 +389,8 @@ test('club lights handle track and time changes without blocking the dance floor
 function walk(g, from, to) {
   const p = actor('test', 0, from.x, from.z)
   const path = g.route(from, to)
-  // From the athletics ground to the south street is the longest way, about 80 s on foot.
-  for (let i = 0; i < 6000 && path.length; i++) {
+  // From the fountain to the hotel on the point is the longest way, about 100 s on foot.
+  for (let i = 0; i < 7200 && path.length; i++) {
     const dx = path[0].x - p.x,
       dz = path[0].z - p.z
     if (Math.hypot(dx, dz) <= 0.126) {
@@ -1345,11 +1345,15 @@ test('the north street and physical wings connect the spawn to all room exits',a
   assert.equal(layout.doors.at(-1).index,30)
   const {southStreet}=await import('../src/south-street.js')
   southStreet(models,layout,root)
-  assert.equal(layout.doors.at(-1).index,40,'the newest door is the last one')
+  assert.equal(layout.doors.at(-1).index,40)
+  // The hotel gives its doors back, and the page adds them behind all others.
+  const {hotel}=await import('../src/hotel.js')
+  layout.doors.push(...hotel(models,layout,root).doors)
+  assert.equal(layout.doors.at(-3).index,41,'the newest door is the last one')
   assert(!layout.can(hallSite.x-1,hallSite.z))
   const spawn={x:0,z:13}, reachable=new Set([28])
   const entrances=layout.doors.filter(d=>d.index!=null || wings[d.name]!=null)
-  assert.equal(entrances.length,17)
+  assert.equal(entrances.length,18)
   for(const d of entrances){
     assert.equal(layout.doorAt(d),d,d.name)
     // Still offered when the visitor walks right up to a shop door.

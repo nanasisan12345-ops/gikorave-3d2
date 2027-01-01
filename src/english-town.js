@@ -1933,4 +1933,47 @@ GIKONET BBSを見る | Read GIKONET BBS
 #番レーンで投げる | Bowl on lane $1
 「靴もボールも無料です。あいているレーンの、ボールの台の前へどうぞ」 | “Shoes and balls are free. Please go to the ball stand of any free lane.”
 小物を作る | Make crafts
+// ------------------------------------------------------------ the hotel by the sea
+海のホテル | Hotel by the Sea
+海のホテル 1階 | Hotel by the Sea: ground floor
+海のホテル テラスの扉 | Hotel by the Sea: terrace door
+海のホテル 庭の扉 | Hotel by the Sea: garden door
+ホテルの中へ | Into the hotel
+テラスに出る | Go out to the terrace
+庭とプールに出る | Go out to the garden and the pool
+エレベーターを呼ぶ | Call the elevator
+2階から上のお部屋は、いま準備中です | The rooms on the upper floors are being prepared
+ホテルのレストラン | Hotel Restaurant
+ホテルのバー | Hotel Bar
+薪窯のマルゲリータ | Wood-fired Margherita
+牛ほほ肉の赤ワイン煮 | Beef cheeks in red wine
+海老の香草パン粉焼き | Shrimp in herb crumbs
+レモンのタルト | Lemon tart
+食後の珈琲 | After-dinner coffee
+夕なぎのソーダ | Evening Calm Soda
+ミントレモネード | Mint lemonade
+チョコレートケーキ | Chocolate cake
+マルガリータ | Margarita
+テキーラ、ライム、塩のふち | Tequila, lime, a rim of salt
+テキーラ・サンライズ | Tequila Sunrise
+テキーラ、オレンジ、ざくろ | Tequila, orange, pomegranate
+オールドファッションド | Old Fashioned
+ウイスキー、砂糖、ビターズ | Whiskey, sugar, bitters
+しおり | Shiori
+ルカ | Luca
+マルコ | Marco
+レイ | Rei
+トーマ | Toma
+いらっしゃいませ。お食事は左手のレストラン、お酒は奥のバーへどうぞ。お部屋は、いま準備中でございます。 | Welcome. The restaurant is on your left, and the bar is at the far end. The guest rooms are still being prepared.
+お好きなお席へどうぞ。窓の外は、夕方がいちばんきれいですよ。 | Please take any seat you like. The view from the window is at its best in the evening.
+薪の火は、ごきげんをうかがいながら使うんですよ。ピッツァ、いま焼けます。 | A wood fire has moods, and you have to humor it. The pizza will be ready in a moment.
+こんばんは。暖炉のそばも、カウンターも、夜どおし開いています。 | Good evening. The fireside and the counter are open all night long.
+海のホテルへようこそ。回転扉の中がロビー、奥がレストランとバーでございます。 | Welcome to the Hotel by the Sea. The lobby is through the revolving door, with the restaurant and the bar beyond it.
+ソファー | Sofa
+窓辺のいす | Window seat
+丸いボックス席 | Round booth
+ひじかけいす | Armchair
+火のそばのソファー | Sofa by the fire
+カウンター席 | Counter seat
+バーの席 | Bar seat
 `

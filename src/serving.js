@@ -93,6 +93,16 @@ export function drawServing(c,{kind:k,left},x,y,sip){
       shape('M'+(left===1?-4:9)+' -8Q-2 -16 -12 -11Q-21 -4 -12 4Q-2 9 '+(left===1?-4:9)+' 1'+tail.replace('L8 -1','')+'Z','#d39a4c')
       oval(-13,-6,1.6,1.6,rim,0);if(left<3)oval(left===1?-4:9,-3.5,2.5,4.5,'#4a1f22',0)
     }
+  }else if(k==='pizza'){
+    oval(0,3,24,9,milk)
+    // A third of it goes with every bite.
+    for(let i=0;i<left*2;i++){
+      const a=i*Math.PI/3-.4,b=a+Math.PI/3-.06,at=(t,r)=>(r*20*Math.cos(t)).toFixed(1)+' '+(r*7.2*Math.sin(t)).toFixed(1)
+      shape('M0 0L'+at(a,1)+'Q'+at((a+b)/2,1.17)+' '+at(b,1)+'Z','#d9974a',1.2)
+      shape('M0 0L'+at(a+.1,.82)+'L'+at(b-.1,.82)+'Z','#d8452c',0)
+      oval(11*Math.cos((a+b)/2),4*Math.sin((a+b)/2),3.4,1.7,'#fff6e0',0)
+      if(i%2)oval(7*Math.cos(a+.3),2.4*Math.sin(a+.3),2,1.1,leaf,0)
+    }
   }else if(k==='potato'){
     shape('M-20 0H20L15 11H-15Z',milk)
     if(left){oval(0,-4,6+left*3,5+left*2,'#d6a24c');shape('M-5 -9L5 -11L7 -5L-3 -3Z','#fff0a0',1)}

@@ -1,6 +1,17 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['海のホテル、1階が開業', [
+    '南の岬に、テラスとプールのある「海のホテル」が建ちました',
+    '1階のロビー・海のレストラン・暖炉のラウンジ・バーに入れます',
+    'レストランとバーでは、席に座って注文できます',
+    '庭の寝いすやソファーでも休めます。2階から上の客室は準備中です',
+  ]], en: ['Hotel by the Sea opens its ground floor', [
+    'A hotel with terraces and a pool now stands on the south cape',
+    'Walk into the lobby, the seaside restaurant, the fireplace lounge and the bar',
+    'Take a seat in the restaurant or the bar and order',
+    'Rest on the loungers and sofas in the garden. The guest rooms above are still being prepared',
+  ]] },
   { date: '2027-01-02', ja: ['街をもっと遊びやすく', [
     'English表示に切り替えられるようになりました（入室画面・設定・ヘルプ）',
     'お知らせ・お店・自販機・ゲームの画面も、Englishで読めます',

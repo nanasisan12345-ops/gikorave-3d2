@@ -22,6 +22,7 @@ finishes.update({
     'linen': ('f3ede1',0,.9,0), 'cushion': ('dfd0b4',0,.92,0), 'sheer': ('f8f0e0',0,.95,0), 'shade': ('f7f1e4',0,.88,0),
     'lawn': ('7b9f50',0,.97,0), 'soil': ('5f4e3b',0,.95,0), 'rock': ('8d8475',0,.93,0), 'rock2': ('a0957f',0,.93,0), 'hill': ('6a8a48',0,.97,0), 'moss': ('66804a',0,.96,0),
     'wood0': ('3f6f38',0,.96,0), 'wood1': ('55853f',0,.96,0), 'wood2': ('315c34',0,.96,0),
+    'glaze': ('1e6a62',0,.3,0), 'glaze2': ('7fd6cf',0,.2,0), 'copper': ('b8683c',.8,.34,0), 'ember': ('ff7a2e',0,.4,1), 'velvet': ('1f5a50',0,.9,0), 'cognac': ('9c5430',0,.72,0), 'navy': ('2f4260',0,.9,0), 'coral': ('c65a3c',0,.9,0), 'mossy': ('5e6840',0,.9,0),
     'bulb': ('ffdca4',0,.4,1), 'cove': ('ffc98a',0,.4,1), 'ceil': ('ffe0b4',0,.4,1), 'pane': ('ffcf94',0,.25,1), 'panedim': ('d79a5c',0,.25,1), 'tile': ('3fb8c2',0,.3,0),
     'leaf': ('6f9a45',0,.9,0), 'leaf2': ('4c7a3a',0,.9,0), 'leaf3': ('8fae5a',0,.9,0), 'olive': ('93a67c',0,.9,0), 'bloom': ('d8527e',0,.9,0), 'bloom2': ('f29ab6',0,.9,0), 'grass': ('b9b57c',0,.9,0), 'palmleaf': ('6f9a44',0,.9,0), 'palmleaf2': ('557f35',0,.9,0), 'bark': ('8d7355',0,.95,0),
 })
@@ -114,6 +115,88 @@ PC = P['port']['centre']; AR = P['port']['turn']; ca, sa = cos(AR), sin(AR); PH 
 port = lambda p,q: (PC[0]-p*sa+q*ca, PC[1]+p*ca+q*sa)
 def pill(w, d, r, n=6): return [(a*(w/2-r)+r*cos(t),b*(d/2-r)+r*sin(t)) for a,b,k in ((1,1,0),(-1,1,1),(-1,-1,2),(1,-1,3)) for t in (pi/2*(k+i/n) for i in range(n+1))]
 
+# ---------------------------------------------------------------- the ground floor through its glass
+# The same rooms as inside (hotel_ground.py), in few pieces: whoever looks in from the terrace finds what is there.
+K = json.loads(subprocess.run(['node','--input-type=module','-e',"import('./src/hotel-ground-plan.js').then(m=>console.log(JSON.stringify(m)))"], cwd=root, capture_output=True, text=True, encoding='utf-8', check=True).stdout)
+SUIT = {'cream':'linen','navy':'navy','coral':'coral','mossy':'mossy','cognac':'cognac','velvet':'velvet'}
+ell = lambda t,d=0: (UE+(9.95-d)*sin(t),CV+(13.4-d)*cos(t))
+DOORS = [[(4.2,3.05),(4.85,3.05),(5.5,3.05)],[ell(.42-.075),ell(.42),ell(.42+.075)]]
+def frame(z, top):
+    """Two leaves of bronze with long handles in each of the doors to the garden."""
+    for a,b,c in DOORS:
+        t_ = atan2(c[1]-a[1],c[0]-a[0]); ribbon('bronze',[a,c],z+2.36,z+2.46,.04,.12)
+        for x,y in (a,b,c): post('bronze',x,y,z+.02,.09,.13,2.4,t_)
+        for s in (-.14,.14): box('brass',b[0]+s*cos(t_)-.10*sin(t_),b[1]+s*sin(t_)+.10*cos(t_),z+.75,.04,.04,1.1,t_)
+in_door = lambda x,y: 4.1 < x < 5.6 and y < 3.2 or math.hypot(x-DOORS[1][1][0],y-DOORS[1][1][1]) < .9
+def rooms_below(D, g, z, top):
+    R = lambda m,prof,u,v,n=10,a0=0,a1=tau: lathe(m,prof,u,v,z,n,False,a0,a1)
+    Hi = top-z; k = K['kitchen']; k0, k1 = k['u0'], k['u1']; kx = (k0+k1)/2
+    sheet_('soffit',whole(offset(g,-.05)),z+.02); sheet_('soffit',[(3.4,g[0][1]),*g[1:2*NB],(UE,-5.9),(3.4,-5.9)],top,up=False)
+    put('glaze',[(6.,-5.86,z),(21.6,-5.86,z),(21.6,-5.86,top),(6.,-5.86,top)],[(1,0,3,2)]); put('plaster',[(21.6,-5.9,z),(UE,-5.9,z),(UE,-5.9,top),(21.6,-5.9,top)],[(1,0,3,2)])
+    curve = [(UE+3.1*sin(t),CV+3.1*cos(t)) for t in (pi/2*i/6 for i in range(7))]; ribbon('mossy',[*curve,(UE+3.1,BACK)],z,top); put('mossy',[(UE+3.,BACK+.05,z),(33.,BACK+.05,z),(33.,BACK+.05,top),(UE+3.,BACK+.05,top)],[(1,0,3,2)])
+    for i in range(NB): light(U0+BW*(i+.5),.3,top-.5,60,(255,186,112),.35)
+    F = K['hearth']; fu, fv = F['u'], F['v']; light(fu,fv,z+1.1,70,(255,143,60),.3); light(fu+2.4,fv+2.4,top-.4,26,(255,184,107),.3); light(29.7,-10.6,top-.5,34,(255,184,107),.3)
+    box('glaze',kx,-3.4,z,k1-k0,.80,1.0,0,False); box('band',kx,-3.32,z+1.0,k1-k0+.16,1.02,.06)
+    R('plaster',[(1.0,1.62),(.98,1.84),(.72,2.06),(.46,2.34),(.35,2.70),(.33,Hi)],fu,fv,20 if D else 8)
+    if not D: return
+    put('plaster',[(6.,-2.88,z+2.68),(21.5,-2.88,z+2.68),(21.5,-2.88,top),(6.,-2.88,top)],[(1,0,3,2)]); put('soffit',[(6.,-2.88,z+2.68),(21.5,-2.88,z+2.68),(21.5,-5.86,z+2.68),(6.,-5.86,z+2.68)],[(0,3,2,1)]); ribbon('cove',[(k0,-2.90),(k1,-2.90)][::-1],z+.02,z+.06)
+    box('band',kx-.9,-5.45,z,k1-k0-1.9,.75,.95,0,False); box('copper',12.3,-5.25,z+1.95,5.2,1.1,.73)
+    for q in (1.55,2.05):
+        box('panel',8.35,-5.68,z+q,2.4,.30,.04)
+        for i in range(9): box('linen' if q < 2 else ('glaze','navy','copper')[i%3],7.35+i*.25,-5.66,z+q+.04,.16 if q < 2 else .07,.16 if q < 2 else .07,.08+.03*(i%3) if q < 2 else .26,0,False)
+    O = K['oven']; R('band',[(1.12,0),(1.12,.95),(1.02,1.3),(.82,1.8),(.45,2.12),(0,2.2)],O['u'],O['v'],16); box('copper',O['u'],O['v']+1.02,z+1.02,1.0,.16,.62); box('ember',O['u'],O['v']+1.105,z+1.12,.74,.02,.34)
+    for s in (*K['stools'],*K['barStools']): R(SUIT[s['m']],[(.20,.64),(.21,.73),(0,.73)],s['u'],s['v'],8); box('bronze',s['u'],s['v'],z+.02,.05,.05,.62,0,False)
+    def chair(s): a = s['a']; m = SUIT[s['m']]; R(m,[(.30,.10),(.30,.44),(0,.44)],s['u'],s['v'],8); R(m,[(.34,.38),(.34,.75),(.27,.75),(.27,.44)],s['u'],s['v'],7,a+pi-1.8,a+pi+1.8)
+    def lamp(u, v, q=1.95): lathe('glaze',[(.19,.0),(.17,.17),(.04,.30)],u,v,z+q,8,False); lathe('bulb',[(0,.02),(.18,.02)],u,v,z+q,8,False); box('bronze',u,v,z+q+.28,.014,.014,Hi-q-.28,0,False)
+    for t in K['tables']: u, v = t['u'], t['v']; R('linen',[(.42,.70),(.42,.73),(0,.73)],u,v,12); box('brass',u,v,z+.02,.06,.06,.68,0,False); box('bulb',u,v,z+.73,.05,.05,.07,0,False); lamp(u,v)
+    for t in K['tubs']: chair(t)
+    for b in K['booths']: R(SUIT[b['m']],[(1.30,0),(1.30,.95),(1.18,.95),(1.12,.45),(.70,.45),(.70,.05)],b['u'],b['v'],14,pi-.05,tau+.05); R('panel',[(.62,.70),(.62,.74),(0,.74)],b['u'],b['v']+.1,14); box('brass',b['u'],b['v']+.1,z+.02,.09,.09,.68,0,False); lamp(b['u'],b['v']+.1)
+    for i in range(6): lamp(k0+1.3+i*2.16,-3.45,2.15)
+    # the lounge: the fire under its hood, the books along the curve, the bar at the end
+    R('velvet',[(3.1,.035),(0,.035)],fu,fv,24); R('band',[(1.04,0),(1.04,.45),(.66,.45),(.60,.34)],fu,fv,20); R('ember',[(.60,.36),(0,.40)],fu,fv,10)
+    for b in K['benches']: R('cognac',[(2.82,0),(2.82,.84),(2.68,.84),(2.60,.45),(2.08,.45),(2.08,.05)],fu,fv,14,b['a0'],b['a1'])
+    for i,s in enumerate(K['shelves']):
+        a = s['a']-pi/2; q = lambda x,y: (s['u']+x*cos(a)-y*sin(a),s['v']+x*sin(a)+y*cos(a)); box('panel',*q(0,.18),z,.96,.36,2.75,a)
+        for j in range(4):
+            box('cove',*q(0,.365),z+.97+j*.44,.84,.01,.02,a,False)
+            for n in range(5): box(('navy','cognac','linen','mossy','coral','glaze','wall7')[(i*3+j*5+n*2)%7],*q(-.34+n*.17,.365),z+.60+j*.44,.14,.03,.25+.05*((i+j+n)%3),a,False)
+    for p in K['pairs']:
+        for c in p['chairs']: chair(c)
+        R('panel',[(.22,.42),(.22,.45),(0,.45)],p['table']['u'],p['table']['v'],8); u, v = p['lamp']['u'], p['lamp']['v']; box('brass',u,v,z+.02,.03,.03,1.42,0,False); R('bulb',[(.23,1.44),(.16,1.74),(0,1.74)],u,v,8)
+    for p in K['pots'][2:]: R('glaze' if p['kind'] == 'blade' else 'band',[(.24,0),(.33,.5),(0,.5)],p['u'],p['v'],8); ball('wood1' if p['kind'] == 'tree' else 'wood0',p['u'],p['v'],z+(1.55 if p['kind'] == 'tree' else .95),.62 if p['kind'] == 'tree' else .45,1,int(p['u']),.5)
+    b = K['bar']; box('panel',29.7,-11.95,z,5.2,.36,2.85); R('glaze',[(3.93,0),(3.93,1.0)],b['u'],b['v'],12,b['a0'],b['a1']); R('band',[(4.12,1.0),(4.12,1.06),(3.45,1.06)],b['u'],b['v'],12,b['a0'],b['a1'])
+    for j in range(4):
+        box('cove',29.7,-11.765,z+1.0+j*.44,4.9,.01,.03,0,False)
+        for i in range(11): box(('glaze','copper','linen','navy','coral')[(i*3+j)%5],27.5+i*.44,-11.72,z+1.04+j*.44,.07,.07,.24+.03*(i%3),0,False)
+    for i in range(6): a = pi/2-.46+.92*i/5; lamp(b['u']+3.8*cos(a),b['v']+3.8*sin(a),2.05)
+    for x in K['lifts']['u']:
+        box('bronze',x,-2.47,z,1.14,.08,2.42,0,False); box('dark',x,-2.43,z,.98,.02,2.32,0,False)
+        for s in (-1,1): box('brass',x+s*.243,-2.415,z+.02,.47,.02,2.28,0,False)
+    for t in (.03,.20,.62,.84,1.10,1.30,1.50): x, y = ell(t,.24); box('sheer',x,y,z+.03,.72,.07,Hi-.06,-t,False)
+    frame(z, top)
+def lobby_below(D, z, R, N):
+    """The drum with the stair round it, the desk, the round sofa and the glass overhead."""
+    C_ = K['drum']; cu, cv = C_['u'], C_['v']; lathe('panel',[(1.47,.0),(1.47,6.95)],cu,cv,z,24 if D else 10)
+    o = K['lobby']['open']; lathe('plaster',[(R-.5,6.95),(R-.5,3.4)],0,0,z,8 if D else 4,False,o[0]-.05,o[1]+.05)
+    if not D: return
+    e = K['desk']; lathe('linen',[(2.98,0),(2.98,1.0)],cu,cv,z,16,False,e['a0'],e['a1']); lathe('band',[(3.06,1.0),(3.06,1.06),(2.24,1.06)],cu,cv,z,16,False,e['a0'],e['a1']); lathe('cove',[(3.0,.03),(3.0,.07)],cu,cv,z,16,False,e['a0'],e['a1']); lathe('glaze',[(1.50,1.25),(1.50,2.25)],cu,cv,z,12,False,1.05,pi-1.05)
+    for a in (e['a0']+.15,e['a1']-.15): x, y = cu+2.64*cos(a), cv+2.64*sin(a); box('brass',x,y,z+1.06,.03,.03,.28,0,False); lathe('bulb',[(.13,1.30),(.08,1.48),(0,1.48)],x,y,z,8,False)
+    s = K['stair']; n = s['treads']
+    for i in range(n):
+        t = (i+.5)/n; a = s['a0']+(s['a1']-s['a0'])*t; h = s['up']*(i+1)/n; lo = max(0,h-.34); box('plaster',cu+2.2*cos(a),cv+2.2*sin(a),z+lo,1.46,(s['a1']-s['a0'])/n*2.9,h-lo,a); box('plaster',cu+2.95*cos(a),cv+2.95*sin(a),z+lo,.06,(s['a1']-s['a0'])/n*3.05,h-lo+.95,a); box('brass',cu+2.95*cos(a),cv+2.95*sin(a),z+h+.95,.10,(s['a1']-s['a0'])/n*3.05,.04,a)
+    q = K['sofa']; lathe('velvet',[(1.12,.10),(1.12,.44),(.62,.44),(.56,.84),(.44,.84)],q['u'],q['v'],z,18,False); ball('wood1',q['u'],q['v'],z+1.25,.42,1,3,.6)
+    for w in K['wings']: lathe('linen',[(.36,.10),(.36,.44),(0,.44)],w['u'],w['v'],z,8,False); lathe('linen',[(.40,.38),(.40,.95),(.31,.95),(.31,.44)],w['u'],w['v'],z,7,False,w['a']+pi-1.5,w['a']+pi+1.5)
+    for i in range(60):   # a wave of blown glass turns down from the ceiling
+        t = i/60; a = t*tau*2.35+.4; r = .45+1.35*sin(pi*min(1,t*1.08))**.8+.3*(rnd_.random()-.5); q = 3.15+3.35*(1-t)**1.15+.30*sin(a*1.7); x, y = .75+r*cos(a), 1.75+r*sin(a); lathe(('bulb','glaze2','linen')[i%3],[(0,.0),(.08,.11),(0,.34)],x,y,z+q,4,False); box('brass',x,y,z+q+.32,.01,.01,6.66-q,0,False)
+def turning_door(z, R):
+    """The drum of the turning door; its wings are a mesh of their own and go round (hotel.js)."""
+    r = R-.35; dx, dy = r*ca, r*sa; gap = .235; GLASS.append(([(r*cos(a),r*sin(a)) for a in (AR-gap-(tau-2*gap)*i/46 for i in range(47))],z+.05,z+2.95)); ROUND.append((r,z+2.95,z+7.0,0,0,48))
+    for s in (0,pi):
+        l = [(dx+1.03*cos(b),dy+1.03*sin(b)) for b in (AR+s+pi/2+.62-1.24*i/8 for i in range(9))]; GLASS.append((l,z+.05,z+2.6)); ribbon('bronze',l,z,z+.06,.02,.05); ribbon('bronze',l,z+2.5,z+2.6,.02,.05)
+        for b in (l[0],l[-1]): post('bronze',*b,z,.06,.06,2.6,AR)
+    lathe('bronze',[(0,2.6),(1.07,2.6),(1.07,2.95),(0,2.95)],dx,dy,z,24,False); lathe('brass',[(1.08,2.74),(1.08,2.79)],dx,dy,z,24,False); lathe('bulb',[(0,2.59),(.14,2.59)],dx,dy,z,10,False); light(dx,dy,z+2.3,8,(255,184,107),.1)
+rnd_ = random.Random(4)
+
 # ---------------------------------------------------------------- the house
 def house(D):
     """D: 1 for whoever stands before it, 0 for whoever looks over from the hill."""
@@ -136,14 +219,15 @@ def house(D):
         hi = z+(2.38 if f > 1 else 2.7)
         if D:
             ribbon('bronze',g,z+.02,z+.13,.03,.09); ribbon('bronze',g,top-.12,top,.03,.09); ribbon('bronze',g,hi,hi+.055,.02,.06); GLASS.append((g,z+.05,top))
-            for x,y,a in along(g,1.15 if f > 1 else 1.533,.0): post('bronze',x,y,z+.05,.055,.12,top-z-.05,a)
+            for x,y,a in along(g,1.15 if f > 1 else 1.533,.0): f == 1 and in_door(x,y) or post('bronze',x,y,z+.05,.055,.12,top-z-.05,a)
         deep = 4.9 if f > 1 else 7.6
-        sheet_('warm' if f == 1 else 'soffit',whole(offset(g,-.05)),z+.02)
-        for i in range(rooms):
+        if f == 1: rooms_below(D, g, z, top)
+        else: sheet_('soffit',whole(offset(g,-.05)),z+.02)
+        for i in range(rooms if f > 1 else 0):
             u0, um, v = U0+BW*i, U0+BW*(i+.5), g[2*i][1]; k = (i*3+f*5)%8
             put('wall%d'%k,[(u0,v-deep,z),(u0+BW,v-deep,z),(u0+BW,v-deep,top),(u0,v-deep,top)],[(1,0,3,2)]); sheet_('plaster',[(u0,v),(u0+BW,v),(u0+BW,v-deep),(u0,v-deep)],top,up=False)
             mood = (i*5+f*3)%7; tone = ((255,184,107),(255,194,128),(255,158,82),(255,184,107),(255,153,77),(255,204,143),(255,173,97))[mood]
-            light(um,v-2.1 if f > 1 else v-3.,top-.3,(26,30,13,24,3,30,19)[mood] if f > 1 else 60,tone,.35)
+            light(um,v-2.1,top-.3,(26,30,13,24,3,30,19)[mood],tone,.35)
             if not D: continue
             if f > 1:
                 for s in (-1,1):   # curtains drawn to the sides; in two moods the thin ones hang closed
@@ -167,18 +251,22 @@ def house(D):
         # walls of stone between the terraces: they carry the look of the house
         for i in range(rooms+1):
             u = U0+BW*i; a = g[2*i][1] if i < rooms else g[2*rooms-1][1]; fr = FRONT[f]+ST*max(0,i-1); end = fr-(2.0 if f == 1 else .72)
+            if f == 1:   # below they stand before the glass only, and leave the door to the terrace free
+                if i: box('stone',u,(a-.45+end)/2,z-.02,.32,end-a+.45,FL[2]-z-.44)
+                else: box('stone',3.6,3.05,z-.02,.5,.5,FL[2]-z-.44)
+                continue
             box('stone',u,(a-deep+end)/2,z-.02,.32,end-a+deep,FL[f+1]-z-.44)
             if D and f > 1:
                 for s in (-1,1): box('bronze',u+s*.19,fr-1.5,z+1.75,.06,.10,.34); box('bulb',u+s*.225,fr-1.5,z+1.79,.015,.07,.26); light(u+s*.42,fr-1.45,z+1.9,1.6,(255,178,102),.06)
         # the round end: rooms with a corner on the sea
         if f < 5:
-            b = FRONT[f+1]-OV+ST*3-CV; ax = AX[f+1]-OV; n = 12 if D else 5; core = [(UE+ax*.52*sin(t),CV+b*.52*cos(t)) for t in (pi/2*k/n for k in range(n+1))]; ribbon('wall%d'%((f*2+1)%8),core,z,top)
+            b = FRONT[f+1]-OV+ST*3-CV; ax = AX[f+1]-OV; n = 12 if D else 5; core = [(UE+ax*.52*sin(t),CV+b*.52*cos(t)) for t in (pi/2*k/n for k in range(n+1))]; f > 1 and ribbon('wall%d'%((f*2+1)%8),core,z,top)
             rim = [(UE+ax*sin(t),CV+b*cos(t)) for t in (pi/2*k/n for k in range(n+1))]+[(UE+ax*.93,BACK),(UE,BACK)]; sheet_('plaster',rim+[(UE,g[2*NB-1][1])],top+.001,up=False)
-            for t in (.28,.85,1.35): x, y = UE+ax*.76*sin(t), CV+b*.76*cos(t); light(x,y,top-.3,30,(255,184,107),.35)
+            for t in (.28,.85,1.35) if f > 1 else (): x, y = UE+ax*.76*sin(t), CV+b*.76*cos(t); light(x,y,top-.3,30,(255,184,107),.35)
             if D:
                 for t in (.02,.52,1.05,1.5):
                     for s in ((-1,1) if f > 1 else ()): x, y = UE+(ax-.3)*sin(t+s*.10), CV+(b-.3)*cos(t+s*.10); box('sheer',x,y,z+.03,.5,.06,top-z-.06,-t,False)
-                for t in (.28,.85,1.35): x, y = UE+ax*.76*sin(t), CV+b*.76*cos(t); box('cushion',x,y,z,1.5,.8,.42,-t,False); box('cushion',x-.3*sin(t),y-.3*cos(t),z+.4,1.5,.24,.4,-t,False); lathe('bulb',[(.16,0),(.10,.28),(0,.28)],x+1.0*cos(t),y-1.0*sin(t),z+1.2,8); box('brass',x+1.0*cos(t),y-1.0*sin(t),z,.03,.03,1.25,0,False)
+                for t in (.28,.85,1.35) if f > 1 else (): x, y = UE+ax*.76*sin(t), CV+b*.76*cos(t); box('cushion',x,y,z,1.5,.8,.42,-t,False); box('cushion',x-.3*sin(t),y-.3*cos(t),z+.4,1.5,.24,.4,-t,False); lathe('bulb',[(.16,0),(.10,.28),(0,.28)],x+1.0*cos(t),y-1.0*sin(t),z+1.2,8); box('brass',x+1.0*cos(t),y-1.0*sin(t),z,.03,.03,1.25,0,False)
             for t in (.55,1.12):
                 x0, y0 = UE+ax*sin(t), CV+b*cos(t); B1 = FRONT[f]+ST*3-CV; k = 1.9 if f == 1 else 1.0; x1, y1 = UE+(AX[f]-k)*sin(t), CV+(B1-k)*cos(t); box('stone',(x0+x1)/2,(y0+y1)/2,z-.02,.30,math.hypot(x1-x0,y1-y0)+.7,FL[f+1]-z-.44,-atan2(x1-x0,y1-y0))
         # what stands on the terraces; no two alike
@@ -223,8 +311,8 @@ def house(D):
     lathe('stone',[(R+2.42,-.75),(R+2.42,-.02)],0,0,z,N); lathe('band',[(R+2.42,-.06),(R+2.42,.0),(R+2.1,.004)],0,0,z,N,False); lathe('paving',[(R+2.1,.006),(R-.4,.006)],0,0,z,N)
     lathe('warm',[(R-.4,.01),(0,.01)],0,0,z,N); lathe('plaster',[(0,6.95),(R-.2,6.95)],0,0,z,N)
     if D:
-        ROUND.append((R-.35,z+.05,z+7.0,0,0,48))
-        for i in range(32): a = tau*i/32; post('bronze',(R-.35)*cos(a),(R-.35)*sin(a),z,.10,.05,7.0,a)
+        turning_door(z, R)
+        for i in range(32): a = tau*(i+.5)/32; h = 3.0 if abs(a-AR) < .235 else 0; post('bronze',(R-.35)*cos(a),(R-.35)*sin(a),z+h,.10,.05,7.0-h,a)
         for q in (2.9,5.1): lathe('bronze',[(R-.28,q),(R-.28,q+.08)],0,0,z,48,False)
         for s in (-1,1):   # two leaves of the door with long handles, in a frame of bronze
             x, y = (R-.27)*ca-s*.78*sa, (R-.27)*sa+s*.78*ca; box('bronze',x,y,z,.16,.12,2.95,AR,False); box('bronze',(R-.27)*ca-s*.03*sa,(R-.27)*sa+s*.03*ca,z,.03,.10,2.9,AR,False); box('brass',(R-.17)*ca-s*.16*sa,(R-.17)*sa+s*.16*ca,z+.75,.05,.05,1.3,AR)
@@ -235,7 +323,7 @@ def house(D):
     lathe('band',[(R+.45,6.95),(R+1.35,6.95),(R+1.5,7.08),(R+1.5,7.46),(R+1.35,7.55),(R-.8,7.55)],0,0,z,N,False)
     if D: lathe('soffit',[(R-.1,6.94),(R+1.28,6.94)],0,0,z,N,False); lathe('cove',[(R+.75,6.92),(R+.88,6.92)],0,0,z,N,False); lathe('bronze',[(R+1.515,7.20),(R+1.515,7.27)],0,0,z,N)
     # inside: a floor that shines, a ring of light, a chandelier of glass drops, the counter, a round sofa
-    lathe('panel',[(2.0,.0),(2.0,6.95)],0,-1.6,z,24 if D else 10); lathe('ceil',[(2.4,6.93),(2.7,6.93)],0,0,z,N,False)
+    lobby_below(D, z, R, N); lathe('ceil',[(2.4,6.93),(2.7,6.93)],0,0,z,N,False)
     if D:
         for i in range(48):
             t = i/48; a = i*2.39996; rr = 1.7*math.sqrt(t); q = 5.9-2.0*(1-t)**1.4-.3*rnd.random(); lathe('bulb' if i%3 == 0 else 'brass',[(0,.0),(.07,.12),(0,.28)],rr*cos(a),2.0+rr*sin(a),z+q,4,False); box('brass',rr*cos(a),2.0+rr*sin(a),z+q+.26,.012,.012,6.66-q,0,False)
@@ -421,7 +509,7 @@ all_glows = list(glows); glass = panes()
 glows.clear(); house(0); yard(0); low = solid('hotel-low')
 plants = [leaves('hotel-trail',['leaf','leaf2','leaf3'],24,.36,.20,.24,1,.42),leaves('hotel-bloom',['leaf','bloom','leaf2','bloom2'],24,.36,.22,.22,2,.30),leaves('hotel-bush',['leaf2','leaf','olive'],34,.42,.34,.25,3,0,.4),blades('hotel-tuft',['grass','leaf3','leaf'],20,.7,.36,4),palm('hotel-palm',6.6,.7,5),palm('hotel-palm2',5.6,.35,6)]
 for o in plants: o.hide_render = True
-cells = {'hotel-house': 3.1, 'hotel-yard': 1.6, 'hotel-land': 4.5, 'hotel-low': 7.0}
+cells = {'hotel-house': 3.6, 'hotel-yard': 1.6, 'hotel-land': 4.5, 'hotel-low': 7.0}
 def tally(o):
     r = {}
     for p in o.data.polygons: k = o.data.materials[p.material_index].name; r[k] = r.get(k,0)+len(p.vertices)-2

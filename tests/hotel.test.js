@@ -40,6 +40,11 @@ test('one walks from the street, the beach and the fountain to every part of the
   for (const [u, v] of [[0, 0], [12, -3], [20, -8], [18, 17.4], [16, 11.2], [40, 20]]) { const p = toTown(u, v); assert.ok(!g.can(p.x, p.z), u + ',' + v) }
 })
 
+test('the steps lead up to the door without a seam', () => {
+  const a = 118 * Math.PI / 180
+  for (let q = 7; q < 9; q += .02) for (const b of [-1.5, -.6, 0, .6, 1.5]) { const p = toTown(q * Math.cos(a) - b * Math.sin(a), q * Math.sin(a) + b * Math.cos(a)); assert.ok(g.can(p.x, p.z), q.toFixed(2) + ' ' + b) }
+})
+
 test('nobody steps from one height to another without stairs', () => {
   assert.equal(height(spots.terrace.x, spots.terrace.z), floor)
   assert.equal(height(spots.pool.x, spots.pool.z), deckLevel)
@@ -94,7 +99,7 @@ test('the whole garden lies within what the server accepts, and sees the firewor
 
 test('the house weighs little enough for a phone and stands simple in the distance', async () => {
   const size = async name => (await loadModel('hotel-' + name)).reduce((n, p) => n + p.indices.length / 3, 0)
-  const names = richNames.filter(n => n.startsWith('hotel-'))
+  const names = richNames.filter(n => n.startsWith('hotel-') && !n.startsWith('hotel-in-'))
   assert.equal(names.length, 11)
   assert.ok(await size('house') < 45000)
   assert.ok(await size('low') < 8000)

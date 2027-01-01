@@ -102,7 +102,7 @@ const lawn = [[35.6, -3], [36.4, -3], [36.4, 4.4], [34.2, 9.4], [30.4, 13.3], [2
 const circle = (r, n = 40) => Array.from({ length: n }, (_, i) => [r * cos(2 * PI * i / n), r * sin(2 * PI * i / n)])
 export const areas = [
   { name: 'way', edge: way }, { name: 'court', edge: court, holes: [circle(tower.base), ...cheeks(slopes.find(s => s.door))] },
-  { name: 'door', edge: strip(slopes.find(s => s.door), .6) }, // the only way up to the round base from the drive
+  { name: 'door', edge: strip(slopes.find(s => s.door), 1) }, // the only way up to the round base from the drive; it reaches well into both
   { name: 'base', edge: circle(tower.base), holes: [circle(tower.radius + .72)], from: -4.5 },
   { name: 'terrace', edge: terrace, holes: [glass], from: -8 },
   { name: 'deck', edge: deck, holes: [swell(pool, .35), swell(mirror, .3)] },

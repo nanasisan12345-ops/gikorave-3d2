@@ -1,0 +1,114 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+globalThis.Path2D = class { constructor() { return new Proxy(this, { get: () => () => {} }) } }
+globalThis.document = {
+  createElement: () => ({ setAttribute() {}, getContext: () => new Proxy({ createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), measureText: t => ({ width: [...String(t)].length * 10 }) }, { get: (o, k) => o[k] ?? (() => {}), set: () => true }) }),
+}
+const { T, Kit } = await import('../src/art.js')
+const { Ground, height, places } = await import('../src/town.js')
+const { town } = await import('../src/plaza.js')
+const { southStreet } = await import('../src/south-street.js')
+const { hotel } = await import('../src/hotel.js')
+const { originRoom } = await import('../src/origin-rooms.js')
+const { rooms, hotelRoom, streetExit } = await import('../src/room-list.js')
+const { shopStaff, crews } = await import('../src/shop-staff.js')
+const { menus, cellar } = await import('../src/orders.js')
+const { placeFor } = await import('../src/bar-plan.js')
+const plan = await import('../src/hotel-ground-plan.js')
+const outside = await import('../src/hotel-plan.js')
+const { loadModel } = await import('../tools/model.mjs')
+
+const group = new T.Group(), room = originRoom(group, rooms[hotelRoom]), { ground: g, start } = room
+const reach = (from, p) => { const r = g.route(from, p), end = r.at(-1) ?? from; return Math.hypot(end.x - p.x, end.z - p.z) < .1 && r.every(q => g.can(q.x, q.z, .24)) }
+const spot = (u, v) => { const p = plan.toRoom(u, v); return { x: p.x, z: p.z - 90 } }
+
+test('the ground floor is room 41, and its doors, lifts and seats can be walked to', () => {
+  assert.equal(hotelRoom, 41)
+  assert.equal(rooms[41].name, '海のホテル 1階')
+  assert.ok(g.can(start.x, start.z))
+  assert.deepEqual(room.links.map(l => l.label), ['外に出る', 'テラスに出る', '庭とプールに出る', 'エレベーターを呼ぶ', 'エレベーターを呼ぶ'])
+  for (const l of room.links) { assert.ok(g.can(l.x, l.z), 'stand at ' + l.label); assert.ok(reach(start, l), 'walk to ' + l.label); assert.ok(reach(l, start), 'and back from ' + l.label) }
+  assert.equal(g.seats.length, plan.seats.length)
+  for (const s of g.seats) { assert.ok(g.can(s.x, s.z), s.kind + ' ' + [s.x, s.z]); assert.ok(reach(start, s), s.kind + ' ' + [s.x, s.z]) }
+  assert.equal(new Set(g.seats.map(s => s.kind)).size, 7)
+})
+
+test('nobody walks through the glass, the drum, the desk, the kitchen, the fire or the bar', () => {
+  for (const [u, v] of [[0, -2.2], [0, .5], [14, -3.4], [14, -4.8], [18.6, -5.1], [27.42, -3.35], [29.7, -10.1], [14, 6], [24, -8], [-5.6, 0], [34, -4]]) { const p = spot(u, v); assert.ok(!g.can(p.x, p.z), u + ',' + v) }
+  // The way from the lobby to the bar is wide enough for two.
+  for (const [u, v] of [[5.3, .1], [9, -1.75], [14, -1.75], [20, -1.75], [23.4, -2]]) { const p = spot(u, v); assert.ok(g.can(p.x, p.z, .45), u + ',' + v) }
+})
+
+test('the eye stays below the ceilings', () => {
+  const high = (u, v) => { const p = spot(u, v); return room.above(p.x, p.z) }
+  assert.ok(high(-1, 2) > 6 && high(-1, 2) < plan.lobby.top)
+  assert.ok(high(14, 0) < plan.H && high(28, -4) < plan.H)
+})
+
+test('the same doors stand outside, and whoever leaves stands on the terrace', () => {
+  const root = new T.Group(), yard = new Ground(), k = new Kit(root)
+  town(k, yard, root)
+  southStreet(k, yard, root)
+  const { doors } = hotel(k, yard, root)
+  assert.deepEqual(doors.map(d => d.name), ['海のホテル', '海のホテル テラスの扉', '海のホテル 庭の扉'])
+  assert.equal(doors[0].index, 41)
+  for (const d of doors) {
+    assert.ok(yard.can(d.x, d.z), d.name)
+    const end = yard.route(places[0], d).at(-1)
+    assert.ok(Math.hypot(end.x - d.x, end.z - d.z) < .45, 'from the fountain to ' + d.name)
+    assert.ok(Math.abs(height(d.x, d.z) - outside.floor) < .01, d.name)
+    // Whoever comes out looks away from the house.
+    const ahead = { x: d.x + .8 * Math.sin(d.yaw), z: d.z + .8 * Math.cos(d.yaw) }
+    assert.ok(yard.can(ahead.x, ahead.z) && !yard.can(d.x - 1.6 * Math.sin(d.yaw), d.z - 1.6 * Math.cos(d.yaw)), 'the way out of ' + d.name)
+    if (d.arrive) { assert.ok(g.can(d.arrive.x, d.arrive.z), d.name); assert.ok(reach(d.arrive, start), d.name) }
+  }
+  assert.equal(streetExit(41, doors)?.index, 41)
+})
+
+test('five people work here, each where the work is, and orders are taken beside them', () => {
+  const staff = shopStaff(new Ground())
+  assert.deepEqual(crews[41].map(c => c.name), ['しおり', 'ルカ', 'マルコ', 'レイ'])
+  assert.ok(staff.people.some(p => p.name === 'トーマ'))
+  staff.enter(41, g, group)
+  g.grid = null // in the town the ways are looked for once the staff are in their places
+  const indoor = staff.people.filter(p => p.indoor)
+  assert.equal(indoor.filter(p => !p.hidden).length, 4)
+  for (const p of indoor) assert.ok(Math.abs(p.z + 90) < 12 && Math.abs(p.x) < 20, p.name)
+  staff.leave()
+  assert.ok(indoor.every(p => p.hidden))
+  // With the staff in their places every seat can still be reached.
+  for (const s of g.seats) assert.ok(reach(start, s), s.kind + ' ' + [s.x, s.z])
+  const at = (u, v) => { const p = spot(u, v); return room.counter(p.x, p.z) }
+  assert.equal(at(0, 2), '')
+  assert.equal(at(12, -2), 'ホテルのレストラン')
+  assert.equal(at(29, -8), 'ホテルのバー')
+  for (const n of ['ホテルのレストラン', 'ホテルのバー']) assert.ok(menus[n].length >= 3, n)
+  assert.equal(cellar.ホテルのバー.length, 4)
+  const stool = plan.barStools[2], p = plan.toRoom(stool.u, stool.v)
+  assert.ok(placeFor(41, p.x, p.z - 90), 'a glass finds its place on the counter')
+})
+
+test('everything here has an English of its own', async () => {
+  const { learn, english } = await import('../src/english.js')
+  learn((await import('../src/english-town.js')).default)
+  const all = [rooms[41].name, ...room.links.map(l => l.label), 'ホテルの中へ', '2階から上のお部屋は、いま準備中です', ...plan.seats.map(s => s.kind), ...crews[41].flatMap(c => [c.name, c.line]), 'トーマ']
+  for (const n of ['ホテルのレストラン', 'ホテルのバー']) all.push(n, ...menus[n].map(m => m[0]))
+  for (const [name, , what] of cellar.ホテルのバー) all.push(name, what)
+  for (const t of all) assert.doesNotMatch(english(t), /[ぁ-んァ-ヶ一-龠]/, t)
+})
+
+test('the hands over the lifts go from floor to floor and rest there', () => {
+  for (const k of [0, 1]) {
+    let rest = 0
+    for (let t = 0; t < 400000; t += 500) { const f = plan.liftFloor(t, k), n = plan.liftFloor(t + 500, k); assert.ok(f >= 1 && f <= 5); assert.ok(Math.abs(n - f) < 1); if (f === n && Number.isInteger(f)) rest++ }
+    assert.ok(rest > 400, 'rests ' + rest)
+  }
+})
+
+test('the ground floor weighs little enough for a phone', async () => {
+  const size = {}
+  for (const n of ['lobby', 'dining', 'lounge', 'soft', 'drops', 'wings', 'pan', 'glass']) size[n] = (await loadModel('hotel-in-' + n)).reduce((a, p) => a + p.indices.length / 3, 0)
+  assert.ok(size.dining + size.soft + size.glass < 60000, JSON.stringify(size))
+  assert.ok(Object.values(size).reduce((a, b) => a + b) < 120000, JSON.stringify(size))
+})

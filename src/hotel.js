@@ -1,12 +1,14 @@
 // The hotel by the sea on the southern headland, from outside: the house, its garden and its water.
 // The models and the light of their lamps come from tools/blender/hotel.py, every place from hotel-plan.js.
-import { T, Kit, half, label, pools } from './art.js'
+import { T, Kit, half, pools } from './art.js'
 import { richGeometry, richMaterial, richUnion } from './rich.js'
 import { keen, townLit } from './night-light.js'
 import { outdoors } from './bicycle-model.js'
 import { chance } from './woods.js'
 import { height } from './town.js'
-import { areas, benches, cabanas, deckLevel, edge, facing, fire, floor, front, land, lampPosts, loungers, mirror, over, palms, plan, pool, portPoint, round, row, site, slopes, toHouse, toTown, tower, walk, wayLamps } from './hotel-plan.js'
+import { areas, benches, cabanas, deckLevel, edge, facing, fire, floor, front, land, lampPosts, loungers, mirror, over, palms, plan, pool, port, portPoint, round, row, site, slopes, toHouse, toTown, tower, walk, wayLamps } from './hotel-plan.js'
+import { exits } from './hotel-ground-plan.js'
+import { arrivals } from './hotel-hall.js'
 
 const { sin, cos, PI, hypot, min, max } = Math
 // From here on the simple model stands for the house.
@@ -230,6 +232,11 @@ export function hotel(town, g, outside) {
   }
   cloth.customProgramCacheKey = () => 'hotel-cloth'
   const drapes = new T.Mesh(hangings(), cloth)
+  // The wings of the door go round all day.
+  const wings = new T.Mesh(richGeometry('hotel-in-wings'), skin), gate = tower.radius - .35
+  if (!wings.geometry.attributes.light) wings.geometry.setAttribute('light', new T.BufferAttribute(new Float32Array(wings.geometry.attributes.position.count * 4).fill(.5), 4))
+  wings.name = 'hotel-wings'
+  wings.position.set(gate * cos(port.turn), floor + .02, -gate * sin(port.turn))
   // Fire on its island in the pool.
   const flame = new T.Mesh(new T.PlaneGeometry(.9, 1.05).translate(0, .5, 0), new T.ShaderMaterial({
     uniforms: own, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
@@ -241,8 +248,8 @@ export function hotel(town, g, outside) {
   }))
   flame.position.set(fire.u, .40, -fire.v)
   flame.renderOrder = 4
-  const close = [house, yard, glass, plants, drapes, flame]
-  root.add(plants, trees, pond, basin, upside, depths, drapes, flame)
+  const close = [house, yard, glass, plants, drapes, flame, wings]
+  root.add(wings, plants, trees, pond, basin, upside, depths, drapes, flame)
   for (const o of [house, yard, ground, plants, trees, drapes]) o.castShadow = true
   plants.receiveShadow = drapes.receiveShadow = true
   cloth.shadowSide = T.DoubleSide
@@ -288,13 +295,11 @@ export function hotel(town, g, outside) {
   for (const { u, v, a, side } of cabanas) for (const s of [-1, 1]) seat(u + cos(a) * s * .5, v - sin(a) * s * .5, a, { kind: '東屋のソファ', height: .56, forward: 1.62, recline: true, flank: toTown(u + cos(a) * (side || s) * 1.5 + sin(a) * .3, v - sin(a) * (side || s) * 1.5 + cos(a) * .3), viewSide: s })
   for (const { x, z } of benches) { g.block(x, z, .5, 1.9, .43, 0); g.seat({ x, z, dir: half, spacing: .9, kind: 'ベンチ', height: .43, capacity: 2 }) }
 
-  // The doors stay shut until there is a lobby behind them.
-  const board = toTown(...portPoint(-2.7, .35)), turn = facing(-PI / 2 + PI / 2 + (Math.atan2(...portPoint(0, 0))))
-  k.group(board.x, 0, board.z, turn, () => {
-    k.box(0, .62, 0, .07, 1.24, .07, '#4c3b2b'); k.box(0, .03, 0, .5, .06, .34, '#4c3b2b'); k.box(0, 1.28, 0, 1.12, .62, .06, '#4c3b2b'); k.box(0, 1.28, .034, 1.04, .54, .01, '#f6eddc')
-    k.plane(0, 1.38, .042, 1.0, .24, label('館内は準備中です', '#4c3b2b', '#f6eddc', 70)); k.plane(0, 1.14, .042, 1.0, .16, label('お庭とプールサイドへどうぞ', '#7a6245', '#f6eddc', 54))
+  // ---- Ways in. The ground floor is a room of its own (hotel-hall.js); main.js opens its side doors.
+  const doors = ['front', 'terrace', 'garden'].map(n => {
+    const e = exits[n], p = toTown(...e.at)
+    return { x: p.x, z: p.z, yaw: facing(half - e.out), radius: n === 'front' ? 2.1 : 1.35, ...(n === 'front' ? { index: 41, name: '海のホテル' } : { reach: 1.1, name: e.name, label: 'ホテルの中へ', arrive: arrivals[n] }) }
   })
-  g.round(board.x, board.z, .3, 1.5, 0)
   // Whoever walks here after dark is lit by the same lamps as the stones; they are entered in the map of the town.
   const lampAt = (u, v, w, opacity, color = 0xffbe7a) => { const p = toTown(u, v); pools.push({ root: k.root, at: new T.Vector3(p.x, height(p.x, p.z), p.z), w, d: w, color, opacity }) }
   lampAt(...portPoint(0, 0), 17, .85); lampAt(0, 0, 21, .6); for (const u of [8, 14, 20, 26]) lampAt(u, 6.4, 10, .62); lampAt(33, .5, 12, .5)
@@ -306,12 +311,13 @@ export function hotel(town, g, outside) {
 
   let was
   return {
-    root, floors,
+    root, floors, doors,
     tick(time, lens, sky, shown) {
       root.visible = k.root.visible = shown
       if (!shown) return false
       const at = lens.position, here = toHouse(at.x, at.z), d = hypot(here.u - max(0, min(28, here.u)), here.v - max(-8, min(6, here.v)), at.y - 9), by = d < near
       own.time.value = time
+      wings.rotation.y = time * .38 % (2 * PI)
       own.night.value = sky.night
       evening.value = T.MathUtils.smoothstep(sky.lamps, .2, .84)
       for (const o of close) o.visible = by

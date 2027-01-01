@@ -81,8 +81,8 @@ def tiles(m, outline, z, cell=.45, up=True, holes=()):
     bmesh.ops.dissolve_limit(bm, angle_limit=.001, verts=bm.verts, edges=[e for e in bm.edges if len(e.link_faces) == 2 and not any(abs(e.verts[0].co[i]-e.verts[1].co[i]) < 1e-4 for i in (0,1))])
     bm.normal_update(); bm.verts.index_update(); f = [tuple(w.index for w in q.verts) for q in bm.faces]; put(m,[tuple(p.co) for p in bm.verts],[q if (p.normal.z > 0) == up else q[::-1] for q,p in zip(f,bm.faces)]); bm.free()
 def wall(m, a, b, z0, z1, cell=.8):
-    """A sheet from a to b, seen from its right-hand side."""
-    n, k = max(1,round(math.hypot(b[0]-a[0],b[1]-a[1])/cell)), max(1,round((z1-z0)/cell)); put(m,[(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,z0+(z1-z0)*j/k) for j in range(k+1) for i in range(n+1)],[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(k) for i in range(n)])
+    """A sheet from a to b, seen from its left-hand side."""
+    n, k = max(1,round(math.hypot(b[0]-a[0],b[1]-a[1])/cell)), max(1,round((z1-z0)/cell)); put(m,[(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,z0+(z1-z0)*j/k) for j in range(k+1) for i in range(n+1)],[((j+1)*(n+1)+i,(j+1)*(n+1)+i+1,j*(n+1)+i+1,j*(n+1)+i) for j in range(k) for i in range(n)])
 def crown(mats, count, rx, rz, size, seed, x, y, z):
     """Leaves gathered to a round crown; each is a folded blade that is seen from both sides."""
     r = random.Random(seed)
@@ -183,7 +183,7 @@ def arcwall(m, r, a0, a1, z0, z1, n=8, inside=True):
     k = max(1,round((z1-z0)/.9)); v = [(r*cos(a0+(a1-a0)*i/n),r*sin(a0+(a1-a0)*i/n),z0+(z1-z0)*j/k) for j in range(k+1) for i in range(n+1)]; put(m,v,[((j+1)*(n+1)+i,(j+1)*(n+1)+i+1,j*(n+1)+i+1,j*(n+1)+i) if inside else (j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(k) for i in range(n)],True)
 for a0,a1,z0,z1 in ((P0,P1,H-.02,3.72),(P0,-.44,3.72,6.95),(-.10,P1,3.72,6.95),(-.44,-.10,6.2,6.95)): arcwall('limewall',TR-.10,a0,a1,z0,z1,max(1,round((a1-a0)/.14)))
 for a in (-.44,-.10): x, y = arcpt(TR-.10,a); wall('limewall',*((x+.35,y),(x,y))[::1 if a > -.3 else -1],3.72,6.2)
-tiles('limewall',[(4.6,-3.),(8.6,-3.),(8.6,.3),(4.6,.3)],3.72,.9); wall('limewall',(8.6,.3),(8.6,-3.),3.72,6.3); wall('limewall',(8.6,-3.),(4.6,-3.),3.72,6.3); wall('limewall',(4.6,.3),(8.6,.3),3.72,6.3); sheet_('limewall',[(4.6,-3.),(8.6,-3.),(8.6,.3),(4.6,.3)],6.3,up=False); box('cove',6.4,-1.4,6.22,2.0,.12,.03); point(6.6,-1.4,5.7,40,.3)
+tiles('limewall',[(4.6,-3.),(8.6,-3.),(8.6,.3),(4.6,.3)],3.72,.9); wall('limewall',(8.6,-3.),(8.6,.3),3.72,6.3); wall('limewall',(4.6,-3.),(8.6,-3.),3.72,6.3); wall('limewall',(8.6,.3),(4.6,.3),3.72,6.3); sheet_('limewall',[(4.6,-3.),(8.6,-3.),(8.6,.3),(4.6,.3)],6.3,up=False); box('cove',6.4,-1.4,6.22,2.0,.12,.03); point(6.6,-1.4,5.7,11,.3)
 box('velvet',8.52,-1.4,4.5,.04,1.5,1.1); box('brass',8.55,-1.4,4.45,.03,1.6,1.2)
 # ceiling: three shallow rings, each hiding its light
 prof = [(0,7.40),(1.4,7.40),(2.9,7.40),(2.9,7.16),(3.6,7.16),(4.3,7.16),(4.3,6.92),(TR+.1,6.92)]; lathe('ceiling',prof,0,0,0,48,False)
@@ -304,7 +304,7 @@ for i in range(n+1): v += [(K0+(K1-K0)*i/n,-3.0,z) for z in (.11,.96)]+([(K0+(K1
 put('teal',v,[q for i in range(n) for q in ((4*i,4*i+1,4*i+3,4*i+2),(4*i+2,4*i+3,4*i+5,4*i+4))],True)
 for i,s in enumerate(K['stools']): stool(s['u'],s['v'],s['a'],s['m']); setting(s['u'],-3.05,1.06,-pi/2,i%2 == 0)
 for i in range(6): x = K0+1.3+i*2.16; tube('copper',(x,-3.45,2.35),(x,-3.45,2.64),.010,4); lathe('copper',[(.16,0),(.145,.05),(.06,.16),(.02,.2)],x,-3.45,2.18,14); lathe('bulb',[(0,.03),(.15,.03)],x,-3.45,2.17,12); point(x,-3.45,2.08,17,.07)
-wall('tile',(K0-.95,-5.86),(K1+2.6,-5.86),0,2.65,.6); closed('ceiling',[(a,b,z) for z in (2.62,2.72) for a,b in ((6.0,-5.95),(21.5,-5.95),(21.5,-2.88),(6.0,-2.88))],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],False); box('brass',13.75,-2.865,2.60,15.5,.03,.14); wall('limewall',(21.5,-5.93),(LINE,-5.93),0,H); wall('limewall',(21.5,-5.93),(6.,-5.93),2.7,H) if False else None
+wall('tile',(K0-.95,-5.86),(K1+2.6,-5.86),0,2.65,.6); closed('ceiling',[(a,b,z) for z in (2.62,2.72) for a,b in ((6.0,-5.95),(21.5,-5.95),(21.5,-2.88),(6.0,-2.88))],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],False); box('brass',13.75,-2.865,2.60,15.5,.03,.14); wall('limewall',(21.5,-5.93),(UE+.06,-5.93),0,H); wall('limewall',(6.0,-2.885),(21.5,-2.885),2.72,H); wall('limewall',(21.5,-2.88),(21.5,-5.95),2.72,H); wall('limewall',(21.5,-5.93),(6.,-5.93),2.7,H) if False else None
 box('steel',kx-.9,-5.45,0,K1-K0-1.9,.75,.92,0,False); box('steel',kx-.9,-5.45,.92,K1-K0-1.8,.80,.04,0,False)
 hx = 12.3; closed('copper',[(hx+a*w,-5.8 if b < 0 else y,z) for z,w,y in ((1.90,2.6,-4.75),(2.06,2.6,-4.75),(2.62,1.8,-5.1)) for a,b in ((-1,-1),(1,-1),(1,1),(-1,1))],[(k*4+i,k*4+(i+1)%4,k*4+4+(i+1)%4,k*4+4+i) for k in range(2) for i in range(4)]+[(0,1,2,3),(8,9,10,11)],False); box('brass',hx,-4.735,1.90,5.22,.02,.05)
 for d in (-1.8,0,1.8): spot(hx+d,-5.2,1.86,22,None,1.7,.06)
@@ -373,7 +373,7 @@ arcv = [(UE+3.0*cos(t),CV+3.0*sin(t)) for t in (pi/2*i/12 for i in range(13))]
 for p,q in zip(arcv,arcv[1:]): wall('mosswall',q,p,0,H,.9)
 wall('mosswall',(26.4,CV),(26.4,BACK),0,H,.9)
 for i,s in enumerate(K['shelves']):
-    x, y, a = s['u'], s['v'], s['a']-pi/2; Z = 2.75; q = at_(x,y,a); wall('walnut',q(.46,.045),q(-.46,.045),.55,Z,.8)
+    x, y, a = s['u'], s['v'], s['a']-pi/2; Z = 2.75; q = at_(x,y,a); wall('walnut',q(-.46,.045),q(.46,.045),.55,Z,.8)
     for e in (-1,1): box('walnut',*q(e*.46,.18),0,.035,.34,Z,a,False); box('brass',*q(e*.05,.385),.24,.012,.015,.14,a)
     box('walnut',*q(0,.20),0,.92,.36,.55,a,False)
     for j in range(5):

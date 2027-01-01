@@ -12,12 +12,12 @@ const { crews } = await import('../src/shop-staff.js')
 const all = [...Object.values(cellar).flat(), water]
 
 test('every bar with a keeper behind a counter pours at least three drinks, and only bars do', () => {
-  const rooms = { 9: '地下街居酒屋名無し', 10: '地下街バー774', 12: 'バー', 13: 'BARギコ', 14: 'BARギコ下階', 16: '秘密のバー' }
+  const rooms = { 9: '地下街居酒屋名無し', 10: '地下街バー774', 12: 'バー', 13: 'BARギコ', 14: 'BARギコ下階', 16: '秘密のバー', 41: 'ホテルのバー' }
   assert.deepEqual(Object.keys(counters).sort(), Object.keys(rooms).sort())
   assert.deepEqual(Object.keys(cellar).sort(), Object.values(rooms).sort())
   for (const [i, name] of Object.entries(rooms)) {
     assert(crews[i]?.length, name)
-    assert(cellar[name].length >= 3 && menus[name].length === 2, name)
+    assert(cellar[name].length >= 3 && menus[name].length === (i === '41' ? 3 : 2), name)
     assert.equal(new Set(cellar[name].map(d => d[1])).size, cellar[name].length)
     for (const [, , about, strength] of cellar[name]) assert(about && [1, 2, 3].includes(strength))
   }

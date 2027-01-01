@@ -1,6 +1,7 @@
 // The bars on paper: where a glass can stand, how wide it is inside and how each drink is made.
 // Nothing here draws. The inside of each glass is shared with tools/blender/drinks.py.
 import shapes from './bar-glasses.json' with { type: 'json' }
+import { bar, toRoom } from './hotel-ground-plan.js'
 
 const { PI, min, max } = Math
 const clamp = t => min(1, max(0, t))
@@ -15,6 +16,8 @@ export const counters = {
   13: { top: 1.084, rects: [[-5.225, -1.69, .86, 7.6], [-4.7, 1.687, 1.8, .86], [-4.7, -5.06, 1.8, .86], [-.475, 1.687, 4.75, .86], [5.72, 1.687, 5.57, .86]] },
   14: { top: 1.084, rects: [[-5.2, 4.5, 5.1, 4.36], [5.74, -7.31, 6.28, .86]] },
   16: { top: 1.083, rects: [[-1.5, -2.875, 12, 1.05], [3.975, -3.9, 1.05, 1.4]] },
+  // The bar of the hotel bends round its keeper: five pieces of the arc.
+  41: { top: 1.063, rects: [-.5, -.25, 0, .25, .5].map(a => { const p = toRoom(bar.u + 3.785 * Math.sin(a), bar.v + 3.785 * Math.cos(a)); return [p.x, p.z, .95, .5] }) },
 }
 // The place on the counters nearest to somebody, and which way they look at it.
 export function placeFor(index, x, z) {

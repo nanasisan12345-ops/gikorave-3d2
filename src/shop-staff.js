@@ -9,9 +9,13 @@ import { footHeight } from './town.js'
 import { mall } from './quarter.js'
 import { keeperAt } from './tackle-plan.js'
 import { clerk } from './bowling-plan.js'
+import { dirOf, staff as hosts, toRoom } from './hotel-ground-plan.js'
+import { facing, toTown } from './hotel-plan.js'
 
 const half = Math.PI / 2
 const dress = (clothes, color, hat = 0, face = 0, neck = 0) => [hat, face, neck, clothes, 0, 0, 0, color]
+// In the hotel everybody wears the same dark blue.
+const host = (name, type, who, outfit, line, step) => ({ name, type, ...toRoom(hosts[who].u, hosts[who].v), dir: dirOf(hosts[who].a), step, outfit, line })
 // By room index. Coordinates are those of the plan; each spot is inside the counter,
 // or beside the wall where the shop has none, clear of every seat and way through.
 // `step` is the height of the box they stand on to look over a high counter.
@@ -38,6 +42,12 @@ export const crews = {
     { name: 'ほたる', type: 'bunny', x: 1.95, z: -3.7, dir: 0, step: .1, outfit: dress(2, 1), line: 'こんにちは。ゆっくりご相談くださいね。' },
   ],
   40: [{ name: 'ピンキー', type: 'blush', x: clerk.x, z: clerk.z, dir: -half, step: .30, outfit: dress(2, 4, 1), line: 'いらっしゃいませ、しおさいボウルへ！ あいているレーンの前で「投げる」を押してくださいね。' }],
+  41: [
+    host('しおり', 'white', 'desk', dress(2, 1, 0, 0, 1), 'いらっしゃいませ。お食事は左手のレストラン、お酒は奥のバーへどうぞ。お部屋は、いま準備中でございます。', .24),
+    host('ルカ', 'stripe', 'waiter', dress(2, 1, 0, 0, 1), 'お好きなお席へどうぞ。窓の外は、夕方がいちばんきれいですよ。'),
+    host('マルコ', 'round', 'cook', dress(1, 1, 0, 0, 2), '薪の火は、ごきげんをうかがいながら使うんですよ。ピッツァ、いま焼けます。', .3),
+    host('レイ', 'lens', 'barkeeper', dress(2, 1, 0, 0, 1), 'こんばんは。暖炉のそばも、カウンターも、夜どおし開いています。', .3),
+  ],
   32: [{ name: 'ぴこ', type: 'penguin', x: 2.45, z: -4.55, dir: 0, outfit: dress(2, 3, 1), line: 'メダル落としは、上の皿が前へ出たときがねらい目ですよ！', hush: 'その小判ですか？ さあ、当店ではちょっと……。ただ、店を出て向かって右のお店に行かれる方が多いですね' }],
 }
 // Outside. The stalls have a deep bay behind the counter; the window shops have
@@ -51,6 +61,7 @@ export const pitches = [
   { name: 'はんな', type: 'fox', x: mall.x1 + .52, z: -11.88, outfit: dress(1, 2), line: '帆布のかばんと港の硝子、どちらも手づくりです。ゆっくり見ていってね。' },
   { name: 'うみか', type: 'snow', x: mall.sea[0] - .5, z: -11.35, dir: -half, outfit: dress(2, 1), line: 'この海図、灯台の島まで描いてあるんですよ。' },
   { name: 'みちる', type: 'moon', x: -20.06, z: 33.56, dir: -half, step: .34, outfit: dress(2, 1), line: 'いらっしゃいませ。今日の3本を、上映表の時刻に毎時くり返し上映しています。途中からでも、みんなと同じ場面が見られますよ。' },
+  { name: 'トーマ', type: 'hook', ...toTown(hosts.doorman.u, hosts.doorman.v), dir: facing(half - hosts.doorman.a), outfit: dress(2, 1, 1, 0, 1), line: '海のホテルへようこそ。回転扉の中がロビー、奥がレストランとバーでございます。' },
   { name: 'しげ', type: 'rice', counter: '海づり屋', x: keeperAt.x, z: keeperAt.z, dir: half, outfit: dress(2, 1, 2) },
 ]
 
@@ -63,8 +74,8 @@ export function shopStaff(ground) {
     if (!s.stall && !s.step) ground.round(s.x, s.z, .26, 1.2)
     return Object.assign(actor(s.name, avatarIndex(s.type), s.x, s.z, { npc: true, dir: s.dir ?? half, phase: i * 1.9, outfit: s.outfit, stand: y, line: s.line }), { keeper: true, shop: s.stall ?? s.counter })
   })
-  // Two figures serve every room; only one room is ever open.
-  const indoors = [0, 1].map(i => Object.assign(actor('店員', 0, 0, -90, { npc: true, hidden: true, room: 'inside', phase: i * 2.3 }), { keeper: true, indoor: true }))
+  // Four figures serve every room; only one room is ever open.
+  const indoors = [0, 1, 2, 3].map(i => Object.assign(actor('店員', 0, 0, -90, { npc: true, hidden: true, room: 'inside', phase: i * 2.3 }), { keeper: true, indoor: true }))
   const wood = new T.MeshLambertMaterial({ color: '#8a5a36' })
   let meal = null
   return {

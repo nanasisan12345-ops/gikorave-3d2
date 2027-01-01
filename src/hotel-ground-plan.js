@@ -28,14 +28,15 @@ export const kitchen = { u0: 7, u1: 20.4, v: -3.4, front: -2.95, wall: -5.86 }
 export const oven = { u: 18.6, v: -5.1, r: 1.12 }
 export const hearth = { u: 27.42, v: -3.35, r: 1.04, seat: 2.08, back: 2.80 }
 export const bar = { u: 29.7, v: -13.9, r0: 3.45, r1: 4.12, a0: half - .62, a1: half + .62 }
-export const sofa = { u: 1.6, v: 2.45, r0: .5, r1: 1.12 }
+export const sofa = { u: 1.9, v: 2.9, r0: .5, r1: 1.12 }
 
 // ---- What people sit on. `a` is where one looks.
 const seats = []
 const seat = (u, v, a, kind, height, more) => { seats.push({ u, v, a, kind, height, ...more }); return seats.at(-1) }
 const polar = (o, r, a) => [o.u + r * cos(a), o.v + r * sin(a)]
 // The round sofa under the chandelier, and two chairs at the window beside the stair.
-for (let i = 0; i < 6; i++) { const a = i * 60 * deg; seat(...polar(sofa, .84, a), a, 'ソファー', .44, { forward: .74 }) }
+// (none of its places faces the glass, which is too near to stand there)
+for (const d of [85, 132, 180, 228, 275]) { const a = (57 + d) * deg; seat(...polar(sofa, .84, a), a, 'ソファー', .44, { forward: .74 }) }
 export const nook = { u: 4.35 * cos(3.135), v: 4.35 * sin(3.135) }
 export const wings = [[2.95, .25], [3.32, -.25]].map(([a, t]) => ({ u: 4.28 * cos(a), v: 4.28 * sin(a), a: a + PI + t, m: 'cream' }))
 // Four bays: two tables at the window and one round booth in each.
@@ -76,11 +77,11 @@ export const pillars = [9.6, 14.2, 18.8].map(u => ({ u, v: glassAt(u - .1) - .02
 export const shelves = Array.from({ length: 5 }, (_, i) => { const t = half - .16 - i * .302; return { u: end + 3.1 * cos(t), v: curveV + 3.1 * sin(t), a: t } })
 
 // ---- Ways in and out: [where one stands inside, where one looks, where one comes out in the garden]
-const doorOut = 6.35
+const doorOut = 7.1
 export const exits = {
   front: { u: 4.0 * cos(lobby.door), v: 4.0 * sin(lobby.door), a: lobby.door + PI, at: [doorOut * cos(lobby.door), doorOut * sin(lobby.door)], out: lobby.door },
-  terrace: { u: 4.85, v: 2.45, a: -half, at: [4.85, 3.75], out: half, label: 'テラスに出る', name: '海のホテル テラスの扉' },
-  garden: { u: ell(.42, .75)[0], v: ell(.42, .75)[1], a: half - .42 + PI, at: ell(.42, -.95), out: half - .42, label: '庭とプールに出る', name: '海のホテル 庭の扉' },
+  terrace: { u: 4.85, v: 2.45, a: -half, at: [4.85, 4.15], out: half, label: 'テラスに出る', name: '海のホテル テラスの扉' },
+  garden: { u: ell(.42, .75)[0], v: ell(.42, .75)[1], a: half - .42 + PI, at: ell(.42, -1.2), out: half - .42, label: '庭とプールに出る', name: '海のホテル 庭の扉' },
 }
 export const terraceDoor = [4.2, 5.5], gardenDoor = .42
 
@@ -111,6 +112,8 @@ export const onFloor = (u, v, r = 0) => hypot(u, v) < lobby.r - .12 - r || withi
 // In the restaurant and the lounge somebody takes orders.
 export const areaOf = u => u < 5.6 ? 'lobby' : u < 23 ? 'restaurant' : 'lounge'
 
+// Is the eye within the walls?
+export const indoors = (u, v) => hypot(u, v) < lobby.r - .2 || within(hall, u, v)
 export const rounds = [], boxes = [] // [u, v, r, h] and [u0, u1, v0, v1, h]
 const round = (u, v, r, h) => rounds.push([u, v, r, h])
 round(drum.u, drum.v, drum.r + .06, 7)
@@ -145,12 +148,14 @@ for (const s of [1.75, 2.75]) { const a = stair.a0; round(drum.u + s * cos(a) - 
 export const screens = []
 for (let i = 0; i < 24; i++) {
   const step = (2 * PI - (lobby.open[1] - lobby.open[0])) / 24, a = lobby.open[1] + step * i, b = a + step, r = lobby.r + .1
+  if (a < 4.9) continue // through the glass it may look in from outside
   screens.push([r * cos(a), r * sin(a), r * cos(b), r * sin(b), 0, lobby.top])
 }
 { const n = 5, r = lobby.r; for (let i = 0; i < n; i++) { const [p, q] = lobby.open, a = p + (q - p) * i / n, b = p + (q - p) * (i + 1) / n; screens.push([r * cos(a), r * sin(a), r * cos(b), r * sin(b), H, lobby.top]) } }
-for (let i = 0; i < row.length - 1; i++) screens.push([...row[i], ...row[i + 1], 0, H])
-{ const line = [row.at(-1), ...bend.filter((_, i) => i % 3 === 2 || i > 26), [26.5, back], ...inner.filter((_, i) => i % 2 === 0)]; for (let i = 0; i < line.length - 1; i++) screens.push([...line[i], ...line[i + 1], 0, H]) }
-screens.push([end, -5.95, 6, -5.95, 0, H], [3.3, -2.6, 6, -2.6, 0, H], [6.05, -2.5, 6.05, -5.95, 0, H])
+{ const line = [bend.at(-2), bend.at(-1), [26.5, back], ...inner.filter((_, i) => i % 2 === 0)]; for (let i = 0; i < line.length - 1; i++) screens.push([...line[i], ...line[i + 1], 0, H]) }
+screens.push([end, -5.95, 6, -5.95, 0, H], [3.3, -2.6, 6, -2.6, 0, H], [6.05, -2.5, 6.05, -5.95, 0, H], [kitchen.u0, -3.2, kitchen.u1, -3.2, 2.05, H])
+// The hood over the fire.
+for (const [x, y] of [[.85, 0], [0, .85]]) screens.push([hearth.u - x, hearth.v - y, hearth.u + x, hearth.v + y, 1.7, H])
 
 // The hand over a lift shows on which floor it is, the same for everybody: it rests, then goes to the next one.
 export function liftFloor(ms, k) {

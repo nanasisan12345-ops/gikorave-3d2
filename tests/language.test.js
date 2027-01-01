@@ -52,7 +52,7 @@ test('the updates are complete in both languages, newest first', () => {
     assert.equal(u.ja[1].length, u.en[1].length, u.date)
     assert.ok(!jp.test(JSON.stringify(u.en)), u.date)
   }
-  assert.equal(updates.length, 15)
+  assert.equal(updates.length, 16)
   const dates = updates.map(u => u.date)
   assert.deepEqual(dates, [...dates].sort().reverse())
   assert.equal(dayText('2027-01-01', 'ja'), '2027年1月1日')
