@@ -1,5 +1,6 @@
 // The English of the town: Japanese on the left exactly as it stands on the page. Covers the entry screen,
-// the buttons, help, the settings, and the names of the places. Things that are meant to be found out
+// the buttons, help, the settings, and the names of the places; the rest is in english-town.js and
+// english-games.js, which are read in only for those who want English. Things that are meant to be found out
 // without a hint are left out on purpose.
 const words = {
   /* ------------------------------------------------------------ entry */
@@ -116,7 +117,7 @@ const words = {
   '街のみんなが読めます。時間がたっても消えません。消せるのは書いた本人と管理人だけです。1人5件まで。URL・連絡先・個人情報は書かないでください。': 'Everybody in town can read this. It stays until you or the keeper delete it. Up to five per person. No URLs, contact details or personal information.', '管理人の返事': 'The keeper\'s reply', 'この書きこみへの返事（みんなが読めます）': 'Reply to this (everybody can read it)', '管理人への欄に書きました': 'Posted to the keeper', '書き直しました': 'Edited', '消しました': 'Deleted', '返事を書きました': 'Reply posted', '送信中…': 'Sending…', '街に接続してからご利用ください': 'Please connect to the town first', '内容を書いてください': 'Please write something', '次に書けるまで1分空けてください': 'Please wait a minute before writing again',
   'この書きこみを消しますか？ 元には戻せません。': 'Delete this? It cannot be undone.', 'この返事を消しますか？': 'Delete this reply?',
 }
-const place = s => words[s] ?? s
+const place = s => words[s] ?? lines.get(s) ?? s
 // What is put together from a name or a number.
 const shapes = [
   [/^(\d+)人$/, n => n + (n === '1' ? ' person' : ' people')],
@@ -127,7 +128,7 @@ const shapes = [
   [/^(.+) に入る$/, n => 'Enter ' + place(n)], [/^(.+) へ$/, n => 'To ' + place(n)], [/^(.+) さんを乗せる$/, n => 'Give ' + n + ' a ride'],
   [/^ベンチに座る$/, () => 'Sit on the bench'], [/^(?:.+)に座る$/, () => 'Sit here'], [/^(?:.+)に座る（C）$/, () => 'Sit here (C)'],
   [/^参加者 (\d+)人$/, n => n + ' online'], [/^ここにいる人 (\d+)人$/, n => n + ' here'], [/^街全体 (\d+)$/, n => 'Whole town ' + n], [/^この場所 (\d+)$/, n => 'Here ' + n],
-  [/^(.+)にいる人だけに届きます$/, n => 'Only people at ' + place(n) + ' can read this'], [/^(.+) で参加中$/, n => 'You are here as ' + n], [/^(.+) が参加しました$/, n => n + ' joined'], [/^(.+) が退出しました$/, n => n + ' left'], [/^再接続しています（(\d)\/2）$/, n => 'Reconnecting (' + n + '/2)'],
+  [/^(.+)にいる人だけに届きます$/, n => 'Only people at ' + place(n) + ' can read this'], [/^(.+) で参加中$/, n => 'You are here as ' + resident(n)], [/^(.+) が参加しました$/, n => resident(n) + ' joined'], [/^(.+) が退出しました$/, n => n + ' left'], [/^再接続しています（(\d)\/2）$/, n => 'Reconnecting (' + n + '/2)'],
   [/^ライブ配信 (.*)$/, n => 'Live streams ' + n], [/^海の花火まで (\d+)秒　見る$/, n => 'Fireworks in ' + n + ' s　Watch'],
   [/^屋外の(\d+)地点。歩いて移動することもできます。$/, n => n + ' places outdoors. You can also walk to all of them.'],
   [/^(\d+)m$/, n => n + ' m'], [/^(\d+)m　(標準|短い|長い)$/, (n, s) => n + ' m　' + place(s)],
@@ -141,13 +142,78 @@ const shapes = [
   [/^あと(\d+)回$/, n => n + ' left'], [/^(\d+)〜(\d+)ポイ$/, (a, b) => a + '–' + b + ' Poi'], [/^(\d+)ポイ$/, n => n + ' Poi'], [/^(\d+)ポイ札$/, n => n + ' Poi note'],
   [/^(\d+)ポイ(札)?(?:　(.+?))?　(\d+)枚。押すと裏返ります$/, (n, note, kind, many) => n + ' Poi' + (note ? ' note' : '') + (kind ? ', ' + place(kind) : '') + ': ' + many + '. Press to turn over'], [/^NPC AI　無効$/, () => 'NPC AI　Off'], [/^NPC AI　有効$/, () => 'NPC AI　On'],
 ]
+// ---- The long lists of everything else (english-town.js, english-games.js), which are read in later on.
+// In them # is a number or a clock, * something with an English of its own, @ a name that stays as it is,
+// unless it is that of a resident.
+const jp = /[ぁ-んァ-ヶ一-龠]/, plain = s => s.replace(/[\s　]+/g, c => c.includes('　') ? '　' : ' ').trim(), close = s => s.replace(/　/g, ' ')
+const lines = new Map(), forms = [], people = new Map()
+export function learn(text) {
+  let who = false
+  for (const row of text.split('\n')) {
+    if (row.startsWith('//')) { who = row.endsWith(' people'); continue }
+    const cut = row.indexOf(' | ')
+    if (cut < 0) continue
+    const ja = close(plain(row.slice(0, cut))).replace(/ ?# ?/g, '#'), en = row.slice(cut + 3).trim()
+    if (who) people.set(ja, en)
+    if (!/[#*@]/.test(ja)) { if (!lines.has(ja)) lines.set(ja, en); continue }
+    forms.push({ en, first: ja[0], kinds: ja.match(/[#*@]/g), fixed: ja.replace(/[#*@]/g, '').length, core: ja.split(/[#*@ ]/).sort((a, b) => b.length - a.length)[0],
+      shape: new RegExp('^' + ja.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ 　]').replace(/[#*@]/g, c => c === '#' ? '[ 　]?([+−-]?[\\d,.:]+)[ 　]?' : c === '@' ? '([^。　]+?)' : '([^　]+?)') + '$') })
+  }
+  // The most particular comes first.
+  forms.sort((a, b) => b.fixed - a.fixed)
+  known.clear()
+}
+// A single one of something.
+const one = s => s.replace(/(^|[^\d.,:/-])1 ((?:treasure )?(?:medals|balls|points|people|players|spins|sips|cards|songs|bells|squares|darts|rounds|days|pictures|crafts|strikes|crabs|chests))\b/g, (_, a, w) => a + '1 ' + (w === 'people' ? 'person' : w.slice(0, -1)))
+// A move or a square of the shogi board: 7-6, with the letters used for the pieces abroad.
+const letters = { 玉: 'K', 飛: 'R', 角: 'B', 金: 'G', 銀: 'S', 桂: 'N', 香: 'L', 歩: 'P', と: '+P', 龍: '+R', 馬: '+B', 打: '*', 成: '+' }
+const board = s => { const m = /^([▲△]?)([１-９])([一二三四五六七八九])([玉飛角金銀桂香歩と龍馬打成]*)$/.exec(s); return m && m[1] + [...m[4]].map(c => letters[c]).join('') + (m[4] && ' ') + '１２３４５６７８９'.indexOf(m[2]).toString().replace(/./, d => +d + 1) + '-' + ('一二三四五六七八九'.indexOf(m[3]) + 1) }
+const name = s => people.get(s) ?? board(s) ?? s
+// The name of somebody that stands alone.
+export const resident = text => { const [, who, you] = /^([^]*?)(（あなた）)?$/.exec(text); return (people.get(who) ?? who) + (you ? ' (you)' : '') }
+const marks = '★♪✓✉→▶●☆📷☗☖'
+// Whole, as a form with something put into it, or piece by piece. undefined: some of it is not known.
+function put(text, depth = 0) {
+  const s = plain(text), exact = lines.get(close(s)) ?? words[s]
+  if (exact !== undefined) return exact
+  if (!jp.test(s)) return s.replace(/。/g, '.').replace(/！/g, '!').replace(/？/g, '?').replace(/（/g, '(').replace(/）/g, ')').replace(/：/g, ': ').replace(/＋/g, '+')
+  const square = board(s)
+  if (square) return square
+  if (depth > 5) return undefined
+  const head = [...s][0], marked = marks.includes(head)
+  for (const { shape, en, kinds, first, core } of forms) {
+    if (marked && first !== head[0] || !s.includes(core)) continue
+    const m = shape.exec(s)
+    if (!m) continue
+    const parts = m.slice(1).map((v, i) => kinds[i] === '*' ? put(v, depth + 1) : kinds[i] === '@' ? name(v) : v)
+    if (parts.every(v => v !== undefined)) return one(en.replace(/\$(\d)/g, (_, n) => parts[n - 1]))
+  }
+  // As much as possible in front of a wide space: a name belongs to what it follows.
+  let wide = s.length
+  while ((wide = s.lastIndexOf('　', wide - 1)) > 0) {
+    const b = put(s.slice(wide + 1), depth + 1), a = b === undefined ? b : put(s.slice(0, wide), depth + 1)
+    if (a !== undefined) return a + '　' + b
+  }
+  if (marked) { const rest = put(s.slice(head.length), depth + 1); return rest === undefined ? rest : head + ' ' + rest }
+  for (const [by, glue] of [[/(?<=[。！？!?…♪])(?![。！？!?…」』）)♪])\s*/, ' '], [/(?=（)/, ' '], [/ ?[・／] ?/, ' ・ '], [/、/, ', '], [/ /, ' ']]) {
+    const list = s.split(by).filter(Boolean)
+    if (list.length < 2) continue
+    const said = list.map(v => put(v, depth + 1))
+    if (said.every(v => v !== undefined)) return said.join(glue)
+  }
+  const quote = /^[「『](.+)[」』]$/.exec(s)
+  if (quote) { const v = put(quote[1], depth + 1); return v && '“' + v + '”' }
+  if (/[。！]$/.test(s)) { const v = put(s.slice(0, -1), depth + 1); return v && v + (s.endsWith('。') ? '.' : '!') }
+  return undefined
+}
 const known = new Map()
 export function english(text) {
   const found = known.get(text)
   if (found !== undefined) return found
   const [, before, core, after] = /^([\s　]*)([^]*?)((?:　E|[　 ]→)?(?: [▾▴])?[\s　]*)$/.exec(text)
-  let out = core && /[ぁ-んァ-ヶ一-龠]/.test(core) ? words[core] : undefined
+  let out = core && /[ぁ-んァ-ヶ一-龠]/.test(core) ? words[core] ?? lines.get(close(core)) : undefined
   if (out === undefined && core) for (const [shape, say] of shapes) { const m = shape.exec(core); if (m) { out = say(...m.slice(1)); break } }
+  if (out === undefined && lines.size && core && jp.test(core)) out = put(core)
   const said = out === undefined ? text : before + out + after
   // Clocks and counters would fill it without end.
   if (known.size > 3000) known.clear()

@@ -1,5 +1,6 @@
 import { T, label } from './art.js'
 import { walls, categories, checkNote, lifetime, capacity } from './notices.js'
+import { t } from './language.js'
 
 const $ = id => document.getElementById(id)
 const distance = (p,w) => Math.hypot(p.x-w.x,p.z-w.z)
@@ -91,7 +92,7 @@ export function noticeBoard(player, panel, send, desk) {
       else {
         add(tools,'button','非表示',()=>hide(note.id))
         if (self) add(tools,'button','通報',()=>{
-          if (confirm('この伝言を通報して非表示にしますか？')) submit({act:'report',id:note.id})
+          if (confirm(t('この伝言を通報して非表示にしますか？'))) submit({act:'report',id:note.id})
         })
       }
     }

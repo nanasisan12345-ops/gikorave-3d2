@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { english, list } from '../src/english.js'
+import { english, learn, list, resident } from '../src/english.js'
+import town from '../src/english-town.js'
+import games from '../src/english-games.js'
 import { dayText, updates, updatesHtml } from '../src/updates.js'
 import { sections } from '../tools/guide-en.mjs'
 
@@ -63,4 +65,54 @@ test('neither the updates nor the English give away what is meant to be discover
   for (const word of ['赤い本', '隠し扉', '地下室', '宝箱', '隠しカセット', '裏技', '揺ら', '漁', 'ツボ', 'おつり口', 'すきま']) assert.ok(!told.includes(word), word)
   const abroad = (JSON.stringify(updates.map(u => u.en)) + JSON.stringify(Object.values(list)) + JSON.stringify(sections)).toLowerCase()
   for (const word of ['hidden door', 'hidden room', 'red book', 'secret door', 'basement', 'shake the', 'tilt', 'rummage', 'vase', 'coin return']) assert.ok(!abroad.includes(word), word)
+})
+
+// From here on with the long lists, as on a page shown in English.
+test('the long lists are well formed: one English for each line, and it uses what the Japanese holds', () => {
+  const seen = new Set()
+  for (const row of (town + games).split('\n')) {
+    if (!row || row.startsWith('//')) continue
+    const cut = row.indexOf(' | '), ja = row.slice(0, cut), en = row.slice(cut + 3)
+    assert.ok(cut > 0, row)
+    const held = ja.match(/[#*@]/g)?.length ?? 0
+    for (const [, n] of en.matchAll(/\$(\d)/g)) assert.ok(+n <= held || en.includes('$10'), row)
+    assert.ok(!jp.test(en), row)
+    seen.add(ja)
+  }
+  assert.ok(seen.size > 2500)
+})
+
+test('notices, shops and games are in English once the long lists are there', () => {
+  const found = 'まき貝を拾った！（はじめて）　港の雑貨店で1ポイ'
+  assert.equal(english(found), found)
+  learn(town)
+  learn(games)
+  const said = {
+    [found]: 'You found: Spiral shell! (your first)　1 Poi at Harbor General Store',
+    'ゲームカセット「すし積み」を拾った！　ハッカーのアジトのゲーム機で遊べます': 'You picked up the game cartridge “Sushi Stack”! Play it on the console in the Hackers\' Den',
+    '街角の自販機': 'Corner vending machine', '好きな飲み物をどうぞ。当たりが出たらもう1本！': 'Take any drink you like. Win and you get another one!',
+    '空いろソーダ': 'Sky soda', 'おつり口': 'Coin return', '下のすきま': 'Gap underneath',
+    '空いろソーダ を手に取った': 'You took a Sky soda', 'あと 3 口 ・ 当たりのもう1本あり': '3 sips left ・ you have another one',
+    'むぎに見てきたことを話す': 'Tell Mugi what you saw',
+    'しげ「竿は貸すよ。桟橋の先まで行って、海に向かって投げるんだ」': 'Shige: “I\'ll lend you a rod. Go to the end of the pier and cast towards the sea”',
+    '観戦中　王手　Alice の番　42手': 'Watching　Check　Alice\'s turn　42 moves', 'ヒント　▲７六歩。光っている駒を動かします。': 'Hint: ▲P 7-6. Move the shining piece.',
+    '1位！　120点': '1st place!　120 points', '5マス　カニ1匹': '5 squares　1 crab', 'メダル 1枚': '1 medal',
+  }
+  for (const [ja, en] of Object.entries(said)) assert.equal(english(ja), en)
+})
+
+test('names of visitors stay as they are, those of residents are written in Latin letters', () => {
+  assert.equal(english('みどりの番'), 'みどり\'s turn')
+  assert.equal(english('ボブの番'), 'Bob\'s turn')
+  assert.equal(english('花 から 50ポイもらった'), 'You received 50 Poi from 花')
+  assert.equal(english('歌う人　みどり　あと3秒'), 'Singing: みどり　3 s left')
+  assert.equal(resident('みどり（あなた）'), 'みどり (you)')
+  assert.equal(resident('むぎ'), 'Mugi')
+  assert.equal(english('ここにしか無い言葉'), 'ここにしか無い言葉')
+})
+
+test('the long lists keep quiet about what is meant to be discovered', () => {
+  // The vending machine shows these two buttons to everybody.
+  const told = (town + games).split('\n').filter(r => !r.startsWith('おつり口 | ') && !r.startsWith('下のすきま | ')).join('\n').toLowerCase()
+  for (const word of ['赤い本', '隠し扉', '地下室', '隠しカセット', '裏技', '揺ら', '漁', 'ツボ', '落とし物', 'すきま', 'hidden door', 'hidden room', 'red book', 'secret door', 'basement', 'shake the', 'tilt', 'rummage', 'vase', 'coin return']) assert.ok(!told.includes(word), word)
 })

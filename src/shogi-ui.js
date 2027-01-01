@@ -6,6 +6,7 @@ import { seated, sitDown } from './seating.js'
 import { Board, base, describe, dropOf, encode, fromOf, move, names, resign, square, start, startGame, toOf, upOf, PAWN } from './shogi.js'
 import { choose } from './shogi-mind.js'
 import { site, cw, cd, handSpot, moveTime } from './shogi-view.js'
+import { t as translate } from './language.js'
 
 const $ = id => document.getElementById(id)
 const tilt = .33
@@ -288,14 +289,14 @@ export function shogiUI({ world, board, player, online, panel, toast, prepare, s
     if (!session) return
     const { npc, me, id } = session, game = now()
     if (sure && !game.turn) return result()
-    if (sure && !npc && me && !confirm('対局を途中でやめますか？')) return
+    if (sure && !npc && me && !confirm(translate('対局を途中でやめますか？'))) return
     if (id && me) send('leave')
     release()
     if (sure && npc && game.ply) toast('続きは盤の「途中の対局」から指せます')
   }
   $('shogiExit').onclick = () => stop()
   $('shogiResign').onclick = () => {
-    if (!session?.me || !now().turn || !confirm('負けを認めて、対局を終えますか？')) return
+    if (!session?.me || !now().turn || !confirm(translate('負けを認めて、対局を終えますか？'))) return
     if (session.npc) update(resign(now(), session.me), null, '投了しました。')
     else pending = send('resign', { ply: now().ply })
   }
