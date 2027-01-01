@@ -15,8 +15,8 @@ export const plots = [
   { side: 'south', x: -38.5, use: 'camphor' }, { side: 'south', x: -31.2, use: 'lavender' },
   { side: 'south', x: bankSite.x, use: '銀行' },
   { side: 'south', x: -15.8, use: 'orchard' }, { side: 'south', x: -8.5, use: 'timber' },
-  { side: 'south', x: -1.2, use: 'stones' }, { side: 'south', x: 6.1, use: 'dune' },
 ]
+// East of them the south side is open: the place before the hotel (arrival in hotel-plan.js).
 export const plotSize = { wide: 7.3, deep: 7.6 }
 // The sand runs on past the harbour beach, below the end of the street, to the southern headland.
 // People walk seaward of the rope at x.

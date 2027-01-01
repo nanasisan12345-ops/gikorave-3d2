@@ -36,6 +36,9 @@ export function pickSeat(ground, ray) {
   }
   return closest
 }
+// Where chairs stand close to the way, a tap meant for the floor often lands on one. There (slot.calm) a tap
+// from afar only leads up to the chair; whoever stands still beside it sits down with the next one.
+export const walksUp = (slot, player, moving) => !!slot.calm && (moving || Math.min(distance(slot, player), slot.flank ? distance(slot.flank, player) : Infinity) > .9)
 const up = new Vector3(0, 1, 0)
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 

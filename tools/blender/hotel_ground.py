@@ -363,7 +363,7 @@ for b in K['benches']:
     a0, a1 = b['a0'], b['a1']; m = 'cognac'; n = round((a1-a0)*14); sweep(m,*FC,0,rprof(S_,S_+.60,.17,.45,.07),a0,a1,n,.28); sweep('walnut',*FC,0,[(S_+.08,.0),(S_+.64,.0),(S_+.64,.17),(S_+.08,.17)],a0+.07,a1-.07,n,0,False); k = round((a1-a0-.14)*2.6/.46)
     for i in range(k): w = (a1-a0-.14)/k; c = a0+.07+w*(i+.5); sweep(m,*FC,0,rprof(S_+.46,S_+.67,.42,.80,.06),c-w/2+.0025,c+w/2-.0025,3,.05)
     sweep('walnut',*FC,0,[(S_+.68,.0),(S_+.72,.0),(S_+.72,.82),(S_+.68,.82)],a0+.05,a1-.05,n,0,False); sweep('brass',*FC,0,[(S_+.63,.82),(S_+.74,.82),(S_+.74,.84),(S_+.63,.84)],a0+.05,a1-.05,n,0,False)
-for a,m in ((27,'velvet'),(50,'cream'),(95,'velvet'),(220,'cream'),(244,'velvet'),(268,'coral')): t = a*pi/180; pillow(m,FC[0]+(S_+.40)*cos(t),FC[1]+(S_+.40)*sin(t),.45,.13,.42,.36,t,.05)
+for a,m in ((91,'velvet'),(114,'cream'),(143,'velvet'),(213,'cream'),(242,'velvet'),(271,'coral')): t = a*pi/180; pillow(m,FC[0]+(S_+.40)*cos(t),FC[1]+(S_+.40)*sin(t),.45,.13,.42,.36,t,.05)
 for i,t in enumerate(K['sideTables']):
     x, y = t['u'], t['v']; lathe('brass',[(.13,0),(.13,.012),(.018,.03),(.018,.50),(.17,.51),(.17,.53),(0,.53)],x,y,0,14)
     if i%2: lathe('cream',[(.03,0),(.038,.07),(.03,.07)],x,y,.53,8)

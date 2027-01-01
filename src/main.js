@@ -91,7 +91,7 @@ import { showPrizes } from './prize-list.js'
 import { weatherTypes, seasons, japanCalendar } from './climate.js'
 import { japanTime, strikes, DayCycle, periods } from './daycycle.js'
 import { nearbySeat, occupied, sitDown, stepSeat } from './seating.js'
-import { pickSeat, seatRoute } from './seat-click.js'
+import { pickSeat, seatRoute, walksUp } from './seat-click.js'
 import { aiPanel } from './ai/panel.js'
 import { createLife, resumePatrol, visitPoint } from './ai/life.js'
 import { profiles, visits } from './ai/neighbors.js'
@@ -2114,10 +2114,12 @@ function clickWalk(x, y) {
     if (route.length) { route.at(-1).link = stand; return setPath(route) }
   }
   if (seat && seat.distance < radioDistance) {
+    const only = walksUp(seat.slot, player, path.length > 0 || keyboard.size > 0)
     path = []
     keyboard.clear()
     const result = seatRoute(ground, seat.slot, player, seatNeighbors())
     if (result.error) return toast(result.error)
+    if (only) delete result.route.at(-1).sit
     setPath(result.route)
     return
   }

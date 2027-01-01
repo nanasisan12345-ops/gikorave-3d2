@@ -39,7 +39,8 @@ const polar = (o, r, a) => [o.u + r * cos(a), o.v + r * sin(a)]
 for (const d of [85, 132, 180, 228, 275]) { const a = (57 + d) * deg; seat(...polar(sofa, .84, a), a, 'ソファー', .44, { forward: .74 }) }
 export const nook = { u: 4.35 * cos(3.135), v: 4.35 * sin(3.135) }
 export const wings = [[2.95, .25], [3.32, -.25]].map(([a, t]) => ({ u: 4.28 * cos(a), v: 4.28 * sin(a), a: a + PI + t, m: 'cream' }))
-// Four bays: two tables at the window and one round booth in each.
+// Four bays: two tables at the window in each, and a round booth in all but the first, which stays open
+// for those who come from the lobby. The booths keep close to the windows: the way along the counter is the main one.
 export const tables = [], tubs = [], booths = []
 for (let b = 0; b < 4; b++) {
   const g = glassAt(5.2 + 4.6 * b)
@@ -48,22 +49,23 @@ for (let b = 0; b < 4; b++) {
     tables.push(t)
     for (const s of [-1, 1]) { const a = half + s * 2.05, [u, v] = polar(t, .74, a); tubs.push({ u, v, a: a + PI + s * .35, by: (s < 0) === !j ? [u + s * .26, v - .7] : [u - s * .4975, v - (s > 0 && b ? .88 : .44)], m: ['navy', 'cream', 'coral', 'mossy'][(b + j) % 4] }) }
   }
-  booths.push({ u: 5 + 4.6 * (b + .5) + .05, v: .10, m: b % 2 ? 'cognac' : 'velvet' })
+  if (b) booths.push({ u: 5 + 4.6 * (b + .5) + .05, v: -.06 + .4 * b, m: b % 2 ? 'cognac' : 'velvet' })
 }
 for (const t of tubs) seat(t.u, t.v, t.a, '窓辺のいす', .47, { by: t.by })
 export const boothAngles = [PI + .35, 1.36 * PI, 1.64 * PI, 2 * PI - .35]
 // One slides in from the open side, which looks at the sea.
 for (const b of booths) for (const [i, a] of boothAngles.entries()) seat(...polar(b, .97, a), a + PI, '丸いボックス席', .45, { by: [b.u + (i < 2 ? -1.02 : 1.02), b.v + .78] })
-export const stools = Array.from({ length: 10 }, (_, i) => ({ u: kitchen.u0 + .75 + i * 1.32, v: -2.52, a: -half, m: i % 2 ? 'velvet' : 'cognac' }))
+export const stools = Array.from({ length: 10 }, (_, i) => ({ u: kitchen.u0 + .75 + i * 1.32, v: -2.66, a: -half, m: i % 2 ? 'velvet' : 'cognac' }))
 export const barStools = Array.from({ length: 6 }, (_, i) => { const a = half - .46 + .92 * i / 5, [u, v] = polar(bar, 4.42, a); return { u, v, a: a + PI, m: 'cognac' } })
 for (const w of wings) seat(w.u, w.v, w.a, 'ひじかけいす', .43, { forward: .80 })
 // Round the fire, and pairs of chairs that look out to sea.
-export const benches = [{ a0: 4 * deg, a1: 118 * deg, n: 5 }, { a0: 196 * deg, a1: 292 * deg, n: 4 }]
+// Both benches leave room at their ends: one goes round the fire on either side, to the bar and to the garden.
+export const benches = [{ a0: 84 * deg, a1: 150 * deg, n: 3 }, { a0: 204 * deg, a1: 280 * deg, n: 3 }]
 for (const { a0, a1, n } of benches) for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + .5) / n; seat(...polar(hearth, 2.34, a), a + PI, '火のそばのソファー', .45, { forward: .80 }) }
-export const sideTables = [27, 72, 220, 268].map(a => ({ u: hearth.u + 2.02 * cos(a * deg), v: hearth.v + 2.02 * sin(a * deg) }))
-export const pairs = [.20, .62, 1, 1.33].map((t, k) => {
+export const sideTables = [106, 128, 222, 262].map(a => ({ u: hearth.u + 2.02 * cos(a * deg), v: hearth.v + 2.02 * sin(a * deg) }))
+export const pairs = [[.20, 0], [.62, 1], [1.33, 3]].map(([t, k]) => {
   const [u, v] = ell(t, 1.15), a = half - t, at = (x, y) => ({ u: u + x * cos(a) - y * sin(a), v: v + x * sin(a) + y * cos(a) })
-  return { u, v, a, table: at(.12, 0), lamp: at(-.42, k % 2 ? 1.18 : -1.18), chairs: [-1, 1].map(s => ({ ...at(0, s * .62), a: a - s * .16, m: ['cream', 'mossy', 'cream', 'coral'][k], ...(k === 2 && s > 0 && { by: Object.values(at(-.05, 1.44)) }) })) }
+  return { u, v, a, table: at(.12, 0), lamp: at(-.42, k % 2 ? 1.18 : -1.18), chairs: [-1, 1].map(s => ({ ...at(0, s * .62), a: a - s * .16, m: ['cream', 'mossy', 'cream', 'coral'][k] })) }
 })
 for (const p of pairs) for (const c of p.chairs) seat(c.u, c.v, c.a, 'ひじかけいす', .43, { forward: -.86, by: c.by })
 for (const s of stools) seat(s.u, s.v, s.a, 'カウンター席', .73, { forward: -.74 })

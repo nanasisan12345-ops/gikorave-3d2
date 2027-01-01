@@ -19,6 +19,7 @@ const plan = await import('../src/hotel-ground-plan.js')
 const outside = await import('../src/hotel-plan.js')
 const { loadModel } = await import('../tools/model.mjs')
 const { createOrbit } = await import('../src/camera.js')
+const { walksUp } = await import('../src/seat-click.js')
 
 const group = new T.Group(), room = originRoom(group, rooms[hotelRoom]), { ground: g, start } = room
 const reach = (from, p) => { const r = g.route(from, p), end = r.at(-1) ?? from; return Math.hypot(end.x - p.x, end.z - p.z) < .1 && r.every(q => g.can(q.x, q.z, .24)) }
@@ -39,6 +40,23 @@ test('nobody walks through the glass, the drum, the desk, the kitchen, the fire 
   for (const [u, v] of [[0, -2.2], [0, .5], [14, -3.4], [14, -4.8], [18.6, -5.1], [27.42, -3.35], [29.7, -10.1], [14, 6], [24, -8], [-5.6, 0], [34, -4]]) { const p = spot(u, v); assert.ok(!g.can(p.x, p.z), u + ',' + v) }
   // The way from the lobby to the bar is wide enough for two.
   for (const [u, v] of [[5.3, .1], [9, -1.75], [14, -1.75], [20, -1.75], [23.4, -2]]) { const p = spot(u, v); assert.ok(g.can(p.x, p.z, .45), u + ',' + v) }
+})
+
+// Somebody who is r wide to each side still gets from a to b.
+const passes = (can, [u0, v0], [u1, v1], r) => {
+  const s = .1, id = (i, j) => i + ',' + j, at = (i, j) => can(u0 + i * s, v0 + j * s, r), end = id(Math.round((u1 - u0) / s), Math.round((v1 - v0) / s)), todo = [[0, 0]], seen = new Set([id(0, 0)])
+  if (!at(0, 0)) return false
+  for (const [i, j] of todo) { if (id(i, j) === end) return true; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = id(i + a, j + b); if (!seen.has(n) && at(i + a, j + b)) { seen.add(n); todo.push([i + a, j + b]) } } }
+  return false
+}
+test('the ways between the chairs are broad, and a tap on a chair from afar only leads up to it', () => {
+  const can = (u, v, r) => { const p = spot(u, v); return g.can(p.x, p.z, r) }
+  for (const [name, a, b] of [['along the counter', [4.6, -.9], [24, -1.5]], ['round the fire to the bar', [24, -1.2], [29.7, -8.6]], ['along the glass to the bar', [26, 1.4], [30.6, -5]]]) assert.ok(passes(can, a, b, .5), name)
+  const chair = g.seats[0], beside = { x: chair.x + .3, z: chair.z }, afar = { x: chair.x + 3, z: chair.z }
+  assert.ok(g.seats.every(s => s.calm))
+  assert.ok(walksUp(chair, afar, false) && walksUp(chair, beside, true), 'only walks')
+  assert.ok(!walksUp(chair, beside, false), 'sits down')
+  assert.ok(!walksUp({ ...chair, calm: false }, afar, true), 'elsewhere one tap is enough')
 })
 
 test('the eye stays below the ceilings', () => {

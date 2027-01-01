@@ -286,6 +286,11 @@ export class Ground {
       const tx = nx-x*inward, tz = nz-z*inward
       if (go(tx, tz)) return Math.hypot(tx-ox,tz-oz)
     }
+    // The edges of the hotel stand askew or are curves: glide along them instead of stopping.
+    if (this.outline || onHotel(ox, oz)) for (const turn of [.2, .4, .7, 1.05]) for (const s of [turn, -turn]) {
+      const c = Math.cos(s) ** 2, k = Math.sin(s) * Math.cos(s)
+      if (go(ox + dx * c - dz * k, oz + dz * c + dx * k)) return Math.hypot(p.x - ox, p.z - oz)
+    }
     go(p.x + dx, p.z)
     go(p.x, p.z + dz)
     return Math.hypot(p.x - ox, p.z - oz)

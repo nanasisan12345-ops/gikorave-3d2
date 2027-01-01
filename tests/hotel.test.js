@@ -40,6 +40,38 @@ test('one walks from the street, the beach and the fountain to every part of the
   for (const [u, v] of [[0, 0], [12, -3], [20, -8], [18, 17.4], [16, 11.2], [40, 20]]) { const p = toTown(u, v); assert.ok(!g.can(p.x, p.z), u + ',' + v) }
 })
 
+// Somebody who is r wide to each side still gets from a to b.
+const passes = (can, [u0, v0], [u1, v1], r) => {
+  const s = .1, id = (i, j) => i + ',' + j, at = (i, j) => can(u0 + i * s, v0 + j * s, r), end = id(Math.round((u1 - u0) / s), Math.round((v1 - v0) / s)), todo = [[0, 0]], seen = new Set([id(0, 0)])
+  if (!at(0, 0)) return false
+  for (const [i, j] of todo) { if (id(i, j) === end) return true; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = id(i + a, j + b); if (!seen.has(n) && at(i + a, j + b)) { seen.add(n); todo.push([i + a, j + b]) } } }
+  return false
+}
+test('there is room to stroll round the pool, over the stones and past the pavilions', () => {
+  const can = (u, v, r) => { const p = toTown(u, v); return g.can(p.x, p.z, r) }
+  for (const [name, a, b] of [['the pool, all along', [7, 15.5], [31, 15.4]], ['its west end', [7.2, 15.5], [7.2, 18.6]], ['the first stones', [10.8, 5.4], [10.8, 15.4]], ['the second stones', [20.9, 6.4], [20.9, 15.4]]]) assert.ok(passes(can, a, b, .55), name)
+  assert.ok(passes(can, [30.4, 15.4], [34.4, 2.6], .4), 'the lawn and the pavilions')
+})
+
+test('the entrance is wide open to the south street', () => {
+  const can = (x, z, r) => g.can(x, z, r)
+  // Straight from the roadway to the steps, ten metres of free paving side by side.
+  for (let x = -.9; x <= 8.7; x += .4) for (let z = 66; z < 76.8; z += .2) assert.ok(can(x, z, .3) || Math.hypot(x - 9.2, z - 67.65) < .8, x.toFixed(1) + ',' + z.toFixed(1))
+  const door = toTown(...portPoint(0, -2.2)), street = { x: 4.8, z: 65 }, line = g.route(street, door)
+  assert.ok(way(street, door) && way(door, street))
+  assert.ok(line.every(p => Math.abs(p.x - 4.4) < 1.6), 'straight ahead')
+  assert.ok(passes(can, [4.8, 65.2], [4.2, 79], .7))
+  // It is the street until the drive begins, for the server too.
+  assert.equal(roomAt(4, 72), 'street'); assert.equal(roomAt(4.2, 79), 'sea'); assert.equal(height(4, 72), 0)
+  assert.ok(rideable({ x: 4, z: 72, room: 'street' }))
+})
+
+test('nobody gets stuck at the edge of the stepping stones or of the pool', () => {
+  const walk = (u, v, a, seconds = 4) => { const p = { ...toTown(u, v), room: 'sea' }, d = toTown(Math.sin(a), Math.cos(a)), o = toTown(0, 0); for (let i = 0; i < seconds * 50; i++) g.advance(p, (d.x - o.x) * .0736, (d.z - o.z) * .0736); return plan.toHouse(p.x, p.z) }
+  for (const u of [10.2, 10.8, 11.4, 20.3, 20.9, 21.5]) for (const a of [-.45, -.25, 0, .25, .45]) { const at = walk(u, 6.9, a); assert.ok(at.v > 13, [u, a, at.u.toFixed(1), at.v.toFixed(1)].join()) }
+  for (const a of [1.2, 1.4, 1.57]) assert.ok(walk(8.2, 15.2, a, 7).u > 24, 'along the pool ' + a)
+})
+
 test('the steps lead up to the door without a seam', () => {
   const a = 118 * Math.PI / 180
   for (let q = 7; q < 9; q += .02) for (const b of [-1.5, -.6, 0, .6, 1.5]) { const p = toTown(q * Math.cos(a) - b * Math.sin(a), q * Math.sin(a) + b * Math.cos(a)); assert.ok(g.can(p.x, p.z), q.toFixed(2) + ' ' + b) }

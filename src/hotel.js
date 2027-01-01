@@ -1,12 +1,12 @@
 // The hotel by the sea on the southern headland, from outside: the house, its garden and its water.
 // The models and the light of their lamps come from tools/blender/hotel.py, every place from hotel-plan.js.
-import { T, Kit, half, pools } from './art.js'
+import { T, Kit, half, label, pools } from './art.js'
 import { richGeometry, richMaterial, richUnion } from './rich.js'
 import { keen, townLit } from './night-light.js'
 import { outdoors } from './bicycle-model.js'
 import { chance } from './woods.js'
 import { height } from './town.js'
-import { areas, benches, cabanas, deckLevel, edge, facing, fire, floor, front, land, lampPosts, loungers, mirror, over, palms, plan, pool, port, portPoint, round, row, site, slopes, toHouse, toTown, tower, walk, wayLamps } from './hotel-plan.js'
+import { areas, arrival, benches, cabanas, deckLevel, edge, facing, fire, floor, front, land, lampPosts, loungers, mirror, over, palms, plan, pool, port, portPoint, round, row, site, slopes, toHouse, toTown, tower, walk, wayLamps } from './hotel-plan.js'
 import { exits } from './hotel-ground-plan.js'
 import { arrivals } from './hotel-hall.js'
 
@@ -116,7 +116,7 @@ function water(outline, still, own) {
       // Light plays on the tiles; after dark lamps burn under water.
       vec2 q=p*1.35;q+=.6*vec2(sin(q.y*1.3+time*.8),cos(q.x*1.1-time*.7));
       float net=1.-abs(2.*wNoise(q*1.6+time*.35)-1.);net*=1.-abs(2.*wNoise(q*2.1-time*.31+5.)-1.);
-      float lampRow=exp(-pow(abs(fract(p.x*.5+.1)-.5)*3.2,2.))*exp(-pow((p.y+17.4)*.42,2.));
+      float lampRow=exp(-pow(abs(fract(p.x*.5+.1)-.5)*3.2,2.))*exp(-pow((p.y+18.2)*.42,2.));
       vec3 deep=mix(vec3(.05,.60,.72),vec3(.02,.17,.27),night);
       vec3 col=deep+vec3(.55,.75,.62)*pow(net,5.)*(1.-night)*.9+evening*mix(vec3(.05,.42,.50),vec3(.35,.95,.95),lampRow)*(.45+.35*pow(net,3.)+.45*lampRow)*night;
       col=mix(col,sky,.06+.75*slant);
@@ -168,8 +168,14 @@ export function greenery() {
   const bed = (u, v, s = 1) => { const k = chance(u, v, 3); put(k < .4 ? 'bush' : k < .62 ? 'bloom' : k < .85 ? 'tuft' : 'trail', u, v, .24 * s, s * (.8 + .4 * chance(u, v, 4))) }
   const free = u => slopes.every(s => Math.abs(s.from[0] - u) > s.half + .35 || s.door || s.beach)
   for (let u = 7; u < 28; u += .68) if (free(u)) bed(u, 7.45 + (u > 9.6 ? .28 : 0) + (u - 7) * .062 + .25 * chance(u, 1), .72)
-  for (const [u, v] of [[4.4, 9.4], [4.7, 10.6], [5.3, 9.2], [5.1, 11.6], [28.9, 9.7], [29.5, 11.2], [30.2, 9.4], [28.8, 12], [31, 10.8], [-6.4, 13.6], [-7.6, 12.6], [-8.6, 13.1], [-10.2, 12.6], [-10.6, 14.2], [-9, 14.4], [-12.6, 9], [-12.1, 7.6], [-12.8, 6.4], [35.2, -9.2], [36.8, -7.4], [37.6, -9.6], [36.2, -10.8], [34.4, -11.5], [33, -13.4], [14, -14.6], [17, -14.2], [20, -14.8], [23, -14.4], [26, -14.7], [29, -14.6], [8, -14.2], [11, -14.8]]) bed(u, v, 1.35)
-  for (const p of palms) { for (let i = 0; i < 4; i++) bed(p.u + .55 * cos(i * 1.6 + p.u), p.v + .55 * sin(i * 1.6 + p.u), .8) }
+  for (const [u, v] of [[4.4, 9.4], [4.7, 10.6], [5.3, 9.2], [5.1, 11.6], [28.9, 9.7], [29.5, 11.2], [30.2, 9.4], [28.8, 12], [31, 10.8], [35.2, -9.2], [36.8, -7.4], [37.6, -9.6], [36.2, -10.8], [34.4, -11.5], [33, -13.4], [14, -14.6], [17, -14.2], [20, -14.8], [23, -14.4], [26, -14.7], [29, -14.6], [8, -14.2], [11, -14.8]]) bed(u, v, 1.35)
+  // The raised beds before the entrance; the stone with the name stays free.
+  for (const { x, z, w, d } of arrival.beds) for (let b = .45; b < d - .3; b += .6) for (let a = .35; a < w - .25; a += .68) {
+    if (w > 2 && b < 1.1) continue
+    const p = toHouse(x - w / 2 + a + .2 * chance(a + x, b), z - d / 2 + b), t = chance(p.u, p.v, 3)
+    put(t < .34 ? 'bush' : t < .66 ? 'bloom' : t < .88 ? 'tuft' : 'trail', p.u, p.v, .56, .62 + .3 * chance(p.u, p.v, 4))
+  }
+  for (const p of palms) { if (p.raised) continue; for (let i = 0; i < 4; i++) bed(p.u + .55 * cos(i * 1.6 + p.u), p.v + .55 * sin(i * 1.6 + p.u), .8) }
   for (const s of [-1, 1]) { const [u, v] = portPoint(s * 3.7, -1.45); put('bush', u, v, .82, .95); put('tuft', u, v, .8, 1) }
   return out
 }
@@ -261,7 +267,7 @@ export function hotel(town, g, outside) {
     root.add(mesh)
     return mesh
   }
-  const floors = [sheet(land, 0), sheet(plan.way, 0), sheet(plan.deck, deckLevel), sheet(plan.terrace, floor), sheet(plan.base, floor), sheet(plan.steps, -.3)]
+  const floors = [sheet(land, 0), sheet(plan.fore, 0), sheet(plan.way, 0), sheet(plan.deck, deckLevel), sheet(plan.terrace, floor), sheet(plan.base, floor), sheet(plan.steps, -.3)]
   const post = (u, v, r, h, y = 0) => { const p = toTown(u, v); g.round(p.x, p.z, r, h, y) }
   for (const p of [-4.7, 4.7]) for (const q of [-2.4, 2.4]) post(...portPoint(p, q), .52, 4.6)
   for (const s of [-1, 1]) post(...portPoint(s * 3.7, -1.45), .42, 1.3)
@@ -290,7 +296,7 @@ export function hotel(town, g, outside) {
   { const p = portPoint(0, 0), t = toTown(...p); g.overhead(t.x, t.z, 12, 7.2, .6, 4.5) }
 
   // ---- Seats, after all those of the town: loungers by the pool, the beds of the pavilions, benches on the way.
-  const seat = (u, v, a, more) => { const c = toTown(u, v); g.seat({ x: c.x, z: c.z, dir: facing(a), ...more }) }
+  const seat = (u, v, a, more) => { const c = toTown(u, v); g.seat({ x: c.x, z: c.z, dir: facing(a), ...more }); g.seats.at(-1).calm = true }
   for (const { u, v, side } of loungers) for (const s of [-1, 1]) seat(u + s * .5, v, 0, { kind: 'デッキチェア', height: .36, forward: 1.55, recline: true, flank: toTown(u + (side || s) * 1.28, v), viewSide: s })
   for (const { u, v, a, side } of cabanas) for (const s of [-1, 1]) seat(u + cos(a) * s * .5, v - sin(a) * s * .5, a, { kind: '東屋のソファ', height: .56, forward: 1.62, recline: true, flank: toTown(u + cos(a) * (side || s) * 1.5 + sin(a) * .3, v - sin(a) * (side || s) * 1.5 + cos(a) * .3), viewSide: s })
   for (const { x, z } of benches) { g.block(x, z, .5, 1.9, .43, 0); g.seat({ x, z, dir: half, spacing: .9, kind: 'ベンチ', height: .43, capacity: 2 }) }
@@ -302,6 +308,10 @@ export function hotel(town, g, outside) {
   })
   // Whoever walks here after dark is lit by the same lamps as the stones; they are entered in the map of the town.
   const lampAt = (u, v, w, opacity, color = 0xffbe7a) => { const p = toTown(u, v); pools.push({ root: k.root, at: new T.Vector3(p.x, height(p.x, p.z), p.z), w, d: w, color, opacity }) }
+  const name = arrival.beds[0]
+  k.plane(name.x, .80, name.z - 2.47, 2.2, .52, label('海のホテル', '#4a3826', '#d8ccb6', 84), PI)
+  k.glow(name.x, .8, name.z - 2.7, 3, 0xffc880, .25)
+  lampAt(...portPoint(0, 8), 15, .6)
   lampAt(...portPoint(0, 0), 17, .85); lampAt(0, 0, 21, .6); for (const u of [8, 14, 20, 26]) lampAt(u, 6.4, 10, .62); lampAt(33, .5, 12, .5)
   for (const { u, v } of lampPosts) lampAt(u, v, 6, .42)
   for (const { x, z } of wayLamps) { const p = toHouse(x, z); lampAt(p.u, p.v, 6, .5) }
