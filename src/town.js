@@ -245,7 +245,7 @@ export class Ground {
     if (x > 20 && z > 8 && inInlet(x, z, r)) return false
     // A long room reaches past the back of the school yard, so it goes by its own bounds.
     if (this.bounds || z < -80)
-      return (inPassage(this.flight,x,z,r) || onBalcony(this.balcony,x,z,r) || Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r) && !this.solids.some(blocked)
+      return (inPassage(this.flight,x,z,r) || onBalcony(this.balcony,x,z,r) || Math.abs(x) < (this.bounds?.x ?? 6.4) - r && Math.abs(z + 90) < (this.bounds?.z ?? 5.97) - r && (!this.outline || this.outline(x, z, r))) && !this.solids.some(blocked)
     const town = (x >= -35 + r && x <= 10.01 && z >= -31 + r && z <= 45 - r) ||
       (x >= -31.48 + r && x <= 4.02 - r && z >= schoolLine + r && z <= -30) || (x < -30 && inShrine(x, z, r)) || inLane(x, z, r) || inSouth(x, z, r)
     const path = x >= 4.75 && x < 14.5 && z > 1.35 + r && z < 5.15 - r
@@ -337,15 +337,16 @@ export class Ground {
       at=next
     }
     // More than the rows from the school yard to the south street, or two places share a key.
-    const key = (x, z) => x * 512 + z,
+    // A room full of round furniture brings a finer grid and an outline of its own.
+    const cell = this.cell ?? .5, key = (x, z) => x * 512 + z,
       // The roof of the bar has a grid of its own, so nobody below is sent up to it.
       g = islet ? (this.islandGrid ??= new Map()) : roof ? (this.roofGrid ??= new Map()) : (this.grid ??= new Map())
-    const room = this.bounds, indoor = !!room || from.z < -80, far = Math.ceil(Math.max(9, room?.z ?? 0) * 2)
+    const room = this.bounds, indoor = !!room || from.z < -80, far = Math.ceil(Math.max(9, room?.z ?? 0) / cell), wide = Math.max(12 / cell, Math.floor((room?.x ?? 0) / cell)), mid = -90 / cell
     if (!g.size)
-      for (let i = islet ? 95 : indoor ? -24 : -160; i <= (islet ? 125 : indoor ? 25 : 89); i++)
-        for (let j = islet ? -68 : indoor ? Math.min(-180-far,this.flight?-206:-198) : -158; j <= (islet ? -27 : indoor ? far-180 : i >= -42 ? 232 : 146); j++) {
-          const x = i * 0.5,
-            z = j * 0.5
+      for (let i = islet ? 95 : indoor ? -wide : -160; i <= (islet ? 125 : indoor ? wide + 1 : 89); i++)
+        for (let j = islet ? -68 : indoor ? Math.min(mid-far,this.flight?-206:mid-9/cell) : -158; j <= (islet ? -27 : indoor ? far+mid : i >= -42 ? 232 : 146); j++) {
+          const x = i * cell,
+            z = j * cell
           if (onDeck(x, z) === roof && this.can(x, z, 0.36)) g.set(key(i, j), { i, j, x, z, y: height(x, z) })
           // The lower floor has nodes of its own beside those of the lookout.
           if (!islet && !roof && !indoor && this.can(x, z, .36, true) && inTunnel(x, z)) g.set(key(i, j) + .25, { i, j, x, z, y: tunnel.level, under: true })
