@@ -61,6 +61,7 @@ function shell(p, updates) {
   for (const [u, v, r, h] of plan.rounds) { const q = spot(u, v); g.round(q.x, q.z, r, h, 0) }
   for (const [u0, u1, v0, v1, h] of plan.boxes) { const q = spot((u0 + u1) / 2, (v0 + v1) / 2); g.block(q.x, q.z, u1 - u0, v1 - v0, h, 0) }
   for (const [u0, v0, u1, v1, y0, y1] of plan.screens) { const a = spot(u0, v0), b = spot(u1, v1); g.overhead((a.x + b.x) / 2, (a.z + b.z) / 2, hypot(b.x - a.x, b.z - a.z), .08, y1 - y0, y0, atan2(b.z - a.z, b.x - a.x)) }
+  for (const [u0, u1, v0, v1, y0, y1] of plan.slabs) { const q = spot((u0 + u1) / 2, (v0 + v1) / 2); g.overhead(q.x, q.z, u1 - u0, v1 - v0, y1 - y0, y0) }
   for (const s of plan.seats) {
     const q = spot(s.u, s.v)
     g.seat({ x: q.x, z: q.z, dir: plan.dirOf(s.a), kind: s.kind, height: s.height, ...(s.forward && { forward: s.forward }) })

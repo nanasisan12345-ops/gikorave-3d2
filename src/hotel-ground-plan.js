@@ -157,6 +157,10 @@ screens.push([end, -5.95, 6, -5.95, 0, H], [3.3, -2.6, 6, -2.6, 0, H], [6.05, -2
 // The hood over the fire.
 for (const [x, y] of [[.85, 0], [0, .85]]) screens.push([hearth.u - x, hearth.v - y, hearth.u + x, hearth.v + y, 1.7, H])
 
+// What lies overhead and stops the camera: [u0, u1, v0, v1, bottom, top]. The passage of the first floor
+// before the lifts, and the ceilings of the long rooms.
+export const slabs = [[2.3, 5.25, -2.4, -.9, 3.64, 5], [5.3, 23, -6, 4.5, 3, 4.6], [23, 34, -12.4, 4.6, H, 4.6]]
+
 // The hand over a lift shows on which floor it is, the same for everybody: it rests, then goes to the next one.
 export function liftFloor(ms, k) {
   const step = 19000, t = ms / step + k * .41, n = floor(t), f = t - n, stop = i => { const x = sin((i + k * 57) * 91.7) * 4375.85; return 1 + floor((x - floor(x)) * 5) }

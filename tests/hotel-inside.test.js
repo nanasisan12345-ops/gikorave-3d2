@@ -18,6 +18,7 @@ const { placeFor } = await import('../src/bar-plan.js')
 const plan = await import('../src/hotel-ground-plan.js')
 const outside = await import('../src/hotel-plan.js')
 const { loadModel } = await import('../tools/model.mjs')
+const { createOrbit } = await import('../src/camera.js')
 
 const group = new T.Group(), room = originRoom(group, rooms[hotelRoom]), { ground: g, start } = room
 const reach = (from, p) => { const r = g.route(from, p), end = r.at(-1) ?? from; return Math.hypot(end.x - p.x, end.z - p.z) < .1 && r.every(q => g.can(q.x, q.z, .24)) }
@@ -44,6 +45,24 @@ test('the eye stays below the ceilings', () => {
   const high = (u, v) => { const p = spot(u, v); return room.above(p.x, p.z) }
   assert.ok(high(-1, 2) > 6 && high(-1, 2) < plan.lobby.top)
   assert.ok(high(14, 0) < plan.H && high(28, -4) < plan.H)
+})
+
+test('the camera never leaves through a ceiling or into the gallery, however it is turned', () => {
+  let views = 0, shortest = 9
+  const look = new T.Vector3(), eye = new T.Vector3(), from = []
+  for (let u = -5; u < 33; u += .7) for (let v = -12; v < 5; v += .7) { const p = spot(u, v); if (g.can(p.x, p.z, .24)) from.push([u, v, p]) }
+  for (const [u, v] of [[4.02, -1.6], [4.65, -1.6], [5.28, -1.6], [5.7, -1.9]]) from.push([u, v, spot(u, v)])
+  for (const [u, v, p] of from) for (const pitch of [.05, .6]) for (const zoom of [4, 6.3]) for (let i = 0; i < 12; i++) {
+    const yaw = i * Math.PI / 6, run = zoom * Math.cos(pitch)
+    look.set(p.x, 1.1, p.z)
+    eye.set(p.x + Math.sin(yaw) * run, Math.min(1.2 + zoom * Math.sin(pitch), room.above(p.x, p.z)), p.z + Math.cos(yaw) * run)
+    createOrbit()(g, look, eye, .016)
+    const at = plan.fromRoom(eye.x, eye.z + 90), told = [u, v, pitch, zoom, i].map(n => +n.toFixed(2)) + ' -> ' + [at.u, at.v, eye.y].map(n => n.toFixed(2))
+    for (const [u0, u1, v0, v1, y0] of plan.slabs) assert.ok(!(at.u > u0 && at.u < u1 && at.v > v0 && at.v < v1 && eye.y > y0), told)
+    views++
+    shortest = Math.min(shortest, eye.distanceTo(look))
+  }
+  assert.ok(views > 10000 && shortest > .9, views + ' views, the nearest ' + shortest.toFixed(2))
 })
 
 test('the same doors stand outside, and whoever leaves stands on the terrace', () => {
