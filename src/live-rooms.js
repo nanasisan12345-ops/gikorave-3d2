@@ -19,6 +19,9 @@ export const venues = [
   { id: 'door90', name: 'カラオケボックス', door: 'カラオケボックス', speakers: true },
 ].map((v) => ({ ...v, channels: channelCounts[v.name] }))
 export const venue = (id) => venues.find((v) => v.id === id)
+// Pictures are resting for now: they need more of the free relay than the town has, and nobody can look
+// after what is shown. Everything for them is still there; `true` brings them back, here and in the Worker.
+export const videoAllowed = false
 export const viewerLimit = (video) => video ? 5 : 20
 export const audioRate = 64000
 export const videoRate = 640000

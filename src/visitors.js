@@ -152,6 +152,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
         other.person.gesture = { id: kind, start: clock }
       }
     },
+    target: (id) => others.get(id)?.target,
     find: (id) => others.get(id)?.target.room === room ? others.get(id).person : null,
     position(id) {
       const pose = others.get(id)?.target

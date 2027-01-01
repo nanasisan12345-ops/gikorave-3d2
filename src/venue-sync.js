@@ -1,13 +1,16 @@
 import { venues, lead, endsAt, programAt, validProgram } from './venue-program.js'
-import { driftLimit } from './audio-recovery.js'
+import { driftLimit } from './audio-limits.js'
+import { canReach } from './track-source.js'
 
 export { driftLimit }
 
 // Keep the initial seek inside the play gesture. Recheck after loading because
-// fetching a distant byte range can take seconds on a phone.
+// fetching a distant byte range can take seconds on a phone. The answer is `false` when the song
+// would jump back to its beginning instead: then it has to be loaded anew.
 export function alignAudio(audio, target, tolerance = driftLimit) {
   if (!audio || audio.seeking || audio.ended || !Number.isFinite(target)) return
   if (Math.abs(audio.currentTime - target) <= tolerance) return
+  if (!canReach(audio, target)) return audio.fixed ? undefined : false
   try {
     audio.currentTime = Math.max(0, target)
   } catch {
@@ -90,7 +93,7 @@ export class VenueSync {
         } catch {}
       }
       if (song.id !== old.id || song.start !== old.start) channel.change()
-      else alignAudio(channel.audio(), channel.position())
+      else if (alignAudio(channel.audio(), channel.position()) === false) channel.change()
       wait = Math.min(wait, endsAt(song) - now)
     }
     this.timer = setTimeout(() => this.refresh(), Math.max(10, wait))

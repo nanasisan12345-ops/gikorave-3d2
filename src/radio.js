@@ -78,7 +78,7 @@ export class HillRadio {
         else this.next()
       }
       audio.onerror = fail
-      audio.src = this.track.src
+      if (!this.channel) audio.src = this.track.src
       this.render()
       const started = () => {
         if (this.audio !== audio || this.playing) return
@@ -87,7 +87,7 @@ export class HillRadio {
       }
       if (this.channel) {
         this.recovery = new AudioRecovery(audio, this.channel, ctx,
-          () => !this.music.volume || !this.volume, started)
+          () => !this.music.volume || !this.volume, started, this.track.src)
         this.recovery.onBlocked = blocked => {
           this.failure = blocked ? retryHint : ''
           this.render()

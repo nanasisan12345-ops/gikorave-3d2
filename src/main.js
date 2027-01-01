@@ -70,7 +70,12 @@ import { piano, pianos, isPiano, pianoNear, gate, wheel } from './attractions.js
 import { streetPiano } from './street-piano.js'
 import { seasideVisit } from './seaside-visit.js'
 import { atPier, pierRecital, seatsOfPier } from './recital.js'
-import { createOrbit } from './camera.js'
+import { createOrbit, createSight } from './camera.js'
+import { bikesLeft } from './bikes-left.js'
+import { headcount } from './headcount.js'
+import { language, setLanguage, source, startLanguage } from './language.js'
+import { updatesHtml } from './updates.js'
+import { atHand } from './at-hand.js'
 import { createSteering } from './steering.js'
 import { pickSleeve } from './sleeves.js'
 import { station } from './station.js'
@@ -297,7 +302,7 @@ const {
   refresh: refreshAI,
 } = aiPanel(
   () => ({
-    place: $('where').textContent,
+    place: source($('where')),
     weather: climate.weather,
     timeOfDay: period(),
     period: period() + '・ゲーム内は' + climate.season + 'の' + climate.weather,
@@ -437,6 +442,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   peersChanged: () => { matches.peersChanged(); shogi.peersChanged() },
   drink: (m, name) => street.receive(m, name),
   tandem: m => cycle.receive(m),
+  bikes: { connect: (...args) => stood.connect(...args), disconnect: () => stood.disconnect(), receive: m => stood.receive(m) },
   view,
   music: programs,
   toast,
@@ -565,7 +571,8 @@ const picker = avatarPicker(player, robe, worn), openCloset = closet(player, pan
 const barAudio=()=>{if(music.volume)music.unlock();return music.ctx},barLevel=()=>music.mutedByUser?0:music.volume
 const barman=()=>keepers.people.find(p=>p.indoor&&!p.hidden)
 const glasses=barDrinks({player,sound:barAudio,volume:barLevel,keeper:barman})
-const cycle=cycling({player,world,toast,audio:barAudio,volume:barLevel,halt(){path=[];keyboard.clear();ring.visible=false},online:onlineChat})
+const stood=bikesLeft({root:outside,world,toast:(...a)=>toast(...a),send:m=>onlineChat.bikes(m)})
+const cycle=cycling({left:stood,player,world,toast,audio:barAudio,volume:barLevel,halt(){path=[];keyboard.clear();ring.visible=false},online:onlineChat})
 const tipsy=tipsyView({player,panel,modal,toast,sound:()=>glasses.sound})
 const shopsUI=shopPlay(player,panel,modal,toast,()=>time,openCloset,()=>music.mutedByUser?0:music.volume,visitRoom,hidden,{left:()=>worksLeft(ownPurse,'helping',ownPurse.now()),paid:right=>paidFor('helping',right),plates:()=>ownPurse.kobans,sell:()=>ownPurse.sell()},{
   busy:glasses.busy,clear:glasses.clear,enough:()=>tipsy.state.enough,sober:()=>!tipsy.state.stage,keeper:()=>barman()?.name??'店員',
@@ -640,7 +647,7 @@ world.doors.push({x:startLine+1.1,z:laneAt(1.5),yaw:Math.PI/2,radius:2.3,reach:2
 const sea = seaBook({ panel, modal, toast, wallet: () => ownPurse, renderer, keeper: () => keepers.people.find(p => p.indoor && !p.hidden)?.name ?? clerk?.name ?? '店員' })
 const rod = fishing({ root: outside, player, toast, books: sea, wallet: () => ownPurse, busy: () => modal.open || photo.active() || busyTable() || !!scope || player.gallery,
   audio: () => { if (music.volume) music.unlock(); return music.ctx }, volume: () => music.mutedByUser ? 0 : music.volume,
-  view: { get: () => [yaw, pitch, zoom], set: ([a, b, c]) => { yaw = a; pitch = b; zoom = c } },
+  view: { get: () => [yaw, pitch, zoom], set: ([a, b, c]) => { yaw = a; pitch = b; zoom = c; cut = true } },
   halt() { path = []; keyboard.clear(); ring.visible = false },
   poles: () => world.solids.filter(b => b.radius < .5 && b.h - b.base > 2.2),
   // How much of the way from the visitor to a camera on that side is open.
@@ -802,6 +809,17 @@ const enter = () => {
   chat.clear()
 }
 $('enter').onclick = enter
+const showUpdates = () => panel('更新情報', updatesHtml(language()))
+$('entryUpdates').onclick = showUpdates
+// The button names the other language, in that language.
+function otherLanguage() {
+  const en = language() === 'en'
+  $('entryLanguage').textContent = en ? '日本語' : 'English'
+  $('entryLanguage').lang = en ? 'ja' : 'en'
+}
+$('entryLanguage').onclick = () => { setLanguage(language() === 'en' ? 'ja' : 'en'); otherLanguage() }
+startLanguage()
+otherLanguage()
 function returnToArrival(rename) {
   stopScope()
   seaside.reset()
@@ -816,6 +834,7 @@ function returnToArrival(rename) {
   $('tipsyVeil').hidden = $('tipsyTag').hidden = true
   modal.close()
   if (inside) leaveShop()
+  cycle.off('', true)
   moveDoor(0, 13, 0, 'street')
   yaw = 0.04
   pitch = 0.164
@@ -854,6 +873,7 @@ function go(dest) {
 
   Object.assign(player, { x: dest.x, z: dest.z, dir: dest.yaw, room: dest.id, action: 'idle', swim:undefined, under:!!dest.under })
   path = []
+  cut = true
   const portraitHill = dest.id === 'hill' && camera.aspect < 0.8
   yaw = dest.yaw - (portraitHill ? 0.062 : 0)
   pitch = { hill: 0.107, stairs: 0.137, club: 0.139, plaza: 0.061, arcade: 0.165, sea: 0.107, street: 0.21, jinja: .19 }[
@@ -879,10 +899,36 @@ function go(dest) {
   updateZone()
   chat.clear()
 }
+// Who is where, in the two lists of places. Kept up to date for as long as one of them is open.
+function countPlaces() {
+  const spots = document.querySelectorAll('#contents .dest em, #contents [data-room] em, #indoorList em')
+  if (!spots.length) return
+  const now = headcount([...(playing ? [{ id: 'me', room: inside ? place : player.room, at: inside ? null : player }] : []), ...onlineChat.people()], onlineChat.hosts())
+  const words = ({ players, live }) => players + '人' + (live ? '・配信中 ' + live + '人' : '')
+  const show = (el, text, busy, live) => {
+    if (el.textContent !== text) el.textContent = text
+    el.classList.toggle('busy', busy)
+    el.classList.toggle('onAir', live)
+  }
+  const hiddenRoom = key => key.startsWith('door') && unlisted.has(key.slice(4) - 60)
+  const sum = keys => keys.map(now.of).reduce((a, b) => ({ players: a.players + b.players, live: a.live + b.live }), { players: 0, live: 0 })
+  document.querySelectorAll('#contents .dest').forEach((b, i) => {
+    const p = destinations[i], n = now.of(p), npc = npcs.filter(n => destinationOf(n) === p && !n.hidden).length
+    show(b.querySelector('em'), (playing && !inside && p === destinationOf(player) ? '現在地　' : '') + words(n) + '　NPC ' + npc, n.players > 0, n.live > 0)
+  })
+  document.querySelectorAll('#contents [data-room]').forEach(b => {
+    const n = now.of('door' + (60 + +b.dataset.room))
+    show(b.querySelector('em'), words(n), n.players > 0, n.live > 0)
+  })
+  const indoors = now.rooms.filter(k => k.startsWith('door') && !hiddenRoom(k)), n = sum(indoors)
+  if ($('indoorList')) show($('indoorList').querySelector('em'), words(n), n.players > 0, n.live > 0)
+  const shops = sum(indoors.filter(k => k.slice(4) < 60))
+  if ($('shopCount')) $('shopCount').textContent = '通りに面したお店の中：' + words(shops)
+}
 $('rooms').onclick = () => {
   panel(
     'ルーラ',
-    (playing ? '<button id="indoorList">室内と地下街　→</button><button id="townPlans">街の伝言板</button><button id="tableLink">オセロ</button><button id="shogiLink">将棋</button><div id="liveDirectory"></div>' :
+    (playing ? '<button id="indoorList">室内と地下街　<em></em>　→</button><button id="townPlans">街の伝言板</button><button id="tableLink">オセロ</button><button id="shogiLink">将棋</button><div id="liveDirectory"></div>' :
       '<small>移動すると入室します。近くの配信を自動受信する設定では、直接接続で相手にIPアドレスが伝わる場合があります。入室前に設定を変更できます。</small>') +
     destinations
       .map(
@@ -898,11 +944,7 @@ $('rooms').onclick = () => {
             : p.id === 'hill'
               ? '　高台ラヂヲ'
               : '') +
-          '</small></div><em>' +
-          (p === destinationOf(player)
-            ? '現在地'
-            : npcs.filter((n) => destinationOf(n) === p && !n.hidden).length + ' NPC　→') +
-          '</em></button>',
+          '</small></div><em></em></button>',
       )
       .join('') +
       '<p><small>屋外の' +
@@ -911,7 +953,8 @@ $('rooms').onclick = () => {
   )
   if ($('indoorList')) $('indoorList').onclick=()=>{
     panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。ゲームセンターは、たこ焼き屋の並ぶ南の路地の西の突き当たりです。その手前のアーチを抜けると南通り、正面が銀行、右へ行った突き当たりがボウリング場です。</p><div class="roomGrid">'+rooms.filter(r=>!unlisted.has(r.i)).map(r=>
-      '<button data-room="'+r.i+'">'+r.name.replace('地下街 居酒屋 名無し','地下街<br><span>居酒屋 名無し</span>')+(r.count?' <small>'+r.count+'席</small>':'')+'</button>').join('')+'</div>')
+      '<button data-room="'+r.i+'">'+r.name.replace('地下街 居酒屋 名無し','地下街<br><span>居酒屋 名無し</span>')+(r.count?' <small>'+r.count+'席</small>':'')+'<em></em></button>').join('')+'</div><p><small id="shopCount"></small></p>')
+    countPlaces()
     document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>visitRoom(+b.dataset.room))
   }
   onlineChat.directory()
@@ -919,6 +962,7 @@ $('rooms').onclick = () => {
   matches.directory()
   shogi.directory()
   document.querySelectorAll('.dest').forEach((b, i) => (b.onclick = () => go(destinations[i])))
+  countPlaces()
 }
 $('time').onclick = () => {
   if (clock.mode !== 'manual') toast('時刻を手動に切り替えました')
@@ -969,6 +1013,7 @@ $('options').onclick = () => {
     (playing
       ? '<button id="changeLook">着せ替え</button><div id="session"><strong id="myName"></strong><button id="rename">ニックネーム変更</button><button id="leaveTown">街を出る</button></div>'
       : '') +
+      '<label>言語 / Language<select id="languageChoice" data-own><option value="ja">日本語</option><option value="en">English</option></select></label><button id="showUpdates">更新情報</button>' +
       '<label>配信を自動受信する<input type="checkbox" id="settingAuto"></label>' +
       '<small>近くの配信に接続します。直接接続では相手にIPアドレスが伝わる場合があります。</small>' +
       '<label>音楽の音量<input type="range" id="master" value="' +
@@ -999,6 +1044,9 @@ $('options').onclick = () => {
     $('leaveTown').onclick = () => onlineChat.requestExit()
   }
   onlineChat.bindLive($('settingAuto'))
+  $('showUpdates').onclick = showUpdates
+  $('languageChoice').value = language()
+  $('languageChoice').onchange = e => { setLanguage(e.target.value); otherLanguage() }
   view.mount($('viewSettings'))
   showTowerTime()
   mountAI()
@@ -1059,10 +1107,10 @@ $('options').onclick = () => {
     $('mutelist').append(l)
   }
 }
-$('help').onclick = () =>
+$('help').onclick = () => {
   panel(
     '操作方法',
-    [
+    '<div class="helpTools"><button id="helpUpdates">更新情報</button><a href="' + (language() === 'en' ? 'en/help/' : 'help/') + '" target="_blank" rel="noopener">くわしいヘルプ</a></div>' + [
       ['移動', 'WASD / 矢印 / クリック'],
       ['泳ぐ','海をタップ、または水際で「海に入る」。矢印・タップで泳ぐ'],
       ['潜る・浮上','道具を返して E またはボタン。沖のブイが遊泳範囲'],
@@ -1070,7 +1118,7 @@ $('help').onclick = () =>
       ['話しかける', '海辺では名前、街ではNPCか名前をクリック'],
       ['建物を出入り', '扉の前で E'],
       ['早歩き', 'Shift ＋ 移動'],
-      ['自転車', '噴水広場の駐輪場で E またはボタン。B でベル、X で降りる'],
+      ['自転車', '噴水広場の駐輪場で E またはボタン。B でベル、X で降りる。降りた場所にしばらく残り、また乗れる'],
       ['視点を回す', 'ドラッグ / Q・R'],
       ['ズーム', 'ホイール'],
       ['発言 / 閉じる', 'Enter / Esc'],
@@ -1087,6 +1135,8 @@ $('help').onclick = () =>
       .join('') +
       '<p>ベンチや椅子を押すと近づいて座ります。席の近くで「座る」も使えます。海岸のパラソルの下では「寝そべる」でひと休み。移動すると自動で立ちます。タッチ操作は地面をタップして移動、スワイプで回転。噴水の西で音楽を再生できます。</p>',
   )
+  $('helpUpdates').onclick = showUpdates
+}
 $('fold').onclick = () => {
   const f = ($('log').hidden = !$('log').hidden)
   const fold = $('fold')
@@ -1464,6 +1514,7 @@ const ascend={label:'階段を上がる',use:()=>takeStairs(-1.1)}
 function crossLanding(from){
   const down=from===upper,to=down?lower:upper
   const dx=player.x-from.x,d=from.z-player.z
+  cut = true
   const view=yaw,dir=player.dir,heldKeys=[...keyboard],dest=path.at(-1)?.stairs
   if(down)visitRoom(28)
   else leaveShop()
@@ -1492,8 +1543,8 @@ function dryLand(){
 }
 $('dry').onclick=dryLand
 $('bikeBell').onclick=()=>cycle.bell()
-$('bikeOff').onclick=()=>{if(!cycle.rides)return;path=[];cycle.off('自転車を駐輪場へ戻しました')}
-$('bikeOther').onclick=()=>cycle.other()?.use()
+$('bikeOff').onclick=()=>{if(!cycle.rides)return;path=[];cycle.off('自転車をここに置きました。しばらくのあいだ、また乗れます')}
+$('bikeOther').onclick=()=>cycle.other(nearest)?.use()
 $('rideYes').onclick=()=>cycle.answer(true)
 $('rideNo').onclick=()=>cycle.answer(false)
 $('gearReturn').onclick=()=>{
@@ -1620,10 +1671,9 @@ function locateDoor() {
     const label=atIslandShore(player)?'灯台に上陸する':pierReturn()?'桟橋へ戻る':'砂浜へ戻る'
     if($('dry').textContent!==label)$('dry').textContent=label
   }
-  const hill=player.room==='hill' && [1.69,5.17].some(z=>Math.hypot(player.x-20.69,player.z-z)<1.74)
-  const poseHere=player.room==='sea' && player.x<30 && Math.hypot(player.x-28,player.z+18.96)<2.36
+  const cartridge=!inside&&hideout.context()
   const bath=inside && entrance?.name==='日和湯' && (player.seat?.slot.kind==='湯船' || nearbySeat(ground,player,seatNeighbors()).slot?.kind==='湯船')
-  const d = bath?(player.seat?outOfBath:intoBath):hill?telescope:poseHere?poseSpot:swim || (inside ? link || (ground.stair ? ascend : inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : hideout.context() || hidden.context() || cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
+  const d = bath?(player.seat?outOfBath:intoBath):atHand(player,{found:cartridge,telescope,pose:poseSpot,shore:swim}) || (inside ? link || (ground.stair ? ascend : inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : hidden.context() || cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
     || matches.nearby() || shogi.nearby() || cycle.context() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby())
   const status=inside?'':cruise.status() || (player.room==='sea'&&player.gear&&!player.ticket&&!player.activity?
     (player.gear===3?'浮き輪':'サーフボード')+' 貸出中'+(player.swim?' ・ 浜に戻って返却':''):'')
@@ -1633,8 +1683,9 @@ function locateDoor() {
   if(!ret.hidden&&ret.textContent!==gearLabel)ret.textContent=gearLabel
   $('bikeBell').hidden=!player.bike
   $('bikeOff').hidden=!cycle.rides
-  // Two kinds of bicycle at a rack: the nearer one on the large button, the other one beside it.
-  const kind=!inside && (d?.use && /乗る$/.test(d.label)) ? cycle.other() : null, guest=cycle.asked()
+  // Two kinds of bicycle at a rack: the nearer one on the large button, the other one beside it. There too
+  // when a bicycle stands by something else that the large button is for.
+  const kind=!inside ? cycle.other(d) : null, guest=cycle.asked()
   $('bikeOther').hidden=!kind
   if(kind && $('bikeOther').textContent!==kind.label)$('bikeOther').textContent=kind.label
   $('rideYes').hidden=$('rideNo').hidden=!guest
@@ -1648,7 +1699,7 @@ function locateDoor() {
   if (craftHere.hidden === makes) craftHere.hidden = !makes
   if (sellHere.hidden === !!buys) sellHere.hidden = !buys
   if (buys) { const text = { fish: '魚を売る', drift: '拾ったものを売る', craft: '小物を売る' }[buys.kind]; if (sellHere.textContent !== text) sellHere.textContent = text }
-  $('facility').hidden=!d && !status && $('pianoStatus').hidden && ret.hidden && !playingShop && !(inside?.stars && stars.dark()) && !rod.near() && !buys && !waits && !shoots && !fire.near() && !cycle.rides
+  $('facility').hidden=!d && !status && $('pianoStatus').hidden && ret.hidden && !playingShop && !(inside?.stars && stars.dark()) && !rod.near() && !buys && !waits && !shoots && !fire.near() && !cycle.rides && !kind
   if ($('voyageStatus').textContent!==status) $('voyageStatus').textContent=status
   $('voyageStatus').hidden=!status
   $('returnNow').hidden=player.room!=='island' || !d || d.label==='すぐ港へ戻る'
@@ -1671,6 +1722,7 @@ function moveDoor(x, z, dir, where) {
   player.swim=undefined
   Object.assign(player, { x, z, dir, room: where, action: 'idle', under: false })
   yaw = dir
+  cut = true
   pitch = inside?.screen ? 0.18 : inside?.dispose ? .266 : inside ? 0.216 : 0.21
   zoom = inside?.screen && camera.aspect < 0.8 ? 6.55 : inside?.dispose ? 7.15 : inside ? 5.7 : 8.23
   updateZone()
@@ -1932,6 +1984,15 @@ function clickWalk(x, y) {
     const route=world.route(player,{x:washed.x,z:washed.z})
     if(route.length){route.at(-1).link=washed;return setPath(route)}
   }
+  // Something that lies on the ground: a tap on it walks there and picks it up.
+  const lying=!inside&&!player.swim&&hideout.touch(ray.ray,camera.position)
+  if(lying&&world.obstruct(camera.position,new T.Vector3(lying.x,lying.y,lying.z),.01)>.94){
+    path=[]
+    keyboard.clear()
+    if(lying.near)return lying.use()
+    const route=world.route(player,{x:lying.x,z:lying.z})
+    if(route.length){route.at(-1).link=lying;return setPath(route)}
+  }
   if (hideout.tap(ray.ray)) {
     path = []
     keyboard.clear()
@@ -2188,6 +2249,9 @@ canvas.onwheel = (e) => {
 }
 const held = (a, b) => Number(keyboard.has(a) || keyboard.has(b))
 const steer = createSteering()
+// What is on the screen follows yaw, pitch and zoom (camera.js); the keys go by what is on the screen.
+const sight = createSight()
+let cut = true
 // Where the camera really stands, seen from the player.
 function shownYaw(){
   const {x,z}=camera.getWorldDirection(facing)
@@ -2218,7 +2282,7 @@ function walk(dt) {
   }
   let right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
     back = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp')
-  let { x, z } = steer(right, back, yaw, shownYaw())
+  let { x, z } = steer(right, back, cut ? yaw : sight.now.yaw, shownYaw())
   if (x || z) path = []
   if(player.swim===1 && player.gear===2 && riding){
     if(right)riding.steer=T.MathUtils.clamp(riding.steer-right*dt*1.7,-.72,.72)
@@ -2271,7 +2335,7 @@ function walk(dt) {
   if (zone !== player.room) updateZone()
   else if (!inside && !player.gallery && !player.ticket && !player.activity) {
     const name = onDeck(player.x,player.z) ? 'バーの屋上' : player.room==='jinja' ? placeName(player.x,player.z) : player.z< -31&&player.x<10 ? (player.z< -58.9&&!(player.x< -24.4&&player.z> -62.5)?'ギコ学校 校庭':'北通り') : destinationOf(player).name
-    if ($('where').textContent !== name) $('where').textContent = name
+    if (source($('where')) !== name) $('where').textContent = name
   }
   ring.scale.setScalar(1+.14*Math.sin(time*6))
   ring.visible = path.length > 0
@@ -2280,7 +2344,13 @@ const eye = new T.Vector3(),
   look = new T.Vector3()
 const resolveCamera = createOrbit()
 let peek=0,behind=0,mid=0
+function shownView(dt) {
+  const shown = sight.turn({ yaw, pitch, zoom }, dt, cut)
+  cut = false
+  return shown
+}
 function follow(dt) {
+  const { yaw, pitch, zoom } = shownView(dt)
   if (film.frame(camera, dt) || sing.frame(camera, dt)) return
   if (player.activity?.kind==='wheel' && player.seat?.slot.ride) {
     if (!wheelOverview) {
@@ -2327,10 +2397,11 @@ function follow(dt) {
     return
   }
   waterView=0
-  const { x, z } = player.seat || player
+  const at = player.seat || player
   const stairs=ground.stair
-  const sy=indoorLevel(ground,x,z,true) ?? (stairs && stepY(stairs,x,z,true))
-  const y = (sy ?? (player.seat ? height(x, z) : floorOf(player))) + (player.seat?.y || 0)
+  const sy=indoorLevel(ground,at.x,at.z,true) ?? (stairs && stepY(stairs,at.x,at.z,true))
+  const { x, y, z } = sight.aim(at.x, (sy ?? (player.seat ? height(at.x, at.z) : floorOf(player))) + (player.seat?.y || 0), at.z, dt,
+    (x, z) => ground.can(x, z, .2, isUnder(player)))
   const rest = player.seat?.slot.recline ? player.seat.weight : 0
   // Keep the player under the canopy in frame while preserving manual orbit and zoom.
   // Ease toward the beacon on approach. Manual orbit and zoom remain additive.
@@ -2560,6 +2631,7 @@ function loop(now) {
   const second = Math.floor(realNow / 1000)
   if (second !== lastSecond) {
     lastSecond = second
+    if (modal.open) countPlaces()
     towerTime = japanTime(realNow)
     climate.syncCalendar(realNow)
     refreshClock(clock.mode === 'auto' ? 15 : 90, realNow)
@@ -2593,6 +2665,7 @@ function loop(now) {
   if (playing) {
     glasses.tick(time)
     cycle.tick(time, inside ? [] : onlineChat.nearby())
+    if (!inside) stood.tick(camera.position)
     tipsy.tick(time, elapsed, !busyTable() && !photo.active() && !scope && !player.gallery)
   }
   if (player.action === 'walk' || modal.open) glasses.lookAway()

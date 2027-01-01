@@ -1,7 +1,10 @@
-// Shared by the beat clock and the normal programme drift check.
-export const driftLimit = 1.25
+import { driftLimit } from './audio-limits.js'
+import { trackSource } from './track-source.js'
+export { driftLimit }
 export const retryHint = '自動再生が制限されています。画面をタップするか、キーを押してください。'
 const delays = [200, 800, 2000]
+// How often an element that is still loading is looked at before it is started again.
+const loadingEvery = 500, loadingMost = 16
 
 export function interrupted(ctx) {
   return ctx?.state === 'suspended' || ctx?.state === 'interrupted'
@@ -15,8 +18,9 @@ export class AudioRecovery {
   pending = false
   sequence = 0
 
-  constructor(audio, channel, ctx, muted, started) {
+  constructor(audio, channel, ctx, muted, started, src) {
     this.audio = audio
+    this.src = src
     this.channel = channel
     this.ctx = ctx
     this.muted = () => audio.muted || muted()
@@ -26,10 +30,24 @@ export class AudioRecovery {
       target?.addEventListener?.(type, fn, { signal: this.events.signal })
     const interrupt = () => {
       if (audio.ended || audio.error) return
+      this.soft = false
       this.pending = true
       this.schedule()
     }
-    for (const name of ['pause', 'waiting', 'stalled']) listen(audio, name, interrupt)
+    // A browser that waits for data goes on by itself. To start it again or to seek would throw away
+    // what it has loaded, and the same bar would be heard over and over.
+    const wait = () => {
+      if (this.starting || audio.ended || audio.error) return
+      if (!this.pending) {
+        this.soft = true
+        this.heldAt = audio.currentTime
+        this.looks = 0
+      }
+      this.pending = true
+      this.schedule()
+    }
+    listen(audio, 'pause', interrupt)
+    for (const name of ['waiting', 'stalled']) listen(audio, name, wait)
     listen(ctx, 'statechange', () => {
       if (interrupted(ctx)) interrupt()
     })
@@ -84,14 +102,42 @@ export class AudioRecovery {
       this.pending = true
       return
     }
+    if (this.src) {
+      if (this.loading) return
+      this.loading = true
+      const found = trackSource(this.src, channel.position(), this.events.signal), source = found.then ? await found : found
+      this.loading = false
+      if (this.events.signal.aborted) return source.done?.()
+      this.done = source.done
+      audio.fixed = source.fixed
+      audio.src = source.url
+      this.src = null
+      if (this.muted()) {
+        this.pending = true
+        return
+      }
+    }
+    if (retry && this.soft && !audio.paused && !interrupted(ctx)) {
+      if ((audio.seeking || audio.readyState < 3) && this.looks++ < loadingMost) {
+        this.timer = setTimeout(() => this.play(true), loadingEvery)
+        return
+      }
+      if (audio.readyState >= 3 && audio.currentTime > this.heldAt) {
+        this.pending = false
+        if (Math.abs(audio.currentTime - channel.position()) > driftLimit && channel.cue(audio) === false) channel.change?.()
+        return
+      }
+    }
+    this.soft = false
     const sequence = ++this.sequence
     if (retry) {
       this.attempts++
       // A suspended browser may leave either promise unsettled.
       this.schedule()
     }
+    this.starting = true
     try {
-      channel.cue(audio)
+      if (channel.cue(audio) === false) return channel.change?.()
       // Keep both requests inside the user gesture, even if resume() hangs.
       const resume = retry ? ctx?.resume?.() : undefined
       await Promise.all([resume, audio.play()])
@@ -103,8 +149,9 @@ export class AudioRecovery {
       }
       this.cancelTimer()
       this.pending = false
+      this.starting = false
       // Only seek again if loading outlasted the normal drift tolerance.
-      if (!retry || Math.abs(audio.currentTime - channel.position()) > driftLimit) channel.cue(audio)
+      if (Math.abs(audio.currentTime - channel.position()) > driftLimit && channel.cue(audio) === false) return channel.change?.()
       this.anchor = audio.currentTime
       if (this.blocked) this.onBlocked?.(false)
       this.blocked = false
@@ -119,6 +166,8 @@ export class AudioRecovery {
         this.blocked = true
         this.onBlocked?.(true)
       } else this.schedule()
+    } finally {
+      if (sequence === this.sequence) this.starting = false
     }
   }
 
@@ -126,5 +175,6 @@ export class AudioRecovery {
     this.sequence++
     this.cancelTimer()
     this.events.abort()
+    this.done?.()
   }
 }

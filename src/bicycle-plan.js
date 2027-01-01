@@ -54,6 +54,7 @@ export function colorAt(r, p, long) {
 
 // Streets, squares, the beach and the quay. Not the stage of the club, stairs, the hill, the shrine, the island or a roof.
 const open = new Set(['street', 'plaza', 'arcade', 'sea'])
+export const rideRoom = id => open.has(id)
 export const rideable = p => open.has(roomOf(p)) && !onDeck(p.x, p.z)
 // Everything during which nobody can sit on a bicycle.
 export const seatedElsewhere = p => !!(p.room === 'inside' || p.seat || p.swim || p.gear || p.ticket || p.activity || p.gallery || p.rod || p.tipsy || p.action === 'sit' || p.action === 'dance')

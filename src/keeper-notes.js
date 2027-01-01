@@ -4,6 +4,8 @@ import { checkNote } from './notices.js'
 
 export const reportKinds = ['不具合', '要望']
 export const reportLimit = 200
+// What the keeper may write below one of them.
+export const replyLimit = 300
 // All of them, those of one writer that are still up, new ones in a day, and the time between two.
 export const reportsMost = 100, reportsEach = 5, reportsADay = 40, reportPause = 60000
 
@@ -11,6 +13,10 @@ export const reportsMost = 100, reportsEach = 5, reportsADay = 40, reportPause =
 export function tidyReport(value) {
   if (typeof value !== 'string' || value.length > 2000) return ''
   return value.normalize('NFC').replace(/\r\n?/g, '\n').replace(/(?!\n)[\p{Cc}\p{Cf}]/gu, '').replace(/\n{3,}/g, '\n\n').trim()
+}
+export function checkReply(text) {
+  if (Array.from(text).length > replyLimit) return replyLimit + '文字以内にしてください'
+  return text ? checkNote(text.replace(/\n/g, ' '), replyLimit) : ''
 }
 // For a text that is already tidy: what is wrong with it, or nothing.
 export function checkReport(kind, text) {

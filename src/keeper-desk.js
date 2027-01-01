@@ -1,10 +1,11 @@
 // The part of the notice board that is for the keeper of the town: reports of faults and wishes,
 // read by everybody, kept until the writer or the keeper takes them down.
-import { checkReport, reportKinds, reportLimit, reportsEach, tidyReport } from './keeper-notes.js'
+import { t } from './language.js'
+import { checkReply, checkReport, replyLimit, reportKinds, reportLimit, reportsEach, tidyReport } from './keeper-notes.js'
 
 const $ = id => document.getElementById(id)
 const clock = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-const done = { post: '管理人への欄に書きました', edit: '書き直しました', remove: '消しました' }
+const done = { post: '管理人への欄に書きました', edit: '書き直しました', remove: '消しました', reply: '返事を書きました' }
 // Text of the visitors is never put in as markup.
 function add(parent, tag, text, handler) {
   const el = document.createElement(tag)
@@ -17,6 +18,8 @@ function add(parent, tag, text, handler) {
 export function keeperDesk(send) {
   // `items` is null until the town has told; `draft` outlives a look at another tab.
   let items = null, online = false, known = false, editing = null, word = ''
+  // The keeper's answer that is being written, and for which of them.
+  let able = false, answering = null, answer = ''
   let draft = { kind: reportKinds[0], text: '' }, kept = null
   const shown = () => $('modal').open && $('deskList')
   const say = text => { word = text; if ($('deskSaid')) $('deskSaid').textContent = text }
@@ -50,8 +53,30 @@ export function keeperDesk(send) {
     fill()
     render()
   }
+  // Kept while the list is drawn anew, because others may write at the same time.
+  function respond(card, n) {
+    const form = add(card, 'form', ''), box = add(form, 'textarea', ''), row = add(form, 'div', ''), count = add(row, 'span', '')
+    form.id = 'deskReply'
+    box.id = 'deskAnswer'
+    box.rows = 3
+    box.setAttribute('aria-label', '管理人の返事')
+    box.placeholder = 'この書きこみへの返事（みんなが読めます）'
+    box.value = answer
+    const left = () => { count.textContent = Array.from(box.value).length + ' / ' + replyLimit }
+    left()
+    box.oninput = () => { answer = box.value; left() }
+    add(row, 'button', 'やめる', () => { answering = null; render() })
+    add(row, 'button', '返事を送る').className = 'send'
+    form.onsubmit = e => {
+      e.preventDefault()
+      const text = tidyReport(answer), error = text ? checkReply(text) : '内容を書いてください'
+      if (error) return say(error)
+      ask({ act: 'reply', id: n.id, text })
+    }
+  }
   function render() {
     const list = shown()
+    const cursor = document.activeElement?.id === 'deskAnswer' ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null
     if (!list) return
     $('deskForm').hidden = !online || !items
     list.replaceChildren()
@@ -65,13 +90,25 @@ export function keeperDesk(send) {
       add(card, 'strong', n.kind + (n.mine ? '　あなたの書きこみ' : ''))
       add(card, 'p', n.text)
       add(card, 'small', n.name + ' ・ ' + clock.format(n.at) + (n.edited ? ' ・ 書き直しあり' : ''))
+      if (n.reply) {
+        const box = add(card, 'blockquote', '')
+        add(box, 'strong', '管理人より')
+        add(box, 'p', n.reply.text)
+        add(box, 'small', clock.format(n.reply.at))
+      }
+      if (answering === n.id) { respond(card, n); continue }
       if (!n.mine && !n.clear) continue
       const tools = add(card, 'div', '')
+      if (able && n.answer) {
+        add(tools, 'button', n.reply ? '返事を直す' : '返事を書く', () => { answering = n.id; answer = n.reply?.text ?? ''; say(''); render(); $('deskAnswer').focus() })
+        if (n.reply) add(tools, 'button', '返事を消す', () => { if (confirm(t('この返事を消しますか？'))) ask({ act: 'reply', id: n.id, text: '' }) })
+      }
       if (n.mine) add(tools, 'button', '書き直す', () => edit(n))
       if (n.clear) add(tools, 'button', '消す', () => {
-        if (confirm('この書きこみを消しますか？ 元には戻せません。')) ask({ act: 'remove', id: n.id })
+        if (confirm(t('この書きこみを消しますか？ 元には戻せません。'))) ask({ act: 'remove', id: n.id })
       })
     }
+    if (cursor && $('deskAnswer')) { $('deskAnswer').focus(); $('deskAnswer').setSelectionRange(...cursor) }
   }
   return {
     // A town server from before this part would not understand.
@@ -97,9 +134,10 @@ export function keeperDesk(send) {
       render()
       if (online) ask({ act: 'list' })
     },
-    connect(ok) {
+    connect(ok, replies) {
       online = true
       known = ok
+      able = !!replies
       items = null
       if (ok && shown()) ask({ act: 'list' })
       render()
@@ -117,8 +155,10 @@ export function keeperDesk(send) {
       else if (m.gone && items) {
         items = items.filter(n => n.id !== m.gone)
         if (editing === m.gone) { stop(); say('この書きこみは消されました') }
+        if (answering === m.gone) answering = null
       } else if (m.act) {
         say(m.error || done[m.act])
+        if (!m.error && m.act === 'reply') answering = null
         if (!m.error && m.act === 'edit') stop()
         if (!m.error && m.act === 'post') { draft = { kind: draft.kind, text: '' }; fill() }
       }

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { sections } from '../tools/guide.mjs'
+import { sections as sectionsEn } from '../tools/guide-en.mjs'
 
 test('the town guide and both game builds work at either site prefix', async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'giko-guide-'))
@@ -24,6 +25,8 @@ test('the town guide and both game builds work at either site prefix', async () 
     assert.ok(direct.includes('rel="canonical" href="https://gikorave-3d2.pages.dev/play/"'))
     assert.ok(alias.includes("location.replace('../' + location.search + location.hash)"))
     assert.ok((await get('help/index.html')).includes('class="mini" href="../"'))
+    const abroad = await get('en/help/index.html')
+    assert.ok(abroad.includes('class="mini" href="../../"') && !abroad.includes('play/"'))
     build(false)
     const home = await get('index.html'), help = await get('help/index.html')
     const game = await get('play/index.html')
@@ -31,8 +34,19 @@ test('the town guide and both game builds work at either site prefix', async () 
     assert.ok(game.includes('<base href="../">'))
     assert.ok(game.includes('<script>console.log("game")</script>'))
     assert.ok(!home.includes('console.log("game")'))
-    const map = await get('sitemap.xml')
-    for (const [path,html] of [['',home],['help/',help],['play/',game]]) {
+    const map = await get('sitemap.xml'), homeEn = await get('en/index.html'), helpEn = await get('en/help/index.html')
+    // Every link and picture of the four pages leads somewhere.
+    for (const [path,html] of [['',home],['help/',help],['en/',homeEn],['en/help/',helpEn]]) {
+      assert.ok(html.includes('hreflang="en"') && html.includes('hreflang="ja"'),path)
+      for (const [,to] of html.matchAll(/(?:href|src)="(\.[^"#]*)/g)) {
+        const at = new URL(to,'https://x.example/'+path).pathname.slice(1)
+        await get(at.endsWith('/') || !at ? at+'index.html' : at)
+      }
+    }
+    assert.equal(/[ぁ-んァ-ヶ一-龠]/.test(homeEn.replace('日本語','')),false,'the English front page has no Japanese left')
+    assert.deepEqual(sectionsEn.map(s=>[s[0],s.length]),sections.map(s=>[s[0],s.length]))
+    for (const [id] of sections) assert.ok(helpEn.includes('href="#'+id+'"') && helpEn.includes('id="'+id+'"'))
+    for (const [path,html] of [['',home],['help/',help],['en/',homeEn],['en/help/',helpEn],['play/',game]]) {
       const url = 'https://gikorave-3d2.pages.dev/'+path
       assert.ok(html.includes('rel="canonical" href="'+url+'"'))
       assert.ok(html.includes('property="og:url" content="'+url+'"'))

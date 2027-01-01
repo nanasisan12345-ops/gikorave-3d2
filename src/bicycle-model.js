@@ -47,7 +47,8 @@ function inColor(name, color) {
 
 const axis = new T.Vector3(...parts.axis)
 // One bicycle somebody rides. The root stands on the ground below the saddle.
-export function bicycle(color) {
+// `left`: nobody is on it, and it leans on its stand.
+export function bicycle(color, left) {
   const root = new T.Group(), near = new T.Group(), steer = new T.Group(), m = metal(), long = isLong(color), rear = long ? second.rear : parts.rear
   root.rotation.order = 'YXZ'
   const add = (parent, geo, at = [0, 0, 0]) => { const mesh = new T.Mesh(geo, m); mesh.position.set(...at); parent.add(mesh); return mesh }
@@ -63,7 +64,7 @@ export function bicycle(color) {
     return { at, mesh, pedals }
   })
   // Folded up behind the wheel while riding.
-  add(near, richGeometry('bike-stand'), rear).rotation.x = 1.33
+  add(near, richGeometry('bike-stand'), rear).rotation.x = left ? 0 : 1.33
   near.add(steer)
   const far = add(root, inColor(long ? 'tandem-low' : 'bike-low', color))
   far.visible = false

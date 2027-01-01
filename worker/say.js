@@ -8,7 +8,12 @@ export function say(town, ws, state, msg, text, notice) {
   if (here && !area) return notice('場所を確認しています。少し待ってから送ってください')
   if (++state.posts > 5) return notice('少し間を空けてください')
   const key = crypto.randomUUID()
-  state.recent = [...(state.recent ?? []), { key, text }].slice(-2)
+  // What a socket carries through a sleep of the server is small, so a long line is cut there. The whole
+  // line stays in memory, where a report finds it as long as the server is awake.
+  state.recent = [...(state.recent ?? []), { key, text: text.length > 80 ? text.slice(0, 79) + '…' : text }].slice(-2)
+  const whole = new Map(state.recent.map(r => [r.key, town.lines?.get(state.id)?.get(r.key) ?? r.text]))
+  whole.set(key, text)
+  town.lines?.set(state.id, whole)
   ws.serializeAttachment(state)
   town.broadcast({ type: 'post', id: state.id, key, text, scope: here ? 'here' : undefined, warden: town.bank?.asWarden(state) || undefined }, undefined,
     here ? (m) => placeOf(m) === area : undefined)

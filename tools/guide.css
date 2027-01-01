@@ -5,7 +5,8 @@ h1,h2,h3,p{margin:0}a{color:inherit;text-decoration:none}a:hover{color:var(--gol
 .wrap{width:88%;max-width:1220px;margin:auto}
 header{border-bottom:1px solid #ffffff14}
 nav,footer,.row,.actions,.brand,.mini,.cta,.eyebrow,.caption,.search{display:flex;align-items:center}
-nav,footer{gap:36px;font-size:14px;font-weight:bold}
+nav{white-space:nowrap}
+nav,footer{gap:clamp(14px,2.4vw,36px);font-size:14px;font-weight:bold}
 nav{height:76px}
 .brand{font:900 27px/1 "Trebuchet MS",sans-serif;letter-spacing:-1.4px;margin-right:auto}
 .brand span,.brand svg,.row b,.answers a,.more p a,.eyebrow{color:var(--gold)}
@@ -46,6 +47,15 @@ h2{font-size:clamp(24px,2.3vw,34px);letter-spacing:.01em}
 h3{font-size:19px;line-height:1.55;margin:18px 0 7px}
 .spot svg{width:18px;vertical-align:middle;transform:rotate(-35deg);color:var(--gold)}
 .spot p,.more p,footer,#result{color:var(--sub);font-size:15px}
+.news{padding:0 0 56px;scroll-margin-top:20px}
+.news h2{margin-bottom:10px}.news h2 b,.news time,.news summary{color:var(--gold)}.news h2 b{margin-right:6px}
+.news>.updates,.news details .updates{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.news article{background:#1b2439;border:1px solid var(--line);border-radius:16px;padding:20px 24px}
+.news time{font-size:13px;font-weight:bold}.news h3{margin:2px 0 8px}
+.news ul{margin:0;padding-left:1.2em;color:#d5ddf0;font-size:15px}
+.news summary{cursor:pointer;margin:22px 0 18px;width:max-content;font-weight:bold;padding:6px 0}
+.band{display:block;text-align:center;background:var(--gold);color:#191f31;font-weight:bold;padding:9px 14px}
+.band:hover{color:#05203a;background:#ffe1b6}
 .more{text-align:center;background:#202940;border-radius:20px;padding:38px 18px}
 .more .mini{width:max-content;margin:20px auto}
 .more p a{text-decoration:underline}
@@ -68,14 +78,16 @@ aside a{font-size:15px;color:#d5ddf0}
 .answers a{display:inline-block;margin-top:18px;font-size:14px}
 [hidden]{display:none!important}
 @media(max-width:950px){
+ .places{display:none}
  .wrap{width:90%}.rail{grid-auto-columns:calc((100% - 24px)/2)}
  .hero:after{background:linear-gradient(90deg,#202940 26%,#202940ca 43%,transparent 72%),linear-gradient(0deg,var(--ink),transparent 24%)}
  .actions{gap:14px}.cta{font-size:19px;padding:12px 23px;gap:18px}
  .columns{grid-template-columns:205px 1fr;gap:4%}
 }
 @media(max-width:740px){
- nav{height:62px;gap:16px;font-size:13px}.places{display:none}
- .brand{font-size:18px}.brand svg{width:31px;margin-right:6px}
+ .news>.updates,.news details .updates{grid-template-columns:1fr;gap:14px}.news article{padding:16px 18px}
+ nav{height:62px;gap:12px;font-size:12px;white-space:nowrap}.places{display:none}
+ .brand{font-size:16px;letter-spacing:-1px}.brand svg{width:26px;margin-right:4px}
  nav .mini{padding:5px 10px;gap:4px}nav .mini svg{display:none}
  .scene{width:100%;height:auto;aspect-ratio:5/3;object-fit:cover}
  .hero:after{height:60vw;background:linear-gradient(0deg,var(--ink) 0%,transparent 39%)}

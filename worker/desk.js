@@ -2,7 +2,7 @@
 // writer or the keeper takes them down; nobody else can make one disappear. Kept apart from the
 // notices of a day (notices.js), with limits of their own, in one row of the storage.
 import { checkNote } from '../src/notices.js'
-import { checkReport, reportPause, reportsADay, reportsEach, reportsMost, tidyReport } from '../src/keeper-notes.js'
+import { checkReply, checkReport, reportPause, reportsADay, reportsEach, reportsMost, tidyReport } from '../src/keeper-notes.js'
 
 const day = 86400000
 
@@ -19,8 +19,8 @@ export class Desk {
   mine(n, m) { return n.writer === m.writer || n.author === m.id || !!n.purse && n.purse === m.purse }
   // What one visitor may know: never whose device or purse it was, only what they may do with it.
   view(n, m) {
-    const { id, at, edited, kind, name, text } = n, mine = this.mine(n, m)
-    return { id, at, edited, kind, name, text, mine: mine || undefined, clear: mine || this.town.bank.isWarden(m) || undefined }
+    const { id, at, edited, kind, name, text, reply } = n, mine = this.mine(n, m), keeper = this.town.bank.isWarden(m)
+    return { id, at, edited, kind, name, text, reply, mine: mine || undefined, clear: mine || keeper || undefined, answer: keeper || undefined }
   }
   send(ws, event) {
     try { ws.send(JSON.stringify({ type: 'desk', ...event })) } catch {}
@@ -38,7 +38,7 @@ export class Desk {
       ws.serializeAttachment(state)
       return this.send(ws, { all: this.load().map(n => this.view(n, state)) })
     }
-    if (!['post', 'edit', 'remove'].includes(msg.act)) return
+    if (!['post', 'edit', 'remove', 'reply'].includes(msg.act)) return
     let error
     try { error = this.change(state, msg, now) } catch { error = 'いまは保存できません。すこし待ってください' }
     this.send(ws, { act: msg.act, id: msg.id, error })
@@ -63,6 +63,17 @@ export class Desk {
     }
     const n = items.find(n => n.id === msg.id)
     if (!n) return 'この書きこみは、もう消えています'
+    // Below what somebody has written, by the keeper alone. An empty answer takes it back.
+    if (msg.act === 'reply') {
+      if (!this.town.bank.isWarden(state)) return '返事を書けるのは、管理人だけです'
+      const error = checkReply(text)
+      if (error) return error
+      const { reply, ...rest } = n, next = text ? { ...rest, reply: { text, at: now } } : rest
+      if (!text && !reply) return
+      this.keep(items.map(o => o === n ? next : o))
+      this.tell(m => ({ put: this.view(next, m) }))
+      return
+    }
     if (msg.act === 'edit') {
       if (!this.mine(n, state)) return '書き直せるのは、書いた本人だけです'
       const error = checkReport(msg.kind, text)

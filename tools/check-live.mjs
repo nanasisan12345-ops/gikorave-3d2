@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { open } from './town-socket.mjs'
 import { places } from '../src/town.js'
+import { videoAllowed } from '../src/live-rooms.js'
 const timer = setTimeout(() => { throw Error('live test timeout') }, 45000)
 const sockets = []
 async function enter(name, room = 'plaza') {
@@ -56,11 +57,19 @@ assert.equal((await extra.event('error')).reason, 'full')
 watchers[0].live('unwatch', { host: host.id })
 await host.event('drop')
 await watch(extra, host, false)
+// Video is taking a break (videoAllowed in src/live-rooms.js): refused, also from a page of before.
 extra.live('start', { channel: 2, video: true })
-await extra.event('status', (m) => m.channels.some((c) => c.host === extra.id && c.video))
-for (const p of watchers.slice(0, 5)) await watch(p, extra, true)
-watchers[6].live('watch', { host: extra.id, video: true })
-assert.equal((await watchers[6].event('error')).reason, 'full')
+if (videoAllowed) {
+  await extra.event('status', (m) => m.channels.some((c) => c.host === extra.id && c.video))
+  for (const p of watchers.slice(0, 5)) await watch(p, extra, true)
+  watchers[6].live('watch', { host: extra.id, video: true })
+  assert.equal((await watchers[6].event('error')).reason, 'full')
+} else {
+  assert.equal((await extra.event('error')).reason, 'room')
+  extra.live('start', { channel: 2 })
+  await extra.event('status', (m) => m.channels.some((c) => c.host === extra.id))
+  for (const p of watchers.slice(0, 5)) await watch(p, extra, false)
+}
 host.close()
 for (const w of [...watchers.slice(1), extra]) await w.event('ended', (m) => m.host === host.id)
 extra.move('door17')

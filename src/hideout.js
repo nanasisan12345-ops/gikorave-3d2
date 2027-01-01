@@ -113,12 +113,22 @@ export function hideout({ root, kit, player, panel, toast, wallet, games, place,
     if (lying[i]) lying[i].visible = glints[i].visible = false
     toast('ゲームカセット「' + carts[i].name + '」を拾った！　ハッカーのアジトのゲーム機で遊べます', true)
   }
+  const reach = 1.9, hold = new T.Box3(), at = new T.Vector3()
+  // A tap on a cartridge itself: what to do there, and whether one stands near enough.
+  function touch(ray, eye) {
+    for (const [i, m] of lying.entries()) {
+      if (!m?.visible || !free() || eye.distanceTo(m.position) > 26) continue
+      hold.setFromCenterAndSize(at.copy(m.position).setY(m.position.y + .1), size)
+      if (ray.intersectBox(hold, at)) return { x: m.position.x, y: m.position.y + .2, z: m.position.z, near: Math.hypot(m.position.x - player.x, m.position.z - player.z) < reach, use: () => context() === actions[i] && pick(i) }
+    }
+  }
+  const size = new T.Vector3(.75, .5, .75)
   const free = () => !player.swim && !player.seat && !player.ticket && !player.activity && player.room !== 'inside'
   function context() {
     const w = wallet()
     if (!w || !free()) return null
     const day = dayOf(w.now())
-    for (const [i, c] of carts.entries()) if (c.spots && !owns(w.den, i)) { const s = spotOf(i, day); if (Math.hypot(s.x - player.x, s.z - player.z) < 1.35) return actions[i] }
+    for (const [i, c] of carts.entries()) if (c.spots && !owns(w.den, i)) { const s = spotOf(i, day); if (Math.hypot(s.x - player.x, s.z - player.z) < reach) return actions[i] }
     return null
   }
   function litter(show) {
@@ -138,7 +148,7 @@ export function hideout({ root, kit, player, panel, toast, wallet, games, place,
     })
   }
   return {
-    use, tap, context, react,
+    use, tap, touch, context, react,
     connect(ok) { live = ok },
     disconnect() { live = false; shift = 0 },
     receive(m) {

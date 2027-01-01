@@ -8,6 +8,8 @@ import { act } from '../src/ledger.js'
 import { account } from '../src/account.js'
 import { Hideout } from '../worker/hideout.js'
 import { roomAt } from '../src/town.js'
+import { embark } from '../src/swimming.js'
+import { atHand } from '../src/at-hand.js'
 
 const now = Date.UTC(2026, 11, 27, 3)
 const strict = (money, op, pose, at = now) => act(money, op, { now: at, strict: true, pose, random: () => .5 })
@@ -16,6 +18,18 @@ test('a cartridge that is said to lie in a lane does not lie on the beach behind
   const c = carts.find(c => c.id === 'cross')
   assert.equal(roomAt(...c.spots[0]), 'street')
   assert.equal(roomAt(...c.spots[1]), 'sea')
+})
+test('a cartridge comes before the sea, the telescope and the place for a picture', () => {
+  const pick = { label: 'ゲームカセットを拾う' }, dip = { label: '海に入る' }
+  let wet = 0
+  for (const c of carts) for (const [x, z] of c.spots ?? []) {
+    const p = { x, z, room: roomAt(x, z) }, rest = { telescope: {}, pose: {}, shore: embark(p) ? dip : null }
+    if (rest.shore) wet++
+    assert.equal(atHand(p, { ...rest, found: pick }), pick, c.name + [x, z])
+    // Once it is picked up, the place is what it was.
+    assert.notEqual(atHand(p, { ...rest, found: null }), pick)
+  }
+  assert.ok(wet > 0, 'the one by the jetty lies where one goes into the sea')
 })
 test('the locks of a terminal can always be opened', () => {
   for (let seed = 1; seed < 60; seed++) for (const size of [4, 5]) {

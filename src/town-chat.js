@@ -1,6 +1,7 @@
 import { visitors } from './visitors.js'
 import { roomBroadcast } from './room-broadcast.js'
 import { areaOf, areaName } from './chat-area.js'
+import { t } from './language.js'
 const $ = (id) => document.getElementById(id)
 const endpoint = 'wss://gikorave-multiplayer.dropvault.workers.dev/town'
 
@@ -32,6 +33,8 @@ export function townChat(player, scene, onExit, options) {
     nextLook = 0
   // Who the server says is the keeper of the town: a name in gold.
   const wardens = new Set()
+  // The room of everybody, as the server knows it. An older one does not tell.
+  const rooms = new Map()
   function crown(id, on) {
     if (!id || wardens.has(id) === !!on) return
     on ? wardens.add(id) : wardens.delete(id)
@@ -140,7 +143,7 @@ export function townChat(player, scene, onExit, options) {
         row.append(me)
       } else {
         const author = button(name, () => {
-          if (confirm('この発言と送信者名を管理者に通報しますか？（最大24時間保存）'))
+          if (confirm(t('この発言と送信者名を管理者に通報しますか？（最大24時間保存）')))
             send({ type: 'report', id: post.id, key: post.key })
         })
         author.title = 'この発言を通報'
@@ -175,6 +178,7 @@ export function townChat(player, scene, onExit, options) {
     options.hideout?.disconnect()
     options.karaoke?.disconnect()
     options.booth?.disconnect()
+    options.bikes?.disconnect()
     live.disconnect()
     if (options.music) options.music.shared = false
     const old = socket
@@ -183,6 +187,7 @@ export function townChat(player, scene, onExit, options) {
     if (wasOnline) { options.cruise?.disconnect(); options.seaside?.reset() }
     old?.close()
     peers.clear()
+    rooms.clear()
     wardens.clear()
     muted.clear()
     here = []
@@ -205,7 +210,7 @@ export function townChat(player, scene, onExit, options) {
   }
   function requestExit(rename = false) {
     const prompt = rename ? 'いったん退室して、入室画面でニックネームを変更しますか？' : '街を出て入室画面に戻りますか？'
-    if (!confirm(prompt + '\n配信・受信とチャット接続は終了します。')) return
+    if (!confirm(t(prompt + '\n配信・受信とチャット接続は終了します。'))) return
     leave()
     onExit(rename)
   }
@@ -251,11 +256,15 @@ export function townChat(player, scene, onExit, options) {
         options.cards?.connect(self.id, !!m.cards)
         options.bowling?.connect(self.id, !!m.bowling)
         options.easel?.connect(self.id, !!m.easel)
-        options.desk?.connect(!!m.desk)
+        options.desk?.connect(!!m.desk, !!m.reply)
         options.dome?.connect(!!m.dome)
         options.hideout?.connect(!!m.hideout)
         options.karaoke?.connect(self.id, !!m.karaoke)
         options.booth?.connect(self.id, !!m.booth)
+        options.bikes?.connect(m.bikes, m.now)
+        for (const id in m.places) rooms.set(id, m.places[id])
+        // A server from before the longer lines would turn them away.
+        input.maxLength = m.say ?? 80
         live.connect(self.id)
         // A town server from before the purses would not understand.
         if (m.bank) options.bank?.connect(send)
@@ -296,6 +305,8 @@ export function townChat(player, scene, onExit, options) {
         options.karaoke?.receive(m)
       } else if (m.type === 'booth') {
         options.booth?.receive(m)
+      } else if (m.type === 'bikes') {
+        options.bikes?.receive(m)
       } else if (m.type === 'shogiError') {
         options.toast(m.text)
         options.shogiError?.(m.text)
@@ -318,7 +329,8 @@ export function townChat(player, scene, onExit, options) {
         guests.receive(m)
         if (m.type === 'pose') crown(m.id, m.warden)
       } else if (m.type === 'live') {
-        live.receive(m)
+        if (m.op === 'at') rooms.set(m.id, m.room)
+        else live.receive(m)
       } else if (m.type === 'music') {
         options.music?.receive(m)
       } else if (m.type === 'pong') {
@@ -335,6 +347,7 @@ export function townChat(player, scene, onExit, options) {
         if (peers.has(m.id)) line(peers.get(m.id) + ' が退出しました')
         guests.receive(m)
         peers.delete(m.id)
+        rooms.delete(m.id)
         wardens.delete(m.id)
         muted.delete(m.id)
         options.peersChanged?.()
@@ -373,6 +386,13 @@ export function townChat(player, scene, onExit, options) {
   })
   return {
     requestExit,
+    get online() { return !!self },
+    // Everybody but oneself: in which room, and where there.
+    people: () => [...peers.keys()].filter(id => id !== self?.id).map(id => {
+      const at = guests.target(id), room = rooms.get(id) ?? at?.room
+      return { id, room, at: at?.room === room ? at : null }
+    }),
+    hosts: () => live.hosts().map(id => id === self?.id ? 'me' : id),
     attraction(op, ground, track) {
       if (!self || socket?.readyState !== 1) return false
       guests.sync(performance.now(),ground,true)
@@ -424,6 +444,11 @@ export function townChat(player, scene, onExit, options) {
     karaoke(payload) {
       if (!self || socket?.readyState!==1) return false
       send({type:'karaoke',...payload})
+      return true
+    },
+    bikes(payload) {
+      if (!self || socket?.readyState!==1) return false
+      send({type:'bikes',...payload})
       return true
     },
     booth(payload) {

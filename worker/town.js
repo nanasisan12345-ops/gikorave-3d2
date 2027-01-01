@@ -32,6 +32,8 @@ import { Dome } from './dome.js'
 import { Hideout } from './hideout.js'
 import { Karaoke } from './karaoke.js'
 import { DjBooth } from './booth.js'
+import { Bikes } from './bikes.js'
+import { sayLimit } from '../src/chat-area.js'
 import { roomAt, galleryPoint } from '../src/town.js'
 import { canChoose, programAt, snapshot, venues } from '../src/venue-program.js'
 
@@ -62,6 +64,9 @@ export class Town extends DurableObject {
   hideout = new Hideout(this)
   karaoke = new Karaoke(this, this.ctx.storage.kv)
   booth = new DjBooth(this, this.ctx.storage.kv)
+  // The last lines in full, for a report (say.js).
+  lines = new Map()
+  bikes = new Bikes(this, this.ctx.storage.kv)
   programs = {}
 
   constructor(ctx, env) {
@@ -140,6 +145,7 @@ export class Town extends DurableObject {
     ws.serializeAttachment(null)
     if (member.id) {
       release(member.id, this.members())
+      this.lines.delete(member.id)
       this.broadcast({ type: 'left', id: member.id })
     }
     if (member.id && member.box) this.karaoke.left(Date.now())
@@ -165,6 +171,7 @@ export class Town extends DurableObject {
     this.cards.wake()
     this.bowling.wake()
     this.purses?.flush(now)
+    this.bikes.flush(now)
     const reports = await this.ctx.storage.get('reports')
     const retained = reports?.filter((r) => r.at + 86400000 > now) ?? []
     if (reports && reports.length !== retained.length) {
@@ -246,6 +253,12 @@ export class Town extends DurableObject {
       ws.serializeAttachment(state)
       if (raw.length > 160 || state.tableActions > 40) return
       return this.karaoke.handle(ws, state, msg, now)
+    }
+    if (state.id && msg?.type === 'bikes') {
+      state.tableActions = (state.tableActions || 0) + 1
+      ws.serializeAttachment(state)
+      if (raw.length > 160 || state.tableActions > 40) return
+      return this.bikes.handle(ws, state, msg, now)
     }
     // Turning records means many small packets: five a second, each with a few moves in it.
     if (state.id && msg?.type === 'booth') {
@@ -347,6 +360,7 @@ export class Town extends DurableObject {
       const front = seatBehind(state, msg, this.members(), now)
       if (front) pose.behind = front
       if (isLong(state.pose?.bike) && !isLong(pose.bike)) release(state.id, this.members())
+      if (state.pose?.bike && !pose.bike) this.bikes.ended(state, state.pose, now)
       // Only the town says who its keeper is. The suit is an extra word, never the number of a
       // character: a page that was opened before there was one goes on showing the usual figure.
       // Without the suit the keeper goes about like everybody, and nothing here tells the others.
@@ -418,7 +432,7 @@ export class Town extends DurableObject {
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
       const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, bowling: true, easel: true, desk: true, dome: true, hideout: true, karaoke: true, booth: true, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, bowling: true, easel: true, desk: true, dome: true, hideout: true, karaoke: true, booth: true, say: sayLimit, reply: true, bikes: this.bikes.all(state, now), places: this.live.places(), pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
         match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
       for (const peer of this.members()) {
         const pose = peer.deserializeAttachment().pose
@@ -443,13 +457,13 @@ export class Town extends DurableObject {
       state.reportAt = now
       ws.serializeAttachment(state)
       const reports = (await this.ctx.storage.get('reports')) ?? []
-      reports.push({ at: now, author: person(author), text: post.text, reporter: state.id })
+      reports.push({ at: now, author: person(author), text: this.lines.get(author.id)?.get(post.key) ?? post.text, reporter: state.id })
       await this.ctx.storage.put('reports', reports.slice(-100))
       return notice('発言を通報しました')
     }
     if (msg?.type !== 'say') return this.remove(ws, 1008)
-    const text = clean(msg.text, 80)
-    if (!text) return notice('内容を確認して80文字以内で送ってください')
+    const text = clean(msg.text, sayLimit)
+    if (!text) return notice('内容を確認して' + sayLimit + '文字以内で送ってください')
     say(this, ws, state, msg, text, notice)
   }
 }

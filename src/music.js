@@ -139,10 +139,10 @@ export class Music {
         this.connectTrack(this.media)
       }
       this.setVolume(this.volume)
-      audio.src = this.track.src
+      if (!this.channel) audio.src = this.track.src
       if (this.channel) {
         this.recovery = new AudioRecovery(audio, this.channel, this.ctx,
-          () => !this.volume || this.mutedByUser, () => { this.playing = true })
+          () => !this.volume || this.mutedByUser, () => { this.playing = true }, this.track.src)
         this.recovery.onBlocked = blocked => this.onRetry?.(blocked ? retryHint : '')
         await this.recovery.play()
       } else {

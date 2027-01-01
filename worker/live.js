@@ -1,4 +1,5 @@
-import { venue, viewerLimit, leaveRadius } from '../src/live-rooms.js'
+import { venue, viewerLimit, leaveRadius, videoAllowed } from '../src/live-rooms.js'
+import { rideRoom } from '../src/bicycle-plan.js'
 import { TurnPool } from './turn.js'
 
 const send = (ws, op, data = {}) => ws?.send(JSON.stringify({ type: 'live', op, ...data }))
@@ -19,9 +20,14 @@ function allowedSDP(sdp, video, relay, offer) {
 const candidateType = (s, relay) => relay ? / typ relay\b/.test(s) : / typ (host|srflx|prflx)\b/.test(s)
 
 export class RoomLive {
-  constructor(town, turn = new TurnPool(town.env?.METERED_TURN_SECRET, fetch, Date.now, town.ctx.storage)) {
+  constructor(town, turn = new TurnPool(town.env?.METERED_TURN_SECRET, fetch, Date.now, town.ctx.storage), video = videoAllowed) {
     this.town = town
     this.turn = turn
+    this.video = video
+  }
+  // Who is where, by the room the server believes in. Once in the welcome, afterwards one change at a time.
+  places() {
+    return Object.fromEntries(this.members().filter(([, m]) => m.room).map(([, m]) => [m.id, m.room]))
   }
   members() {
     return this.town.members().map((socket) => [socket, state(socket)])
@@ -126,10 +132,14 @@ export class RoomLive {
         return fail(ws, 'room')
       if (m.room !== msg.room) {
         this.close(ws, m)
-        if (m.pose) this.town.broadcast({ type: 'gone', id: m.id }, ws)
+        const pose = m.pose
+        if (pose) this.town.broadcast({ type: 'gone', id: m.id }, ws)
         delete m.pose
         m.room = msg.room
         save(ws, m)
+        this.town.broadcast({ type: 'live', op: 'at', id: m.id, room: m.room }, ws)
+        // Into a shop, or up the hill by the map: the bicycle stays in the street.
+        if (pose?.bike && !rideRoom(m.room)) this.town.bikes?.ended(m, pose, now)
       }
       return this.status(ws)
     }
@@ -160,6 +170,9 @@ export class RoomLive {
       if (m.attempts > 15) return fail(ws, 'rate', msg.host)
       if (op === 'start') {
         const n = msg.channel
+        // Also for a page that was opened while there were pictures, and for one that was tampered with.
+        // Such a page knows this answer: no broadcast here.
+        if (msg.video && !this.video) return fail(ws, 'room')
         if (m.casting || !Number.isInteger(n) || n < 1 || n > place.channels ||
             members.some(([, p]) => p.channel === n)) return fail(ws, 'busy')
         m.casting = msg.video === true ? 2 : 1
