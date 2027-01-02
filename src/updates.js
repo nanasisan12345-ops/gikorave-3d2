@@ -1,6 +1,13 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['ホテルのテラスの花と緑を植え直しました', [
+    'ギコシーサイドホテルの外から見ると、葉が壁や柱、手すりのガラスを突き抜けていたのを直しました',
+    'テラスの花とつるは、植え込みの縁を越えて壁の前に垂れ、風に合わせてゆれます',
+  ]], en: ['New flowers and greenery on the hotel terraces', [
+    'Seen from outside Giko Seaside Hotel, leaves no longer stick through the walls, the columns and the glass of the railings',
+    'Flowers and vines now spill over the edge of their planters, hang in front of the wall and sway with the wind',
+  ]] },
   { date: '2027-01-02', ja: ['ホテルの夜がきれいになりました', [
     '灯台や高台から見ても、ギコシーサイドホテルの窓とテラスに灯りがともって見えます',
     '塔と緑の丸屋根、庭のヤシをライトアップしました。灯りは海にも映ります',

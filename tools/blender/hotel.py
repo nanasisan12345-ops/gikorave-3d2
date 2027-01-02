@@ -208,7 +208,7 @@ def house(D):
         if f > 1:
             w = whole(e); slab('band',w,z-.46,.46,False); sheet_('soffit',w,z-.46,up=False)
             if D: ribbon('bronze',e,z-.29,z-.25,.02); ribbon('cove',offset(e,-.34),z-.49,z-.47,0,.05,False)
-            ribbon('band',e,z,z+.46,0,.10); ribbon('soil' if D else 'leaf',offset(e,-.10),z+.30,z+(.40 if D else .74),0,.52 if D else .34,False)
+            ribbon('band',e,z,z+.46,0,.10); ribbon('soil' if D else 'leaf',offset(e if D else [(P['planted'][f],e[0][1]),*e[1:]],-.10),z+.30,z+(.40 if D else .74),0,.52 if D else .34,False)
             if D:
                 ribbon('band',offset(e,-.62),z,z+.46,0,.08)
                 ribbon('bronze',offset(e,-.72),z+1.0,z+1.045,0,.05); GLASS.append((offset(e,-.74),z+.08,z+1.0))
@@ -513,6 +513,51 @@ def blades(name, mats, count, h, wide, seed):
     for i in range(count):
         a = i*2.39996; l = h*(.7+.5*rnd.random()); b = wide*(.4+.8*rnd.random()); x, y = .09*cos(a), .09*sin(a); w = .025; o = len(v); v += [Vector((x-w*sin(a),y+w*cos(a),0)),Vector((x+w*sin(a),y-w*cos(a),0)),Vector((x+b*.45*cos(a),y+b*.45*sin(a),l*.78)),Vector((x+b*cos(a),y+b*sin(a),l))]; n += [Vector((cos(a)*.5,sin(a)*.5,.8)).normalized()]*4; f += [(o,o+1,o+2),(o+2,o+3,o)]; mi += [i%len(mats)]*2
     return clump(name,mats,v,f,n,mi)
+# The plants in the troughs of the terraces. x runs along the trough, y = 0 is the outer face of its front wall, z = 0 the
+# floor of the terrace: the front is .10 thick and .46 high, the earth lies at .40, the glass of the rail stands at -.74.
+def clear_of_trough(p):
+    x, y, z = p
+    if y > 0: return y > .032
+    return y > -.615 and (z > .482 or -.60 < y < -.118)
+def whole_leaf(q):
+    """Do all of the two triangles of a leaf stay out of the walls and the glass?"""
+    return all(clear_of_trough(a.lerp(b,s).lerp(c,t)) for a,b,c in ((q[0],q[1],q[2]),(q[0],q[2],q[3])) for s in (0,.25,.5,.75,1) for t in (0,.25,.5,.75,1))
+def trough(name, mats, seed, strands, mound, size):
+    """A mound of leaves, and strands which climb over the rim and hang before the wall."""
+    rnd = random.Random(seed); v, f, n, mi = [], [], [], []
+    def leaf(p, d, out, s, tries=90):
+        for k in range(tries):
+            j = .25+.75*k/tries; a = (d+Vector((rnd.uniform(-j,j),rnd.uniform(-j,j),rnd.uniform(-j,j)))).normalized(); e = a.cross(out+Vector((rnd.uniform(-.5,.5),rnd.uniform(-.5,.5),rnd.uniform(-.5,.5)))).normalized()
+            q = [p,p+a*s*.5+e*s*.31,p+a*s,p+a*s*.5-e*s*.31]
+            if abs(q[2].x) < .36 and whole_leaf(q):
+                o = len(v); v.extend(q); n.extend([(out+a*.25).normalized()]*4); f.extend([(o,o+1,o+2),(o,o+2,o+3)]); mi.extend([rnd.randrange(len(mats))]*2); return
+    for x0, drop, lean in strands:
+        path = [(x0*.7,-.26,.47),(x0*.85,-.13,.56),(x0,-.02,.575),(x0+.02*lean,.075,.50),(x0+.3*lean,.085,.46-drop*.5),(x0+lean,.075,.46-drop)]; path = [Vector(p) for p in path]
+        length = sum((b-a).length for a,b in zip(path,path[1:])); k = max(4,round(length/(size*.54)))
+        for i in range(k):
+            d = length*(i+.3)/k; t_ = (i+.3)/k
+            for a,b in zip(path,path[1:]):
+                l = (b-a).length
+                if d <= l: break
+                d -= l
+            p = a.lerp(b,min(1,d/l)); hang = p.y > .03; side = (-1,1)[i%2]
+            leaf(p, Vector((side*.75,.12,-.75)) if hang else Vector((side*.7,.35,.35)), Vector((side*.15,1,.45)).normalized() if hang else Vector((0,.35,1)).normalized(), size*(1.15-.35*t_)*rnd.uniform(.85,1.2))
+    for i in range(mound):
+        a = i*2.39996; r = sqrt((i+.5)/mound); p = Vector((.27*r*cos(a),-.35+.15*r*sin(a),.47+.10*(1-r*r)+.03*rnd.random())); leaf(p, Vector((cos(a)*r,sin(a)*r*.6+.15,.75)), Vector((cos(a)*.4*r,.2+.3*r*sin(a),1)).normalized(), size*rnd.uniform(.9,1.25))
+    return clump(name,mats,v,f,n,mi)
+def hedge(name, mats, count, seed):
+    """A low bush that is as narrow as its trough and leans a little over the front."""
+    rnd = random.Random(seed); v, f, n, mi = [], [], [], []; i = 0
+    while len(mi) < count*2 and i < count*40:
+        a = i*2.39996; q = ((i*.618)%1)**.8; i += 1; c = sqrt(1-q*q); r = .55+.45*rnd.random(); w = Vector((c*cos(a),c*sin(a),q+.35)).normalized(); p = Vector((.27*r*c*cos(a),-.33+.20*r*c*sin(a),.48+.36*r*q)); d = (w+Vector((rnd.uniform(-.5,.5),rnd.uniform(-.3,.5),rnd.uniform(-.1,.6)))).normalized(); e = d.cross(Vector((rnd.uniform(-1,1),rnd.uniform(-1,1),1.2))).normalized(); s = .22*(.75+.5*rnd.random()); l = [p,p+d*s*.5+e*s*.3,p+d*s,p+d*s*.5-e*s*.3]
+        if abs(l[2].x) < .40 and whole_leaf(l): o = len(v); v += l; n += [w]*4; f += [(o,o+1,o+2),(o,o+2,o+3)]; mi += [rnd.randrange(len(mats))]*2
+    return clump(name,mats,v,f,n,mi)
+def reed(name, mats, count, h, seed):
+    rnd = random.Random(seed); v, f, n, mi = [], [], [], []; i = 0
+    while len(mi) < count*2 and i < count*40:
+        a = i*2.39996; i += 1; l = h*(.7+.5*rnd.random()); b = .36*(.4+.8*rnd.random()); w = .024; c, s = cos(a), sin(a); x, y, z = .09*c, -.35+.07*s, .41; q = [Vector((x-w*s,y+w*c,z)),Vector((x+w*s,y-w*c,z)),Vector((x+b*.45*c,y+b*.45*s,z+l*.78)),Vector((x+b*c,y+b*s,z+l))]
+        if abs(q[3].x) < .42 and whole_leaf([q[0],q[1],q[2],q[3]]): o = len(v); v += q; n += [Vector((c*.5,s*.5,.8)).normalized()]*4; f += [(o,o+1,o+2),(o+2,o+3,o)]; mi += [i%len(mats)]*2
+    return clump(name,mats,v,f,n,mi)
 def palm(name, h, lean, seed):
     rnd = random.Random(seed); v, f, n, mi = [], [], [], []; s, m = 7, 7
     for i in range(s+1):
@@ -541,7 +586,11 @@ bpy.ops.wm.read_factory_settings(use_empty=True); bpy.context.preferences.filepa
 house(1); near = solid('hotel-house'); lamps_near = list(glows); yard(1); garden = solid('hotel-yard'); ground(); land_ = solid('hotel-land')
 all_glows = list(glows); glass = panes()
 glows.clear(); house(0); yard(0); low = solid('hotel-low')
-plants = [leaves('hotel-trail',['leaf','leaf2','leaf3'],24,.36,.20,.24,1,.42),leaves('hotel-bloom',['leaf','bloom','leaf2','bloom2'],24,.36,.22,.22,2,.30),leaves('hotel-bush',['leaf2','leaf','olive'],34,.42,.34,.25,3,0,.4),blades('hotel-tuft',['grass','leaf3','leaf'],20,.7,.36,4),palm('hotel-palm',6.6,.7,5),palm('hotel-palm2',5.6,.35,6)]
+plants = [leaves('hotel-trail',['leaf','leaf2','leaf3'],24,.36,.20,.24,1,.42),leaves('hotel-bloom',['leaf','bloom','leaf2','bloom2'],24,.36,.22,.22,2,.30),leaves('hotel-bush',['leaf2','leaf','olive'],34,.42,.34,.25,3,0,.4),blades('hotel-tuft',['grass','leaf3','leaf'],20,.7,.36,4),palm('hotel-palm',6.6,.7,5),palm('hotel-palm2',5.6,.35,6),
+    trough('hotel-vine',['leaf','leaf2','leaf3'],11,[(-.25,.50,.05),(-.10,.74,-.04),(.07,.40,.05),(.22,.62,.03)],7,.19),trough('hotel-vineflower',['leaf','bloom','leaf2','bloom2'],12,[(-.24,.34,-.03),(-.07,.52,.06),(.10,.66,-.05),(.25,.30,.03)],9,.19),hedge('hotel-hedge',['leaf2','leaf','olive'],28,13),reed('hotel-reed',['grass','leaf3','leaf'],22,.72,14)]
+if 'plants' in sys.argv:   # only the plants: they need no baked light
+    for o in plants: export(o, o.name)
+    sys.exit()
 for o in plants: o.hide_render = True
 cells = {'hotel-house': 3.6, 'hotel-yard': 1.6, 'hotel-land': 4.5, 'hotel-low': 7.0}
 def tally(o):

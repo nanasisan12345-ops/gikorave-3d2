@@ -27,6 +27,8 @@ row.end = row.u0 + row.wide * row.rooms
 // How far each floor comes out, on the straight and at the round end.
 export const front = [null, 6.2, 4, 1.8, -.4, -2.6, -4.3], round = [null, 12.6, 10.9, 9.2, 7.5, 5.8, 4.2]
 export const over = .95
+// Where the plants in the trough of each terrace begin: clear of the lobby tower, its columns and its cornices.
+export const planted = [null, null, 5.5, 7, 5.35, 6.1]
 export function edge(f, a, rooms = row.rooms, arc = 24) {
   const out = []
   for (let i = 0; i < rooms; i++) out.push([row.u0 + row.wide * i - (i ? 0 : 1.2), f + row.step * i], [row.u0 + row.wide * (i + 1), f + row.step * i])

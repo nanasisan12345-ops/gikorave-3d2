@@ -490,6 +490,17 @@
 
 使った所　テラスの灯りを植木の陰に隠す、塔の柱を下から照らす、ヤシを根元から照らす、全体を電球色にそろえる。
 
+## ホテルのテラスの植え込み（2027-01-02、植物の突き抜けを直すための調査）
+
+検索結果の要約だけを読んだもの。本文と写真は確かめておらず、写真も図面も写していない。
+
+- [PARKROYAL on Pickering](https://www.dezeen.com/?p=369876)　各階の張り出しに植え込みを作り込み、上の階から下の階へ水を送る。
+- [Chicland Hotel（Vo Trong Nghia）](https://www.dezeen.com/2020/01/13/chicland-co-trong-nghia-hotel-vietnam-architecture/)　コンクリートのバルコニーを熱帯の植物が覆う。
+- [Kensington Hotel Saipan の改修](https://landscapearchitect.com/landscape-articles/abandoned-hotel-revitalized)　客室ごとのバルコニーの植え込みにブーゲンビリア。
+- [Shangri-La Garden Wing](https://watg.com/project/shangri-la-garden-wing-singapore)　段々の低い棟の正面に垂れる植物。
+
+使った所　土から立ち上がり、縁を越えて壁の前へ垂れるつる。ブーゲンビリアのような濃い桃色の花と緑のつるを混ぜ、立つ草と低い茂みを間に置く。
+
 ## ホテルのプールの水（2027-01-02、作り直しのための調査）
 
 - 海へあふれる縁　[Watershapes の記事](https://watershapes.com/?p=38399)（本文を読んだ）。縁は水平な堰の壁、その下に受けの溝。海側の縁を水面のすぐ下に置き、薄い水の膜が外の壁を落ちる形にした。

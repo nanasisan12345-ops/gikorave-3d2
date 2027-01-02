@@ -8,12 +8,12 @@ import { chance } from './woods.js'
 import { height } from './town.js'
 import { hotelNight } from './hotel-night.js'
 import { poolWater } from './hotel-pool.js'
-import { areas, arrival, benches, cabanas, deckLevel, edge, facing, fire, floor, front, land, lampPosts, loungers, mirror, over, palms, plan, pool, port, portPoint, round, row, site, slopes, toHouse, toTown, tower, walk, wayLamps } from './hotel-plan.js'
+import { areas, arrival, away, benches, cabanas, deckLevel, edge, facing, fire, floor, front, land, lampPosts, loungers, mirror, over, palms, plan, planted, pool, port, portPoint, round, row, site, slopes, toHouse, toTown, tower, walk, wayLamps } from './hotel-plan.js'
 import { exits } from './hotel-ground-plan.js'
 import { arrivals } from './hotel-hall.js'
 import { balcony } from './hotel-stay-plan.js'
 
-const { sin, cos, PI, hypot, min, max } = Math
+const { sin, cos, PI, hypot, min, max, abs } = Math
 // From here on the simple model stands for the house.
 const near = 60
 
@@ -136,11 +136,13 @@ function water(outline, own) {
 // evening: for the palms, which are lit from the foot of the trunk.
 function foliage(kit, evening) {
   const m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+  // The palms sway as a whole. Of the other plants every leaf knows how far and which way it may: along its wall, never into it.
+  const loose = evening ? 'float free=smoothstep(.1,5.5,position.y)*.75+.25;vec2 way=vec2(free,0.);' : 'vec2 way=give.xy;float free=length(way);'
   m.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { breeze: kit.wind, windClock: kit.windTime, snowCover: kit.snow, ...evening && { evening } })
-    shader.vertexShader = 'uniform float breeze,windClock;varying float vUp,vTall;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vUp=normal.y;vTall=position.y;float free=smoothstep(.1,5.5,position.y)*.75+.25;
-      transformed.x+=free*breeze*(.22*sin(position.z*.7+position.x*.4+windClock*2.)+.09*sin(position.y*2.+position.x*3.+windClock*4.3));
+    shader.vertexShader = (evening ? '' : 'attribute vec2 give;') + 'uniform float breeze,windClock;varying float vUp,vTall;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vUp=normal.y;vTall=position.y;${loose}
+      transformed.xz+=way*breeze*(.22*sin(position.z*.7+position.x*.4+windClock*2.)+.09*sin(position.y*2.+position.x*3.+windClock*4.3));
       transformed.y+=free*breeze*.07*sin(position.x*1.7+windClock*3.1);`)
     // Seen from behind a leaf is as bright as from the front: the sun shines through.
     shader.fragmentShader = 'varying float vUp,vTall;uniform float snowCover;\n' + (evening ? 'uniform float evening;\n' : '') + shader.fragmentShader
@@ -152,38 +154,64 @@ function foliage(kit, evening) {
   m.customProgramCacheKey = () => 'hotel-green' + (evening ? '-lit' : '')
   return evening ? keen(m, .74) : m
 }
+const rim = .46 // how high the front of a trough stands
+// How far each leaf moves in the wind, and which way. Beside a corner it hardly moves.
+function giving(parts, geo) {
+  const at = geo.attributes.position, give = new Int8Array(at.count * 4)
+  let c = 0
+  for (const [name, , wall] of parts) for (let i = richGeometry(name).attributes.position.count; i--; c++) {
+    const [x, z, root, loose] = wall ?? [.25, 0], free = wall ? loose * min(.7, abs(at.getY(c) - root) * 1.1) : 1
+    give[c * 4] = x * free * 127
+    give[c * 4 + 1] = z * free * 127
+  }
+  geo.setAttribute('give', new T.BufferAttribute(give, 4, true))
+  return geo
+}
 // The plants in the troughs of the terraces, in the beds and round the pool.
 export function greenery() {
   const out = [], put = (name, u, v, y, s, wide = s) => out.push(['hotel-' + name, new T.Matrix4().makeRotationY(chance(u, v, 5) * 7).scale(new T.Vector3(wide, s, wide)).setPosition(u, y, -v)])
+  // Those in the troughs are made to measure (hotel.py): they stand in the earth, and what hangs, hangs before the wall.
+  // So they are turned to the wall and may grow in length and in height, but not in depth.
   for (let f = 2; f <= 5; f++) {
-    const line = edge(front[f] - .34, round[f] - .34), y = floor + 3.9 + 3.15 * (f - 2) + .42
-    let left = .3
-    for (let i = 1; i < line.length; i++) {
-      const [a, b] = line[i - 1], [c, d] = line[i], l = hypot(c - a, d - b)
-      for (; left < l; left += .60) {
-        const u = a + (c - a) * left / l, v = b + (d - b) * left / l, k = chance(u, v), s = 1.15 + .5 * chance(u, v, 2)
-        put(k < .46 ? 'trail' : k < .70 ? 'bloom' : k < .86 ? 'tuft' : 'bush', u, v, y, s * (k > .7 && k < .86 ? .75 : 1))
+    const line = edge(front[f], round[f], row.rooms, 14), y = floor + 3.9 + 3.15 * (f - 2) + rim
+    // One row for every room, clear of the corners between them; the last goes on round the end.
+    for (let r = 0; r < row.rooms; r++) {
+      const points = r < row.rooms - 1 ? line.slice(r * 2, r * 2 + 2) : line.slice(r * 2)
+      if (!r) points[0] = [planted[f], points[0][1]]
+      const long = points.slice(1).reduce((n, [u, v], i) => n + hypot(u - points[i][0], v - points[i][1]), 0), count = Math.floor((long - .84) / .56), gap = (long - .84) / count
+      for (let n = 0, i = 1, done = 0; n <= count; n++) {
+        const at = .42 + n * gap
+        let l
+        while (at > done + (l = hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1])) && i < points.length - 1) { done += l; i++ }
+        const [a, b] = points[i - 1], [c, d] = points[i], t = (at - done) / l, u = a + (c - a) * t, v = b + (d - b) * t, k = chance(u, v), s = chance(u, v, 2), x = (c - a) / l, z = -(d - b) / l
+        const name = k < .44 ? 'vine' : k < .70 ? 'vineflower' : k < .85 ? 'reed' : 'hedge', flip = chance(u, v, 6) < .5 ? -1 : 1
+        out.push(['hotel-' + name, new T.Matrix4().makeRotationY(-Math.atan2(z, x)).setPosition(u, y, -v).multiply(new T.Matrix4().makeScale(flip * (.92 + .22 * s), .85 + .45 * s, 1)).multiply(new T.Matrix4().makeTranslation(0, -rim, 0)), [x, z, y, n && n < count ? 1 : .15]])
       }
-      left -= l
     }
   }
   // Beds between the terrace and the black water, and along the edge of the lawn.
-  const bed = (u, v, s = 1) => { const k = chance(u, v, 3); put(k < .4 ? 'bush' : k < .62 ? 'bloom' : k < .85 ? 'tuft' : 'trail', u, v, .24 * s, s * (.8 + .4 * chance(u, v, 4))) }
+  // They sit on the earth, each as high as its leaves reach down.
+  const reach = { bush: .36, bloom: .44, trail: .5, tuft: 0 }, sit = (name, u, v, ground, s) => put(name, u, v, ground + reach[name] * s, s)
+  const bed = (u, v, s = 1) => { const k = chance(u, v, 3); sit(k < .4 ? 'bush' : k < .62 ? 'bloom' : k < .85 ? 'tuft' : 'trail', u, v, .01, s * (.8 + .4 * chance(u, v, 4))) }
   const free = u => slopes.every(s => Math.abs(s.from[0] - u) > s.half + .35 || s.door || s.beach)
-  for (let u = 7; u < 28; u += .68) if (free(u)) bed(u, 7.45 + (u > 9.6 ? .28 : 0) + (u - 7) * .062 + .25 * chance(u, 1), .72)
-  for (const [u, v] of [[4.4, 9.4], [4.7, 10.6], [5.3, 9.2], [5.1, 11.6], [28.9, 9.7], [29.5, 11.2], [30.2, 9.4], [28.8, 12], [31, 10.8], [35.2, -9.2], [36.8, -7.4], [37.6, -9.6], [36.2, -10.8], [34.4, -11.5], [33, -13.4], [14, -14.6], [17, -14.2], [20, -14.8], [23, -14.4], [26, -14.7], [29, -14.6], [8, -14.2], [11, -14.8]]) bed(u, v, 1.35)
+  const brim = u => { const i = mirror.findIndex(([a], i) => i && a >= u), [a, b] = mirror[i - 1], [c, d] = mirror[i]; return b + (d - b) * (u - a) / (c - a) }
+  for (let u = 7; u < 27; u += .68) if (free(u)) bed(u, brim(u) - .84 - .2 * chance(u, 1), .72)
+  for (const [u, v] of [[4.4, 9.4], [4.7, 10.6], [5.3, 9.2], [5.1, 11.6], [28.9, 9.7], [29.5, 11.2], [30.2, 9.4], [28.8, 12], [31, 10.8], [38.2, -8.3], [36.9, -7.2], [37.6, -9.8], [36.7, -11.2], [36, -12.6], [33, -13.4], [14, -14.6], [17, -14.2], [20, -14.8], [23, -14.4], [26, -14.7], [29, -14.6], [8, -14.2], [11, -14.8]]) bed(u, v, 1.35)
   // The raised beds before the entrance; the stone with the name stays free.
   for (const { x, z, w, d } of arrival.beds) for (let b = .45; b < d - .3; b += .6) for (let a = .35; a < w - .25; a += .68) {
     if (w > 2 && b < 1.1) continue
-    const p = toHouse(x - w / 2 + a + .2 * chance(a + x, b), z - d / 2 + b), t = chance(p.u, p.v, 3)
-    put(t < .34 ? 'bush' : t < .66 ? 'bloom' : t < .88 ? 'tuft' : 'trail', p.u, p.v, .56, .62 + .3 * chance(p.u, p.v, 4))
+    const p = toHouse(x - w / 2 + (w < 2 ? w / 2 : a + .2 * chance(a + x, b)), z - d / 2 + b), t = chance(p.u, p.v, 3)
+    sit(t < .34 ? 'bush' : t < .66 ? 'bloom' : t < .88 ? 'tuft' : 'trail', p.u, p.v, .48, .62 + .3 * chance(p.u, p.v, 4))
   }
-  for (const p of palms) { if (p.raised) continue; for (let i = 0; i < 4; i++) bed(p.u + .55 * cos(i * 1.6 + p.u), p.v + .55 * sin(i * 1.6 + p.u), .8) }
-  for (const s of [-1, 1]) { const [u, v] = portPoint(s * 3.7, -1.45); put('bush', u, v, .82, .95); put('tuft', u, v, .8, 1) }
+  for (const p of palms) { if (p.raised) continue; for (let i = 0; i < 4; i++) {
+    const u = p.u + .55 * cos(i * 1.6 + p.u), v = p.v + .55 * sin(i * 1.6 + p.u)
+    if (away(plan.terrace, u, v) > .6 && lampPosts.every(l => hypot(l.u - u, l.v - v) > .6)) bed(u, v, .8)
+  } }
+  for (const s of [-1, 1]) { const [u, v] = portPoint(s * 3.7, -1.45); put('bush', u, v, 1.06, .68); put('tuft', u, v, .62, 1.1, .8) }
   return out
 }
 // The palms stay when the garden is seen from the hill or the air.
-const grove = () => palms.map(p => ['hotel-palm' + (p.kind === 2 ? '2' : ''), new T.Matrix4().makeRotationY(chance(p.u, p.v, 5) * 7).scale(new T.Vector3(p.s, p.s, p.s)).setPosition(p.u, 0, -p.v)])
+export const grove = () => palms.map(p => ['hotel-palm' + (p.kind === 2 ? '2' : ''), new T.Matrix4().makeRotationY(chance(p.u, p.v, 5) * 7).scale(new T.Vector3(p.s, p.s, p.s)).setPosition(p.u, 0, -p.v)])
 
 function hangings() {
   // The curtains of the three pavilions, gathered at the posts.
@@ -222,7 +250,7 @@ export function hotel(town, g, outside) {
     return mesh
   }
   const ground = piece('land'), low = piece('low'), house = piece('house'), yard = piece('yard'), glass = piece('glass', clear(), 4)
-  const leaf = foliage(town), plants = new T.Mesh(richUnion('hotel-green', greenery()), leaf), trees = new T.Mesh(richUnion('hotel-grove', grove()), foliage(town, evening)), night = hotelNight(root, own)
+  const leaf = foliage(town), green = greenery(), plants = new T.Mesh(giving(green, richUnion('hotel-green', green)), leaf), trees = new T.Mesh(richUnion('hotel-grove', grove()), foliage(town, evening)), night = hotelNight(root, own)
   const pond = water(mirror, own), basin = poolWater(own)
   pond.position.y = .085
   // The house as the black water sees it.

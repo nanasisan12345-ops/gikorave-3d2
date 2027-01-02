@@ -10,7 +10,7 @@ const { T, Kit } = await import('../src/art.js')
 const { Ground, destinationOf, destinations, height, places, roomAt } = await import('../src/town.js')
 const { town } = await import('../src/plaza.js')
 const { southStreet } = await import('../src/south-street.js')
-const { hotel, greenery } = await import('../src/hotel.js')
+const { hotel, greenery, grove } = await import('../src/hotel.js')
 const plan = await import('../src/hotel-plan.js')
 const { areaName, areaOf } = await import('../src/chat-area.js')
 const { rideable } = await import('../src/bicycle-plan.js')
@@ -132,7 +132,7 @@ test('the whole garden lies within what the server accepts, and sees the firewor
 test('the house weighs little enough for a phone and stands simple in the distance', async () => {
   const size = async name => (await loadModel('hotel-' + name)).reduce((n, p) => n + p.indices.length / 3, 0)
   const names = richNames.filter(n => n.startsWith('hotel-') && !/^hotel-(in|stay)-/.test(n))
-  assert.equal(names.length, 11)
+  assert.equal(names.length, 15)
   assert.ok(await size('house') < 45000)
   assert.ok(await size('low') < 8000)
   assert.ok(greenery().length > 200 && greenery().length < 420)
@@ -143,6 +143,36 @@ test('the house weighs little enough for a phone and stands simple in the distan
   assert.ok(!seen('house') && seen('low') && seen('land'))
   resort.tick(1, lens, sky, false)
   assert.ok(!resort.root.visible)
+})
+
+test('no plant grows through a wall, a pane of glass or a column', async () => {
+  // The models for the troughs: x along the wall, y up from the floor of the terrace, -z out of the house. The front wall
+  // is .10 thick and .46 high, the one behind it begins at -.62, and the glass of the rail stands at -.74.
+  const grown = ['vine', 'vineflower', 'hedge', 'reed'], out = new Map()
+  for (const name of grown) {
+    const points = (await loadModel('hotel-' + name)).flatMap(p => Array.from({ length: p.mm.length / 3 }, (_, i) => [p.mm[i * 3] / 1000, p.mm[i * 3 + 1] / 1000, -p.mm[i * 3 + 2] / 1000]))
+    for (const [x, y, d] of points) assert.ok(Math.abs(x) < .43 && (d > 0 ? d > .03 : d > -.62 && (y > .48 || d < -.115)), name + ' ' + [x, y, d])
+    out.set('hotel-' + name, points)
+  }
+  for (const name of ['vine', 'vineflower']) assert.ok(out.get('hotel-' + name).some(([, y, d]) => d > .03 && y < .05), name + ' hangs before the wall')
+  const all = greenery(), troughs = all.filter(([name]) => out.has(name)), v = new T.Vector3(), lines = [2, 3, 4, 5].map(f => plan.edge(plan.front[f], plan.round[f], plan.row.rooms, 14))
+  assert.ok(troughs.length > 200)
+  for (const [name, m] of troughs) {
+    const x = new T.Vector3(), y = new T.Vector3(), z = new T.Vector3(), at = new T.Vector3(0, 0, .35).applyMatrix4(m), ground = m.elements[13]
+    m.extractBasis(x, y, z)
+    assert.ok(Math.abs(z.length() - 1) < 1e-6, 'as deep as it was made')
+    const f = Math.round((v.set(0, .46, 0).applyMatrix4(m).y - .46 - floor - 3.9) / 3.15), line = lines[f]
+    assert.ok(plan.away([...line, ...line.slice(1, -1).reverse()], m.elements[12], -m.elements[14]) < 1e-6, 'on the face of the wall')
+    // The tower: glass and columns below, its cornice beside the third floor, its wall, the gallery beside the fifth.
+    assert.ok(Math.hypot(at.x, at.z) > [6.3, 7.1, 5.3, 6][f] + .1, name + ' ' + [f, at.x, -at.z, ground])
+  }
+  // In the garden nothing stands in the terrace, in a lamp or over the rim of the black water.
+  for (const [name, m] of all) if (!out.has(name) && m.elements[13] < .5) {
+    const u = m.elements[12], w = -m.elements[14]
+    assert.ok(!plan.within(plan.plan.terrace, u, w) && plan.away(plan.plan.terrace, u, w) > .4, name + ' ' + [u, w])
+    assert.ok(plan.lampPosts.every(l => Math.hypot(l.u - u, l.v - w) > .5) && !plan.within(plan.mirror, u, w) && plan.away(plan.mirror, u, w) > .6, name + ' ' + [u, w])
+  }
+  assert.equal(grove().length, plan.palms.length)
 })
 
 test('after dark the house shines from afar, and its light lies on the water', async () => {
