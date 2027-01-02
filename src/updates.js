@@ -1,6 +1,15 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['ホテルの中のカメラを直しました', [
+    'ホテルの1階と客室で、カメラを回すと壁の外へ出て黒い所が見えてしまう不具合を直しました',
+    'カメラを回している途中で、急に飛ばなくなりました',
+    '1階の窓の外が真っ黒に見えることがある不具合を直しました',
+  ]], en: ['The camera inside the hotel is fixed', [
+    'On the ground floor and in the guest rooms, turning the camera no longer takes it outside the walls, where only black was to be seen',
+    'The camera no longer jumps while you turn it',
+    'The windows of the ground floor no longer show plain black now and then',
+  ]] },
   { date: '2027-01-02', ja: ['ホテルのプールで泳げるようになりました', [
     'ギコシーサイドホテルのプールに入れます。プールサイドで「プールに入る」を押してください。浮き輪でも入れます',
     'プールの水を作り直しました。底のタイルに光の網がゆれ、夜は水の中から灯りがともります',

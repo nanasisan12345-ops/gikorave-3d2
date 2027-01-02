@@ -117,6 +117,14 @@ function build(s, state) {
     const give = .08
     g.outline = (x, z, r) => { const q = fromRoom(s, x, z - mid); return plan.onFloor(s, q.x, q.y, max(.05, r - give), !!state.shoji) }
     g.cell = .2
+    // The eye stays within the walls (camera.js); towards the sea it may go out over the terrace.
+    g.near = 2.1
+    g.roof = ceiling(s)
+    const [left, right, back] = s.walls, far = s.eye[1] + 3, wide = min(right, 12), wall = (x0, y0, x1, y1) => { const q = spot(s, (x0 + x1) / 2, (y0 + y1) / 2); g.overhead(q.x, q.z, x1 - x0 + .1, y1 - y0 + .1, 9, 0) }
+    wall(left, back, left, far)
+    wall(left, back, wide, back)
+    if (right < 90) wall(right, back, right, far)
+    for (const [x0, x1, y0, y1, h] of s.boxes) if (h >= 1.4) wall(x0, y0, x1, y1) // wardrobes and bunks: behind them there is no wall to be seen
     for (const [x, y, r, h] of s.rounds) { const q = spot(s, x, y); g.round(q.x, q.z, max(.04, r - give), min(h, 1.39), 0) }
     for (const [x0, x1, y0, y1, h] of s.boxes) { const q = spot(s, (x0 + x1) / 2, (y0 + y1) / 2); g.block(q.x, q.z, x1 - x0 - 2 * give, y1 - y0 - 2 * give, min(h, 1.39), 0) }
     for (const c of s.seats) {
@@ -200,15 +208,13 @@ function build(s, state) {
       const eye = fromRoom(s, lens.position.x, lens.position.z - mid), q = player.seat ?? player, me = fromRoom(s, q.x, q.z - mid)
       const within = inside(s, eye.x, eye.y), over = within && (eye.x < s.walls[0] || eye.x > s.walls[1] || eye.y < s.walls[2])
       stayCut.walls.value.set(s.walls[0], s.walls[1], s.walls[2], s.glass ?? (s.id === '501' ? 5.8 : 99))
-      stayCut.deep.value.set(...s.deep)
-      stayCut.low.value.set(...s.low)
       stayCut.indoors.value = within ? 1 : 0
       const cross = eye.y + (me.y - eye.y) * min(1, max(0, -eye.x / ((me.x - eye.x) || 1))) // where the line of sight meets the slats
       if (s.screen) stayCut.fin.value.set(.16, s.screen + .06, .45, within && (abs(eye.x) < .75 && eye.y < s.screen + .6 || eye.x * me.x < 0 && cross < s.screen + .15) ? 1 : 0)
       else stayCut.fin.value.setScalar(0)
       beyond.uniforms.frame.value.set(s.walls[0], s.walls[1], s.glass ?? 5.6, over ? s.H : 0)
       beyond.uniforms.bend.value.set(plan.bow.a, plan.bow.b, s.areas ? 0 : 1)
-      if (player.seat && s.areas && within !== inside(s, me.x, me.y)) stayCut.pane.value.set(s.glass ?? 5.35, s.glass ?? 5.8)
+      if (s.areas && within !== inside(s, me.x, me.y)) stayCut.pane.value.set(s.glass ?? 5.35, s.glass ?? 5.8)
       else stayCut.pane.value.setScalar(99)
       stayCut.lensAt.value.set(eye.x, lens.position.y, -eye.y)
       stayCut.roofAt.value = s.H
@@ -220,13 +226,8 @@ function build(s, state) {
 
 // ---- What the town needs to know about each of them (origin-rooms.js).
 const inside = (s, x, y) => s.areas ? y < (s.glass ?? (x < 0 ? 5.35 : 5.8)) : y < 0 || (x / plan.bow.a) ** 2 + (y / plan.bow.b) ** 2 < 1
-// The eye stays within the walls, on its own line, and goes beyond them only where it would come too near.
-const rein = s => (look, eye) => {
-  const a = fromRoom(s, look.x, look.z - mid), b = fromRoom(s, eye.x, eye.z - mid), far = look.distanceTo(eye)
-  let t = 1
-  for (const [from, to, edge] of [[a.x, b.x, s.walls[0] + .3], [-a.x, -b.x, .3 - s.walls[1]], [a.y, b.y, s.walls[2] + .3]]) if (to < edge) t = min(t, (edge - from) / (to - from))
-  if (t < 1) eye.lerpVectors(look, eye, max(t, min(1, 3 / far)))
-}
+// How high the eye may rise: below the ceiling, a little more over the terrace.
+const ceiling = s => (x, z, eye = { x, z }) => { const q = fromRoom(s, eye.x, eye.z - mid); return inside(s, q.x, q.y) ? s.H - .14 : 3.1 }
 function set(s) {
   const state = { lamp: true, veil: false, shoji: false }, e = s.entry, start = toRoom(s, ...s.start ?? [e.x, e.y]), dir = dirOf(e.a)
   // Labels say what the next press will do.
@@ -234,9 +235,8 @@ function set(s) {
   const door = [e.x - .55 * cos(e.a), e.y - .55 * sin(e.a)]
   return {
     get shell() { Object.assign(state, { lamp: true, veil: false, shoji: false }); return build(s, state) },
-    stay: { ...s, rein: rein(s), state }, floor: () => new T.MeshBasicMaterial({ visible: false }), lamp: ['#ffffff', 0], zoom: [5.1, 5.9], roomy: true, open: true,
-    // How high the eye may rise: below the ceiling, a little more over the terrace.
-    ceiling: (x, z, eye = { x, z }) => { const q = fromRoom(s, eye.x, eye.z - mid); return inside(s, q.x, q.y) ? s.H - .14 : 3.1 },
+    stay: { ...s, state }, floor: () => new T.MeshBasicMaterial({ visible: false }), lamp: ['#ffffff', 0], zoom: [5.1, 5.9], roomy: true, open: true,
+    ceiling: ceiling(s),
     start: { ...start, dir, yaw: dir + PI },
     get links() {
       const lamp = s.lamp, at = ({ x, y, a }, more) => ({ ...toRoom(s, x, y), dir: dirOf(a), ...more })

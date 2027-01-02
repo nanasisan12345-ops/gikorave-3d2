@@ -67,9 +67,9 @@ const own = `
 export const stayCut = { walls: { value: new T.Vector4(-9, 9, -9, 99) }, deep: { value: new T.Vector3() }, low: { value: new T.Vector3() }, lensAt: { value: new T.Vector3() }, roofAt: { value: 9 }, indoors: { value: 0 }, fin: { value: new T.Vector4() }, pane: { value: new T.Vector2(99, 99) } }
 const aside = `
 {float back_=-vAt.z,out_=-lensAt.z,free_=min(min(vAt.x-walls.x,walls.y-vAt.x),min(back_-walls.z,roofAt-vAt.y));
-// The wall of glass is not drawn between the eye and whoever rests on the other side. pane: where it stands, left and right
+// The wall of glass is not drawn between the eye and whoever is on the other side. pane: where it stands, left and right
 if(vAt.y>.05&&vAt.y<roofAt-.02&&vAt.x>walls.x&&vAt.x<walls.y){float g_=back_-(vAt.x<0.?pane.x:pane.y);bool two_=pane.y>pane.x+.1;
-  if(abs(g_-.06)<.12||two_&&abs(vAt.x)<.12&&back_>pane.x-.46&&back_<pane.y+.18)discard;
+  if(abs(g_-.07)<.2||two_&&abs(vAt.x)<.12&&back_>pane.x-.46&&back_<pane.y+.18)discard;
   // the curtains, at the ends of each window
   if(g_>-.46&&g_<0.&&(two_||vAt.y>.95)&&(vAt.x<walls.x+.68||vAt.x>walls.y-.68||two_&&vAt.x>-.68&&vAt.x<0.))discard;}
 // A screen of slats goes as a whole, never in rags. fin: half its width, how far it reaches, where the glass steps back, now

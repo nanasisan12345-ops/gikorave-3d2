@@ -54,7 +54,7 @@ test('nobody walks through the walls, the glass or a closed paper door', () => {
   assert.ok(closed >= 4, 'the doors close ' + closed + ' ways')
 })
 
-test('the eye stays below the ceiling and never far outside', () => {
+test('the eye stays below the ceiling and within the walls', () => {
   const look = new T.Vector3(), eye = new T.Vector3()
   for (const { s, room, g } of made) for (const q of [...g.seats, room.start]) for (let i = 0; i < 16; i++) for (const pitch of [.05, .5]) {
     const yaw = i * Math.PI / 8, zoom = 5.4
@@ -62,14 +62,19 @@ test('the eye stays below the ceiling and never far outside', () => {
     eye.set(q.x + Math.sin(yaw) * zoom * Math.cos(pitch), 1.2 + zoom * Math.sin(pitch), q.z + Math.cos(yaw) * zoom * Math.cos(pitch))
     eye.y = Math.min(eye.y, room.above(q.x, q.z, eye))
     createOrbit()(g, look, eye, .016)
-    room.stay.rein(look, eye)
     assert.ok(eye.y < 3.2 && eye.distanceTo(look) > .8, s.id)
     const at = plan.fromRoom(s, eye.x, eye.z + 90)
+    assert.ok(at.x > s.walls[0] && at.x < s.walls[1] && at.y > s.walls[2], s.id + ' ' + [at.x, at.y].map(n => n.toFixed(2)))
     if (s.areas && at.y < (s.glass ?? 5.3)) assert.ok(eye.y < s.H, s.id + ' below the ceiling')
   }
 })
 
 const place = (u, v) => ({ ...town.toTown(u, v), floor: town.floor })
+test('the windows show the town before anybody has been in a guest room', async () => {
+  const { material } = await import('../src/hotel-window.js')
+  assert.equal(new T.ShaderMaterial(material).uniforms.frame.value.w, 0)
+})
+
 test('each room looks out at the real town from its own place in the house', () => {
   const seen = new Set()
   for (const s of stays) {

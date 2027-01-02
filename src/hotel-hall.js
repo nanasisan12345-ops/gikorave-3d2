@@ -22,6 +22,8 @@ const inLobby = (u, v) => hypot(u, v) < lobby.r + .3 && !(u > lobby.r * .9 && v 
 // Who takes the order here: the waiter and the cook, or the barkeeper.
 export const counterAt = (x, z) => { const { u } = plan.fromRoom(x, z - mid), area = plan.areaOf(u); return area === 'restaurant' ? 'ホテルのレストラン' : area === 'lounge' ? 'ホテルのバー' : '' }
 
+const ceiling = (x, z) => { const { u, v } = plan.fromRoom(x, z - mid); return inLobby(u, v) ? 6.9 : u < 23 ? 2.7 : H - .22 }
+
 let made // the skins are kept: the programs need not be built anew at every visit
 function skins() {
   if (made) return made
@@ -59,6 +61,8 @@ function shell(p, updates) {
   // ---- Where one walks and what stops the camera.
   g.outline = (x, z, r) => { const { u, v } = plan.fromRoom(x, z - mid); return plan.onFloor(u, v, r) }
   g.cell = .2
+  g.near = 2.3
+  g.roof = ceiling
   for (const [u, v, r, h] of plan.rounds) { const q = spot(u, v); g.round(q.x, q.z, r, h, 0) }
   for (const [u0, u1, v0, v1, h] of plan.boxes) { const q = spot((u0 + u1) / 2, (v0 + v1) / 2); g.block(q.x, q.z, u1 - u0, v1 - v0, h, 0) }
   for (const [u0, v0, u1, v1, y0, y1] of plan.screens) { const a = spot(u0, v0), b = spot(u1, v1); g.overhead((a.x + b.x) / 2, (a.z + b.z) / 2, hypot(b.x - a.x, b.z - a.z), .08, y1 - y0, y0, atan2(b.z - a.z, b.x - a.x)) }
@@ -113,7 +117,7 @@ const at = (e, more) => ({ ...plan.toRoom(e.u, e.v), dir: plan.dirOf(e.out), ...
 export const hotelHall = {
   shell, floor: () => new T.MeshBasicMaterial({ visible: false }), lamp: ['#ffffff', 0], zoom: [6.1, 6.5], roomy: true, open: true,
   // How high the eye may rise.
-  ceiling: (x, z) => { const { u, v } = plan.fromRoom(x, z - mid); return inLobby(u, v) ? 6.9 : u < 23 ? 2.7 : H - .22 },
+  ceiling,
   start: { x: begin.x, z: begin.z - mid, dir: plan.dirOf(lobby.door) }, counter: counterAt,
   links: [
     at(exits.front, { out: 'front', label: '外に出る', box: box(...door, 1.3, 2.2, 2.2, 2.6) }),

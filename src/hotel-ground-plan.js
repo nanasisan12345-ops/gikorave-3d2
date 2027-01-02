@@ -151,12 +151,13 @@ for (const s of [1.75, 2.75]) { const a = stair.a0; round(drum.u + s * cos(a) - 
 export const screens = []
 for (let i = 0; i < 24; i++) {
   const step = (2 * PI - (lobby.open[1] - lobby.open[0])) / 24, a = lobby.open[1] + step * i, b = a + step, r = lobby.r + .1
-  if (a < 4.9) continue // through the glass it may look in from outside
   screens.push([r * cos(a), r * sin(a), r * cos(b), r * sin(b), 0, lobby.top])
 }
 { const n = 5, r = lobby.r; for (let i = 0; i < n; i++) { const [p, q] = lobby.open, a = p + (q - p) * i / n, b = p + (q - p) * (i + 1) / n; screens.push([r * cos(a), r * sin(a), r * cos(b), r * sin(b), H, lobby.top]) } }
 { const line = [bend.at(-2), bend.at(-1), [26.5, back], ...inner.filter((_, i) => i % 2 === 0)]; for (let i = 0; i < line.length - 1; i++) screens.push([...line[i], ...line[i + 1], 0, H]) }
 screens.push([end, -5.95, 6, -5.95, 0, H], [3.3, -2.6, 6, -2.6, 0, H], [6.05, -2.5, 6.05, -5.95, 0, H], [kitchen.u0, -3.2, kitchen.u1, -3.2, 2.05, H])
+// The glass towards the sea. Outside of it there is nothing but the picture of the town.
+{ const line = [[3.8, 3.15], ...row.slice(1).map(([u, v]) => [u, v + .1]), ...bend.slice(0, -1).filter((_, i) => i % 3 === 2).map(([u, v]) => { const a = atan2(v - curveV, u - end); return [u + .1 * cos(a), v + .1 * sin(a)] }), [33.25, -10.6]]; for (let i = 0; i < line.length - 1; i++) screens.push([...line[i], ...line[i + 1], 0, H]) }
 // The hood over the fire.
 for (const [x, y] of [[.85, 0], [0, .85]]) screens.push([hearth.u - x, hearth.v - y, hearth.u + x, hearth.v + y, 1.7, H])
 

@@ -62,11 +62,68 @@ export function createSight() {
   }
 }
 
+// In the rooms of the hotel (ground.near, ground.roof): glass all round, and nothing behind it. Before a wall the
+// boom gets shorter and rises towards the ceiling; only where that is still too near does it swing aside, and
+// then it travels there over the head instead of hopping.
+function createHall() {
+  const trial = new Vector3(), turns = [.3, .55, .8, 1.05, 1.3, 1.57, 1.9, 2.3, 2.7, Math.PI]
+  let swing = 0, aim = 0, length = 0, speed = 0, rise = 0, lifting = 0, turning = 0, last = null, previous = new Vector3()
+  // Where the eye comes to stand for one way of looking: in `trial`; returns how far that is.
+  function fit(ground, look, angle, slope, distance, near) {
+    const run = Math.cos(slope) * distance, up = Math.sin(slope) * distance, s = Math.sin(angle), c = Math.cos(angle)
+    trial.set(look.x + s * run, look.y, look.z + c * run)
+    const free = clearance(ground, look, trial), flat = free < 1 ? Math.max(.05, free * run - .12) : run
+    const want = Math.min(distance, near + .7), high = Math.max(up * flat / run, Math.sqrt(Math.max(0, want * want - flat * flat)))
+    trial.set(look.x + s * flat, 0, look.z + c * flat)
+    trial.y = look.y + Math.min(Math.max(.1, ground.roof(trial.x, trial.z, trial) - look.y), high)
+    const f = clearance(ground, look, trial)
+    if (f < 1) trial.lerpVectors(look, trial, Math.max(.05, f - .05))
+    return trial.distanceTo(look)
+  }
+  // tall: a phone held upright sees so little to the left and right that it has to stand further back.
+  return function resolve(ground, look, eye, dt, tall) {
+    const near = ground.near * (tall ? 1.35 : 1)
+    const dx = eye.x - look.x, dy = eye.y - look.y, dz = eye.z - look.z, distance = Math.hypot(dx, dy, dz)
+    const angle = Math.atan2(dx, dz), slope = Math.asin(MathUtils.clamp(dy / distance, -1, 1)), enough = Math.min(near, distance)
+    const fresh = last !== ground || previous.distanceTo(look) > 3
+    if (fresh) swing = aim = speed = lifting = turning = 0
+    const straight = fit(ground, look, angle, slope, distance, near)
+    // A little more than enough before it comes back, or it would go to and fro.
+    if (straight >= enough + (aim ? .25 : 0)) aim = 0
+    else if (!aim || fit(ground, look, angle + aim, slope, distance, near) < enough) {
+      let best = straight, to = 0
+      const side = Math.sign(aim) || 1
+      search: for (const turn of turns) for (const sign of [side, -side]) {
+        const d = fit(ground, look, angle + turn * sign, slope, distance, near)
+        if (d > best + .05) { best = d; to = turn * sign }
+        if (d >= enough) break search
+      }
+      aim = to
+    }
+    if (fresh) swing = aim
+    else { const off = around(swing - aim), push = turning + 10 * off, calm = Math.exp(-10 * dt); swing = aim + (off + push * dt) * calm; turning = (turning - 10 * push * dt) * calm }
+    if (Math.abs(around(aim - swing)) < .0005) { swing = aim; turning = 0 }
+    fit(ground, look, angle + swing, slope, distance, near)
+    // Everything in its own time, shorter quickest of all: for a moment the eye may pass through a pillar, but it never hops.
+    let far = trial.distanceTo(look), up = Math.asin(MathUtils.clamp((trial.y - look.y) / far, -1, 1))
+    eye.copy(trial)
+    if (!fresh) {
+      const w = far > length ? pace.open * 1.5 : 15, off = length - far, push = speed + w * off, calm = Math.exp(-w * dt), d = far + (off + push * dt) * calm, bend = rise - up, tug = lifting + 12 * bend, still = Math.exp(-12 * dt), l = up + (bend + tug * dt) * still
+      trial.set(look.x + Math.sin(angle + swing) * Math.cos(l) * d, look.y + Math.sin(l) * d, look.z + Math.cos(angle + swing) * Math.cos(l) * d)
+      speed = (speed - w * push * dt) * calm; lifting = (lifting - 12 * tug * dt) * still; eye.copy(trial); far = d; up = l
+    }
+    length = far; rise = up; last = ground
+    previous.copy(look)
+  }
+}
+
 export function createOrbit() {
+  const hall = createHall()
   const arm = new Vector3(), trial = new Vector3(), previous = new Vector3()
   // What the walls have made of the boom: how much of its length is left, and how far it was swung aside.
   let side = 1, lastGround, share = 1, swing = 0, lift = 0
-  return function resolve(ground, look, eye, dt) {
+  return function resolve(ground, look, eye, dt, tall) {
+    if (ground.near) return hall(ground, look, eye, dt, tall)
     arm.subVectors(eye, look)
     const distance = arm.length()
     const min = Math.min(look.x< -30 && look.z>6 && look.z<25?2.69:3.35,distance)

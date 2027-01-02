@@ -85,11 +85,30 @@ test('the camera never leaves through a ceiling or into the gallery, however it 
     eye.set(p.x + Math.sin(yaw) * run, Math.min(1.2 + zoom * Math.sin(pitch), room.above(p.x, p.z)), p.z + Math.cos(yaw) * run)
     createOrbit()(g, look, eye, .016)
     const at = plan.fromRoom(eye.x, eye.z + 90), told = [u, v, pitch, zoom, i].map(n => +n.toFixed(2)) + ' -> ' + [at.u, at.v, eye.y].map(n => n.toFixed(2))
+    // Beyond the glass there is only the picture of the town: from there the room would hang in the dark.
+    assert.ok(Math.hypot(at.u, at.v) < plan.lobby.r || plan.indoors(at.u, at.v) || plan.onFloor(at.u, at.v, -.1), 'outside: ' + told)
     for (const [u0, u1, v0, v1, y0] of plan.slabs) assert.ok(!(at.u > u0 && at.u < u1 && at.v > v0 && at.v < v1 && eye.y > y0), told)
     views++
     shortest = Math.min(shortest, eye.distanceTo(look))
   }
   assert.ok(views > 10000 && shortest > .9, views + ' views, the nearest ' + shortest.toFixed(2))
+})
+
+test('the eye never hops while the view is turned', () => {
+  const look = new T.Vector3(), eye = new T.Vector3(), was = new T.Vector3()
+  for (const [u, v] of [[4.4, -1.7], [-3.6, 2.2], [12, 2.4], [29, 0], [2.2, 4]]) for (const tall of [false, true]) {
+    const p = spot(u, v), orbit = createOrbit()
+    let most = 0
+    for (let i = 0; i <= 420; i++) {
+      const yaw = i * .016, run = 6.1 * Math.cos(.3)
+      look.set(p.x, 1.1, p.z)
+      eye.set(p.x + Math.sin(yaw) * run, Math.min(1.2 + 6.1 * Math.sin(.3), room.above(p.x, p.z)), p.z + Math.cos(yaw) * run)
+      orbit(g, look, eye, 1 / 60, tall)
+      if (i) most = Math.max(most, eye.distanceTo(was))
+      was.copy(eye)
+    }
+    assert.ok(most < .75, [u, v, tall] + ': ' + most.toFixed(2) + ' m in one picture')
+  }
 })
 
 test('the same doors stand outside, and whoever leaves stands on the terrace', () => {

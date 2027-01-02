@@ -2606,7 +2606,6 @@ function follow(dt) {
     if(inside.film)eye.set(eye.x,Math.min(eye.y,inside.film.top),Math.max(eye.z,inside.film.screen.z+.55))
   }
   if(inside?.above)eye.y=Math.min(eye.y,inside.above(x,z,eye))
-  inside?.stay?.rein(look,eye)
   const aimHeight = look.y
   // Cast from below the eaves, and keep the entire figure in a short view.
   look.y = Math.min(aimHeight, y + 1.1)
@@ -2622,7 +2621,7 @@ function follow(dt) {
     eye.x=Math.min(eye.x,ground.bounds.x-2.1)
     eye.y=Math.min(eye.y,4.9)
   }
-  else if (player.activity?.kind!=='wheel') resolveCamera(ground, look, eye, dt)
+  else if (player.activity?.kind!=='wheel') resolveCamera(ground, look, eye, dt, camera.aspect < .8)
   if(ground.screen?.h===ground.screen?.low && ground.screen){
     eye.y=Math.min(eye.y,4.62)
     peek+=(glimpse(ground.balcony,{x,z},eye,player.seat?.8:.68)-peek)*(1-Math.exp(-dt*7))

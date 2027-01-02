@@ -6,15 +6,16 @@ import { ell, lobby, row } from './hotel-ground-plan.js'
 
 const { PI, cos, sin } = Math
 export const material = new T.ShaderMaterial({
-  uniforms: { town: { value: null }, seenBy: { value: new T.Matrix4() }, shift: { value: new T.Vector3() }, frame: { value: new T.Vector4() }, bend: { value: new T.Vector3() } }, side: T.BackSide, fog: false, // seen from inside only
+  uniforms: { town: { value: null }, seenBy: { value: new T.Matrix4() }, shift: { value: new T.Vector3() }, frame: { value: new T.Vector4(0, 0, 0, 0) }, bend: { value: new T.Vector3() } }, side: T.BackSide, fog: false, // seen from inside only
   vertexShader: 'uniform mat4 seenBy;varying vec3 vAt;varying vec4 vOn;void main(){vAt=position;vec4 w=modelMatrix*vec4(position,1.);vOn=seenBy*w;gl_Position=projectionMatrix*viewMatrix*w;}',
   fragmentShader: `uniform sampler2D town;uniform vec3 shift;uniform vec4 frame;uniform vec3 bend;varying vec3 vAt;varying vec4 vOn;
   // Whoever looks into a guest room over its wall sees the town only through the window on the other side.
+  // From out on the terrace nothing is hidden: the garden goes on below it, back to the foot of the house.
   // frame: left, right, where the glass is, how high; bend: the half axes of the room that follows the sea.
   bool hidden(vec3 eye,vec3 dir){
     float t;
-    if(bend.z>.5){vec2 o=vec2(eye.x,-eye.z)/bend.xy,d=vec2(dir.x,-dir.z)/bend.xy;float a=dot(d,d),b=dot(o,d),h=b*b-a*(dot(o,o)-1.);if(h<0.)return true;t=(-b+sqrt(h))/a;if(-(eye+dir*t).z<0.&&dir.x>.001)t=(bend.x-eye.x)/dir.x;}
-    else{if(-dir.z<.001)return true;t=(frame.z+eye.z)/-dir.z;}
+    if(bend.z>.5){vec2 o=vec2(eye.x,-eye.z)/bend.xy,d=vec2(dir.x,-dir.z)/bend.xy;if(dot(o,o)>1.)return false;float a=dot(d,d),b=dot(o,d),h=b*b-a*(dot(o,o)-1.);if(h<0.)return true;t=(-b+sqrt(h))/a;if(-(eye+dir*t).z<0.&&dir.x>.001)t=(bend.x-eye.x)/dir.x;}
+    else{if(-eye.z>frame.z)return false;if(-dir.z<.001)return true;t=(frame.z+eye.z)/-dir.z;}
     vec3 p=eye+dir*t;
     return t<0.||p.x<frame.x||p.x>frame.y+.01||p.y<0.||p.y>frame.w||bend.z>.5&&-p.z<-1.6;
   }
@@ -50,12 +51,12 @@ export function sheets() {
   return solid(at, index)
 }
 
-// For a guest room, in its own frame: far beyond the terrace, all the way round to the wall of the house and
+// For a guest room, in its own frame: far beyond the terrace, all the way round and
 // far below and above it, so that no way of looking down or up finds an end.
 export function sweep([x, y]) {
-  const at = [], index = [], n = 40, r = 17
+  const at = [], index = [], n = 52, r = 17
   for (let i = 0; i <= n; i++) {
-    const a = (-42 + 264 * i / n) * PI / 180, c = cos(a), s = sin(a)
+    const a = (-90 + 360 * i / n) * PI / 180, c = cos(a), s = sin(a)
     at.push(x + 1.2 * c, -26, -y - 1.2 * s, x + r * c, -24, -y - r * s, x + r * c, 26, -y - r * s)
     if (i) { const k = i * 3; for (const j of [0, 1]) index.push(k - 3 + j, k + j, k - 2 + j, k - 2 + j, k + j, k + 1 + j) }
   }
