@@ -20,7 +20,7 @@ def solid_box(name, x0, x1, y0, y1, z0, z1, r=.05):
     bmesh.ops.bevel(bm, geom=bm.edges[:], offset=r, segments=4, profile=.5, affect='EDGES'); me = bpy.data.meshes.new(name); bm.to_mesh(me); o = bpy.data.objects.new(name, me); S.collection.objects.link(o); return o
 def hard(o, thick=.012):
     m = o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = thick; o.collision.cloth_friction = 12; return o
-def sheet(name, x0, x1, y0, y1, z, n, turn=0, puff=0):
+def sheet(name, x0, x1, y0, y1, z, n, turn=0, puff=0, cells=0):
     """A flat cloth; with puff > 0 it is two layers sewn together at the rim, to be blown up."""
     nx = max(2, round((x1-x0)/n)); ny = max(2, round((y1-y0)/n)); cx, cy = (x0+x1)/2, (y0+y1)/2; v = []; f = []
     def pt(i, j, dz): x = x0+(x1-x0)*i/nx-cx; y = y0+(y1-y0)*j/ny-cy; return (cx+x*cos(turn)-y*sin(turn), cy+x*sin(turn)+y*cos(turn), z+dz+.02*noise.noise(Vector((x*3,y*3,4))))
@@ -28,11 +28,16 @@ def sheet(name, x0, x1, y0, y1, z, n, turn=0, puff=0):
     for s in ((0,1) if puff else (0,)):
         for j in range(ny+1):
             for i in range(nx+1):
-                rim = i in (0,nx) or j in (0,ny)
+                rim = i in (0,nx) or j in (0,ny) or cells and (i%cells == 0 or (j+(cells//2 if (i//cells)%2 else 0))%cells == 0)
                 if s and rim: idx[s,i,j] = idx[0,i,j]; continue
                 idx[s,i,j] = len(v); v.append(pt(i,j,(.012 if s else -.012) if puff and not rim else 0))
         q = [(idx[s,i,j],idx[s,i+1,j],idx[s,i+1,j+1],idx[s,i,j+1]) for j in range(ny) for i in range(nx)]
         f += q if s or not puff else [t[::-1] for t in q]
+    if cells:      # how far a corner is from the seams around its chamber
+        b = np.zeros(len(v),np.float32)
+        for (s,i,j),q in idx.items():
+            if s: b[q] = (sin(pi*(i%cells)/cells)*sin(pi*((j+(cells//2 if (i//cells)%2 else 0))%cells)/cells))**.55
+        out[name+'_b'] = b
     return obj(name, v, f), len(v)
 def cloth(o, mass, stiff, bend, pressure=0, self_=True, shrink=0):
     m = o.modifiers.new('k', 'CLOTH'); s = m.settings; s.quality = 8; s.mass = mass; s.tension_stiffness = s.compression_stiffness = stiff; s.shear_stiffness = stiff*.4; s.bending_stiffness = bend; s.air_damping = 2; s.tension_damping = s.compression_damping = 8
@@ -48,7 +53,5 @@ def run(o, frames, name):
 hard(solid_box('mattress', X0+.06, X1, Y0+.03, Y1-.03, .12, TOP, .07)); hard(solid_box('floor', -6, 3, -5, 1, -.3, 0, .01)); hard(solid_box('head', X0-.3, X0+.04, Y0-.1, Y1+.1, 0, 1.05, .02))
 # Feathers between two sheets. It covers the lower two thirds and is thrown back at the top.
 S.frame_set(1)
-q, _ = sheet('quilt', X0+.74, X1+.36, Y0-.36, Y1+.36, TOP+.16, .030, .03, 1); cloth(q, .24, 12, .5, 2.1, True, -.10); q = hard(run(q, 60, 'quilt'), .010)
-S.frame_set(1)
-b, _ = sheet('throw', X1-.95, X1+.10, Y0-.40, Y1-.16, TOP+.66, .024, .42); cloth(b, .5, 12, .6, shrink=-.04); hard(run(b, 60, 'throw'), .012)
+q, _ = sheet('quilt', X0+.74, X1+.36, Y0-.36, Y1+.36, TOP+.18, .030, .03, 1, 13); cloth(q, .24, 9, .25, 5.2, True, -.16); q = hard(run(q, 60, 'quilt'), .010)
 np.savez_compressed(root/'assets'/'keeper-quilt.npz', **out); print('DONE')

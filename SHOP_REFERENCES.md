@@ -515,3 +515,5 @@
 - 丸窓と窓枠　[ESA　ISS の Cupola](https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Node-3_Cupola/Cupola)。上の丸窓は直径80cm、まわりに台形の窓6枚、全体の高さ1.5m、最大の径 約2.96m。ボルトで留めた厚い枠と手すりを参考にした。ゲームの円窓は、街を見下ろすために直径3.6mまで大きくした。
 - 船室の作り　NASA の ISS 個室の資料（[1](https://ntrs.nasa.gov/api/citations/20130011142/downloads/20130011142.pdf)、[2](https://ntrs.nasa.gov/api/citations/20100017014/downloads/20100017014.pdf)）。アルミの枠と板、キルトの内張り、布の覆いが付いた照明。一般の明かりは108ルクス、読書は323ルクス。壁の板割りと、暗い部屋に手元の明かりを足す考え方に使った。
 - 金属の階段　[OSHA 1910.25](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.25)。船の階段は勾配50〜70度、段差17〜30cm、踏み面10cm以上、幅46cm以上。この範囲で作り、`tests/keeper-room.test.js` で勾配を見張る。
+- 掛け布団　[箱型の仕切りの特許](https://patents.justia.com/patent/20180035831)、[Boll & Branch の選び方](https://www.bollandbranch.com/blogs/content/how-to-choose-a-duvet-insert/)（どちらも検索の要約だけを読んだ）。表と裏を縫い合わせた区切りでつぶれ、箱が大きいほどふくらむ。約39cmの区切りにした。
+- 配線とホース　[ISS の Destiny](https://en.wikipedia.org/wiki/Destiny_(ISS_module))、[Unity](https://en.wikipedia.org/wiki/Unity_(ISS_module))（検索の要約だけを読んだ）。棚の根元の差し込み口へ配管と配線をつなぐ。壁の差し込み口と、束ねた配線の考え方に使った。

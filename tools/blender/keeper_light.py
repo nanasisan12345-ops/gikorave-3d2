@@ -47,6 +47,9 @@ for name,sel in (('room',~pic),('pics',pic)):
     d = {'place': keep('p',np.round(turn_(G_['pos'][sel])/about['step']).astype(np.int16)), 'normal': keep('n',np.round(turn_(nn[sel])*127).astype(np.int8)), 'kind': keep('k',G_['kind'][sel].astype(np.uint8)), 'light': keep('l',light[sel]), 'index': keep('i',idx.astype(np.uint32)), 'corners': int(sel.sum())}
     if name == 'pics': d['uv'] = keep('u',G_['uv'][sel].astype(np.float32))
     about[name] = d
+# What has fur: the same corners once more, drawn in many layers by the page. What lies hidden needs none.
+FUR = {'fluff': .036, 'quilt': .008, 'cat': .006, 'catw': .004, 'rug': .015, 'catbed': .012}
+new = np.cumsum(~pic)-1; t_ = G_['tri']; hairy = np.isin(G_['kind'][t_[:,0]],[NAMES.index(n) for n in FUR])&(L_[t_,6].mean(1) > .07); about['fur'] = {'index': keep('f',new[t_[hairy]].reshape(-1).astype(np.uint32)), 'long': FUR}; print('FUR', int(hairy.sum()))
 head = json.dumps(about,separators=(',',':')).encode(); head += b' '*(-len(head)&3); (root/'assets'/'keeper').mkdir(exist_ok=True); (root/'assets'/'keeper'/'room.bin').write_bytes(struct.pack('<I',len(head))+head+b''.join(parts))
 bpy.data.objects.remove(po,do_unlink=True)
 for o,k in LAMPS: o.hide_render = False; o.data.color = TINT[k]

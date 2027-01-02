@@ -18,12 +18,12 @@ W, D, H = P['size']['w']/2, P['size']['d']/2, P['size']['h']
 # ---------------------------------------------------------------- finishes: colour, grain, roughness, metal, glow, which lamps
 # grain: 0 none 1 painted metal 2 bare steel 3 deck 4 wood 5 knit 6 fleece 7 cotton 8 rug 9 hide 10 fur 11 leaf 12 plastic 13 picture
 F = {
- 'hull': ('4b5568',1,.50,.55,0,0), 'hull2': ('5c667a',1,.46,.55,0,0), 'hull3': ('39424f',1,.55,.5,0,0), 'rib': ('535d70',1,.42,.7,0,0), 'dark': ('20252e',1,.6,.3,0,0), 'edge': ('8d97a8',2,.30,.95,0,0),
- 'steel': ('9aa3b0',2,.28,1,0,0), 'chrome': ('b9c1cc',2,.16,1,0,0), 'bolt': ('a5adba',2,.3,1,0,0), 'deck': ('454d5b',3,.44,.65,0,0), 'deckgap': ('12151b',0,.9,0,0,0), 'black': ('14171c',12,.45,0,0,0), 'rubber': ('1b1d22',12,.8,0,0,0),
- 'pipe': ('6d7686',1,.36,.85,0,0), 'copper': ('b0683c',2,.30,1,0,0), 'cable': ('1d2026',12,.55,0,0,0), 'cableo': ('c8692b',12,.5,0,0,0), 'cablep': ('a8486f',12,.5,0,0,0), 'cableb': ('2f4a6a',12,.5,0,0,0),
- 'wood': ('8a5a36',4,.46,0,0,0), 'woodedge': ('6e4429',4,.5,0,0,0), 'cabinet': ('5a6272',1,.45,.4,0,0), 'cream': ('cfc8b8',12,.5,0,0,0), 'orange': ('d0672c',12,.5,0,0,0), 'teal': ('2e7f86',12,.5,0,0,0), 'red': ('a8332f',12,.45,0,0,0), 'yellow': ('d6a63a',12,.5,0,0,0), 'blue': ('33568f',12,.45,0,0,0), 'white': ('e4e6e8',12,.45,0,0,0), 'silver': ('b4bac2',2,.25,1,0,0),
- 'quilt': ('c9cfd8',6,.95,0,0,0), 'sheet': ('b3bccb',7,.9,0,0,0), 'pillow': ('a9b4c6',7,.9,0,0,0), 'pillow2': ('c3cad6',7,.9,0,0,0), 'throw': ('6d80a0',5,.95,0,0,0), 'towel': ('8793ab',5,.95,0,0,0), 'mattress': ('9aa4b4',7,.9,0,0,0), 'sofa': ('59647c',9,.5,0,0,0), 'cushion': ('b0654a',5,.95,0,0,0), 'rug': ('9b9690',8,1,0,0,0), 'seat': ('a59f92',9,.48,0,0,0),
- 'plush': ('f0ece6',6,.95,0,0,0), 'plushb': ('c49a72',6,.95,0,0,0), 'plushp': ('e8b9b4',6,.95,0,0,0), 'eye': ('15120f',12,.12,0,0,0), 'cheek': ('e58f93',6,.95,0,0,0), 'cat': ('8b8d96',10,.95,0,0,0), 'catw': ('e9e6e0',10,.95,0,0,0), 'nose': ('c98b88',12,.5,0,0,0), 'sisal': ('a58a62',5,.95,0,0,0), 'catbed': ('b9b2a6',6,.95,0,0,0),
+ 'hull': ('3b4f72',1,.50,.55,0,0), 'hull2': ('4a5f85',1,.46,.55,0,0), 'hull3': ('293852',1,.55,.5,0,0), 'rib': ('425678',1,.42,.7,0,0), 'dark': ('20252e',1,.6,.3,0,0), 'edge': ('7183a3',2,.30,.95,0,0),
+ 'steel': ('7b8aa3',2,.28,1,0,0), 'chrome': ('94a2b8',2,.16,1,0,0), 'bolt': ('8796ae',2,.3,1,0,0), 'deck': ('35435e',3,.44,.65,0,0), 'deckgap': ('12151b',0,.9,0,0,0), 'black': ('14171c',12,.45,0,0,0), 'rubber': ('1b1d22',12,.8,0,0,0),
+ 'pipe': ('50617f',1,.36,.85,0,0), 'copper': ('a85f38',1,.34,.85,0,0), 'cable': ('1d2026',12,.55,0,0,0), 'cableo': ('c8692b',12,.5,0,0,0), 'cablep': ('a8486f',12,.5,0,0,0), 'cableb': ('2f4a6a',12,.5,0,0,0),
+ 'wood': ('8a5a36',4,.46,0,0,0), 'woodedge': ('6e4429',4,.5,0,0,0), 'cabinet': ('46587a',1,.45,.4,0,0), 'cream': ('cfc8b8',12,.5,0,0,0), 'orange': ('d0672c',12,.5,0,0,0), 'teal': ('2e7f86',12,.5,0,0,0), 'red': ('a8332f',12,.45,0,0,0), 'yellow': ('d6a63a',12,.5,0,0,0), 'blue': ('33568f',12,.45,0,0,0), 'white': ('e4e6e8',12,.45,0,0,0), 'silver': ('b4bac2',2,.25,1,0,0),
+ 'crt': ('2aa3b4',0,.5,0,.7,5), 'fluff': ('aabfdd',6,.95,0,0,0), 'quilt': ('95acd0',6,.95,0,0,0), 'sheet': ('93a8c8',7,.9,0,0,0), 'pillow': ('5f79a6',7,.9,0,0,0), 'pillow2': ('7790ba',7,.9,0,0,0), 'throw': ('4a689a',5,.95,0,0,0), 'towel': ('6e86b0',5,.95,0,0,0), 'mattress': ('8498ba',7,.9,0,0,0), 'sofa': ('59647c',9,.5,0,0,0), 'cushion': ('b0654a',5,.95,0,0,0), 'rug': ('8e95a2',8,1,0,0,0), 'seat': ('a59f92',9,.48,0,0,0),
+ 'plush': ('f0ece6',6,.95,0,0,0), 'plushb': ('c49a72',6,.95,0,0,0), 'plushp': ('e8b9b4',6,.95,0,0,0), 'eye': ('15120f',12,.12,0,0,0), 'cheek': ('e58f93',6,.95,0,0,0), 'cat': ('7c8292',10,.95,0,0,0), 'catw': ('e9e6e0',10,.95,0,0,0), 'nose': ('c98b88',12,.5,0,0,0), 'sisal': ('a58a62',5,.95,0,0,0), 'catbed': ('b9b2a6',6,.95,0,0,0),
  'leaf': ('4d7d4a',11,.5,0,0,0), 'leaf2': ('6b9a5c',11,.5,0,0,0), 'soil': ('2b2019',8,1,0,0,0), 'paper': ('d9d3c4',7,.9,0,0,0), 'note': ('c9b184',7,.9,0,0,0), 'card': ('a88a63',7,.9,0,0,0), 'glassy': ('9fc4cf',0,.05,.3,0,0),
  'cool': ('ffffff',0,.5,0,1,1), 'neono': ('ffffff',0,.5,0,1,2), 'neonp': ('ffffff',0,.5,0,1,3), 'lamp': ('ffffff',0,.5,0,1,5), 'ledo': ('ff9a4a',0,.5,0,.8,5), 'ledc': ('7fe8ee',0,.5,0,.7,5), 'ledr': ('ff5a48',0,.5,0,.8,5),
  'pic': ('ffffff',13,.22,0,1,6), 'sticker': ('ffffff',14,.6,0,0,0),
@@ -204,7 +204,7 @@ def console(w, h, seed, tall=.07):
             elif k < .85: box(r.choice(('black','cream','orange','hull3')),u,t,tall+.004,.03,.018,.010,.003)
             t += .036
         u += .046
-def clamp_(x, y, z, r, m='steel'): pass
+exec((Path(__file__).parent/'keeper_machines.py').read_text(encoding='utf-8'))
 
 bays = [(-3.50,-1.50),(-1.10,1.10),(1.50,3.36)]; ribs = [(-3.72,.40),(-1.30,.36),(1.30,.36),(3.56,.36)]
 # the outer skin, behind everything
@@ -227,7 +227,7 @@ for bi,l_ in used.items():      # things on the armour: smaller plates, pipes, b
         if s1-s0 < .5 or b-a < .5 or s0 < .5: continue
         for _ in range(g.choice((1,2,2,3))):
             w, h_ = g.uniform(.22,.55), g.uniform(.18,.5); s_, y_ = g.uniform(s0+w/2+.08,max(s0+w/2+.081,s1-w/2-.08)), g.uniform(a+h_/2+.08,max(a+h_/2+.081,b-h_/2-.08)); k = g.random()
-            if s_+w/2 > s1-.05 or y_+h_/2 > b-.05: continue
+            if s_+w/2 > s1-.05 or y_+h_/2 > b-.05 or any(s_+w/2 > p and s_-w/2 < q and y_+h_/2 > t and y_-h_/2 < o for p,q,t,o in BUSY): continue
             if k < .42: plate(g.choice(('hull2','hull','hull3','rib')),s_-w/2,s_+w/2,y_-h_/2,y_+h_/2,.03,.010,.05)
             elif k < .58:
                 with on(s_,y_,.05): vent(min(w,.3),h_,'dark')
@@ -290,7 +290,7 @@ end(D, -1, wx, wz, R+.66)
 with at(wx, D, wz, rx=pi/2):      # z now points into the room
     with fine(.20):
         n = 96
-        lathe('chrome', [(R+.02,-.30),(R,-.28),(R,.10),(R+.03,.135),(R+.09,.145)][::-1], n)
+        lathe('hull2', [(R+.02,-.30),(R,-.28),(R,.10),(R+.03,.135),(R+.09,.145)][::-1], n)
         lathe('hull3', [(R+.10,.05),(R+.09,.145)], n); lathe('rib', [(R+.09,.145),(R+.11,.155),(R+.30,.155),(R+.33,.135),(R+.33,.07)][::-1], n)
         lathe('hull2', [(R+.33,.09),(R+.35,.10),(R+.49,.10),(R+.50,.085)][::-1], n); lathe('dark', [(R+.50,.085),(R+.505,.045),(R+.60,.045),(R+.605,.085)][::-1], n); lathe('rib', [(R+.605,.085),(R+.62,.12),(R+.68,.12),(R+.70,.09),(R+.70,0)][::-1], n)
     for i in range(28): a = tau*(i+.5)/28; bolt((R+.205)*cos(a),(R+.205)*sin(a),.155,(0,0,1),.026)
@@ -354,12 +354,12 @@ for i in range(14):      # cables that hang from one thing to the next
     side = -1 if i%2 else 1; s = r.uniform(3.3,4.9); y = r.uniform(-2.9,3.1); y2 = y+r.uniform(.5,1.1)*r.choice((-1,1)); y2 = max(-3.3,min(3.35,y2)); s2 = s+r.uniform(-.6,.5); a, na = hull(s if side < 0 else FULL-s,.12); b, nb = hull(s2 if side < 0 else FULL-s2,.12); c = (a+b)/2+(na+nb)*.10+Vector((0,0,-r.uniform(.12,.32)))
     a.y, b.y, c.y = y, y2, (y+y2)/2; tube(r.choice(('cableo','cable','cablep','cable','cableo')),[a-na*.08,a+na*.05,c,b+nb*.05,b-nb*.08],r.choice((.012,.016,.02)),8,.06); [rod('steel',q-n_*.05,q+n_*.02,.028,12) for q,n_ in ((a,na),(b,nb))]
 
+# ---- on the head of the bed
+mochi_ = ((-4.80,-1.34,.62,'plushb'),(-4.80,-2.62,.72,'plush'))
 # ---- what is bolted to the hull
-for s,y,w,h,k in ((1.55,-3.1,.5,.34,'v'),(2.55,-2.2,.62,.5,'c'),(2.5,-3.05,.44,.36,'c'),(3.15,2.0,.46,.5,'c'),(3.2,2.95,.4,.42,'v'),(3.15,.55,.5,.44,'c'),(3.15,-.4,.36,.56,'v')):
-    with on(s,y,.06): vent(w,h) if k == 'v' else cabinet(w,h,rnd.uniform(.09,.17))
-for s,y,w,h,k in ((1.5,1.95,.62,.5,'c'),(2.15,2.9,.55,.44,'v'),(1.85,-.1,.5,.66,'c'),(3.55,2.35,.5,.56,'c'),(3.5,.1,.6,.5,'v'),(1.7,-3.1,.6,.5,'c'),(3.6,-2.4,.5,.5,'c')):
+for s,y,w,h,k in ((3.55,2.35,.5,.56,'c'),(3.5,.1,.6,.5,'v'),(1.7,-3.1,.6,.5,'c'),(3.6,-2.4,.5,.5,'c')):
     with on(FULL-s,y,.06): vent(w,h) if k == 'v' else cabinet(w,h,rnd.uniform(.09,.17))
-with on(2.35,-1.95,.06): pass
+fit_out()
 # on the window wall, left and right of the glass
 def wallthing(x, z, f):
     with at(x,D-.05,z,rx=pi/2): f()
@@ -385,12 +385,15 @@ for y in (ly1-.12,.3,-1.9): rod('pipe',(lx+.12,y,0),(lx+.12,y,lz-.2),.045,18); [
 St = P['stairs']; sx0, sx1, sy0, sy1, N_ = St['x0'], St['x1'], St['y0'], St['y1'], St['steps']
 def rail(a, b, posts, h=.98, n=(0,0,1)):
     a, b = Vector(a), Vector(b)
-    for k,r_ in ((h,.024),(h*.52,.014)): rod('steel',a+Vector((0,0,k)),b+Vector((0,0,k)),r_,14)
-    for i in range(posts): p = a.lerp(b,i/(posts-1)); rod('steel',p,p+Vector((0,0,h)),.019,12); rod('hull3',p,p+Vector((0,0,.035)),.04,14); ball('steel',p.x,p.y,p.z+h,.027)
+    for k,r_ in ((h,.032),(h*.52,.020)): rod('steel',a+Vector((0,0,k)),b+Vector((0,0,k)),r_,14)
+    for i in range(posts): p = a.lerp(b,i/(posts-1)); rod('steel',p,p+Vector((0,0,h)),.027,14); rod('hull3',p,p+Vector((0,0,.045)),.05,16); rod('steel',p+Vector((0,0,h-.05)),p+Vector((0,0,h-.02)),.036,14); ball('steel',p.x,p.y,p.z+h,.036)
 rail((lx+.05,ly0+.1,lz),(lx+.05,sy0-.02,lz),2); rail((lx+.05,sy1+.03,lz),(lx+.05,ly1-.05,lz),6)
 for y in (sy0+.03,sy1-.03):      # the two cheeks of the stairs
     M, L = frame_to((sx0-.05,y,-.02),(sx1+.02,y,lz-.06)); a = atan2(lz-.04,sx1-sx0+.07)
-    with at(sx0-.05,y,0,ry=-a): box('rib',L/2,0,-.11,L,.05,.22,.012,3); box('edge',L/2,(-.028 if y < (sy0+sy1)/2 else .028),-.05,L-.2,.012,.10,.004)
+    with at(sx0-.05,y,0,ry=-a):
+        g_ = -1 if y < (sy0+sy1)/2 else 1; box('rib',L/2,0,-.15,L,.07,.29,.020,3); box('hull2',L/2,g_*.038,-.11,L-.16,.014,.21,.012,3); box('dark',L*.40,g_*.046,-.035,L*.24,.010,.075,.02,3); neon('orange',[(L*.30,g_*.060,.002),(L*.50,g_*.060,.002)],(0,g_,0),9,.015)
+        for u in (.20,L*.68,L-.28): rod('hull3',(u,g_*.03,0),(u,g_*.062,0),.062,22); rod('steel',(u,g_*.06,0),(u,g_*.078,0),.036,6)
+        [bolt(u,g_*.045,v_,(0,g_,0),.009) for u in (.36,L*.6,L-.5) for v_ in (-.07,.06)]
     rail((sx0+.10,y,.24),(sx1-.02,y,lz),4,.92)
 for i in range(N_-1):
     z = lz*(i+1)/N_; x = sx0+(sx1-sx0)*(i+.5)/N_; box('deck',x,(sy0+sy1)/2,z-.035,.25,sy1-sy0-.09,.035,.008); box('edge',x-.118,(sy0+sy1)/2,z-.037,.018,sy1-sy0-.10,.041,.006)
@@ -420,34 +423,52 @@ with at(bx0+.05,by1-.2,.72,rz=pi/2,rx=pi/2): console(.34,.22,4,.02)
 with fine(.05):
     cl = {k: v for f_ in ('quilt',) for k,v in np.load(root/'assets'/('keeper-%s.npz'%f_)).items()}
     def grown(key, by, rough, scale):
-        """Cloth a little fuller than it fell, with the small creases of a cover."""
+        """A cloth a little fuller than it fell, with the small creases of a cover."""
         k_ = bpy.data.meshes.new('k'); k_.from_pydata(cl[key+'_v'].tolist(),[],cl[key+'_f'].tolist()); bm = bmesh.new(); bm.from_mesh(k_); [bmesh.ops.smooth_vert(bm,verts=bm.verts[:],factor=.5,use_axis_x=True,use_axis_y=True,use_axis_z=True) for _ in range(2)]; bm.to_mesh(k_); bm.free()
         if key != 'quilt':
             o_ = bpy.data.objects.new('k',k_); S.collection.objects.link(o_); o_.modifiers.new('s','SUBSURF').levels = 1; bpy.context.view_layer.update(); k_ = bpy.data.meshes.new_from_object(o_.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o_,do_unlink=True)
         v = np.array([tuple(p.co) for p in k_.vertices]); f = np.array([tuple(p.vertices) for p in k_.polygons]); n = np.zeros_like(v); c_ = np.cross(v[f[:,2]]-v[f[:,0]],v[f[:,3]]-v[f[:,1]]); [np.add.at(n,f[:,k],c_) for k in range(4)]; n /= np.linalg.norm(n,axis=1,keepdims=True)+1e-9
-        w = np.array([by+rough*(1-2*abs(noise.noise(Vector(p)*scale)))+rough*.5*noise.noise(Vector(p)*scale*2.7+Vector((4,1,2))) for p in v]); return (v+n*w[:,None]).tolist(), [tuple(int(i) for i in q) for q in f]
-    for s_,(x,y,z,w,d,h,lean,turn,m) in enumerate(((bx0+.20,cy-.47,.245,.78,.50,.25,1.16,.04,'pillow'),(bx0+.20,cy+.46,.245,.78,.50,.25,1.12,-.06,'pillow2'),(bx0+.50,cy+.06,.205,.58,.42,.22,.96,.20,'pillow'))):
-        n = 30; v = []; f = []
+        w = np.array([by+rough*(1-2*abs(noise.noise(Vector(p)*scale)))+rough*.5*noise.noise(Vector(p)*scale*2.7+Vector((4,1,2))) for p in v]); w += .042*cl[key+'_b']*np.clip(n[:,2]+.75,0,1) if key+'_b' in cl else 0; return (v+n*w[:,None]).tolist(), [tuple(int(i) for i in q) for q in f]
+    for s_,(x,y,z,w,d,h,lean,turn,m) in enumerate(((bx0+.20,cy-.47,.245,.82,.54,.33,1.10,.04,'pillow'),(bx0+.20,cy+.46,.245,.82,.54,.33,1.06,-.06,'pillow2'),(bx0+.52,cy+.06,.215,.60,.46,.29,.92,.20,'pillow'))):
+        n = 46; v = []; f = []
         for side in (1,-1):
             o = len(v)
             for j in range(n+1):
                 for i in range(n+1):
-                    p, q = -cos(pi*i/n), -cos(pi*j/n); k = max(0,(1-abs(p)**2.6)*(1-abs(q)**2.6))**.46; X = p*w/2*(1-.10*(1-q*q)*abs(p)**2); Y = q*d/2*(1-.10*(1-p*p)*abs(q)**2); rim = max(abs(p),abs(q))**4; t = atan2(q*d,p*w)
-                    cr = .010*(1-2*abs(noise.noise(Vector((t*2.2+s_*5,(abs(p)+abs(q))*.7,s_)))))*(.35+rim)+.012*noise.noise(Vector((p*2.2+s_*7,q*2.2,s_)))+.005*noise.noise(Vector((p*7,q*7,s_+3)))
+                    p, q = -cos(pi*i/n), -cos(pi*j/n); k = max(0,(1-abs(p)**2.6)*(1-abs(q)**2.6))**.54; X = p*w/2*(1-.10*(1-q*q)*abs(p)**2); Y = q*d/2*(1-.10*(1-p*p)*abs(q)**2); rim = max(abs(p),abs(q))**4; t = atan2(q*d,p*w)
+                    cr = .026*(1-2*abs(noise.noise(Vector((t*2.2+s_*5,(abs(p)+abs(q))*.7,s_)))))*(.35+rim)+.019*noise.noise(Vector((p*2.2+s_*7,q*2.2,s_)))+.014*(1-2*abs(noise.noise(Vector((p*3.1+q*1.2,q*2.2-p,s_+3)))))-.007
                     v.append((X,Y,side*(h/2*k+cr*min(1,k*2.4))+.020*noise.noise(Vector((p*1.3,q*1.3,s_*5+1)))))
             f += [((o+j*(n+1)+i,o+j*(n+1)+i+1,o+(j+1)*(n+1)+i+1,o+(j+1)*(n+1)+i) if side > 0 else (o+(j+1)*(n+1)+i,o+(j+1)*(n+1)+i+1,o+j*(n+1)+i+1,o+j*(n+1)+i)) for j in range(n) for i in range(n)]
         with at(x,y,bt+z,rz=pi/2+turn,rx=lean): put(m,v,f)
     quilt, qf = grown('quilt',.016,.011,7); put('quilt',quilt,qf); quilt = np.array(quilt)
-    tv = cl['throw_v']; tf = [tuple(int(i) for i in q) for q in cl['throw_f']]; o = len(tv); nrm = np.zeros_like(tv)
-    for q in tf: c_ = np.cross(tv[q[2]]-tv[q[0]],tv[q[3]]-tv[q[1]]); nrm[list(q)] += c_
-    nrm /= np.linalg.norm(nrm,axis=1,keepdims=True)+1e-9; cnt = {}
-    for q in tf:
-        for a,b in zip(q,q[1:]+q[:1]): cnt[frozenset((a,b))] = (a,b,cnt.get(frozenset((a,b)),(0,0,0))[2]+1)
-    cr = np.array([.013*(1-2*abs(noise.noise(Vector(p)*5.5)))+.007*noise.noise(Vector(p)*15) for p in tv])[:,None]; tv = tv+nrm*(.024+cr)
-    for i,p in enumerate(tv):      # nowhere may the quilt come through
-        q = quilt[(np.abs(quilt[:,0]-p[0]) < .035)&(np.abs(quilt[:,1]-p[1]) < .035)][:,2]; q = q[(q > p[2]-.02)&(q < p[2]+.09)]
-        if len(q): tv[i,2] = max(p[2],q.max()+.014)
-    put('throw',(tv+nrm*.009).tolist()+(tv-nrm*.004).tolist(),tf+[tuple(o+i for i in q[::-1]) for q in tf]+[(b,a,a+o,b+o) for a,b,c_ in cnt.values() if c_ == 1])
+    # the top turned back: a thick roll of long wool across the bed
+    hw = (by1-by0)/2; path = spline([(0,-hw-.15,.20),(0,-hw-.13,.44),(0,-hw-.02,.655),(0,-hw*.6,.715),(0,0,.725),(0,hw*.6,.715),(0,hw+.02,.655),(0,hw+.13,.44),(0,hw+.15,.20)],.030); v = []; k = 30; s_ = 0
+    for i,p in enumerate(path):
+        T = (path[min(i+1,len(path)-1)]-path[max(i-1,0)]).normalized(); s_ += (p-path[i-1]).length if i else 0; nz = Vector((0,-T.z,T.y)); e = min(1,min(i,len(path)-1-i)/5+.05)**.5; lump = abs(sin(pi*s_/.33+.5*noise.noise(Vector((s_*2,1,1)))))**.45
+        for j in range(k): a = tau*j/k; w = (.74+.30*lump+.10*noise.noise(Vector((cos(a)*1.3,sin(a)*1.3,s_*5))))*e; q_ = Vector((cos(a)*.205*w,0,0))+nz*(sin(a)*(.112 if sin(a) > 0 else .075)*w); v.append((bx0+.98+.030*noise.noise(Vector((s_*1.7,3,3)))+q_.x, cy+p.y+q_.y, p.z+q_.z))
+    put('fluff',v,[(i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j)[::-1] for i in range(len(path)-1) for j in range(k)]+[tuple(range(k)),tuple((len(path)-1)*k+j for j in range(k))[::-1]])
+    # the throw: it spans the duvet like a skin (the hull of every slice), and lies in folds that run across the bed
+    def slice_(x0):
+        p = quilt[np.abs(quilt[:,0]-x0) < .07][:,1:]; p = p[np.lexsort((p[:,1],p[:,0]))]; h_ = []
+        for q in p[::-1]:
+            while len(h_) > 1 and (h_[-1][0]-h_[-2][0])*(q[1]-h_[-2][1])-(h_[-1][1]-h_[-2][1])*(q[0]-h_[-2][0]) <= 0: h_.pop()
+            h_.append(q)
+        h_ = np.array([(h_[0][0],.05)]+[tuple(q) for q in h_]+[(h_[-1][0],.05)]); d = np.r_[0,np.cumsum(np.hypot(*np.diff(h_,axis=0).T))]; t = np.linspace(0,1,161); return np.c_[np.interp(t*d[-1],d,h_[:,0]),np.interp(t*d[-1],d,h_[:,1])]
+    xs_ = np.linspace(bx1-1.25,bx1+.20,26); SL = np.array([slice_(min(x,bx1-.03)) for x in xs_])
+    for _ in range(3): SL[1:-1] = (SL[:-2]+2*SL[1:-1]+SL[2:])/4
+    for _ in range(6): SL[:,1:-1] = (SL[:,:-2]+2*SL[:,1:-1]+SL[:,2:])/4
+    nu, nv = 120, 150; G = np.zeros((nv+1,nu+1,3))
+    for j in range(nv+1):
+        t = .045+j/nv*.90; e = abs(t-.5)*2
+        for i in range(nu+1):
+            a = i/nu; ph_ = a*3.9+.75*noise.noise(Vector((t*2.4,1.7,a*1.2)))+.16*noise.noise(Vector((t*7,a*3,4))); wide = .58+.24*e**2; x = bx1-.42-.34*(t-.5)+(a-.5)*wide+.03*noise.noise(Vector((t*3,5,1)))
+            s_ = sin(tau*ph_); amp = (.056+.030*e)*(.80+.9*noise.noise(Vector((floor(ph_)*3.1,t*1.5,7)))); x += .016*sin(2*tau*ph_)*(1+.5*e)
+            f_ = np.clip((x-xs_[0])/(xs_[-1]-xs_[0])*25,0,24.999); k_ = int(f_); g_ = t*160; l_ = min(int(g_),159); P_ = lambda l: (SL[k_,l]*(1-f_+k_)+SL[k_+1,l]*(f_-k_)); q = P_(l_)*(1-g_+l_)+P_(l_+1)*(g_-l_); T = P_(min(l_+3,160))-P_(max(l_-3,0)); T /= np.hypot(*T)+1e-9
+            out_ = .026+amp*(s_*.5+.5)**1.15+.006*noise.noise(Vector((x*16,t*26,2))); G[j,i] = (x,q[0]+T[1]*out_,q[1]-T[0]*out_)
+    tv = G.reshape(-1,3); w = nu+1; tf = [(j*w+i,j*w+i+1,(j+1)*w+i+1,(j+1)*w+i) for j in range(nv) for i in range(nu)]; o = len(tv); nrm = np.cross(np.gradient(G,axis=1),np.gradient(G,axis=0)).reshape(-1,3); nrm /= np.linalg.norm(nrm,axis=1,keepdims=True)+1e-9; up = nrm[o//2,2] > 0
+    if not up: tf = [q[::-1] for q in tf]; nrm = -nrm
+    rim = [j*w for j in range(nv+1)]+[nv*w+i for i in range(1,nu+1)]+[j*w+nu for j in range(nv-1,-1,-1)]+[i for i in range(nu-1,0,-1)]; rim = rim if up else rim[::-1]
+    put('throw',(tv+nrm*.006).tolist()+(tv-nrm*.006).tolist(),tf+[tuple(o+i for i in q[::-1]) for q in tf]+[(b,a,a+o,b+o)[::-1] for a,b in zip(rim,rim[1:]+rim[:1])])
 
 # ---------------------------------------------------------------- the desk under the window
 Dk = P['desk']; dx0, dx1, dy0, dy1, dt, dw = Dk['x0'], Dk['x1'], Dk['y0'], Dk['y1'], Dk['top'], Dk['wing']
@@ -538,6 +559,7 @@ def mochi(x, y, z, k=1., m='plush', a=0, ears=True, seed=0):
             with at(s*.078,0,.345,ry=s*.35): lathe(m,[(.046,-.02),(.036,.015),(.018,.045),(.006,.058),(0,.060)],14)
             ball(m,s*.085,-.045,.135,.034,.032,.05,10); ball(m,s*.055,-.085,.028,.042,.045,.032,10); ball('eye',s*.042,-.118,.275,.0105,.006,.013,10); ball('cheek',s*.072,-.107,.243,.016,.006,.010,8)
         ball('nose',0,-.125,.256,.007,.004,.005,8); tube('eye',[(-.018,-.1225,.244),(-.009,-.1255,.237),(0,-.1265,.243),(.009,-.1255,.237),(.018,-.1225,.244)],.0016,6,.006); ball(m,.05,.105,.06,.03,.05,.028,10)
+[mochi(x,y,1.005,k,m,pi/2) for x,y,k,m in mochi_]; pens(-4.81,-1.52,1.005)
 mochi(-4.02,3.66,2.325,1.15,'plush',.1); mochi(-3.62,3.68,2.325,.80,'plushb',-.1); mochi(-3.36,3.70,2.325,.72,'plushp',-.3); mochi(-4.10,3.66,1.665,.72,'plush',.35)
 def rocket(x, y, z, a=0, k=1.):
     with at(x,y,z,rz=a,k=k):
@@ -591,8 +613,6 @@ with at(-4.66,1.02,0,rz=pi/2):
             with at(-.96+i*.96,0,.045): console(.86,.30,30+i,.012)
     for i in range(4):
         with at(-1.05+i*.70,-.155,.34,rx=pi/2): vent(.5,.34)
-with on(4.05,1.02,.10): pass
-tube('cableo',[(-4.72,-.45,2.6),(-4.60,-.55,2.2),(-4.62,-.62,1.5),(-4.72,-.60,1.0),(-4.66,-.5,.6)],.018,10); tube('cable',[(-4.72,-.52,2.75),(-4.56,-.66,2.2),(-4.6,-.70,1.4),(-4.7,-.66,.7)],.024,10)
 
 # ---------------------------------------------------------------- under the loft: the music and a seat for guests
 Rk = P['rack']; ry = (Rk['y0']+Rk['y1'])/2; rx_ = (Rk['x0']+Rk['x1'])/2
@@ -633,7 +653,7 @@ with at(3.0,2.95,0): rod('hull2',(0,0,.0),(0,0,.62),.20,32); rod('edge',(0,0,.60
 with at(3.52,3.1,0): box('hull2',0,0,0,.50,.56,.80,.03,3); [box('orange' if (i+j)%5 == 0 else 'cream',-.15+i*.1,-.285,.44+j*.09,.07,.02,.05,.006) for i in range(4) for j in range(3)]; box('dark',0,-.283,.08,.40,.01,.28,.006); box('ledr',.17,-.285,.73,.03,.012,.018,.003)
 tube('cableo',[(2.95,2.7,.12),(2.7,2.3,.02),(2.85,1.7,.015),(3.4,1.2,.015),(3.95,1.0,.03)],.016,10); tube('cable',[(2.3,3.5,.6),(2.55,3.2,.1),(2.8,2.9,.05)],.016,10)
 # stickers and notes on the walls: where the drawings go
-ST = [('L',1.42,-.95,.24,.24,0,.1),('L',2.1,2.66,.20,.28,1,-.08),('L',2.75,-.75,.26,.26,2,.12),('L',2.35,2.62,.17,.17,3,.1),('W',-2.98,1.55,.20,.20,4,.1),('W',-2.66,1.10,.17,.24,5,-.06),('W',2.62,1.55,.22,.30,6,.05),('W',3.62,1.3,.20,.20,7,-.1),('L',1.75,-3.15,.30,.42,8,.02),('R',1.55,-3.12,.42,.60,9,0),('R',1.42,.1,.20,.20,10,.1),('W',-3.1,2.45,.18,.24,11,.06)]
+ST = [('L',up_(1.335),-1.93,.19,.19,0,.1),('L',2.1,2.66,.20,.28,1,-.08),('L',up_(1.22),-3.25,.22,.22,2,.12),('L',2.35,2.62,.17,.17,3,.1),('W',-2.98,1.55,.20,.20,4,.1),('W',-2.66,1.10,.17,.24,5,-.06),('W',2.62,1.55,.22,.30,6,.05),('W',3.62,1.3,.20,.20,7,-.1),('L',up_(1.21),-2.90,.24,.30,8,.02),('R',1.55,-3.12,.42,.60,9,0),('R',1.42,.1,.20,.20,10,.1),('W',-3.1,2.45,.18,.24,11,.06)]
 for side,s,y,w,h,c,t in ST:
     if side == 'W':
         with at(s,D-.125,y,ry=t): picture(0,0,-h/2,w,h,c,'sticker')
@@ -663,13 +683,13 @@ def cat(x, y, z, a=0, k=1.):
         for s,(ex,ey) in ((-1,(.066,-.160)),(1,(.116,-.176))): tube('eye',[(ex-.011,ey+.004,.071),(ex,ey-.002,.0665),(ex+.011,ey+.001,.071)],.0019,6,.005)
         ball('nose',.0735,-.1885,.055,.0058,.0045,.0042,8)
     bm.free()
-qv = cl['quilt_v']; ex, ey = bx1-.56, cy+.50; near = qv[(np.abs(qv[:,0]-ex) < .22)&(np.abs(qv[:,1]-ey) < .22)][:,2]; cat(ex, ey, float(np.percentile(near,70))-.004, 1.95, 1.16)
+qv = quilt; ex, ey = bx0+1.43, cy+.63; near = qv[(np.abs(qv[:,0]-ex) < .22)&(np.abs(qv[:,1]-ey) < .22)][:,2]; cat(ex, ey, float(np.percentile(near,90))-.012, 1.95, 1.32)
 print('CAT at', round(float(near.max()),3))
 
 # ---------------------------------------------------------------- light from outside, and a little for the screens
 area('window',(wx,D-.06,wz),(0,-1,-.22),2*R*.86,2*R*.86,150)
 area('window',(ph['x'],D-.1,ph['z']),(0,-1,-.1),.6,.6,8)
-spot('lamp',(-4.5,cy+.8,1.25),.05,4); ball('lamp',-4.60,cy+.8,1.26,.035); rod('steel',(-4.80,cy+.8,1.22),(-4.62,cy+.8,1.26),.012)
+spot('lamp',(-4.5,cy+.8,1.25),.05,2.2); ball('lamp',-4.60,cy+.8,1.26,.035); rod('steel',(-4.80,cy+.8,1.22),(-4.62,cy+.8,1.26),.012)
 
 # ================================================================ all in one piece
 def heap(cell, h):

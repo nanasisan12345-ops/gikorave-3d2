@@ -32,7 +32,10 @@ export const fetchRoom = () => model ??= (async () => {
     g.setIndex(new T.BufferAttribute(cut(Uint32Array, part.index), 1))
     return g
   }
-  return { about, room: shape(about.room), pics: shape(about.pics) }
+  const room = shape(about.room), fur = new T.InstancedBufferGeometry()
+  for (const n in room.attributes) fur.setAttribute(n, room.attributes[n])
+  fur.setIndex(new T.BufferAttribute(cut(Uint32Array, about.fur.index), 1))
+  return { about, room, fur, pics: shape(about.pics) }
 })().catch(e => { model = null; throw e })
 
 // A round pane as a fan of quads (the picture of the town looks through it piece by piece).
@@ -66,7 +69,7 @@ function high() {
 // How high the ceiling is over a place, a hand below the steel.
 const dome = x => { const t = min(1, abs(x) / 5); return 2.35 + (size.h - 2.35) * (1 - t ** 2.7) ** (1 / 2.7) }
 
-export function keeperRoom(scene, renderer, { about, room: shape, pics }) {
+export function keeperRoom(scene, renderer, { about, room: shape, fur, pics }) {
   const skin = skins(about), { own } = skin, state = { up: false }, updates = []
   let unit, g
   const room = furnish(scene, { w: size.w, d: size.d, open: true, surface: new T.MeshBasicMaterial({ visible: false }), shell: p => { g = p.g; unit = build(p) } }, () => {})
@@ -100,6 +103,8 @@ export function keeperRoom(scene, renderer, { about, room: shape, pics }) {
       renderer.setClearColor(was, a)
     }
     shine()
+    fur.instanceCount = skin.layers
+    put(fur, skin.fur, 1)
     const glow = put(tubes(about.tubes), skin.haze, 5)
     // Behind the steel there is nothing.
     const hull = put(new T.BoxGeometry(13, 9, 11).translate(0, 2.5, 0), new T.MeshBasicMaterial({ color: '#07090d', side: T.BackSide, fog: false }))
@@ -159,9 +164,9 @@ export function keeperRoom(scene, renderer, { about, room: shape, pics }) {
       own.clock.value = time % 1000
       const evening = max(0, min(1, (lamps - night) * 1.25))
       sun.copy(day).lerp(dusk, evening).lerp(dark, night)
-      own.level.value[3] = 3.4 * (1 - night) * (1 - .55 * evening) + .55 * night
+      own.level.value[3] = 3.4 * (1 - night) * (1 - .55 * evening) + 1.0 * night
     })
-    return { view, feed, shine, way: high(), own, body, prints, dispose() { hull.geometry.dispose(); hull.material.dispose(); shape.dispose(); pics.dispose(); view.geometry.dispose(); glass.geometry.dispose(); glow.geometry.dispose(); feeds.dispose(); around.dispose(); own.desk.value.dispose(); own.stickers.value.dispose(); skin.dispose() } }
+    return { view, feed, shine, way: high(), own, body, prints, dispose() { hull.geometry.dispose(); hull.material.dispose(); fur.dispose(); shape.dispose(); pics.dispose(); view.geometry.dispose(); glass.geometry.dispose(); glow.geometry.dispose(); feeds.dispose(); around.dispose(); own.desk.value.dispose(); own.stickers.value.dispose(); skin.dispose() } }
   }
 
   const foot = spot(stairs.x0 - .35, (stairs.y0 + stairs.y1) / 2), top = spot(loft.x + .44, stairs.y1 - .16)

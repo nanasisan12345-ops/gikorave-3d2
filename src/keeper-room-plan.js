@@ -30,7 +30,7 @@ export const upBoxes = [[3.2, 4.05, 2.3, 3.1, 1.1], [4.2, 5, -1.8, 1.4, .95], [3
 const seat = (x, y, a, kind, height, more) => ({ x, y, a, kind, height, ...more })
 // a: which way one looks, from x towards y.
 export const seats = [
-  seat(-3.1, -1.98, 0, 'ベッド', .66, { recline: true, by: [-2.0, -1.6], side: 1 }),
+  seat(-3.1, -2.14, 0, 'ベッド', .79, { recline: true, by: [-2.0, -1.6], side: 1 }),
   seat(.15, 1.93, half, '管理人の椅子', .50, { by: [.15, 1.2] }),
   seat(4.12, -1.02, PI, 'ソファ', .44, { forward: .55 }), seat(4.12, -1.98, PI, 'ソファ', .44, { forward: .55 }),
 ]

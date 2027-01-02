@@ -37,6 +37,12 @@ test('the model of the keeper\'s room is whole', async () => {
     assert.ok(index.every(i => i < n), name)
     assert.ok(b.subarray(base + p.kind[0], base + p.kind[0] + n).every(k => k < about.finish.length))
   }
-  // Rich, but not without end: it is drawn together with the town in the window.
-  assert.ok(about.room.index[1] / 12 < 720000)
+  // Fur grows on corners that exist, and only on what has some.
+  const from = b.byteOffset + base + about.fur.index[0], hairy = new Uint32Array(b.buffer.slice(from, from + about.fur.index[1]))
+  const kinds = b.subarray(base + about.room.kind[0], base + about.room.kind[0] + about.room.corners)
+  assert.ok(hairy.length > 0 && hairy.length % 3 === 0)
+  assert.ok(hairy.every(i => i < about.room.corners && about.fur.long[about.finish[kinds[i]][0]] > 0))
+  // Rich, but not without end: it is drawn together with the town in the window, and the fur sixteen times.
+  assert.ok(about.room.index[1] / 12 < 1000000)
+  assert.ok(hairy.length / 3 * 16 < 650000)
 })
