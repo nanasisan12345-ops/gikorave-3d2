@@ -1,6 +1,17 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['スマホで歩きやすくなりました', [
+    '画面の左半分をなぞると、指を置いた所にスティックが出て、倒した向きへ歩きます',
+    '右半分をなぞると見回せます。歩きながらでも使えます',
+    '2本指で拡大・縮小できます。地面のタップでも、今までどおり歩けます',
+    'スティックは、設定の「全般」でオフにできます',
+  ]], en: ['Walking is easier on a phone', [
+    'Slide a finger on the left half of the screen: a stick appears where you put it, and you walk the way you push it',
+    'Slide on the right half to look around, also while walking',
+    'Zoom with two fingers. You can still tap the ground to walk there',
+    'The stick can be turned off under General in Settings',
+  ]] },
   { date: '2027-01-02', ja: ['ホテルの客室から、建物のほかの部分も見えるようになりました', [
     'テラスに出ると部屋だけが浮いて見えたのを直しました。となりの部屋や、上下の階も見えます',
     '501のテラスからは、ホテルの塔も見えます',
