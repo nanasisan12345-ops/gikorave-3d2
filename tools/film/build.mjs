@@ -8,7 +8,9 @@ const f = d + 'src/main.js', was = readFileSync(f), text = was.toString('utf8'),
 const build = () => execFileSync(process.execPath, ['tools/build.mjs'], { cwd: d, encoding: 'utf8' }).split('\n')[0]
 if (text.split(mark).length !== 2) throw new Error('mark')
 try {
-  writeFileSync(f, text.replace(mark, '  globalThis.__cam?.(lens)\n' + mark) + `
+  // The cats dance to the beat of the film's song.
+  const beat = 'const beat = djs.beat ?? music.beat,'; if (text.split(beat).length !== 2) throw new Error('beat')
+  writeFileSync(f, text.replace(mark, '  globalThis.__cam?.(lens)\n' + mark).replace(beat, 'const beat = (globalThis.__time = time, globalThis.__beat ?? djs.beat ?? music.beat),') + `
 import {cutNear as mvCut} from './art.js'
 globalThis.__t={sky,cutNear:mvCut,renderer,scene,camera,player,npcs,actors,visuals,world,travel,townNews,clock,climate,T,canvas,visitRoom}
 `)

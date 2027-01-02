@@ -27,7 +27,10 @@ globalThis.__step=ms=>{v+=ms;const l=q;q=[];for(const f of l)f(v)};globalThis.__
   await b.run('document.getElementById("enter").click()'); await wait(7000)
   await b.run(`document.head.append(Object.assign(document.createElement('style'),{textContent:'#game > :not(canvas){visibility:hidden!important}'}));await __hold()
 globalThis.__sky=(weather,period)=>{__t.townNews.receive({now:Date.now(),sky:{weather,period,until:null},fire:globalThis.__fire});__t.sky.set(period,.01)}
-globalThis.__put=(p,l,fov=54)=>{globalThis.__cam=c=>{c.fov=fov;c.updateProjectionMatrix();c.position.set(...p);c.lookAt(...l)}}
+globalThis.__season=s=>{if(__t.climate.settings.season!==s)__t.climate.change({season:s})}
+globalThis.__key=(c,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:c,key:c.replace('Key','').toLowerCase(),bubbles:true}))
+__t.cutNear.value=0
+globalThis.__put=(p,l,fov=54)=>{globalThis.__cam=c=>{__t.cutNear.value=0;globalThis.__pose?.();c.fov=fov;c.updateProjectionMatrix();c.position.set(...p);c.lookAt(...l)}}
 globalThis.__save=async(name,q=.94)=>{const b=await new Promise(f=>__t.renderer.domElement.toBlob(f,'image/jpeg',q));await fetch('/'+name,{method:'POST',body:b})}`)
   return { ...b, async end() { console.log('errors', [...new Set(b.errors)].join('|').slice(0, 400) || 'none'); await b.close(); server.close() } }
 }
