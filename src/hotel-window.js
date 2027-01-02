@@ -71,23 +71,24 @@ export function carry(place, shift, house = { u: 0, v: 0, up: 0 }) {
     .setPosition(o.x, o.floor + house.up, o.z).multiply(new T.Matrix4().makeTranslation(-shift.x, -shift.y, -shift.z))
 }
 
+// Points are measured in dots of the screen: in a smaller picture they have to be smaller too.
+export function drawSmaller(renderer, scene, lens, k) {
+  const kept = new Map()
+  if (k !== 1) scene.traverseVisible(o => {
+    if (!o.isPoints || kept.has(o.material)) return
+    const m = o.material, dots = m.uniforms?.dots
+    if (dots) { kept.set(m, dots.value); dots.value *= k }
+    else if (m.isPointsMaterial) { kept.set(m, m.size); m.size *= k }
+  })
+  renderer.render(scene, lens)
+  for (const [m, was] of kept) m.isPointsMaterial ? m.size = was : m.uniforms.dots.value = was
+}
+
 // before, after: what has to happen so that the town can be seen from a camera, and back again.
 export function outlook({ renderer, scene, place, light, before, after }) {
   const lens = new T.PerspectiveCamera(), way = new T.Matrix4(), back = new T.Matrix4(), view = new T.Frustum(), size = new T.Vector2(), { uniforms } = material
   lens.matrixAutoUpdate = false
   let picture, from, pieces, stale = true
-  // Points are measured in dots of the screen: in a smaller picture they have to be smaller too.
-  function draw(k) {
-    const kept = new Map()
-    if (k !== 1) scene.traverseVisible(o => {
-      if (!o.isPoints || kept.has(o.material)) return
-      const m = o.material, dots = m.uniforms?.dots
-      if (dots) { kept.set(m, dots.value); dots.value *= k }
-      else if (m.isPointsMaterial) { kept.set(m, m.size); m.size *= k }
-    })
-    renderer.render(scene, lens)
-    for (const [m, was] of kept) m.isPointsMaterial ? m.size = was : m.uniforms.dots.value = was
-  }
   return {
     get texture() { return picture }, lens,
     // eye: the camera the room is drawn with. unit: the room, with `view`, its sheets. house: of a guest room.
@@ -131,7 +132,7 @@ export function outlook({ renderer, scene, place, light, before, after }) {
       before(lens)
       const was = renderer.getRenderTarget()
       renderer.setRenderTarget(picture)
-      draw(k)
+      drawSmaller(renderer, scene, lens, k)
       renderer.setRenderTarget(was)
       after()
       return true

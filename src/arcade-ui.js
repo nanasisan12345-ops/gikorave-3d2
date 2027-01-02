@@ -104,7 +104,7 @@ export function arcade({ cards, bowling, den, player, panel, toast, sound, volum
     game = games[name] ??= make({ player, panel, toast, wallet, change, lend, sound, volume, keeper, paid: result => paid?.(name, result), leave: () => close() })
     const shut = game.shut?.()
     if (shut) { game = null; return toast(shut, true) }
-    const balls = name === 'pachinko', gift = ['darts', 'beat', 'cards', 'bowling', 'cctv', 'hack', 'retro', 'dj'].includes(name) ? 0 : balls ? wallet().treat() : wallet().greet()
+    const balls = name === 'pachinko', gift = ['darts', 'beat', 'cards', 'bowling', 'cctv', 'eye', 'hack', 'retro', 'dj'].includes(name) ? 0 : balls ? wallet().treat() : wallet().greet()
     playing = name
     sit?.(machine)
     still?.()

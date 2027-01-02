@@ -67,6 +67,9 @@ import { roomSound } from './cinema-sound.js'
 import { clock as filmClock } from './cinema-films.js'
 import { fetchRoom, keeperRoom } from './keeper-room.js'
 import { keepPanel, keepTitle } from './keep-panel.js'
+import { keepEye, postOf } from './keep-eye.js'
+import { areaOf } from './chat-area.js'
+import { out } from './keep.js'
 import { rooms, streetExit, wings, unlisted, cinemaFirst, isCinema, hotelRoom, isStay } from './room-list.js'
 import { alleyRoom } from './bowling-room.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
@@ -515,7 +518,16 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   },
 })
 // Who may come into the room of the keeper, who is invited there, and the computer on its desk.
-const keep = keepPanel({ panel, modal: $('modal'), toast: (...a) => toast(...a), online: onlineChat, wallet: () => ownPurse, key: () => bank.key, go: key => toKeeperRoom(key), home: () => inside?.keeper && leaveShop(), letters: () => notices.toKeeper(),
+const keep = keepPanel({ panel, modal: $('modal'), toast: (...a) => toast(...a), online: onlineChat, wallet: () => ownPurse, key: () => bank.key, go: key => toKeeperRoom(key), home: () => inside?.keeper && leaveShop(), letters: () => notices.toKeeper(), travel,
+  // The monitors: another way of looking at the town from the room (keep-eye.js).
+  eye: {
+    get active() { return games.playing === 'eye' },
+    open(what) { $('modal').close(); if (inside?.keeper) games.open('eye', { free: true, ...what }) },
+    follow(id) { if (this.active) { $('modal').close(); games.test({ follow: id }) } else this.open({ follow: id }) },
+    back: () => $('modal').close(),
+    spot() { if (!this.active) return; const { room, goal: { x, z } } = games.look(); return { room: room === out ? roomAt(x, z) : room, x, z } },
+    posts: views => keepersRoom()?.outlook.posts(views.filter(v => v.room === out).map(postOf)),
+  },
   roomName(room) { const n = /^door(\d+)$/.exec(room ?? '')?.[1]; return n === undefined ? '' : n < 60 ? world.doors[n]?.name : rooms.find(r => r.i === n - 60 && !unlisted.has(r.i))?.name } })
 const street = streetMenu(player, npcs, onlineChat, panel, toast, () => time, () => ownPurse, where => {
   const near = world.vendors.map((v,i) => [Math.hypot(v.x-player.x,v.z-player.z),i]).sort((a,b) => a[0]-b[0])[0]
@@ -628,7 +640,58 @@ const denVoices=()=>inside?[clerk,visitor,...keepers.people.filter(p=>p.indoor)]
 const hideout=secretDen({root:outside,kit,player,panel,toast,wallet:()=>ownPurse,games:()=>games,place:()=>inside,send:m=>onlineChat.hideout(m),near:()=>onlineChat.nearby(),voices:denVoices,
   audio:()=>{if(music.volume)music.unlock();return music.ctx},volume:()=>music.mutedByUser?0:music.volume,
   info:()=>({now:ownPurse.now(),favors:ownPurse.favors,den:ownPurse.den,weather:climate.weather,season:climate.season})})
+// The keeper's room, also while it is put aside for the monitors.
+let aside=null
+const keepersRoom=()=>inside?.keeper?inside:aside
+const stopEye=()=>{if(games.playing==='eye')games.close()}
+// One room of the town for the monitors: built as for a visitor, without anybody having come in.
+const stage={
+  get ground(){return ground},
+  get start(){const s=inside?.start,i=inside?.plan?.i;return{x:s?.x??0,z:s?.z??-86.45,yaw:s?.yaw??s?.dir??(i===28?Math.PI:i===11?.2:0),only:i===11||i===31}},
+  // The streets for a moment, for a small picture of them beside that of a room.
+  peek(draw){
+    if(inside){outside.visible=true;inside.group.visible=false;renderer.shadowMap.needsUpdate=true}
+    draw()
+    if(inside){outside.visible=false;inside.group.visible=true}
+  },
+  size(room){const {w=13,d=12}=rooms.find(r=>r.id===room)??{};return{w,d}},
+  list:()=>[...world.doors.slice(0,60).flatMap((d,i)=>d.use||d.index!=null||wings[d.name]===2?[]:[{id:'door'+i,name:d.name,listed:true}]),...rooms.map(r=>({id:r.id,name:unlisted.has(r.i)?'':r.name,listed:!unlisted.has(r.i)}))],
+  show(room){
+    this.clear()
+    if(room===out)return true
+    const n=+(/^door(\d+)$/.exec(room)?.[1]??NaN),door=n<60&&world.doors[n]
+    if(!(n>=60?rooms[n-60]:door))return false
+    inside=n>=60?planRoom(n-60):shopRoom(door)
+    ground=inside.ground
+    outside.visible=false
+    inside.group.visible=true
+    for(const {unit} of inside.machines??[])if(unit?.mine)unit.connect(()=>ownPurse)
+    if(n>=60)keepers.enter(n-60,ground,inside.group)
+    return true
+  },
+  clear(){
+    if(!inside)return
+    takeDown()
+    keepers.leave()
+    renderer.shadowMap.needsUpdate=true
+  },
+}
+// The room one has left is taken off the graphics card, and the town is there again.
+function takeDown(){
+  inside.group.visible = false
+  const gone=putAway(inside.group,outside)
+  if(inside.dispose)forget(gone)
+  inside.dispose?.()
+  if (windowed()) panes.close()
+  inside = null
+  ground = world
+  outside.visible = true
+}
 const denGames={
+  eye:o=>keepEye({...o,camera,renderer,scene,stage,watch:on=>onlineChat.watch(on),zone:roomAt,tune:(lens,within=false)=>{sky.tick(time,lens,0,within,false,programs.now());shore.tick(time,lens.position,sky.lamps,programs.now(),cruise.departure)},figure:id=>onlineChat.figure(id),roomName:keep.where,
+    place:(room,at)=>room&&(room.startsWith('door')?keep.where(room):keep.where(areaOf(room,at?.x,at?.z))),keep,
+    folk(){const at=new Map(onlineChat.people().map(p=>[p.id,p]));return onlineChat.townsfolk().map(p=>({...p,...at.get(p.id)}))},
+    prepare(){aside=inside;player.unseen=true;const back=prepareTable();return()=>{back();aside=null;player.unseen=false;panes.close();inside?.outlook?.wake();cut=true}}}),
   cctv:o=>cctv({...o,camera,renderer,resize,height,zone:roomAt,prepare:()=>prepareTable(),watch:on=>onlineChat.watch(on),clock:()=>programs.now(),
     clear:(a,b)=>world.obstruct(a,b,.01)>.94,people:()=>[...actors.slice(1),...staff.people,...keepers.people.filter(p=>!p.indoor),...onlineChat.outdoors()]}),
   hack:o=>hackGame({...o,react:hideout.react,alarm:hideout.ring}),
@@ -863,6 +926,7 @@ $('entryLanguage').onclick = () => { setLanguage(language() === 'en' ? 'ja' : 'e
 startLanguage()
 otherLanguage()
 function returnToArrival(rename) {
+  stopEye()
   stopScope()
   seaside.reset()
   matches.stop(false)
@@ -1387,16 +1451,16 @@ function updateZone() {
 }
 function updateSound(elapsed) {
   if (!playing) return
-  const club = clubLevel(player)
+  const club = clubLevel(player), here = games.spy ? null : inside
   for (const source of [music, radio]) {
-    const target = film.active ? 0 : source === music ? club : inside?.screen ? (broadcast.active ? 0 : 1) : hillLevel(player)
+    const target = film.active ? 0 : source === music ? club : here?.screen ? (broadcast.active ? 0 : 1) : hillLevel(player)
     const level = approach(source.proximity, target, elapsed)
     if (source.proximity === level) continue
     source.proximity = level
     source.setVolume(source.volume)
   }
   // The jukebox is heard in its bar and, through the hatch, on the roof.
-  const near12 = inside ? +(inside.plan?.i === 12) : onDeck(player.x, player.z) ? .32 : 0
+  const near12 = here ? +(here.plan?.i === 12) : onDeck(player.x, player.z) ? .32 : 0
   if (jukebox.proximity !== near12) {
     jukebox.proximity = near12 ? approach(jukebox.proximity, near12, elapsed) : 0
     jukebox.setVolume(jukebox.volume)
@@ -1443,6 +1507,7 @@ $('acrossView').onclick = () => gallery.aim('across')
 $('closer').onclick = () => gallery.zoom(.78)
 $('wider').onclick = () => gallery.zoom(1/.78)
 $('returnNow').onclick=()=>go(harbor)
+const planRoom=index=>isCinema(index)?theatre(scene,index-cinemaFirst,filmRooms[index-cinemaFirst],rooms[index]):memoryRoom(scene,rooms[index])
 function visitRoom(index,arrive){
   if(seaside.busy||cruise.busy)return toast('先に乗り物や演奏を終えてください')
   modal.close()
@@ -1457,7 +1522,7 @@ function visitRoom(index,arrive){
   entrance={x:exit.x,z:exit.z,yaw:exit.yaw,name:plan.name}
   neighborhoodAction.label=exit.index===7||exit.index===5?'校庭に出る':exit.name==='地下街'?'地上へ戻る':'外に出る'
   const shows=isCinema(index)?index-cinemaFirst:-1
-  inside=shows>=0?theatre(scene,shows,filmRooms[shows],plan):memoryRoom(scene,plan)
+  inside=planRoom(index)
   neighborhoodAction.use=shows>=0?()=>toLobby(shows):()=>leaveShop()
   if(shows>=0){neighborhoodAction.label='ロビーへ戻る';inside.film.broken=film.broken}
   if(inside.stay){neighborhoodAction.label='1階へ降りる';neighborhoodAction.use=toHotelLobby}
@@ -1532,7 +1597,7 @@ async function toKeeperRoom(key){
 function intoKeeperRoom(told){
   keep.welcome(told)
   modal.close()
-  if(inside?.keeper)return
+  if(keepersRoom())return
   if(player.gallery)changeFloor(false)
   if(player.swim)dryLand()
   stopScope()
@@ -1545,6 +1610,9 @@ function intoKeeperRoom(told){
   neighborhoodAction.use=()=>leaveShop()
   inside.pc.hidden=told.role==='guest'
   inside.pc.use=keep.open
+  inside.monitors.hidden=inside.pc.hidden
+  inside.monitors.use=()=>games.open('eye',{free:true})
+  inside.outside.use=()=>games.open('eye',{free:true,sky:true,plain:keep.role==='guest'})
   outside.visible=false
   inside.group.visible=true
   const step=({x,z,dir})=>{moveDoor(x,z,dir,'inside');yaw=dir+Math.PI;pitch=.2;zoom=inside.zoom[camera.aspect<.8?1:0]}
@@ -1553,8 +1621,40 @@ function intoKeeperRoom(told){
 }
 function outOfKeeperRoom(code){
   modal.close()
+  stopEye()
   if(inside?.keeper)leaveShop()
   keep.barred(code)
+}
+// To any place of the town at once, and beside whoever stands there: for the keeper, and for whoever was called.
+function travel(to){
+  stopEye()
+  if(seaside.busy){toast('先に観覧車やピアノの利用を終えてください');return false}
+  if(cruise.busy){toast('先に船を降りてください');return false}
+  if(busyTable()){toast('先に、いまの遊びを終えてください');return false}
+  const n=/^door(\d+)$/.exec(to.room)?.[1],door=n<60&&world.doors[n]
+  if(n!==undefined&&!(n>=60?rooms[n-60]:door)){toast('入口が見つかりません');return false}
+  modal.close()
+  if(player.gallery)changeFloor(false)
+  stopScope()
+  if(n!==undefined){
+    if(inside?.keeper||place!==to.room){
+      if(n>=60)visitRoom(n-60)
+      else{if(inside)closeInterior();enterShop(door)}
+    }
+  }else if(inside)closeInterior()
+  const room=n===undefined?roomAt(to.x,to.z):'inside',point=visitPoint({...to,room},ground,[...npcs,...onlineChat.nearby()])??free(to)
+  if(point){
+    moveDoor(point.x,point.z,point.yaw,room==='inside'?room:roomAt(point.x,point.z))
+    player.under=!!point.under
+    player.dir=point.yaw+Math.PI
+  }
+}
+// The nearest place where one can stand, if there is no room right beside it.
+function free({x,z,under}){
+  for(let r=0;r<34;r+=.6)for(let i=0;i<(r?Math.ceil(r*6):1);i++){
+    const a=i/Math.ceil(r*6||1)*Math.PI*2,p={x:x+r*Math.sin(a),z:z+r*Math.cos(a)}
+    if(ground.can(p.x,p.z,.32,under))return{...p,yaw:a,under:!!under&&r<2}
+  }
 }
 // The hotel has a door to the drive, one to the terrace and one to the garden.
 function leaveHotel(way){
@@ -1861,14 +1961,8 @@ function moveDoor(x, z, dir, where) {
 }
 function closeInterior() {
   const wasHidden = inside.keeper
-  inside.group.visible = false
-  const gone=putAway(inside.group,outside)
-  if(inside.dispose)forget(gone)
-  inside.dispose?.()
-  if (inside.plan?.i === hotelRoom || inside.stay || inside.keeper) panes.close()
-  inside = entrance = null
-  ground = world
-  outside.visible = true
+  takeDown()
+  entrance = null
   clerk.seat = null
   clerk.action = "idle"
   clerk.hidden = visitor.hidden = true
@@ -1904,15 +1998,17 @@ $('door').onclick = () => {
   if(wings[nearest.name]===2)return visitRoom(2)
   enterShop(nearest)
 }
+function shopRoom(door) {
+  const kind = category(door.name)
+  if (shopKey(door.name)==='星空シネマ') return cinemaHall(scene,{room:i=>visitRoom(cinemaFirst+i),table:()=>filmTable(panel,film.broken,i=>visitRoom(cinemaFirst+i))})
+  if (kind!=='studio' && shops[shopKey(door.name)]) return merchant(scene,door.name)
+  if (!interiors.has(kind)) interiors.set(kind, room(scene, kind))
+  return interiors.get(kind)
+}
 function enterShop(door) {
   entrance = door
   const kind = category(entrance.name)
-  if (shopKey(entrance.name)==='星空シネマ') inside=cinemaHall(scene,{room:i=>visitRoom(cinemaFirst+i),table:()=>filmTable(panel,film.broken,i=>visitRoom(cinemaFirst+i))})
-  else if (kind!=='studio' && shops[shopKey(entrance.name)]) inside=merchant(scene,entrance.name)
-  else {
-    if (!interiors.has(kind)) interiors.set(kind, room(scene, kind))
-    inside = interiors.get(kind)
-  }
+  inside=shopRoom(door)
   const wing=wings[entrance.name]
   if(wing!=null)inside.links=[{x:5.08,z:-91.14,index:wing,label:'スタジオ棟へ',use:()=>visitRoom(wing)}]
   if(inside.stars)stars.enter(inside.stars)
@@ -2895,7 +2991,7 @@ function loop(now) {
   if(playing)sing.tick()
   if(playing)djs.tick(time,lens)
   if(inside?.film){inside.film.watching=film.active;inside.film.covered=film.showing}
-  filmSound(playing&&!document.hidden?inside?.film:null,player,film.active)
+  filmSound(playing&&!document.hidden&&!spy?inside?.film:null,player,film.active)
   const minute = towerTime.minute
   if (playing && bells && realNow - lastDusk > 5000 && strikes(lastMinute, minute))
     music.ambience?.chime(player, mode === 0, climate.season)
@@ -2918,6 +3014,7 @@ function loop(now) {
     Math.abs(lens.position.z-upper.z)<16
   // A camera of the town sends a dozen pictures a second; in between the last one stays.
   if (!spy || spy.due) {
+    spy?.before?.()
     renderer.render(lens === stars.camera && stars.scene || scene, lens)
     spy?.drawn()
   }

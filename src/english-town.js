@@ -2189,6 +2189,57 @@ BANを解除 | Ban lifted
 その人は、もう見つかりません | That person cannot be found any more
 管理人には使えません | This cannot be used on the keeper
 任命した人には使えません。先に任命を取り消してください | This cannot be used on somebody appointed. End the appointment first
+モニターを見る | Look at the monitors
+窓から街を見る | Look at the town from the window
+街の上から | From above the town
+街 | Town
+部屋 | Rooms
+保存した位置 | Saved views
+この位置を保存 | Save this view
+ここへ飛ぶ | Fly here
+そばへ飛ぶ | Fly to them
+呼び寄せ | Call them
+くわしく | More
+追う | Follow
+追うのをやめる | Stop following
+消す | Delete
+外にいる人 #人 | Outdoors: $1
+ここにいる人 #人 | Here: $1
+移動しています… | On the move…
+名前のない部屋 | A room without a name
+ドラッグで回す・ホイールで近づく・矢印キーで動く | Drag to turn, wheel to come closer, arrow keys to move
+1本指で回す・2本指で近づく、動かす | One finger turns, two fingers zoom and move
+まだありません。見たい場所を映して「この位置を保存」を押すと、ここに並びます。 | Nothing yet. Look at a place and press "Save this view" to keep it here.
+この部屋は映せません | This room cannot be shown
+@ は、街を出ました | $1 has left the town
+ここへ飛びますか？ | Fly here?
+ のそばへ飛びます | : fly to them
+部屋を出ます。街のみんなに、あなたの姿が見えるようになります。 | You leave this room. Everybody in the town will be able to see you.
+飛ぶ | Fly
+場所を確認しています。すこし待ってください | Finding out where they are. Please wait a moment
+いま街がいっぱいなので、出られません | The town is full right now, so you cannot go out
+ を、どこへ呼びますか？ | : call them where?
+いま見ている場所 | The place you are looking at
+相手の画面に「来てほしい」と出ます。行くかどうかは、本人が選びます。 | They are asked on their screen to come. Whether they do is up to them.
+管理人が呼んでいます | The keeper is calling you
+ここに来てほしいそうです | The keeper would like you to come here
+管理人のいる所 | Where the keeper is
+いまは行けない | Not now
+行く | Go
+名前 | Name
+保存する | Save
+#文字まで | Up to $1 letters
+この位置を消しますか？ | Delete this view?
+@ を呼びました。返事を待っています | $1 has been called. Waiting for an answer
+@ から、返事がありませんでした | No answer from $1
+@ が来てくれます | $1 is coming
+@ は、いまは行けないそうです | $1 cannot come now
+この位置は保存できません | This view cannot be saved
+名前を#文字までで書いてください | Please give it a name of up to $1 letters
+保存できるのは#か所までです。使わないものを消してください | Only $1 views can be saved. Please delete one you do not need
+そこへは呼べません | They cannot be called there
+先に、いまの遊びを終えてください | Please finish what you are playing first
+入口が見つかりません | The entrance cannot be found
 この部屋にいる人と同じ端末です | It is the same device as somebody in this room
 止めておけるのは#人までです。使わないものを解除してください | You can stop up to $1 people. Please lift the ones you do not need
 `

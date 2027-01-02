@@ -9,7 +9,7 @@ import { characters } from '../src/characters.js'
 import { sayLimit } from '../src/chat-area.js'
 import { validGesture, cooldown } from '../src/gestures.js'
 import { logMost } from '../src/guard.js'
-import { guestMinutes, guestsMost, insideMost, keepRoom, offerFor, staffMost } from '../src/keep.js'
+import { callFor, guestMinutes, guestsMost, insideMost, keepRoom, offerFor, readSpot, readView, staffMost, viewName, viewsMost } from '../src/keep.js'
 import { size } from '../src/keeper-room-plan.js'
 import { validOutfit } from '../src/outfit.js'
 import { moves } from '../src/steps.js'
@@ -22,7 +22,7 @@ const hands = ['offer', 'take', 'decline', 'cancel']
 
 export class Keep {
   constructor(town, kv) { Object.assign(this, { town, kv, lists: {} }) }
-  // ---- Two short lists that outlive a sleep of the server. Written first, then believed.
+  // ---- Short lists that outlive a sleep of the server. Written first, then believed.
   list(name) { return this.lists[name] ??= this.kv.get(name) ?? [] }
   put(name, list) { this.save({ [name]: list }) }
   // Several at once: all of them or none, so that nothing happens without its line in the record.
@@ -40,6 +40,7 @@ export class Keep {
   mayTidy(m) { return this.town.bank.isWarden(m) || this.isStaff(m.purse) }
   get staff() { return this.list('keepStaff') }
   get guests() { return this.list('keepGuests') }
+  get calls() { return this.list('keepCalls') }
   isStaff(purse) { return !!purse && this.staff.some(s => s.purse === purse) }
 
   insiders() { return this.town.everyone().filter(ws => ws.deserializeAttachment().veil) }
@@ -101,9 +102,14 @@ export class Keep {
     for (const ws of this.insiders()) if (ws.deserializeAttachment().veil.until <= now) this.eject(ws, 'time')
     const kept = this.guests.filter(g => (g.until ?? g.offer) > now)
     if (kept.length !== this.guests.length) { this.put('keepGuests', kept); this.tell() }
+    const calls = this.calls.filter(c => c.until > now)
+    if (calls.length !== this.calls.length) {
+      for (const c of this.calls) if (c.until <= now) this.whisper({ type: 'keep', act: 'answered', name: c.name, late: true }, undefined, m => m.veil.role !== 'guest')
+      this.put('keepCalls', calls)
+    }
   }
   // When somebody has to be looked at next, for the alarm.
-  next() { return Math.min(Infinity, ...this.guests.map(g => g.until ?? g.offer)) }
+  next() { return Math.min(Infinity, ...this.guests.map(g => g.until ?? g.offer), ...this.calls.map(c => c.until)) }
 
   // ---- What is said from inside. Only what is named here is heard at all.
   hear(ws, state, msg, now, raw, notice) {
@@ -191,6 +197,10 @@ export class Keep {
       if (msg.act === 'list') return this.send(ws, this.view(role))
       if (msg.act === 'invite') return this.invite(ws, state, msg, now, no).catch(() => no('いまは招待できません'))
       if (msg.act === 'end') return this.end(msg.id, state)
+      if (msg.act === 'call') return this.call(state, msg, now, no)
+      if (msg.act === 'views') return this.send(ws, this.views())
+      if (msg.act === 'view') return this.keepView(state, msg, no)
+      if (msg.act === 'unview') return this.dropView(msg.id)
       if (this.town.guard.handles.has(msg.act)) return this.town.guard.act(ws, state, msg, now, no)
       if (role !== 'keeper') return no('合言葉を出せるのは、管理人だけです')
       if (msg.act === 'issue') return this.issue(ws, state, msg, now, no).catch(() => no('いまは合言葉を作れません'))
@@ -255,8 +265,43 @@ export class Keep {
     }
     this.tell()
   }
-  // From the town, all there is to say about the room: no, thank you.
+  // ---- Places worth looking at again.
+  views() { return { act: 'views', views: this.list('keepViews') } }
+  tellViews() { this.whisper({ type: 'keep', ...this.views() }, undefined, m => m.veil.role !== 'guest') }
+  keepView(state, msg, no) {
+    const view = readView(msg.view), name = this.town.clean(msg.name, viewName), views = this.list('keepViews')
+    if (!view) return no('この位置は保存できません')
+    if (!name) return no('名前を' + viewName + '文字までで書いてください')
+    if (views.length >= viewsMost) return no('保存できるのは' + viewsMost + 'か所までです。使わないものを消してください')
+    this.put('keepViews', [...views, { id: crypto.randomUUID(), name, by: this.nameOf(state), ...view }])
+    this.tellViews()
+  }
+  dropView(id) {
+    const views = this.list('keepViews'), kept = views.filter(v => v.id !== id)
+    if (kept.length === views.length) return
+    this.put('keepViews', kept)
+    this.tellViews()
+  }
+  // ---- Asking somebody to come. Their page shows where to; they say yes or not now.
+  call(state, msg, now, no) {
+    const to = readSpot(msg.to), ws = this.town.members().find(w => w.deserializeAttachment().id === msg.id), who = ws?.deserializeAttachment()
+    if (!to) return no('そこへは呼べません')
+    if (!who) return no('その人は、いま街にいません')
+    if (this.calls.some(c => c.peer === who.id)) return no('この人の返事を待っています')
+    const one = { id: crypto.randomUUID(), peer: who.id, name: who.name, room: to.room, until: now + callFor }
+    this.save({ keepCalls: [...this.calls, one], keepLog: this.logged(state, 'call', { name: who.name }, now) })
+    this.send(ws, { act: 'called', id: one.id, to, wait: callFor })
+    this.whisper({ type: 'keep', act: 'calling', name: who.name }, undefined, m => m.id === state.id)
+  }
+  answer(state, msg) {
+    const one = this.calls.find(c => c.id === msg.id && c.peer === state.id)
+    if (!one) return
+    this.put('keepCalls', this.calls.filter(c => c !== one))
+    this.whisper({ type: 'keep', act: 'answered', name: one.name, room: one.room, came: msg.act === 'come' }, undefined, m => m.veil.role !== 'guest')
+  }
+  // From the town, all there is to say about the room: no, thank you. Or whether one comes when called.
   decline(state, msg) {
+    if (msg.act === 'come' || msg.act === 'busy') return this.answer(state, msg)
     const one = this.guests.find(g => g.id === msg.id && g.peer === state.id && !g.until)
     if (msg.act !== 'decline' || !one) return
     this.put('keepGuests', this.guests.filter(g => g !== one))

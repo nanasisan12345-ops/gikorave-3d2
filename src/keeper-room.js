@@ -112,15 +112,18 @@ export function keeperRoom(scene, renderer, { about, room: shape, fur, pics }) {
     const view = put(panes([[window_.x, window_.z, 4.27, window_.r + .02], [porthole.x, porthole.z, 4 - .1, porthole.r + .01]]), beyond)
     const glass = put(panes([[window_.x, window_.z, 4.16, window_.r + .02]]), skin.glass, 4)
     glass.geometry.index.array.reverse()
-    beyond.uniforms.shift.value.copy(root.position)
-    beyond.uniforms.frame.value.w = 0
+    // Said again after another room with such a window has been looked at.
+    const wake = () => { beyond.uniforms.shift.value.copy(root.position); beyond.uniforms.frame.value.w = 0 }
+    wake()
 
     // ---- Six small pictures of the town, one after another.
     const lens = new T.PerspectiveCamera(50, 448 / 280, .3, 200)
-    let next = 0, due = 0
+    let next = 0, due = 0, shown = cameras
+    // The places the keeper has kept come first on the wall.
+    const posts = list => { shown = [...list, ...cameras].slice(0, 6); next = due = 0 }
     const feed = (time, draw) => {
       if (time < due) return
-      const c = cameras[next % 6], x = next % 3, y = 1 - Math.floor(next % 6 / 3)
+      const c = shown[next % 6], x = next % 3, y = 1 - Math.floor(next % 6 / 3)
       lens.fov = c.fov * .9
       lens.updateProjectionMatrix()
       lens.position.set(...c.at)
@@ -169,17 +172,20 @@ export function keeperRoom(scene, renderer, { about, room: shape, fur, pics }) {
       sun.copy(day).lerp(dusk, evening).lerp(dark, night)
       own.level.value[3] = 3.4 * (1 - night) * (1 - .55 * evening) + 1.0 * night
     })
-    return { view, feed, shine, way: high(), own, body, prints, dispose() { hull.geometry.dispose(); hull.material.dispose(); fur.dispose(); shape.dispose(); pics.dispose(); view.geometry.dispose(); glass.geometry.dispose(); glow.geometry.dispose(); feeds.dispose(); around.dispose(); own.desk.value.dispose(); own.stickers.value.dispose(); skin.dispose() } }
+    return { view, feed, posts, wake, shine, way: high(), own, body, prints, dispose() { hull.geometry.dispose(); hull.material.dispose(); fur.dispose(); shape.dispose(); pics.dispose(); view.geometry.dispose(); glass.geometry.dispose(); glow.geometry.dispose(); feeds.dispose(); around.dispose(); own.desk.value.dispose(); own.stickers.value.dispose(); skin.dispose() } }
   }
 
   const foot = spot(stairs.x0 - .35, (stairs.y0 + stairs.y1) / 2), top = spot(loft.x + .44, stairs.y1 - .16)
   const climb = up => ({ ...(up ? foot : top), label: up ? 'ロフトへ上がる' : '下へ降りる', get hidden() { return state.up === up }, act({ step }) { state.up = up; state.floor(); step(up ? { ...spot(loft.x + 1, -.7), dir: dirOf(PI / 2) } : { ...foot, dir: dirOf(PI) }) } })
   // The computer on the desk, to the right of the chair. Not for guests: main.js gives it something to do or not.
   const pc = { ...spot(1.1, 2.12), label: '管理人のPCを使う', pc: true, hidden: true, box: new T.Box3(new T.Vector3(-1.1, .74, mid - 3.5), new T.Vector3(1.5, 1.42, mid - 2.9)) }
-  const both = [climb(true), climb(false)], at = spot(start.x, start.y)
+  // The screens on the left wall, and the window itself.
+  const monitors = { ...spot(-3.55, .75), label: 'モニターを見る', down: true, hidden: true, box: new T.Box3(new T.Vector3(-5, 1.02, mid - 2.5), new T.Vector3(-4.55, 2.35, mid + .46)) }
+  const outside = { ...spot(-1.35, 2.2), label: '窓から街を見る', down: true, box: new T.Box3(new T.Vector3(-window_.r, 1.5, mid - 4.4), new T.Vector3(window_.r, window_.z + window_.r, mid - 3.9)) }
+  const both = [climb(true), climb(false)], at = spot(start.x, start.y), lower = [outside, monitors, pc]
   return {
     ...room, machines: [{ unit }], plan: { i: -1, id: keepRoom, name: '管理人の部屋' }, roomy: true, zoom: [5.0, 5.6], outlook: unit, keeper: true,
-    start: { ...at, dir: dirOf(start.a), yaw: dirOf(start.a) + PI }, everyLink: both, pc, get links() { return [...both, pc].filter(l => !l.hidden && !(l.pc && state.up)) },
+    start: { ...at, dir: dirOf(start.a), yaw: dirOf(start.a) + PI }, everyLink: both, pc, monitors, outside, get links() { return [...both, ...state.up ? [] : lower].filter(l => !l.hidden) },
     animate: (...a) => updates.forEach(f => f(...a)),
     dispose() { unit.view.removeFromParent(); root(unit).clear(); unit.dispose(); room.dispose() },
   }

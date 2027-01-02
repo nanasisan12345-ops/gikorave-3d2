@@ -607,6 +607,7 @@ export function townChat(player, scene, onExit, options) {
     },
     directory: live.directory,
     position: guests.position,
+    figure: guests.figure,
     bindLive: live.bind,
     enter() {
       join.click()

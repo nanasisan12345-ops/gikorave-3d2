@@ -18,6 +18,8 @@ export function distances(value) {
 // These are camera distances. The independent WebRTC mix uses the listener's feet.
 export function viewDistance(settings, person, player, scale) {
   const normal = (person.remote ? settings.player : settings.npc) * scale
+  // The monitors of the keeper's room see visitors from further away.
+  if (player.sees && person.remote) return Math.max(normal, player.sees)
   if (settings.hill && player.room === 'hill' && person.room === 'club') return Math.max(normal, 54)
   return normal
 }

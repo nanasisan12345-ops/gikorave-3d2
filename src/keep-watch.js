@@ -7,11 +7,11 @@ const stamp = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 
 const deeds = {
   mute: 'ミュート', unmute: 'ミュートを解除', kick: '退出', ban: 'BAN', unban: 'BANを解除', pass: '発言を許可', clear: '通報を片づけ',
   issue: '合言葉を作成', redeem: '合言葉を使用', revoke: '任命を取り消し', invite: '招待', end: '招待を終了',
-  reply: '「管理人へ」に返事', unreply: '「管理人へ」の返事を消去', remove: '「管理人へ」を削除', wipe: '絵を削除',
+  call: '呼び寄せ', reply: '「管理人へ」に返事', unreply: '「管理人へ」の返事を消去', remove: '「管理人へ」を削除', wipe: '絵を削除',
 }
 const kinds = { note: '伝言板', picture: 'もなちゃとの絵' }
 
-export function keepWatch({ el, button, own, sheet, showing, ask, where, online, clock, invite, desk, letters }) {
+export function keepWatch({ el, button, own, sheet, showing, ask, where, online, clock, invite, desk, letters, eye, go }) {
   let people = [], left = [], reports = [], marks = [], log = null, search = '', who = null
   const info = id => people.find(p => p.id === id)
   const chip = (text, kind = '') => el('span', text, 'keepChip ' + kind)
@@ -57,7 +57,7 @@ export function keepWatch({ el, button, own, sheet, showing, ask, where, online,
     const list = el('div', undefined, 'keepList'), gone = el('div', undefined, 'keepList')
     list.id = 'keepAll'
     gone.id = 'keepGone'
-    body.append(find, list, gone)
+    body.append(button('モニターを見る', () => eye.open({}), 'main'), find, list, gone)
     fillPeople()
   }
   function fillPeople() {
@@ -106,11 +106,11 @@ export function keepWatch({ el, button, own, sheet, showing, ask, where, online,
     }
     if (now?.mute !== undefined) box.append(note(now.mute ? 'ミュート中です。あと' + restText(now.mute - clock()) + 'で終わります。' : 'ミュート中です。解除するまで続きます。'))
     const keys = el('div', undefined, 'keepKeys')
-    if (here) keys.append(button('招待', () => invite(here)))
+    if (here) keys.append(button('追う', () => eye.follow(here.id)), button('そばへ飛ぶ', () => go.fly(here)), button('呼び寄せ', () => go.call(here)), button('招待', () => invite(here)))
     keys.append(button('ミュート', () => stop('mute', target, p.name)))
     if (here) keys.append(button('退出', () => stop('kick', target, p.name)))
     keys.append(button('BAN', () => stop('ban', target, p.name), 'danger'))
-    box.append(keys, button('もどる', p.report ? showReports : all, 'quiet'))
+    box.append(keys, button('もどる', eye.active ? eye.back : p.report ? showReports : all, 'quiet'))
   }
   function quote(text, label) {
     const q = el('blockquote', undefined, 'keepQuote')
@@ -203,7 +203,7 @@ export function keepWatch({ el, button, own, sheet, showing, ask, where, online,
     fillPeople(); fillPerson(); fillReports(); fillMarks()
   }
   return {
-    head, all, fill, showReports,
+    head, all, fill, showReports, person,
     get waiting() { return waiting().length },
     get reported() { return reports.length },
     receive(m) {

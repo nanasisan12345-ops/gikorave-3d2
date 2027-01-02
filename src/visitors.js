@@ -90,7 +90,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     other.moved = now
     const { target: t, person: p } = other
     p.hidden =
-      muted.has(t.id) || (watching ? t.room.startsWith('door') : room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
+      muted.has(t.id) || (typeof watching === 'string' ? t.room !== watching : watching ? t.room.startsWith('door') : room.startsWith('door') || t.room.startsWith('door') ? room !== t.room : false)
     // On the second saddle of a tandem there is nothing to guess: the one in front says where it is.
     const steers = t.behind === self ? player : others.get(t.behind)?.person
     p.front = t.behind && isLong(steers?.bike) ? steers : null
@@ -164,6 +164,8 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
       }
     },
     target: (id) => others.get(id)?.target,
+    // For whoever follows somebody with a camera: the figure as it stands on the screen.
+    figure(id) { const o = others.get(id); return o && { room: o.target.room, person: o.person, mesh: o.visual.mesh, aboard: !!(o.target.ticket || o.target.activity) } },
     find: (id) => others.get(id)?.target.room === room ? others.get(id).person : null,
     position(id) {
       const pose = others.get(id)?.target
@@ -173,6 +175,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     // Everybody at one place, as the server sees it for the chat of that place.
     at: (area) => [...others].filter(([, { target: t }]) => areaOf(t.room, t.x, t.z) === area).map(([id]) => id),
     nearby: () => [...others.values()].filter((o) => o.target.room === room).map((o) => o.person),
+    // Through a camera: true for the streets, or the one room that is looked into.
     watch(on) { watching = on },
     // Everybody who is out in the streets, whatever room the visitor is in.
     outdoors: () => [...others.values()].filter(o => !o.target.room.startsWith('door')).map(o => o.person),

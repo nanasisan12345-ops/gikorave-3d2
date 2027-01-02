@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { guestMinutes, guestsMost, insideMost, isKeep, keepRoom, offerFor, staffMost } from '../src/keep.js'
+import { callFor, guestMinutes, guestsMost, insideMost, isKeep, keepRoom, offerFor, readSpot, readView, staffMost, viewsMost } from '../src/keep.js'
 import { headcount } from '../src/headcount.js'
 import { appointed, hex, inRoom, keeperOf, master, pose, town } from './town-box.js'
 
@@ -205,6 +205,101 @@ test('limits: how many are invited and inside, and nothing happens that was not 
   assert(guestsMost + staffMost <= insideMost)
   assert(t.box.keep.next() <= Date.now() + offerFor)
   assert(guestMinutes.every(n => n <= 60))
+})
+
+const view = more => ({ room: 'out', x: 1, y: 2, z: -12, yaw: .5, pitch: .3, far: 9, ...more })
+
+test('asked to come somewhere: nobody is moved, they say yes or not now, and it is in the record', async () => {
+  const t = town(), { v, key } = await keeperOf(t), a = await t.join('あお'), b = await t.join('べに'), c = await t.join('しろ', { key: hex(40) })
+  await v.say({ type: 'leave' })
+  const k = await t.join('ひみつ', { keep: key }), to = { room: 'plaza', x: 1.239, z: -11 }, call = (by, who, where = to) => by.say({ type: 'keep', act: 'call', id: who.id, to: where })
+  const quiet = b.inbox.length
+  // Not from the streets, not by whoever was invited, not to a place that is none.
+  await call(c, a)
+  await k.say({ type: 'keep', act: 'invite', id: c.id, minutes: 10 })
+  const pass = c.last('keep', 'invited').key
+  await c.say({ type: 'leave' })
+  const g = await t.join('しろ', { keep: pass })
+  await call(g, a)
+  for (const where of [null, {}, { ...to, room: keepRoom }, { ...to, x: 1e9 }, { ...to, z: '1' }]) await call(k, a, where)
+  await call(k, { id: 'nobody' })
+  await call(k, k)
+  assert.deepEqual([a.all('keep'), g.all('keep'), k.all('keep').filter(m => m.act === 'no').length], [[], [], 7])
+  await call(k, a)
+  const asked = a.last('keep', 'called')
+  assert.deepEqual(asked, { type: 'keep', act: 'called', id: asked.id, to: { room: 'plaza', x: 1.24, z: -11 }, wait: callFor }, 'where to, and not who asks')
+  assert.equal(k.last('keep', 'calling').name, 'あお')
+  assert.deepEqual(t.db.get('keepLog').at(-1).act, 'call')
+  await call(k, a)
+  assert.deepEqual([a.all('keep').length, k.last('keep').act], [1, 'no'], 'once at a time')
+  // Nobody else can answer, and one answer is enough.
+  await b.say({ type: 'keep', act: 'come', id: asked.id })
+  assert.equal(k.last('keep', 'answered'), undefined)
+  await a.say({ type: 'keep', act: 'come', id: asked.id })
+  await a.say({ type: 'keep', act: 'busy', id: asked.id })
+  assert.deepEqual(k.all('keep').filter(m => m.act === 'answered').map(m => [m.name, m.room, m.came]), [['あお', 'plaza', true]])
+  await call(k, a)
+  await a.say({ type: 'keep', act: 'busy', id: a.last('keep', 'called').id })
+  assert.equal(k.last('keep', 'answered').came, false)
+  // No answer, also when the server slept in between.
+  await call(k, a)
+  t.sleep()
+  assert(t.box.keep.next() <= Date.now() + callFor)
+  const was = Date.now
+  try {
+    Date.now = () => was() + callFor + 1000
+    for (const p of [k, a, b, g]) p.ws.other.kept.expires = Date.now() + 90000
+    await t.box.alarm()
+    assert.deepEqual([k.last('keep', 'answered').late, t.db.has('keepCalls')], [true, false])
+    await a.say({ type: 'keep', act: 'come', id: a.last('keep', 'called').id })
+    assert.equal(k.all('keep').filter(m => m.act === 'answered').length, 3)
+  } finally { Date.now = was }
+  assert.deepEqual(g.all('keep'), [], 'whoever was invited hears nothing of it')
+  assert(!JSON.stringify(b.inbox.slice(quiet)).match(/keep|ひみつ/))
+  // What could not be written down has not happened.
+  const n = a.all('keep').length
+  t.kv.full = true
+  await call(k, a)
+  assert.deepEqual([a.all('keep').length, k.last('keep').act], [n, 'no'])
+})
+
+test('places worth looking at again: for everybody who may use the monitors, and for nobody else', async () => {
+  const t = town(), { v, key } = await keeperOf(t), a = await t.join('あお', { key: hex(41) })
+  await v.say({ type: 'leave' })
+  const k = await t.join('ひみつ', { keep: key }), { v: s, key: word } = await appointed(t, k, 'べに', hex(42))
+  await s.say({ type: 'leave' })
+  const staff = await t.join('べに', { keep: word }), keepIt = (by, name, v = view()) => by.say({ type: 'keep', act: 'view', name, view: v })
+  await k.say({ type: 'keep', act: 'invite', id: a.id, minutes: 10 })
+  const pass = a.last('keep', 'invited').key
+  await keepIt(a, 'そと')
+  await a.say({ type: 'leave' })
+  const g = await t.join('あお', { keep: pass })
+  await keepIt(g, 'きゃく')
+  for (const act of ['views', 'unview']) await g.say({ type: 'keep', act, id: 'x' })
+  assert.equal(t.db.has('keepViews'), false)
+  await keepIt(k, 'ふんすい')
+  await keepIt(staff, 'バーのなか', view({ room: 'door72', z: -88 }))
+  await keepIt(k, '')
+  await keepIt(k, 'だめ', view({ room: keepRoom }))
+  await k.say({ type: 'keep', act: 'views' })
+  const { views } = k.last('keep', 'views')
+  assert.deepEqual(views.map(({ id, ...v }) => v), [{ name: 'ふんすい', by: 'ひみつ', ...view() }, { name: 'バーのなか', by: 'べに', ...view({ room: 'door72', z: -88 }) }])
+  assert.deepEqual(staff.last('keep', 'views').views, views)
+  t.sleep()
+  await staff.say({ type: 'keep', act: 'unview', id: views[0].id })
+  assert.deepEqual(k.last('keep', 'views').views, [views[1]])
+  assert.deepEqual(g.all('keep'), [])
+  t.db.set('keepViews', Array.from({ length: viewsMost }, (_, i) => ({ ...views[1], id: String(i) })))
+  t.sleep()
+  await keepIt(k, 'もうひとつ')
+  assert.deepEqual([k.last('keep').act, t.db.get('keepViews').length], ['no', viewsMost])
+})
+
+test('only a place that is one: what a page sends is measured before it is believed', () => {
+  assert.deepEqual(readView({ ...view({ x: 1.23456 }), more: 'x' }), view({ x: 1.23 }))
+  assert.deepEqual(readSpot({ room: 'door3', x: 0, z: -88, more: 'x' }), { room: 'door3', x: 0, z: -88 })
+  for (const bad of [null, undefined, 5, 'x', {}, view({ room: 'plaza' }), view({ room: keepRoom }), view({ room: 'door1234' }), view({ x: NaN }), view({ y: 99 }), view({ z: '1' }), view({ yaw: Infinity }), view({ pitch: 3 }), view({ far: 0 })]) assert.equal(readView(bad), null, JSON.stringify(bad))
+  for (const bad of [null, 5, {}, { room: 'out', x: 0, z: 0 }, { room: keepRoom, x: 0, z: -90 }, { room: 'plaza', x: 200, z: 0 }, { room: 'plaza', x: 0 }]) assert.equal(readSpot(bad), null, JSON.stringify(bad))
 })
 
 test('the page: the room is in no list and no count, and keeps its visitors to itself', () => {

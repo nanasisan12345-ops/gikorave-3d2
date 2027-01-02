@@ -4,6 +4,7 @@
 // Names are written by other people: always as text, never as markup.
 import { areaName } from './chat-area.js'
 import { guestMinutes } from './keep.js'
+import { keepGo } from './keep-go.js'
 import { keepWatch } from './keep-watch.js'
 
 const $ = id => document.getElementById(id)
@@ -11,7 +12,7 @@ const left = ms => Math.max(1, Math.ceil(ms / 60000))
 const day = at => new Date(at + 9 * 3600000).toISOString().slice(0, 10).replaceAll('-', '/')
 export const keepTitle = '管理人の部屋'
 
-export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, letters, roomName, now = () => Date.now() }) {
+export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, letters, roomName, eye, travel, now = () => Date.now() }) {
   let me = null, list = null, offset = 0, invited = null, fresh = null, draft = '', page = '', waiting = false, told = true, filled = 0
   const clock = () => now() + offset
   const el = (tag, text, name) => {
@@ -37,7 +38,8 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
   const where = room => areaName(room) ?? roomName(room) ?? ''
 
   // ---- The computer on the desk. Everything about the people of the town is in keep-watch.js.
-  const watch = keepWatch({ el, button, own, sheet, showing, ask, where, online, clock, invite: p => minutes(p), desk: () => desk(), letters })
+  const watch = keepWatch({ el, button, own, sheet, showing, ask, where, online, clock, invite: p => minutes(p), desk: () => desk(), letters, eye, go: { fly: p => out.fly(p), call: p => out.call(p) } })
+  const out = keepGo({ el, button, own, sheet, showing, ask, where, online, modal, toast, travel, eye, now, changed: () => { tag(); if (me) eye.posts(out.views) } })
   function open() {
     if (!me || me.role === 'guest') return
     fresh = null
@@ -149,19 +151,20 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
   // The little sign above: an invitation, or how long one may still stay.
   function tag() {
     const inner = me && me.role !== 'guest'
-    const text = me?.until ? '残り ' + left(me.until - clock()) + '分' : inner ? watch.reported ? '通報 ' + watch.reported + '件' : watch.waiting ? '確認待ち ' + watch.waiting + '人' : '' : invited ? '招待が届いています' : ''
+    const text = me?.until ? '残り ' + left(me.until - clock()) + '分' : inner ? watch.reported ? '通報 ' + watch.reported + '件' : watch.waiting ? '確認待ち ' + watch.waiting + '人' : '' : out.called ? '管理人が呼んでいます' : invited ? '招待が届いています' : ''
     if (tag.text === text) return
     tag.text = text
     $('keepTag').hidden = !text
-    $('keepTag').classList.toggle('calling', !!inner || !!invited && !me)
+    $('keepTag').classList.toggle('calling', !!inner || (!!invited || out.called) && !me)
     $('keepTag').textContent = text
   }
-  $('keepTag').onclick = () => me?.until ? stay() : !me ? offer() : watch.reported ? watch.showReports() : watch.all()
+  $('keepTag').onclick = () => me?.until ? stay() : !me ? out.called ? out.shown() : offer() : watch.reported ? watch.showReports() : watch.all()
 
   const reasons = { time: '時間になったので、街に戻りました', ended: '招待が終わったので、街に戻りました', revoked: '任命が取り消されたので、街に戻りました' }
   let why = ''
   return {
-    open, tag,
+    open, tag, fly: out.fly, call: out.call, saveView: out.save, dropView: out.unsave, person: watch.person, where,
+    get views() { return out.views },
     get inside() { return !!me },
     get role() { return me?.role },
     // Whether the list of places has the line at all.
@@ -178,12 +181,13 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
       tag()
       // What has come in meanwhile is said once.
       told = role === 'guest'
-      if (!told) online.keep({ act: 'watch' })
+      if (!told) { online.keep({ act: 'watch' }); online.keep({ act: 'views' }) }
     },
     left() {
       me = list = fresh = null
       watch.clear()
-      if (['people', 'person', 'stop', 'reports', 'marks', 'log', 'desk', 'minutes', 'appoint', 'words', 'revoke', 'stay'].some(showing)) modal.close()
+      out.clear()
+      if (['people', 'person', 'stop', 'reports', 'marks', 'log', 'desk', 'minutes', 'appoint', 'words', 'revoke', 'stay', ...out.sheets].some(showing)) modal.close()
       tag()
     },
     barred(code) {
@@ -211,7 +215,8 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
       } else if (m.act === 'no') {
         toast(m.text, true)
         if (showing('appoint')) appoint()
-      } else if (m.act === 'declined') toast(m.name + ' は、招待を受けませんでした', true)
+      } else if (out.receive(m)) return
+      else if (m.act === 'declined') toast(m.name + ' は、招待を受けませんでした', true)
       else if (m.act === 'over') why = m.why
       else if (m.act === 'invited') {
         invited = { ...m, until: now() + m.wait }
@@ -226,6 +231,7 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
     peersChanged: () => { fill(); if (me) watch.fill() },
     tick() {
       if (invited && now() > invited.until) drop()
+      out.tick()
       if (me?.until || invited) tag()
       if (me && modal.open && now() - filled > 20000) { filled = now(); watch.tick() }
     },

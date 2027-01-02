@@ -1,0 +1,47 @@
+/* The monitors of the keeper's room: a frame round the picture of the town. */
+#eye { position:fixed; inset:0; z-index:20; pointer-events:none; color:#eaf2ff; display:flex; flex-direction:column; gap:8px; padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); }
+#eye[hidden], #eye [hidden] { display:none!important; }
+#eye .eyGlass { position:absolute; inset:0; width:100%; height:100%; pointer-events:auto; touch-action:none; cursor:grab; }
+#eye .eyGlass:active { cursor:grabbing; }
+#eye button { pointer-events:auto; margin:0; min-height:44px; padding:0 14px; border:1px solid #8fbcf038; border-radius:11px; font:bold 13px/1.3 inherit; font-family:inherit; color:#eaf2ff; background:#14213de8; cursor:pointer; touch-action:manipulation; }
+#eye button[aria-pressed=true] { background:#2f5c9c; border-color:#a9d0ff; }
+#eye button:focus-visible { outline:3px solid #ffd58a; outline-offset:1px; }
+#eye .eyTop { position:relative; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+#eye .eyTop > div { max-width:min(520px,calc(100% - 92px)); padding:8px 15px 9px; border-radius:12px; background:#0d1730d9; }
+#eye .eyName { display:block; font-size:17px; line-height:1.35; overflow-wrap:anywhere; }
+#eye .eyInfo { display:block; font-size:12px; line-height:1.45; color:#b9cdea; }
+#eye .eyWho { position:relative; align-self:flex-start; max-width:100%; padding:10px 12px 12px; border-radius:13px; background:#0d1730e6; box-shadow:0 0 0 1px #8fbcf04d; }
+#eye .eyWho b, #eye .eyWho small { display:none; }
+#eye .eyKeys { display:flex; flex-wrap:wrap; gap:7px; }
+#eye .eyDock { position:relative; margin-top:auto; align-self:stretch; padding:9px 10px 8px; border-radius:15px; background:#0d1730e6; box-shadow:0 0 0 1px #8fbcf033; }
+#eye.plain .eyDock { display:none; }
+#eye .eyTabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+#eye .eyTabs button { min-width:58px; }
+#eye .eyTabs .eyDo { color:#fff1d2; background:#5a3f1fe8; border-color:#e7b56a66; }
+#eye .eyTabs button:nth-child(4) { margin-right:auto; }
+#eye .eyList { display:flex; gap:7px; overflow-x:auto; pointer-events:auto; scrollbar-width:thin; scrollbar-color:#4b6c9e #0000; padding-bottom:3px; }
+#eye .eyList.many { flex-wrap:wrap; align-items:flex-start; max-height:min(190px,26vh); overflow:hidden auto; }
+#eye .eyList > button, #eye .eyList > div > button:first-child { flex:0 0 auto; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; max-width:190px; padding:7px 11px; }
+#eye .eyList > div { flex:0 0 auto; position:relative; display:flex; }
+#eye .eyList > div > button:first-child { padding-right:40px; }
+#eye .eyList > div > .eyDrop { position:absolute; right:0; top:50%; translate:0 -50%; min-height:44px; width:38px; padding:0; font-size:17px; background:none; border:none; }
+#eye .eyList canvas { width:138px; height:86px; border-radius:7px; background:#0a1224; }
+#eye .eyList > div:has(canvas) > button:first-child { padding-right:11px; }
+#eye .eyList > div:has(canvas) > .eyDrop { top:0; translate:0; background:#0d1730d9; border-radius:0 11px 0 11px; }
+#eye .eyList small { font-weight:normal; font-size:11px; color:#b9cdea; }
+#eye .eyList em { font-style:normal; font-size:11px; padding:1px 8px; color:#2b1200; background:#ffb45c; border-radius:9px; }
+#eye .eyList p { margin:8px 4px; font-size:13px; line-height:1.6; color:#c9d8ee; }
+.keepPlaces { display:grid; grid-template-columns:repeat(auto-fill,minmax(132px,1fr)); gap:8px; margin:12px 0; }
+#modal .keepPlaces .streetChoice { width:auto; min-height:48px; margin:0; }
+#modal .keepPlaces .streetChoice.main { grid-column:1/-1; }
+.keepPlaces small { display:block; font-weight:normal; }
+@media(max-width:700px) {
+  #eye { gap:6px; }
+  #eye .eyTabs { gap:5px; }
+  #eye .eyTabs button { flex:1 1 auto; min-width:0; padding:0 8px; font-size:12.5px; }
+  #eye .eyTabs button:nth-child(4) { margin-right:0; }
+  #eye .eyTabs .eyDo { flex-basis:40%; }
+  #eye .eyKeys button { flex:1 1 calc(50% - 4px); }
+  #eye .eyWho { align-self:stretch; }
+}
+@media(max-height:480px) { #eye .eyTabs { flex-wrap:nowrap; margin-bottom:5px; } #eye button { min-height:40px; } #eye .eyDock { padding:6px 8px; } }
