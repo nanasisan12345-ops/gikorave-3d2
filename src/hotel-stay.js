@@ -4,7 +4,7 @@
 import { T, half } from './art.js'
 import { lit } from './lit.js'
 import { aside, flames, hotelGlass, hotelSkin, stayCut, stepAside } from './hotel-finish.js'
-import { hour, material as beyond, sweep } from './hotel-window.js'
+import { material as beyond, sweep } from './hotel-window.js'
 import { lift } from './hotel-lift.js'
 import { pictures } from './hotel-stay-art.js'
 import * as plan from './hotel-stay-plan.js'
@@ -196,7 +196,6 @@ function build(s, state) {
       skin.house.value = (.74 + .26 * lamps) * (.035 + .965 * level)
       skin.screen.value = .035 + (1 - night) * (1.32 - .80 * lamps)
       skin.tint.value.copy(day).lerp(evening, max(0, lamps - .15 - night)).lerp(dark, night)
-      hour(night, lamps)
       if (!lens || !player) return
       const eye = fromRoom(s, lens.position.x, lens.position.z - mid), q = player.seat ?? player, me = fromRoom(s, q.x, q.z - mid)
       const within = inside(s, eye.x, eye.y), over = within && (eye.x < s.walls[0] || eye.x > s.walls[1] || eye.y < s.walls[2])
@@ -242,7 +241,7 @@ function set(s) {
     get links() {
       const lamp = s.lamp, at = ({ x, y, a }, more) => ({ ...toRoom(s, x, y), dir: dirOf(a), ...more })
       return [
-        at({ ...e, a: e.a + PI }, { label: 'エレベーターへ', act: io => lift(io, s), box: box(s, ...door, 1.1, abs(sin(e.a)) > .5 ? 1 : .3, abs(sin(e.a)) > .5 ? .3 : 1, 2.2) }),
+        at({ ...e, a: e.a + PI }, { label: 'エレベーターへ', wall: true, act: io => lift(io, s), box: box(s, ...door, 1.1, abs(sin(e.a)) > .5 ? 1 : .3, abs(sin(e.a)) > .5 ? .3 : 1, 2.2) }),
         at(lamp, press('lamp', ['灯りをつける', '灯りを消す'])),
         ...plan.things[s.id].map(t => at(t, press(t.does, t.label))),
       ]

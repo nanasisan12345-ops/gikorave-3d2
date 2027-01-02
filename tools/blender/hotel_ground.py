@@ -297,12 +297,12 @@ for b in K['booths']:
     lathe('walnut',[(0,.70),(.60,.70),(.62,.72),(.61,.745),(0,.745)],x,y+.10,0,26); lathe('brass',[(.30,0),(.30,.015),(.05,.05),(.04,.70)],x,y+.10,0,14); candle(x,y+.12,.745); pendant(x,y+.05,1.80,'deepaqua')
     for a in K['boothAngles']: setting(x+.42*cos(a),y+.10+.42*sin(a),.745,a+pi)
 # the counter of the open kitchen
-G_ = K['kitchen']; K0, K1 = G_['u0'], G_['u1']; kx = (K0+K1)/2; box('walnut',kx,-3.40,.10,K1-K0,.80,.90,0,False); box('black',kx,-3.42,0,K1-K0-.1,.7,.10,0,False); put('cove',[(K0+.1,-3.03,.085),(K1-.1,-3.03,.085),(K1-.1,-3.03,.035),(K0+.1,-3.03,.035)],[(0,1,2,3)])
-closed('marble',[(kx+sx*((K1-K0)/2+.08),-3.32+sy*.51,z) for z in (1.0,1.06) for sx,sy in ((-1,-1),(1,-1),(1,1),(-1,1))],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],False); box('brass',kx,-2.80,.955,K1-K0+.16,.02,.045); tube('brass',(K0,-2.80,.22),(K1,-2.80,.22),.02,6)
+G_ = K['kitchen']; K0, K1 = G_['u0'], G_['u1']; kx = (K0+K1)/2; box('walnut',kx,-3.49,.10,K1-K0,.62,.90,0,False); box('black',kx,-3.52,0,K1-K0-.1,.52,.10,0,False); put('cove',[(K0+.1,-3.21,.085),(K1-.1,-3.21,.085),(K1-.1,-3.21,.035),(K0+.1,-3.21,.035)],[(0,1,2,3)])
+closed('marble',[(kx+sx*((K1-K0)/2+.08),-3.445+sy*.385,z) for z in (1.0,1.06) for sx,sy in ((-1,-1),(1,-1),(1,1),(-1,1))],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],False); box('brass',kx,-3.05,.955,K1-K0+.16,.02,.045); tube('brass',(K0,-3.03,.22),(K1,-3.03,.22),.02,6)
 n = 92; v = []
-for i in range(n+1): v += [(K0+(K1-K0)*i/n,-3.0,z) for z in (.11,.96)]+([(K0+(K1-K0)*(i+.5)/n,-2.94,z) for z in (.11,.96)] if i < n else [])
+for i in range(n+1): v += [(K0+(K1-K0)*i/n,-3.18,z) for z in (.11,.96)]+([(K0+(K1-K0)*(i+.5)/n,-3.12,z) for z in (.11,.96)] if i < n else [])
 put('teal',v,[q for i in range(n) for q in ((4*i,4*i+1,4*i+3,4*i+2),(4*i+2,4*i+3,4*i+5,4*i+4))],True)
-for i,s in enumerate(K['stools']): stool(s['u'],s['v'],s['a'],s['m']); setting(s['u'],-3.05,1.06,-pi/2,i%2 == 0)
+for i,s in enumerate(K['stools']): stool(s['u'],s['v'],s['a'],s['m']); setting(s['u'],-3.24,1.06,-pi/2,i%2 == 0)
 for i in range(6): x = K0+1.3+i*2.16; tube('copper',(x,-3.45,2.35),(x,-3.45,2.64),.010,4); lathe('copper',[(.16,0),(.145,.05),(.06,.16),(.02,.2)],x,-3.45,2.18,14); lathe('bulb',[(0,.03),(.15,.03)],x,-3.45,2.17,12); point(x,-3.45,2.08,17,.07)
 wall('tile',(K0-.95,-5.86),(K1+2.6,-5.86),0,2.65,.6); closed('ceiling',[(a,b,z) for z in (2.62,2.72) for a,b in ((6.0,-5.95),(21.5,-5.95),(21.5,-2.88),(6.0,-2.88))],[(0,1,2,3),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],False); box('brass',13.75,-2.865,2.60,15.5,.03,.14); wall('limewall',(21.5,-5.93),(UE+.06,-5.93),0,H); wall('limewall',(6.0,-2.885),(21.5,-2.885),2.72,H); wall('limewall',(21.5,-2.88),(21.5,-5.95),2.72,H); wall('limewall',(21.5,-5.93),(6.,-5.93),2.7,H) if False else None
 box('steel',kx-.9,-5.45,0,K1-K0-1.9,.75,.92,0,False); box('steel',kx-.9,-5.45,.92,K1-K0-1.8,.80,.04,0,False)
@@ -393,11 +393,11 @@ for j in range(4):
     z = 1.0+j*.44; box('brass',29.7,-11.66,z,4.9,.24,.02); put('cove',[(27.3,-11.75,z+.022),(32.1,-11.75,z+.022),(32.1,-11.73,z+.034),(27.3,-11.73,z+.034)],[(0,1,2,3)])
     for i in range(27): x = 27.42+i*.174+rnd.uniform(-.03,.03); hb = rnd.uniform(.22,.33); lathe(rnd.choice(('aqua','deepaqua','cognac','clear','coral','mossy','clear','lemon')),[(.040,0),(.040,hb*.6),(.014,hb*.80),(.014,hb),(0,hb)],x,-11.64,z+.022,6)
     point(29.7,-11.45,z+.2,3.5,.8)
-bx, by = K['bar']['u'], K['bar']['v']; hp = pi/2; sweep('walnut',bx,by,0,rprof(3.55,3.93,.10,1.0,.03),hp-.60,hp+.60,20,.08); sweep('marble',bx,by,0,rprof(3.45,4.12,1.0,1.06,.02),hp-.62,hp+.62,24,.12); sweep('cove',bx,by,0,[(3.9,.03),(3.94,.03),(3.94,.09),(3.9,.09)],hp-.55,hp+.55,18,0,False); sweep('brass',bx,by,0,[(4.02,.20),(4.06,.20),(4.06,.24),(4.02,.24)],hp-.55,hp+.55,18,0,False)
+bx, by = K['bar']['u'], K['bar']['v']; hp = pi/2; sweep('walnut',bx,by,0,rprof(3.55,3.76,.10,1.0,.03),hp-.60,hp+.60,20,.08); sweep('marble',bx,by,0,rprof(3.45,3.95,1.0,1.06,.02),hp-.62,hp+.62,24,.12); sweep('cove',bx,by,0,[(3.73,.03),(3.77,.03),(3.77,.09),(3.73,.09)],hp-.55,hp+.55,18,0,False); sweep('brass',bx,by,0,[(3.88,.20),(3.92,.20),(3.92,.24),(3.88,.24)],hp-.55,hp+.55,18,0,False)
 n = 44; v = []
-for i in range(n+1): v += [(bx+3.935*cos(a),by+3.935*sin(a),z) for a in (hp-.57+1.14*i/n,) for z in (.12,.98)]+([(bx+3.99*cos(a),by+3.99*sin(a),z) for a in (hp-.57+1.14*(i+.5)/n,) for z in (.12,.98)] if i < n else [])
+for i in range(n+1): v += [(bx+3.765*cos(a),by+3.765*sin(a),z) for a in (hp-.57+1.14*i/n,) for z in (.12,.98)]+([(bx+3.82*cos(a),by+3.82*sin(a),z) for a in (hp-.57+1.14*(i+.5)/n,) for z in (.12,.98)] if i < n else [])
 put('teal',v,[q for i in range(n) for q in ((4*i,4*i+2,4*i+3,4*i+1),(4*i+2,4*i+4,4*i+5,4*i+3))],True)
-for i,s in enumerate(K['barStools']): stool(s['u'],s['v'],s['a'],s['m']); a = hp-.46+.92*i/5; pendant(bx+3.8*cos(a),by+3.8*sin(a),2.12,'deepaqua')
+for i,s in enumerate(K['barStools']): stool(s['u'],s['v'],s['a'],s['m']); a = hp-.46+.92*i/5; pendant(bx+3.7*cos(a),by+3.7*sin(a),2.46,'deepaqua')
 for x in (28.2,29.7,31.2): spot(x,-10.9,3.2,30,(x,-10.1,1.),1.5)
 for k,p in enumerate(K['pots'][4:]): pot(p['u'],p['v'],p['r'],p['kind'],7+k)
 store('lounge')

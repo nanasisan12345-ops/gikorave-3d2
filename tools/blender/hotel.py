@@ -23,7 +23,7 @@ finishes.update({
     'lawn': ('7b9f50',0,.97,0), 'soil': ('5f4e3b',0,.95,0), 'rock': ('8d8475',0,.93,0), 'rock2': ('a0957f',0,.93,0), 'hill': ('6a8a48',0,.97,0), 'moss': ('66804a',0,.96,0),
     'wood0': ('3f6f38',0,.96,0), 'wood1': ('55853f',0,.96,0), 'wood2': ('315c34',0,.96,0),
     'glaze': ('1e6a62',0,.3,0), 'glaze2': ('7fd6cf',0,.2,0), 'copper': ('b8683c',.8,.34,0), 'ember': ('ff7a2e',0,.4,1), 'velvet': ('1f5a50',0,.9,0), 'cognac': ('9c5430',0,.72,0), 'navy': ('2f4260',0,.9,0), 'coral': ('c65a3c',0,.9,0), 'mossy': ('5e6840',0,.9,0),
-    'bulb': ('ffdca4',0,.4,1), 'cove': ('ffc98a',0,.4,1), 'ceil': ('ffe0b4',0,.4,1), 'pane': ('ffcf94',0,.25,1), 'panedim': ('d79a5c',0,.25,1), 'tile': ('3fb8c2',0,.3,0),
+    'bulb': ('ffdca4',0,.4,1), 'cove': ('ffc98a',0,.4,1), 'ceil': ('ffe0b4',0,.4,1), 'pane': ('ffcf94',0,.25,1), 'panedim': ('d79a5c',0,.25,1), 'tile': ('3fb8c2',0,.3,0), 'steel': ('c9ced0',1,.24,0),
     'leaf': ('6f9a45',0,.9,0), 'leaf2': ('4c7a3a',0,.9,0), 'leaf3': ('8fae5a',0,.9,0), 'olive': ('93a67c',0,.9,0), 'bloom': ('d8527e',0,.9,0), 'bloom2': ('f29ab6',0,.9,0), 'grass': ('b9b57c',0,.9,0), 'palmleaf': ('6f9a44',0,.9,0), 'palmleaf2': ('557f35',0,.9,0), 'bark': ('8d7355',0,.95,0),
 })
 for i, c_ in enumerate(('d9c3a0','7fa7a4','c98f6b','5f7f94','e4d3b8','9a6b58','a9b69a','caa35a')): finishes['wall%d'%i] = (c_,0,.86,0)
@@ -389,8 +389,13 @@ def yard(D):
             for t in (-1,1): box('brass',x-s*.5*sa+t*.25*ca,y+s*.5*ca+t*.25*sa,.05,.03,.03,1.65,AR,False)
         for s in (-1,1): x, y = port(s*3.7,-1.45); lathe('stone',[(.30,0),(.42,.62),(.36,.66),(.33,.60),(0,.60)],x,y,.0,12)
         # the pool: an island of fire, loungers and parasols, three pavilions with curtains
-        F = P['fire']; slab('band',[(F['u']-1.3,F['v']-.8),(F['u']+1.3,F['v']-.8),(F['u']+1.3,F['v']+1.4),(F['u']-1.3,F['v']+1.4)],-.9,1.05,False); box('stone',F['u'],F['v']+1.15,.15,2.6,.5,.36,0,False); box('cushion',F['u'],F['v']+1.12,.51,2.4,.6,.10,0,False); lathe('dark',[(.34,.0),(.5,.28),(.44,.3),(.36,.2),(0,.2)],F['u'],F['v'],.15,14); light(F['u'],F['v'],.95,18,(255,128,51),.2)
-        box('band',F['u'],F['v']-1.25,-.05,1.3,1.2,.17,0,False)
+        F = P['fire']; t0, t1, tv = P['bath']['tongue']; slab('band',[(t0,16.3),(t1,16.3),(t1,tv),(t0,tv)],P['bath']['bed'],.15-P['bath']['bed'],False); box('stone',F['u'],tv-.28,.15,2.6,.44,.30,0,False); box('cushion',F['u'],tv-.30,.45,2.4,.5,.10,0,False); lathe('dark',[(.34,.0),(.5,.28),(.44,.3),(.36,.2),(0,.2)],F['u'],F['v'],.15,14); light(F['u'],F['v'],.95,18,(255,128,51),.2)
+        # rails of steel where the steps go down into the water
+        for y in (17.5,18.9):
+            pts = [(7.95,y,.05),(7.95,y,.86),(8.10,y,.96),(8.62,y,.94),(9.62,y,.34),(9.70,y,.22),(9.70,y,-1.05)]
+            for p,q in zip(pts,pts[1:]):
+                d_ = Vector(q)-Vector(p); s1 = d_.cross(Vector((0,1,0))).normalized()*.022; s2 = d_.normalized().cross(s1); v = [tuple(Vector(e)+s1*cos(tau*i/6)+s2*sin(tau*i/6)) for e in (p,q) for i in range(6)]; put('steel',v,[(i,(i+1)%6,(i+1)%6+6,i+6) for i in range(6)],True)
+            lathe('steel',[(.06,0),(.06,.012),(0,.014)],7.95,y,.05,8)
         for i in range(10): light(9.8+i*2.0,18.2,.2,2.6,(115,242,255),.2)
         for q in P['loungers']:
             u, v = q['u'], q['v']
@@ -455,9 +460,13 @@ def ground():
     # the basins
     for m, line, edge_, z0 in (('tile',pool,rim,-1.05),('dark',mir,mrim,-.28)):
         line = line if area(line) > 0 else line[::-1]; n = len(line)
-        if m == 'tile': sheet_(m,line,z0)
+        if m == 'tile':
+            sheet_(m,line,z0)
+            for (x,z_),x1 in zip(P['bath']['steps'],[q[0] for q in P['bath']['steps'][1:]]+[P['bath']['foot']]): box(m,(x+x1)/2,18.22,z0,x1-x,3.2,z_-z0,0,False)
         put(m,[(x,y,z0 if m == 'tile' else -.5) for x,y in line]+[(x,y,.13) for x,y in line],[((i+1)%n,i,i+n,(i+1)%n+n) for i in range(n)]); e = grow(line,.35 if m == 'tile' else .28)
-        put('band' if m == 'tile' else 'dark',[(x,y,.13) for x,y in line]+[(x,y,.13) for x,y in e]+[(x,y,-.05) for x,y in e],[t for i in range(n) for t in ((i,i+n,(i+1)%n+n,(i+1)%n),(i+n,i+2*n,(i+1)%n+2*n,(i+1)%n+n))])
+        # towards the sea the rim lies just under the water, which runs over it to the brink
+        low_ = lambda p: .075 if m == 'tile' and p[1] > 18.6 and p[0] > 8.9 else .13
+        put('band' if m == 'tile' else 'dark',[(x,y,low_((x,y))) for x,y in line]+[(x,y,low_(p)) for (x,y),p in zip(e,line)]+[(x,y,-.05) for x,y in e],[t for i in range(n) for t in ((i,i+n,(i+1)%n+n,(i+1)%n),(i+n,i+2*n,(i+1)%n+2*n,(i+1)%n+n))])
     # the wood behind the house
     hills = ((4,124,30,17,8.5),(-24,127,20,15,7.5),(27,128,20,11,5.6),(0,142,46,20,12))
     hz = lambda x,z: max(h*sqrt(max(0,1-((x-a)/rx)**2-((z-b)/rz)**2))-1. for a,b,rx,rz,h in hills)

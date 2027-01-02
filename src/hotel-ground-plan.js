@@ -24,10 +24,10 @@ export const bend = [...Array.from({ length: 28 }, (_, i) => ell(half * (i + 1) 
 const inner = Array.from({ length: 9 }, (_, i) => { const t = half * i / 8; return [end + 3.1 * cos(t), curveV + 3.1 * sin(t)] })
 // The long rooms, sea side first, and back along the kitchen and the lifts.
 export const hall = [[3.3, 3.05], ...row.slice(1), ...bend, [26.5, back], ...inner, [6, -5.9], [6, -2.5], [3.3, -2.5]]
-export const kitchen = { u0: 7, u1: 20.4, v: -3.4, front: -2.95, wall: -5.86 }
+export const kitchen = { u0: 7, u1: 20.4, v: -3.4, front: -3.12, wall: -5.86 }
 export const oven = { u: 18.6, v: -5.1, r: 1.12 }
 export const hearth = { u: 27.42, v: -3.35, r: 1.04, seat: 2.08, back: 2.80 }
-export const bar = { u: 29.7, v: -13.9, r0: 3.45, r1: 4.12, a0: half - .62, a1: half + .62 }
+export const bar = { u: 29.7, v: -13.9, r0: 3.45, r1: 3.95, a0: half - .62, a1: half + .62 }
 export const sofa = { u: 1.9, v: 2.9, r0: .5, r1: 1.12 }
 
 // ---- What people sit on. `a` is where one looks.
@@ -55,8 +55,9 @@ for (const t of tubs) seat(t.u, t.v, t.a, '窓辺のいす', .47, { by: t.by })
 export const boothAngles = [PI + .35, 1.36 * PI, 1.64 * PI, 2 * PI - .35]
 // One slides in from the open side, which looks at the sea.
 for (const b of booths) for (const [i, a] of boothAngles.entries()) seat(...polar(b, .97, a), a + PI, '丸いボックス席', .45, { by: [b.u + (i < 2 ? -1.02 : 1.02), b.v + .78] })
-export const stools = Array.from({ length: 10 }, (_, i) => ({ u: kitchen.u0 + .75 + i * 1.32, v: -2.66, a: -half, m: i % 2 ? 'velvet' : 'cognac' }))
-export const barStools = Array.from({ length: 6 }, (_, i) => { const a = half - .46 + .92 * i / 5, [u, v] = polar(bar, 4.42, a); return { u, v, a: a + PI, m: 'cognac' } })
+// The tops of both counters end half a metre before whoever sits there, so nobody is stuck in the stone.
+export const stools = Array.from({ length: 10 }, (_, i) => ({ u: kitchen.u0 + .75 + i * 1.32, v: -2.60, a: -half, m: i % 2 ? 'velvet' : 'cognac' }))
+export const barStools = Array.from({ length: 6 }, (_, i) => { const a = half - .46 + .92 * i / 5, [u, v] = polar(bar, 4.44, a); return { u, v, a: a + PI, m: 'cognac' } })
 for (const w of wings) seat(w.u, w.v, w.a, 'ひじかけいす', .43, { forward: .80 })
 // Round the fire, and pairs of chairs that look out to sea.
 // Both benches leave room at their ends: one goes round the fire on either side, to the bar and to the garden.
@@ -68,8 +69,8 @@ export const pairs = [[.20, 0], [.62, 1], [1.33, 3]].map(([t, k]) => {
   return { u, v, a, table: at(.12, 0), lamp: at(-.42, k % 2 ? 1.18 : -1.18), chairs: [-1, 1].map(s => ({ ...at(0, s * .62), a: a - s * .16, m: ['cream', 'mossy', 'cream', 'coral'][k] })) }
 })
 for (const p of pairs) for (const c of p.chairs) seat(c.u, c.v, c.a, 'ひじかけいす', .43, { forward: -.86, by: c.by })
-for (const s of stools) seat(s.u, s.v, s.a, 'カウンター席', .73, { forward: -.74 })
-for (const s of barStools) seat(s.u, s.v, s.a, 'バーの席', .73, { forward: -.74 })
+for (const s of stools) seat(s.u, s.v + .05, s.a, 'カウンター席', .73, { forward: -.74 })
+for (const s of barStools) seat(s.u - .05 * cos(s.a), s.v - .05 * sin(s.a), s.a, 'バーの席', .73, { forward: -.74 })
 export { seats }
 
 export const pots = [[4.62 * cos(3.72), 4.62 * sin(3.72), .34, 'tree'], [3.35, 3.28, .34, 'tree'], [6.35, -3.6, .3, 'blade'], [21.35, -3.6, .3, 'blade'], [23.62, 3.62, .38, 'tree'], [32.55, -8.45, .38, 'blade']].map(([u, v, r, kind]) => ({ u, v, r, kind }))
@@ -138,7 +139,7 @@ round(hearth.u, hearth.v, hearth.r, .46)
 for (const { a0, a1 } of benches) { const n = Math.round((a1 - a0) * 2.45 / .4); for (let i = 0; i <= n; i++) round(...polar(hearth, 2.44, a0 + .13 + (a1 - a0 - .26) * i / n), .37, .84) }
 for (const p of pairs) { for (const c of p.chairs) round(c.u, c.v, .46, .74); round(p.table.u, p.table.v, .20, .45); round(p.lamp.u, p.lamp.v, .12, 1.7) }
 for (const { u, v } of shelves) for (const s of [0]) round(u + s, v, .42, 2.75)
-for (let i = 0; i < 10; i++) round(...polar(bar, 3.78, bar.a0 + .06 + (bar.a1 - bar.a0 - .12) * i / 9), .36, 1.06)
+for (let i = 0; i < 10; i++) round(...polar(bar, 3.63, bar.a0 + .06 + (bar.a1 - bar.a0 - .12) * i / 9), .34, 1.06)
 boxes.push([26.4, 27.0, -11.7, -10.35, 1.06], [32.3, 33.4, -11.9, -10.35, 1.06], [26.4, 33.2, -12.3, -11.62, 2.85])
 for (const { u, v } of pillars) boxes.push([u - .21, u + .21, v - .5, v + .5, H])
 boxes.push([3.3, 3.85, 2.8, 3.3, H])

@@ -478,3 +478,10 @@
   - 文章だけを読んだもの　[Betto by SeaSide Satake（京丹後）](https://sites.google.com/ty-fuji.info/top/works/seaside-satake)（縁のない畳、葦の障子、海を切り取る大きな窓）、[三木屋の改修（城崎、ケース・リアル）](https://mag.tecture.jp/project/20200408-mikiya/)（古い造りを残した直し方）。204 の参考。
 - どの写真も写していない。間取り、模様、色は、このホテルの外観と街の縮尺に合わせて決めた。
 - 完成予想の絵は tools/blender/hotel_design.py、階の図は tools/blender/hotel_floors.html から作り直せる。どちらもゲームのモデルではない。絵の後ろの街は、ゲームの画面から取り出した形が別に要る（省くとホテルだけになる）。
+
+## ホテルのプールの水（2027-01-02、作り直しのための調査）
+
+- 海へあふれる縁　[Watershapes の記事](https://watershapes.com/?p=38399)（本文を読んだ）。縁は水平な堰の壁、その下に受けの溝。海側の縁を水面のすぐ下に置き、薄い水の膜が外の壁を落ちる形にした。
+- タイルと水の色　[Aquablu Mosaics](https://www.aquablumosaics.com/blogs/news/pool-tiles-the-color-of-pool-water)、[Ezarri](https://www.ezarri.com/us/what-colour-will-my-pools-water-have)（検索の要約だけを読んだ）。浅い所は透明に見え、深いほど色が出る。明るいタイル1色にして、濃淡は水の深さで付けた。
+- 沖縄のリゾートの例　[OZmall](https://www.ozmall.co.jp/travel/stay/pool/feature/39119/)、[星のや沖縄の記事](https://koubo.jp/article/60487)（検索の要約だけを読んだ）。夕空を映す静かな水面。
+- 水の深さ、階段、手すりの寸法は資料に無かったので、街の人の大きさから決めた。写真は写していない。

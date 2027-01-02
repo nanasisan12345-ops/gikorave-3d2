@@ -6,9 +6,11 @@ import { keen, townLit } from './night-light.js'
 import { outdoors } from './bicycle-model.js'
 import { chance } from './woods.js'
 import { height } from './town.js'
+import { poolWater } from './hotel-pool.js'
 import { areas, arrival, benches, cabanas, deckLevel, edge, facing, fire, floor, front, land, lampPosts, loungers, mirror, over, palms, plan, pool, port, portPoint, round, row, site, slopes, toHouse, toTown, tower, walk, wayLamps } from './hotel-plan.js'
 import { exits } from './hotel-ground-plan.js'
 import { arrivals } from './hotel-hall.js'
+import { balcony } from './hotel-stay-plan.js'
 
 const { sin, cos, PI, hypot, min, max } = Math
 // From here on the simple model stands for the house.
@@ -92,11 +94,11 @@ function clear() {
   return m
 }
 
-// Water in the garden. `still` is the black one before the restaurant: it gives back the house, which
-// hangs upside down below it.
+// The still black water before the restaurant: it gives back the house, which hangs upside down below it.
+// The pool is in hotel-pool.js.
 const ripple = `float wHash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85);}
   float wNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wHash(i),wHash(i+vec2(1,0)),f.x),mix(wHash(i+vec2(0,1)),wHash(i+vec2(1,1)),f.x),f.y);}`
-function water(outline, still, own) {
+function water(outline, own) {
   const shape = new T.ShapeGeometry(new T.Shape(outline.map(p => new T.Vector2(...p)))).rotateX(-half)
   const m = new T.ShaderMaterial({
     transparent: true, depthWrite: false, fog: true,
@@ -105,22 +107,14 @@ function water(outline, still, own) {
     fragmentShader: `uniform float time,night,evening,mirrored,fogDensity;uniform vec3 fogColor;varying vec3 vAt,vHere;${ripple}
     void main(){
       vec3 way=vAt-cameraPosition;float d=length(way);way/=d;vec2 p=vHere.xz;
-      vec2 lean=vec2(wNoise(p*2.3+time*.5)-wNoise(p*2.1-time*.42+9.),wNoise(p*2.7-time*.47+4.)-wNoise(p*1.9+time*.39+17.))*${still ? '.028' : '.12'};
-      vec3 n=normalize(vec3(lean.x,1.,lean.y));float up=max(.02,dot(-way,n)),slant=pow(1.-up,${still ? '3.2' : '4.'});
+      vec2 lean=vec2(wNoise(p*2.3+time*.5)-wNoise(p*2.1-time*.42+9.),wNoise(p*2.7-time*.47+4.)-wNoise(p*1.9+time*.39+17.))*.028;
+      vec3 n=normalize(vec3(lean.x,1.,lean.y));float up=max(.02,dot(-way,n)),slant=pow(1.-up,3.2);
       vec3 haze=pow(fogColor,vec3(.4545));
       vec3 sky=mix(haze,mix(vec3(.25,.52,.86),vec3(.03,.06,.17),night),smoothstep(0.,.75,up));
-      ${still ? `vec3 col=mix(vec3(.012,.020,.024),sky,.10+.55*slant);
+      vec3 col=mix(vec3(.012,.020,.024),sky,.10+.55*slant);
       // Only towards the house does it give back more than the sky.
       float home=smoothstep(-.05,.35,dot(normalize(way.xz),vec2(-.53,.848)));col=mix(mix(col,sky,.22),col,home);
-      float a=mix(.97,mix(.66,.20,slant),mirrored*home);` : `
-      // Light plays on the tiles; after dark lamps burn under water.
-      vec2 q=p*1.35;q+=.6*vec2(sin(q.y*1.3+time*.8),cos(q.x*1.1-time*.7));
-      float net=1.-abs(2.*wNoise(q*1.6+time*.35)-1.);net*=1.-abs(2.*wNoise(q*2.1-time*.31+5.)-1.);
-      float lampRow=exp(-pow(abs(fract(p.x*.5+.1)-.5)*3.2,2.))*exp(-pow((p.y+18.2)*.42,2.));
-      vec3 deep=mix(vec3(.05,.60,.72),vec3(.02,.17,.27),night);
-      vec3 col=deep+vec3(.55,.75,.62)*pow(net,5.)*(1.-night)*.9+evening*mix(vec3(.05,.42,.50),vec3(.35,.95,.95),lampRow)*(.45+.35*pow(net,3.)+.45*lampRow)*night;
-      col=mix(col,sky,.06+.75*slant);
-      float a=mix(.52+.2*night,.95,slant);`}
+      float a=mix(.97,mix(.66,.20,slant),mirrored*home);
       float spark=pow(max(0.,dot(reflect(way,n),normalize(vec3(.63,.74,-.25)))),180.);
       col+=vec3(1.,.95,.82)*spark*(1.-night)*.9;
       float fog=1.-exp(-fogDensity*fogDensity*d*d);
@@ -208,7 +202,7 @@ export function hotel(town, g, outside) {
   root.rotation.y = -site.turn
   outside.add(root, k.root)
   for (const key of ['solid', 'unlit', 'hot', 'signs']) k[key] = town[key]
-  const evening = { value: 0 }, own = { time: { value: 0 }, night: { value: 0 }, evening, mirrored: { value: 0 } }
+  const evening = { value: 0 }, own = { time: { value: 0 }, night: { value: 0 }, evening, mirrored: { value: 0 }, zenith: { value: new T.Color() } }
   const skin = surface(evening, town.snow), piece = (name, material = skin, order) => {
     const mesh = new T.Mesh(richGeometry('hotel-' + name), material)
     mesh.name = 'hotel-' + name
@@ -220,9 +214,8 @@ export function hotel(town, g, outside) {
   }
   const ground = piece('land'), low = piece('low'), house = piece('house'), yard = piece('yard'), glass = piece('glass', clear(), 4)
   const leaf = foliage(town), plants = new T.Mesh(richUnion('hotel-green', greenery()), leaf), trees = new T.Mesh(richUnion('hotel-grove', grove()), leaf)
-  const pond = water(mirror, true, own), basin = water(pool, false, own)
+  const pond = water(mirror, own), basin = poolWater(own)
   pond.position.y = .085
-  basin.position.y = .10
   // The house as the black water sees it.
   const upside = new T.Mesh(low.geometry, skin)
   upside.scale.y = -1
@@ -255,7 +248,7 @@ export function hotel(town, g, outside) {
   flame.position.set(fire.u, .40, -fire.v)
   flame.renderOrder = 4
   const close = [house, yard, glass, plants, drapes, flame, wings]
-  root.add(wings, plants, trees, pond, basin, upside, depths, drapes, flame)
+  root.add(wings, plants, trees, pond, basin.mesh, upside, depths, drapes, flame)
   for (const o of [house, yard, ground, plants, trees, drapes]) o.castShadow = true
   plants.receiveShadow = drapes.receiveShadow = true
   cloth.shadowSide = T.DoubleSide
@@ -319,10 +312,29 @@ export function hotel(town, g, outside) {
   lampAt(fire.u, fire.v, 8, .55, 0xff8a3c)
   k.finish()
 
-  let was
+  let was, cleared
+  const ghost = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+  const leaves = plants.geometry.index
   return {
     root, floors, doors,
-    tick(time, lens, sky, shown) {
+    // For whoever looks out of a window: the house is round about, so it is not drawn.
+    // stay: the guest room, whose own plants would else hang before the eye. shade: new shadows are about to be drawn,
+    // and the house still throws its own.
+    within(on, stay, shade) {
+      for (const o of [house, glass, wings, drapes, upside]) if (on || o !== upside) o.visible = !on
+      house.material = on ? ghost : skin
+      if (on && shade) house.visible = true
+      if (!on) plants.geometry.setIndex(leaves)
+      else if (stay) {
+        if (cleared?.stay !== stay) {
+          const at = plants.geometry.attributes.position, { u, v, up } = stay.house, kept = []
+          for (let i = 0; i < leaves.count; i += 3) { const j = leaves.getX(i); if (!balcony(stay, at.getX(j) - u, -at.getZ(j) - v, at.getY(j) - floor - up)) kept.push(j, leaves.getX(i + 1), leaves.getX(i + 2)) }
+          cleared = { stay, index: new T.Uint32BufferAttribute(kept, 1) }
+        }
+        plants.geometry.setIndex(cleared.index)
+      }
+    },
+    tick(time, lens, sky, shown, people = [], elapsed) {
       root.visible = k.root.visible = shown
       if (!shown) return false
       const at = lens.position, here = toHouse(at.x, at.z), d = hypot(here.u - max(0, min(28, here.u)), here.v - max(-8, min(6, here.v)), at.y - 9), by = d < near
@@ -337,6 +349,8 @@ export function hotel(town, g, outside) {
       depths.visible = upside.visible
       depths.material.color.copy(heavens[0]).lerp(heavens[1], evening.value).lerp(heavens[2], sky.night)
       own.mirrored.value = upside.visible ? 1 : 0
+      own.zenith.value.copy(depths.material.color).convertLinearToSRGB()
+      if (by) basin.tick(people, elapsed)
       const changed = was !== undefined && was !== by
       was = by
       return changed

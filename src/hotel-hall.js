@@ -5,7 +5,7 @@ import { T, half } from './art.js'
 import { enclosure } from './furnish.js'
 import { lit } from './lit.js'
 import { cut, flames, hotelGlass, hotelSkin } from './hotel-finish.js'
-import { hour, material as beyond, sheets } from './hotel-window.js'
+import { material as beyond, sheets } from './hotel-window.js'
 import { desk, lift } from './hotel-lift.js'
 import * as plan from './hotel-ground-plan.js'
 
@@ -79,7 +79,6 @@ function shell(p, updates) {
     skin.fire.value = (.84 + .16 * lamps) * (1 + .03 * sin(time * 7.3) * sin(time * 3.1) + .02 * sin(time * 12.7))
     skin.screen.value = .03 + (1 - night) * (1.08 - .74 * lamps)
     skin.tint.value.copy(day).lerp(dusk, max(0, lamps - .15 - night)).lerp(dark, night)
-    hour(night, lamps)
     // The door turns by itself, and faster for somebody who comes near.
     const near = player ? hypot(player.x - exit.x, player.z - exit.z) < 2.6 : false
     speed += ((near ? 1.1 : .22) - speed) * min(1, dt * 1.6)
@@ -121,6 +120,6 @@ export const hotelHall = {
     at(exits.terrace, { out: 'terrace', label: exits.terrace.label, box: box(4.85, 3.05, 1.3, 1.3, .3, 2.6) }),
     at(exits.garden, { out: 'garden', label: exits.garden.label, box: box(...plan.ell(plan.gardenDoor), 1.3, 1.5, 1.0, 2.6) }),
     { ...plan.toRoom(plan.drum.u + asks.r * cos(asks.a), plan.drum.v + asks.r * sin(asks.a)), dir: plan.dirOf(asks.a + PI), label: '部屋の鍵を受け取る', act: desk },
-    ...lifts.u.map(u => ({ ...plan.toRoom(u, lifts.v + .75), dir: plan.dirOf(-half), label: 'エレベーターを呼ぶ', act: io => lift(io), box: box(u, lifts.v, 1.25, 1.1, .3, 2.5) })),
+    ...lifts.u.map(u => ({ ...plan.toRoom(u, lifts.v + .75), dir: plan.dirOf(-half), label: 'エレベーターを呼ぶ', wall: true, act: io => lift(io), box: box(u, lifts.v, 1.25, 1.1, .3, 2.5) })),
   ],
 }

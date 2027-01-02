@@ -59,6 +59,15 @@ test('the ways between the chairs are broad, and a tap on a chair from afar only
   assert.ok(!walksUp({ ...chair, calm: false }, afar, true), 'elsewhere one tap is enough')
 })
 
+test('at both counters the body of whoever sits there is clear of the stone', () => {
+  const people = plan.seats.filter(s => s.kind === 'カウンター席' || s.kind === 'バーの席')
+  assert.equal(people.length, 16)
+  for (const s of people) {
+    const gap = s.kind === 'バーの席' ? Math.hypot(s.u - plan.bar.u, s.v - plan.bar.v) - plan.bar.r1 : s.v - (plan.kitchen.front + .05)
+    assert.ok(gap > .45 && gap < .75, s.kind + ' ' + gap)
+  }
+})
+
 test('the eye stays below the ceilings', () => {
   const high = (u, v) => { const p = spot(u, v); return room.above(p.x, p.z) }
   assert.ok(high(-1, 2) > 6 && high(-1, 2) < plan.lobby.top)

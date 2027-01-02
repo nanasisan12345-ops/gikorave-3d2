@@ -464,7 +464,8 @@ export function atmosphere(scene, k, models) {
       uniforms.travel.value += Math.min(elapsed, 1) * profile.wind
       sky.position.copy(camera.position)
       // The shadows follow whoever goes down to the hotel, which lies beyond their usual reach.
-      const there = !indoors && camera.position.z > (south ? 44 : 50)
+      // Behind a window of the hotel ('window') they stay where they are.
+    const there = indoors === 'window' ? south : !indoors && camera.position.z > (south ? 44 : 50)
       const moved = there !== south
       if (moved) {
         south = there

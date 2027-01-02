@@ -610,7 +610,7 @@ export function makeVisual(person, scene, visibility) {
       const afloat=gear===2,stroke=time*(action==='walk'?5.4:2.8)+person.phase
       const bob=.076*Math.sin(time*2+person.phase)
       submerged+=((person.swim===2?1:0)-submerged)*(1-Math.exp(-4.6*Math.min(.15,time-(previous??time))))
-      const aquatic=afloat?-.395:gear===3?-.962:gear===1?-.647:T.MathUtils.lerp(-1.18,swimY(2,x,z),submerged)
+      const aquatic=afloat?-.395:gear===3?swimY(1,x,z)+.388:gear===1?-.647:T.MathUtils.lerp(swimY(1,x,z)+.17,swimY(2,x,z),submerged)
       const metroY=indoorLevel(ground,x,z) ?? (ground.stair && stepY(ground.stair,x,z))
       const y =
         (seat?.y || 0) + (person.stand || 0) +
@@ -646,7 +646,7 @@ export function makeVisual(person, scene, visibility) {
         if(gear!==3&&!board)scene.add(board=floatModel(false))
         const prop=gear===3?tube:board
         prop.visible=true
-        prop.position.set(x,person.swim?-.49+bob:y+.58,z)
+        prop.position.set(x,person.swim?swimY(1,x,z)+.86+bob:y+.58,z)
         prop.rotation.set(0,person.dir,person.swim?.045*Math.sin(stroke):gear===3?0:1.28,'YXZ')
         if(!person.swim){prop.position.x+=.42*Math.cos(person.dir);prop.position.z-=.42*Math.sin(person.dir)}
       }

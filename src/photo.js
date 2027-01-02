@@ -11,7 +11,7 @@ const clamp = T.MathUtils.clamp
 const subject = person => {
   const seat = person.seat || person.life?.seat
   const { x, z } = person.photo?.visitor || seat || person
-  const floor = person.swim ? swimY(person.swim) : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : !seat && !person.photo?.visitor && isUnder(person) ? tunnel.level : footHeight(x,z)
+  const floor = person.swim ? swimY(person.swim, x, z) : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : !seat && !person.photo?.visitor && isUnder(person) ? tunnel.level : footHeight(x,z)
   return new T.Vector3(x, floor + (seat?.y || 0) + 0.86, z)
 }
 

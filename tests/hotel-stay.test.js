@@ -12,7 +12,7 @@ const { T } = await import('../src/art.js')
 const { originRoom } = await import('../src/origin-rooms.js')
 const { boundsFor, hotelRoom, isStay, rooms, streetExit } = await import('../src/room-list.js')
 const plan = await import('../src/hotel-stay-plan.js')
-const { roomView, views } = await import('../src/hotel-window.js')
+const { carry, sweep } = await import('../src/hotel-window.js'), town = await import('../src/hotel-plan.js')
 const { desk, lift, keyOf } = await import('../src/hotel-lift.js')
 const { bathing } = await import('../src/outfit.js')
 const { createOrbit } = await import('../src/camera.js')
@@ -69,10 +69,31 @@ test('the eye stays below the ceiling and never far outside', () => {
   }
 })
 
-test('each room has its own view of the real town, from its own height', () => {
+const place = (u, v) => ({ ...town.toTown(u, v), floor: town.floor })
+test('each room looks out at the real town from its own place in the house', () => {
   const seen = new Set()
-  for (const s of stays) { const v = roomView(s); assert.ok(v.y > views[1].y + 3); seen.add([v.u, v.v, v.y].map(n => n.toFixed(1)).join()) }
+  for (const s of stays) {
+    const shift = new T.Vector3(-s.mid[0], 0, s.mid[1] - 90), way = carry(place, shift, s.house), p = plan.toRoom(s, ...s.eye)
+    const at = new T.Vector3(p.x, 1.5, p.z - 90).applyMatrix4(way), right = town.toTown(s.eye[0] + s.house.u, s.eye[1] + s.house.v)
+    assert.ok(Math.hypot(at.x - right.x, at.z - right.z) < 1e-6 && Math.abs(at.y - (1.5 + town.floor + s.house.up)) < 1e-6, s.id)
+    assert.ok(Math.abs(way.determinant() - 1) < 1e-6, 'neither larger nor mirrored')
+    // A step towards the glass is a step towards the sea in the town as well.
+    const q = new T.Vector3(p.x, 1.5, p.z - 91).applyMatrix4(way), on = town.toHouse(q.x, q.z)
+    assert.ok(Math.abs(on.v - s.eye[1] - s.house.v - 1) < 1e-6)
+    seen.add(at.toArray().map(n => n.toFixed(1)).join())
+  }
   assert.equal(seen.size, 4)
+})
+
+test('there is no end to the view, however far one bends over the wall', () => {
+  for (const s of stays) {
+    const mesh = new T.Mesh(sweep(s.eye), new T.MeshBasicMaterial({ side: T.DoubleSide })), ray = new T.Raycaster()
+    for (let a = 10; a <= 170; a += 20) for (const down of [-.6, 0, .5, 1, 1.3]) {
+      const t = a * Math.PI / 180
+      ray.set(new T.Vector3(s.eye[0], 1.5, -s.eye[1]), new T.Vector3(Math.cos(t) * Math.cos(down), -Math.sin(down), -Math.sin(t) * Math.cos(down)))
+      assert.ok(ray.intersectObject(mesh).length, s.id + ' ' + a + ' ' + down)
+    }
+  }
 })
 
 test('a key is kept, shown first in the lift, and can be given back', () => {

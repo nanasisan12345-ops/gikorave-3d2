@@ -1979,6 +1979,11 @@ GIKONET BBSを見る | Read GIKONET BBS
 ホテルの中へ | Into the hotel
 テラスに出る | Go out to the terrace
 庭とプールに出る | Go out to the garden and the pool
+プールに入る | Get into the pool
+プールから上がる | Get out of the pool
+タップ・矢印で泳ぐ | Swim by tapping or with the arrows
+浮き輪でぷかぷか | Floating in a swim ring
+ボードは海で使ってください | Please use the surfboard in the sea
 エレベーターを呼ぶ | Call the elevator
 ホテルのレストラン | Hotel Restaurant
 ホテルのバー | Hotel Bar

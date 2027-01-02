@@ -16,10 +16,10 @@ import { benchRoom } from './crafts.js'
 import { studioOrders } from './studio-orders.js'
 import { tackleStand } from './tackle-stand.js'
 import { hotel } from './hotel.js'
-import { lookout } from './hotel-window.js'
+import { outlook } from './hotel-window.js'
 import { arrivals as intoHotel } from './hotel-hall.js'
 import { areaOf as hotelArea, exits as hotelExits, fromRoom } from './hotel-ground-plan.js'
-import { facing as outOfHotel, floor as hotelFloor, toTown as fromHotel } from './hotel-plan.js'
+import { basin, facing as outOfHotel, floor as hotelFloor, inPool, poolExits, poolPoint, poolRoute, poolside, toTown as fromHotel } from './hotel-plan.js'
 import { bikeRacks } from './bicycle-model.js'
 import { cycling } from './bicycle.js'
 import { newYear } from './new-year.js'
@@ -231,22 +231,26 @@ const angling=tackleStand(kit,world,outside)
 const resort=hotel(kit,world,outside)
 floors.push(...resort.floors)
 for(const {arrive,...door} of resort.doors)world.doors.push(arrive?{...door,use:()=>visitRoom(hotelRoom,arrive)}:door)
-// The windows of the hotel show pictures of the town, drawn from just outside them.
-const panes=lookout({renderer,scene,small:Math.min(innerWidth,innerHeight)<600,place:(u,v)=>({...fromHotel(u,v),floor:hotelFloor}),
-  before(lens,view){
+// Through the windows of the hotel one sees the town as it is at this moment, without the house itself.
+const panes=outlook({renderer,scene,light:()=>picture.level==='light',place:(u,v)=>({...fromHotel(u,v),floor:hotelFloor}),
+  before(lens){
     outside.visible=true
     inside.group.visible=false
-    sky.tick(time,lens,0,false,false,programs.now())
-    resort.tick(time,lens,sky,true)
-    // From the restaurant and the lounge the house does not see itself.
-    if(view)for(const n of ['house','low','glass'])resort.root.getObjectByName('hotel-'+n).visible=false
+    const moved=[sky.tick(time,lens,0,false,false,programs.now()),resort.tick(time,lens,sky,true,[],.016),
+      reefTick({x:lens.position.x,z:lens.position.z,swim:0},lens,programs.now()/1000,.016,sky.night)]
+    shore.tick(time,lens.position,sky.lamps,programs.now(),cruise.departure)
+    southern.tick(lens.position)
+    if(moved.some(Boolean))renderer.shadowMap.needsUpdate=true
+    resort.within(true,inside.stay,renderer.shadowMap.needsUpdate)
   },
   after(){
+    resort.within(false)
     outside.visible=false
     inside.group.visible=true
-    sky.tick(time,camera,0,true,false,programs.now())
+    sky.tick(time,camera,0,'window',false,programs.now())
     resort.tick(time,camera,sky,false)
   }})
+const windowed=()=>!!inside&&(inside.plan?.i===hotelRoom||!!inside.stay)
 const bikes=bikeRacks(kit,world,outside)
 const festive=newYear(world,outside)
 kit.finish(36)
@@ -1564,7 +1568,37 @@ function crossLanding(from){
 const neighborhoodAction={label:'地上へ戻る',use:()=>leaveShop()}
 let riding=null,waterView=0
 const pierReturn=()=>player.x>34&&player.z<=28&&player.z>=16
+// ---- The pool of the hotel. The view stays as it is when one gets in or out.
+const bathing=()=>!!player.swim&&inPool(player.x,player.z,.1)
+function intoView(x,z,dir){
+  const view=[yaw,pitch,zoom]
+  moveDoor(x,z,dir,'sea');[yaw,pitch,zoom]=view
+  cut=false
+}
+function enterPool(point){
+  if(player.gear===1)return toast('ボードは海で使ってください',true)
+  const at=poolPoint(player.x,player.z)
+  intoView(at.x,at.z,Math.atan2(at.x-player.x,at.z-player.z))
+  player.swim=1
+  if(point)setPath(poolRoute(at,point))
+  toast(player.gear?'浮き輪でぷかぷか':'タップ・矢印で泳ぐ',true)
+}
+const deckBy=(x,z)=>poolExits(x,z).find(p=>world.can(p.x,p.z,.3))??poolExits(x,z).at(-1)
+function leavePool(goal){
+  const a=deckBy(player.x,player.z)
+  intoView(a.x,a.z,Math.atan2(a.x-player.x,a.z-player.z))
+  if(goal&&world.can(goal.x,goal.z))setPath(ground.route(player,goal))
+}
+const swimIn={label:'プールに入る',use:()=>enterPool()}
+const climbOff={label:'プールから上がる',use:()=>leavePool()}
+const byPool=()=>player.room==='sea'&&!inside&&!player.seat&&!player.ticket&&!player.activity&&!player.bike&&player.gear!==1&&poolside(player.x,player.z)<1.25
+// Where a tap meets the water of the pool, or the deck beside it.
+const poolTap=()=>{
+  const {origin:o,direction:v}=ray.ray
+  return v.y<-.015?o.clone().addScaledVector(v,(.1-o.y)/v.y):null
+}
 function dryLand(){
+  if(bathing())return leavePool()
   if(atIslandShore(player)){
     if(player.gear){player.stored=player.gear===2?1:player.gear;player.gear=undefined}
     riding=null
@@ -1696,14 +1730,14 @@ function locateDoor() {
     link=inside.links.find(a=>a.index===flight.to)??stepsDown
   const metro=!inside && Math.abs(player.x-upper.x)<1.2 && player.z>upper.z-4.5 && player.z<upper.z+2.2
   const swim=player.swim===2?surface:player.swim?
-    (player.gear===1?rideWave:player.gear===2?floatOff:player.gear===3?leaveRing:dive):rod.active() ? null : beachAction() || combing.context() || (embark(player)?enterWater:null)
+    bathing()?climbOff:(player.gear===1?rideWave:player.gear===2?floatOff:player.gear===3?leaveRing:dive):rod.active() ? null : beachAction() || combing.context() || (embark(player)?enterWater:byPool()?swimIn:null)
   if(swim===rideWave){
     const gap=waveGap(player.x,programs.now()/1000)
     const text=player.x<38.3||player.z<29||player.z>42?'沖へ漕ぐ':gap<3.3||gap>13.7?'今！ 波に乗る':'白波まで '+Math.ceil((13.7-gap)/3.4)+'秒'
     if(rideWave.label!==text){rideWave.label=text;nearest=null}
   }
   $('wheelView').hidden = !(player.activity?.kind==='wheel' && player.seat?.slot.ride)
-  $('dry').hidden=!player.swim
+  $('dry').hidden=!player.swim||swim===climbOff
   if(player.swim){
     const label=atIslandShore(player)?'灯台に上陸する':pierReturn()?'桟橋へ戻る':'砂浜へ戻る'
     if($('dry').textContent!==label)$('dry').textContent=label
@@ -2004,11 +2038,21 @@ function aim(x, y) {
   ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, (-y / innerHeight) * 2 + 1), camera)
   return player.room === 'hill' ? shore.radio.hitDistance(ray.ray) : Infinity
 }
+// Just inside a door the lens stands in the doorway, or behind it: then the finger means the floor beyond, not the door.
+const tapped=(link,{direction:v})=>!link.box.containsPoint(camera.position)&&
+  (!(link.out||link.wall)||v.x*Math.sin(link.dir)+v.z*Math.cos(link.dir)>.02)
 function clickWalk(x, y) {
   if(scope||stars.looking()||running.racing())return
   if(rod.active()){if(rod.held())rod.press();return}
   if (player.gallery || busyTable() || seaside.busy || cruise.busy) return
   const radioDistance = aim(x, y)
+  if(bathing()){
+    const at=poolTap()
+    if(!at)return
+    // A tap on the deck: out of the water and on to that place.
+    if(poolside(at.x,at.z)>.5&&world.can(at.x,at.z))return leavePool(at)
+    setPath(poolRoute(player,poolPoint(at.x,at.z)));ring.position.y=.16;return
+  }
   if(player.swim){
     if(player.gear===2 && riding){riding.steer=T.MathUtils.clamp((.5-x/innerWidth)*2,-.72,.72);return}
     if(atIslandShore(player)&&ray.ray.intersectsBox(new T.Box3(new T.Vector3(53,-.64,-21),new T.Vector3(57,.3,-13.56))))return dryLand()
@@ -2047,7 +2091,7 @@ function clickWalk(x, y) {
   // A machine or a counter is walked up to and used with a single tap.
   const spot=new T.Vector3()
   let goal,reach=inside?.machines?.some(m=>m.seat===seat?.slot)?Infinity:seat?.distance??Infinity
-  for(const link of inside?.links||[])if(link.box&&ray.ray.intersectBox(link.box,spot)&&camera.position.distanceTo(spot)<reach){
+  for(const link of inside?.links||[])if(link.box&&tapped(link,ray.ray)&&ray.ray.intersectBox(link.box,spot)&&camera.position.distanceTo(spot)<reach){
     reach=camera.position.distanceTo(spot);goal=link
   }
   if(goal){
@@ -2168,6 +2212,15 @@ function clickWalk(x, y) {
       if(embark(player) && (player.gear!==1 || player.z>=28 && player.z<=41.5 && player.x<35))return enterSea(point)
       const route=ground.route(player,{...entry})
       if(route.length){route.at(-1).water=point;return setPath(route)}
+    }
+  }
+  if(!inside && player.room==='sea' && !player.ticket && !player.bike){
+    const at=poolTap()
+    if(at&&poolside(at.x,at.z)===0){
+      const to=poolPoint(at.x,at.z)
+      if(byPool())return enterPool(to)
+      const edge=deckBy(at.x,at.z),route=ground.route(player,{x:edge.x,z:edge.z})
+      if(route.length){route.at(-1).link={use:()=>enterPool(to)};return setPath(route)}
     }
   }
   // A tap at eye level on a sliding door can miss the floor entirely.
@@ -2360,8 +2413,8 @@ function walk(dt) {
   let sober=1
   if((x||z)&&!onStairs)({x,z,pace:sober}=tipsy.walk(time,x,z,path.length?Math.hypot(x,z):1))
   if(player.bike)cycle.step(dt,x||z?{x,z}:null,fast,path.length===1?Math.hypot(x,z):Infinity)
-  else stride(player,onStairs?step*.79:player.swim?step*(player.swim===2?.72:.88):step*sober,player.swim?lagoon:ground,x,z,fast)
-  if(player.swim && (x||z) && player.action!=='walk' && time>(player.stopHint||0)){
+  else stride(player,onStairs?step*.79:player.swim?step*(player.swim===2?.72:.88):step*sober,player.swim?bathing()?basin:lagoon:ground,x,z,fast)
+  if(player.swim && !bathing() && (x||z) && player.action!=='walk' && time>(player.stopHint||0)){
     player.stopHint=time+3;toast(atIslandShore(player)?'「灯台に上陸する」で桟橋へ':'ブイ・岸・桟橋を避けて泳ごう',true)
   }
   if(flight && player.z<=flight.z-stationLength-.07)return exitFlight(flight)
@@ -2412,7 +2465,7 @@ function follow(dt) {
     camera.updateMatrixWorld()
     return
   }
-  if(player.swim){
+  if(player.swim&&!bathing()){
     waterView+=((player.swim===2?1:0)-waterView)*(1-Math.exp(-dt*4.6))
     const dist=player.gear===2?6.5:4.63
     const y=T.MathUtils.lerp(-1.35,swimY(2,player.x,player.z),waterView)+.79
@@ -2442,8 +2495,8 @@ function follow(dt) {
   const at = player.seat || player
   const stairs=ground.stair
   const sy=indoorLevel(ground,at.x,at.z,true) ?? (stairs && stepY(stairs,at.x,at.z,true))
-  const { x, y, z } = sight.aim(at.x, (sy ?? (player.seat ? height(at.x, at.z) : floorOf(player))) + (player.seat?.y || 0), at.z, dt,
-    (x, z) => ground.can(x, z, .2, isUnder(player)))
+  const { x, y, z } = sight.aim(at.x, (sy ?? (player.seat ? height(at.x, at.z) : bathing() ? swimY(1,at.x,at.z) : floorOf(player))) + (player.seat?.y || 0), at.z, dt,
+    (x, z) => bathing() ? inPool(x,z,.1) : ground.can(x, z, .2, isUnder(player)))
   const rest = player.seat?.slot.recline ? player.seat.weight : 0
   // Keep the player under the canopy in frame while preserving manual orbit and zoom.
   // Ease toward the beacon on approach. Manual orbit and zoom remain additive.
@@ -2665,7 +2718,8 @@ function loop(now) {
   watchers.update(sharedTime,time,()=>[player,...npcs,...onlineChat.nearby()])
   // Who watches through the cameras of the town: everything outdoors goes by where they hang.
   let spy=games.spy,person=spy?.eyes??player
-  const event=showFireworks(playing&&!inside&&(!busyTable()||spy)?sharedTime:NaN,person,camera,spy?null:music.ambience)
+  const pane=windowed()&&!spy&&panes.texture?panes.lens:null
+  const event=showFireworks(playing&&(!inside||pane)&&(!busyTable()||spy)?sharedTime:NaN,pane?{x:pane.position.x,z:pane.position.z,room:'sea'}:person,pane??camera,spy?null:music.ambience)
   const alert=$('showAlert')
   alert.hidden=!event||!!scope||event.t>6.6||event.t< -25||!['sea','hill','island'].includes(player.room)
   if(!alert.hidden){
@@ -2752,11 +2806,11 @@ function loop(now) {
   if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, person, { ...towerTime, night: sky.night })
   if (!inside) hallFront.tick(time, lens.position, sky.lamps)
   if (!inside) southern.tick(lens.position)
-  if (resort.tick(time, lens, sky, !inside)) renderer.shadowMap.needsUpdate = true
+  if (resort.tick(time, lens, sky, !inside, inside ? [] : [player,...seatNeighbors()], elapsed)) renderer.shadowMap.needsUpdate = true
   if (playing && !player.gallery) trail(time,player,climate)
   clap.tick(time)
   if (climate.tick(time, studyOrigin || person, renderer.getPixelRatio(), programs.now())) renderer.shadowMap.needsUpdate = true
-  if (sky.tick(time, camera, elapsed, !!inside, player.gallery, sharedTime)) renderer.shadowMap.needsUpdate = true
+  if (sky.tick(time, camera, elapsed, windowed() ? 'window' : !!inside, player.gallery, sharedTime)) renderer.shadowMap.needsUpdate = true
   if(!inside){
     if(reefTick(player,lens,sharedTime/1000,elapsed,sky.night))renderer.shadowMap.needsUpdate=true
   if(!inside)north.tick(sharedTime/1000%86400,elapsed,[player,...seatNeighbors()])
@@ -2783,11 +2837,7 @@ function loop(now) {
   lastMinute = minute
   core.tick(time, towerTime.second, climate, sky.night)
   inside?.animate?.(time,sky.night,sky.lamps,climate.weather,player,climate.season,camera.position,lens)
-  if(inside?.plan?.i===hotelRoom){
-    const near=hotelArea(fromRoom(player.x,player.z+90).u)
-    panes.tick([sky.night,sky.lamps,climate.weather==='晴れ'?0:1,climate.season==='冬'?1:0],near==='lobby'?0:near==='restaurant'?1:2,elapsed)
-  }
-  if(inside?.stay)panes.tick([sky.night,sky.lamps,climate.weather==='晴れ'?0:1,climate.season==='冬'?1:0],1,elapsed,inside.stay)
+  if(windowed())panes.tick(lens,inside.machines.find(m=>m.unit?.view).unit,inside.stay?.house)
   inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   if (!inside) mural.tick(time, beat, music.playing, music.spectrum(), sky.night, camera.position)

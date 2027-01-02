@@ -185,7 +185,66 @@ export const headland = z => 15 * smooth(78, 95, z) * (1 - smooth(102, 126, z))
 // ---- What stands in the garden: the page, the seats and the models go by the same places.
 export const loungers = [[5.4, 1, 0, 17.2], [13, 1, -1], [15.5, 0, 1], [23.6, 0, -1], [26.4, 1, 1]].map(([u, shade, side, v = 13.72]) => ({ u, v, shade, side })) // side: where one gets on, if only one side is free
 export const cabanas = [[33.6, 11.4, .85], [36.3, 7, 1.15], [37, 2.2, 1.42, -1]].map(([u, v, a, side = 0]) => ({ u, v, a, side }))
-export const fire = { u: 18.5, v: 18.15 }
+// The fire burns on a tongue of stone at the near side, so the water stays open towards the sea.
+export const fire = { u: 18.5, v: 17.0 }
+
+// ---- The pool as a swimmer knows it. Water stands at `level`, the tiles lie at `bed`; broad steps lead down from the west.
+export const bath = { level: .10, bed: -1.05, steps: [[8.6, -.18], [8.98, -.47], [9.36, -.76]], foot: 9.74, tongue: [fire.u - 1.3, fire.u + 1.3, 18.3], lane: 19.05 }
+const body = .36 // as far as a swimmer keeps from the walls
+const wet = (u, v, r = body) => u > bath.foot + r - .2 && within(pool, u, v) && away(pool, u, v) > r && !(u > bath.tongue[0] - r && u < bath.tongue[1] + r && v < bath.tongue[2] + r)
+const pools_ = [min(...pool.map(p => p[0])), max(...pool.map(p => p[0])), min(...pool.map(p => p[1])), max(...pool.map(p => p[1]))]
+export function inPool(x, z, r = body - .03) {
+  if (!Number.isFinite(x) || !Number.isFinite(z) || !near(x, z)) return false
+  const { u, v } = toHouse(x, z)
+  return u > pools_[0] && u < pools_[1] && v > pools_[2] && v < pools_[3] && wet(u, v, r)
+}
+// The place in the water that is nearest to (x, z), on a fine net.
+const net = []
+for (let u = 9.9; u < pools_[1]; u += .2) for (let v = pools_[2] + body + .01; v < pools_[3]; v += .12) if (wet(u, v)) net.push([u, v])
+export function poolPoint(x, z) {
+  const { u, v } = toHouse(x, z)
+  if (wet(u, v)) return { x, z }
+  let best, far = Infinity
+  for (const q of net) { const d = hypot(q[0] - u, q[1] - v); if (d < far) { far = d; best = q } }
+  return toTown(...best)
+}
+// From one place in the water to another: round the tongue of stone, if it lies between them.
+export function poolRoute(from, to) {
+  const a = toHouse(from.x, from.z), b = toHouse(to.x, to.z), [l, r, v] = bath.tongue, way = []
+  const at = u => a.v + (b.v - a.v) * (u - a.u) / (b.u - a.u || 1e-6)
+  const ends = a.u < b.u ? [l, r] : [r, l]
+  if (min(a.u, b.u) < l && max(a.u, b.u) > r ? min(at(l), at(r)) < v + body + .1 : (a.u > l - body && a.u < r + body) !== (b.u > l - body && b.u < r + body) && min(a.v, b.v) < v + body)
+    for (const u of ends) if ((u - a.u) * (b.u - u) > 0) way.push(toTown(u + (u === l ? -1 : 1) * (body + .06), bath.lane))
+  return [...way, { x: to.x, z: to.z }]
+}
+export const basin = { advance(p, dx, dz) {
+  const { x, z } = p
+  if (inPool(x + dx, z + dz)) { p.x += dx; p.z += dz } else {
+    // Along the wall, in the directions of the house.
+    const s = dx * C + dz * S, t = dx * S - dz * C
+    for (const [du, dv] of abs(s) > abs(t) ? [[s, 0], [0, t]] : [[0, t], [s, 0]]) {
+      const nx = p.x + du * C + dv * S, nz = p.z + du * S - dv * C
+      if (inPool(nx, nz)) { p.x = nx; p.z = nz; break }
+    }
+    // Where the wall bends: a little aside.
+    if (p.x === x && p.z === z) for (const turn of [.5, -.5, 1, -1]) {
+      const nx = x + dx * cos(turn) - dz * sin(turn), nz = z + dx * sin(turn) + dz * cos(turn)
+      if (inPool(nx, nz)) { p.x = nx; p.z = nz; break }
+    }
+  }
+  return hypot(x - p.x, z - p.z)
+} }
+// How far from the edge of the water somebody on the deck stands.
+export function poolside(x, z) {
+  if (!near(x, z)) return Infinity
+  const { u, v } = toHouse(x, z)
+  return within(pool, u, v) ? 0 : away(pool, u, v)
+}
+// Where one climbs out: by the steps in the west, else over the near side.
+export function poolExits(x, z) {
+  const { u } = toHouse(x, z), side = [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6].map(d => toTown(min(28, max(9, u + d)), 15.72)), west = toTown(7.72, 18.2)
+  return u < 11.4 ? [west, ...side] : [...side, west]
+}
 export const palms = [[5.2, 13.4, 1, 1.15], [4.4, 18.9, 0, .95], [28.5, 11.7, 2, 1.1], [32.6, 14.9, 0, 1], [38.4, -1.6, 1, .95], [36.4, -8.6, 2, 1.1], [35.4, 9.5, 1, .9], [12.6, -16.4, 1, 1.2], [24, -17, 0, 1.15]].map(([u, v, kind, s]) => ({ u, v, kind, s }))
 // Two pairs stand in the beds before the entrance.
 for (const [x, z, kind, s] of [[-2.7, 71.5, 1, 1.05], [-3.3, 74.2, 0, .95], [9.65, 71.5, 0, 1], [9.65, 74.2, 1, .92]]) palms.push({ ...toHouse(x, z), kind, s, raised: true })

@@ -1,7 +1,7 @@
 import {onIsland,onWharf} from './town.js'
 import {strand} from './south-plan.js'
 import {riseAt} from './reef-plan.js'
-import {headland} from './hotel-plan.js'
+import {headland,inPool} from './hotel-plan.js'
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x))
 function smooth(a,b,x){const f=clamp((x-a)/(b-a),0,1);return f*f*(3-2*f)}
 // Shore profile is also used by the sand mesh and the sea fragment shader. In the south it goes round the point of the hotel.
@@ -33,8 +33,8 @@ export function depthAt(x,z){
   const island=Math.hypot(x-55,z+26.4)
   return Math.min(edge<.7?.06:.06+1.25*(1-Math.exp((.7-edge)*2.4))+(edge-.7)*.62,4.3+.25*Math.sin(x*.41+z*.13)+drop*(7+.5*Math.sin(x*.54)*Math.sin(z*.61)),2+Math.max(0,island-6)*1.44)
 }
-// A diver keeps a little above the sand, and rises over the coral.
-export const swimY=(mode,x=44,z=34)=>mode===2?Math.max(-.62-depthAt(x,z),-1.55-Math.min(6.6,Math.max(.32,depthAt(x,z)-2.25-Math.max(0,riseAt(x,z)-.6)))):-1.35
+// A diver keeps a little above the sand, and rises over the coral. The pool of the hotel stands higher than the sea.
+export const swimY=(mode,x=44,z=34)=>inPool(x,z,.1)?-.69:mode===2?Math.max(-.62-depthAt(x,z),-1.55-Math.min(6.6,Math.max(.32,depthAt(x,z)-2.25-Math.max(0,riseAt(x,z)-.6)))):-1.35
 export const waveGap=(x,time)=>((x-32+time*3.4)%17+17)%17
 export function ride(x,dir,time){
   const gap=waveGap(x,time),quality=1-Math.min(gap,17-gap)/3.3
@@ -59,7 +59,7 @@ export function swimPoint(x,z){
   return {x,z}
 }
 export function wetPose(p){
-  return p.room==='sea' && (p.swim===1||p.swim===2) && waterAt(p.x,p.z) && p.seat===-1 && !p.gallery
+  return p.room==='sea' && (p.swim===1||p.swim===2) && (waterAt(p.x,p.z) || p.swim===1 && inPool(p.x,p.z,.25)) && p.seat===-1 && !p.gallery
 }
 export const lagoon={
   advance(p,dx,dz){

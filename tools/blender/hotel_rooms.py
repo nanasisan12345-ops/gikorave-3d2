@@ -119,6 +119,8 @@ def terrace(x0,x1,y0,y1,floor='deck'):
     for i in range(int((x1-x0)*4.5)): x = r.uniform(x0+.1,x1-.1); o = stand((BUSH+GRASS)[i%5],x,y1-.24+r.uniform(-.08,.08),.44,r.uniform(.35,.6))
     ribbon('bulb',[(x1,y0+.02),(x1,y1-.5)][::-1],.10,.115)
 def lounger(x,y,a=0):
+    """The head end with its cushion is towards the room: whoever lies here looks out to sea."""
+    a += pi
     q = at(x,y,a); wbox('teak_' if 'teak_x' in M else 'pale',*q(0,0),.16,.68,1.85,.05,a); box('oat',*q(0,-.25),.21,.62,1.25,.09,a,.035); u,v = q(0,.62)
     c,s = cos(a),sin(a); pillow('oat',u,v,.25,.62,.72,.10,a,-.75) if False else box('oat',*q(0,.62),.26,.62,.55,.09,a,.035); pillow('terracotta',*q(0,.72),.36,.42,.24,.12,a); [box('pale'+'z',*q(i*.3,j*.8),-.01,.05,.05,.18,a,.005) for i in (-1,1) for j in (-1,1)]
 

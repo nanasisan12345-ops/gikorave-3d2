@@ -1,6 +1,17 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['ホテルのプールで泳げるようになりました', [
+    'ギコシーサイドホテルのプールに入れます。プールサイドで「プールに入る」を押してください。浮き輪でも入れます',
+    'プールの水を作り直しました。底のタイルに光の網がゆれ、夜は水の中から灯りがともります',
+    'ホテルの窓とテラスから見えるのは、いま動いている街です。波、船、花火も見えて、下をのぞき込めます',
+    'カウンター席で体がカウンターにめり込む所、床を押すと外に出てしまう所、テラスの寝いすの枕の向きを直しました',
+  ]], en: ['You can now swim in the hotel pool', [
+    'The pool of Giko Seaside Hotel is open. Press "Get into the pool" at the edge. Swim rings are welcome',
+    'The water has been made anew: light ripples over the tiles, and lamps glow under the surface after dark',
+    'The windows and terraces of the hotel now show the town as it moves: waves, boats and fireworks. You can look straight down, too',
+    'Fixed: sinking into the counter at the counter seats, leaving the hotel by tapping the floor, and the terrace loungers that had their cushion at the wrong end',
+  ]] },
   { date: '2027-01-02', ja: ['ギコシーサイドホテル、客室4室がオープン', [
     '海のホテルの名前が「ギコシーサイドホテル」に決まりました',
     '202 船長室、204 海辺の和室、301 絵かきの部屋、501 夕なぎスイートに入れます。どのお部屋も無料です',
