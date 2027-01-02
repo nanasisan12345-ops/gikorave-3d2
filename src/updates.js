@@ -1,6 +1,17 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['管理人からのお知らせが、画面に出るようになりました', [
+    'お知らせは画面の上に出て、チャットの欄にも残ります。緊急のお知らせは、閉じるまで消えません',
+    '街の天気や時間が変わったり、海の花火がいつもと違う時間に上がったりすることがあります。設定で自分で選んだ天気と時間は変わりません',
+    'メンテナンスの前には、残り時間が画面に出ます。メンテナンス中も、一人で街を歩けます',
+    '配信が止まったのに、自分の画面では続いて見えることがあったのを直しました',
+  ]], en: ['Notices from the keeper now show on your screen', [
+    'A notice appears at the top and stays in the chat. An urgent one remains until you close it',
+    'The weather and the time of day in the town may change, and fireworks may go up over the sea at other times than usual. Weather and time you chose yourself in the settings stay as they are',
+    'Before maintenance you see how much time is left. You can still walk about the town on your own meanwhile',
+    'Fixed: a stream that had stopped could still look as if it were running on your own screen',
+  ]] },
   { date: '2027-01-02', ja: ['プール横のベッドで、カメラがなめらかに動くようになりました', [
     'ギコシーサイドホテルのプール横の屋根付きベッドと寝いすで、寝そべって見回すとカメラが飛んでいたのを直しました',
     '屋根付きベッドでは、寝そべった人が柱やカーテンに隠れない向きから映ります',
