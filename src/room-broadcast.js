@@ -2,6 +2,7 @@ import { captureHint } from './capture-hint.js'
 import { venue, venues, viewerLimit, hears, edge, streamAreaName, videoAllowed } from './live-rooms.js'
 import { livePeer } from './live-peer.js'
 import { listen } from './live-mix.js'
+import { voiceGauge } from './voice-gauge.js'
 
 const $ = (id) => document.getElementById(id)
 const reasons = {
@@ -29,6 +30,7 @@ const stop = (stream) => stream?.getTracks().forEach((t) => t.stop())
 
 export function roomBroadcast(send, peers, { player, find, go, context, distanceTo }) {
   const body = $('liveBody'), toggle = $('liveToggle'), gain = $('liveGain'), selector = $('liveChannel')
+  const gauge = voiceGauge($('voice'), $('voiceMeter'), $('voiceWord'))
   const links = new Map(), subscriptions = new Map(), diagnostics = new Map()
   let self, room = 'street', area = '', channels = [], cast, note = '', muted = false, auto = true, nextFrame = 0
   try { auto = localStorage.getItem(preference) !== 'off' } catch {}
@@ -317,6 +319,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
         reasons[d.reason] || d.reason].filter(Boolean).join(' ・ ')).join('\n') || '接続情報はありません'
   }
   function frame(now) {
+    gauge.frame(now, self && cast?.stream, context())
     if (!self || now < nextFrame) return
     nextFrame = now + 65
     const at = cast ? streamAreaName(room, player) : ''

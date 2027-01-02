@@ -90,6 +90,7 @@ import { bulletin } from './bulletin.js'
 import { atHand } from './at-hand.js'
 import { createSteering } from './steering.js'
 import { createFingers, stickOnScreen } from './touch.js'
+import { keptName } from './kept-name.js'
 import { createEyes, lensOf, throughEyes } from './first-person.js'
 import { createFixed, stands } from './fixed-view.js'
 import { cutNear } from './art.js'
@@ -896,8 +897,13 @@ modal.onclick = (e) => {
     if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) modal.close()
   }
 }
+const nameBook = keptName((() => { try { return localStorage } catch {} })())
+$('nickname').value = nameBook.name
+$('keepName').checked = nameBook.on
+$('keepName').onchange = e => nameBook.choose(e.target.checked)
 const enter = () => {
   if (playing || studyCamera) return
+  nameBook.entered($('nickname').value)
   music.unlock()
   if (music.ctx) music.ctx.onstatechange = () => {
     if (music.ctx.state === 'running') programs.refresh()
@@ -978,7 +984,7 @@ function returnToArrival(rename) {
   $('game').hidden = $('leaveTop').hidden = $('toast').hidden = true
   picker.arrive()
   $('arrival').hidden = $('arrivalTip').hidden = false
-  $('nickname').value = rename ? player.name : ''
+  $('nickname').value = rename ? player.name : nameBook.name
   player.name = 'ゲスト'
   if (rename) {
     $('nickname').focus()

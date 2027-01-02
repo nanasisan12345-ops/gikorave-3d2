@@ -47,7 +47,8 @@
  <label class="autoOpt"><input id="entryAuto" type="checkbox" checked> 同じ場所の配信を自動受信する</label>
  <small>直接接続では互いにIPアドレスが伝わる場合があります。中継は相手にIPを伝えにくくしますが、最初に直接接続を試します。</small>
  <div class="admit">
- <label>ニックネーム<input id="nickname" maxlength="12" placeholder="ゲスト" autocomplete="off"></label>
+ <div class="nick"><label>ニックネーム<input id="nickname" maxlength="12" placeholder="ゲスト" autocomplete="off"></label>
+ <label class="keep" title="名前をこの端末に覚えておく"><input id="keepName" type="checkbox" checked aria-label="名前をこの端末に覚えておく"> 覚えておく</label></div>
  <button class="primary" id="enter">街に入る <span>→</span></button>
  </div>
  <small>16歳未満の方は入室できません</small>
@@ -113,6 +114,7 @@
  <div id="sleeveTip" hidden></div>
  <section id="livePanel" class="glass" hidden>
   <button id="liveToggle" aria-expanded="false">配信</button>
+  <div id="voice" hidden><span id="voiceMeter" role="meter" aria-label="自分の声の大きさ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span><small id="voiceWord"></small></div>
   <div id="liveBody" hidden>
    <div id="liveStatus" role="status"></div>
    <div id="liveVenues" class="liveActions"></div>
