@@ -1,6 +1,13 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['ホテルの客室から、建物のほかの部分も見えるようになりました', [
+    'テラスに出ると部屋だけが浮いて見えたのを直しました。となりの部屋や、上下の階も見えます',
+    '501のテラスからは、ホテルの塔も見えます',
+  ]], en: ['From a hotel room you now see the rest of the building', [
+    'Fixed: out on the terrace, a room looked as if it were floating in the air. The rooms next door and the floors above and below are now there',
+    'From the terrace of 501 you also see the tower of the hotel',
+  ]] },
   { date: '2027-01-02', ja: ['配信の声が、どこにいても同じ大きさで聞こえるようになりました', [
     '近づくと急に大きくなったり、片方の耳だけから聞こえたりしなくなりました。声は両耳の真ん中から聞こえます',
     '部屋や高台、灯台の島では、全体に同じ大きさで届きます',
