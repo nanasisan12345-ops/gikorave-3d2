@@ -95,12 +95,12 @@ def books(x,y,z,L,axis='y',seed=1,h=.24,depth=.17):
         else: box(m,x+s+t/2,y,z,t*.94,depth*r.uniform(.85,1),k,0,.003)
         s += t+(.05 if lean else 0)
 def holed(m,P,w,h,hole,depth,sides=True):
-    """A panel w by h with a hole in it; P takes (along, up, back) to the room."""
+    """A panel w by h with a hole in it; P takes (along, up, back) to the room. Its front looks away from back: the game does not draw the other side."""
     n = len(hole); out_ = []; ca,cb = sum(p[0] for p in hole)/n,sum(p[1] for p in hole)/n
     for a,b in hole:
         da,db = a-ca,b-cb; k = min(((w/2 if da > 0 else -w/2)-ca)/da if abs(da) > 1e-6 else 1e9,((h/2 if db > 0 else -h/2)-cb)/db if abs(db) > 1e-6 else 1e9); out_.append((ca+da*k,cb+db*k))
     for c in ((w/2,h/2),(-w/2,h/2),(-w/2,-h/2),(w/2,-h/2)): i = min(range(n),key=lambda i: math.hypot(out_[i][0]-c[0],out_[i][1]-c[1])); out_[i] = c
-    v = [P(a,b,0) for a,b in hole]+[P(a,b,0) for a,b in out_]+[P(a,b,depth) for a,b in hole]; put(m,v,[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]+[(i,(i+1)%n,2*n+(i+1)%n,2*n+i) for i in range(n)])
+    v = [P(a,b,0) for a,b in hole]+[P(a,b,0) for a,b in out_]+[P(a,b,depth) for a,b in hole]; put(m,v,[(n+i,n+(i+1)%n,(i+1)%n,i) for i in range(n)]+[(i,(i+1)%n,2*n+(i+1)%n,2*n+i) for i in range(n)])
 def rrect(w,h,r,n=10): return [(sx*(w/2-r)+r*cos(pi/2*(k+i/n)),sy*(h/2-r)+r*sin(pi/2*(k+i/n))) for k,(sx,sy) in enumerate(((1,1),(-1,1),(-1,-1),(1,-1))) for i in range(n+1)]
 def ringtube(m,P,loop,r): n = len(loop); [tube(m,P(*loop[i],0),P(*loop[(i+1)%n],0),r,8) for i in range(n)]
 def sconce(x,y,z,nx,ny=0,e=5): lathe('brass',[(0,0),(.05,0),(.05,.02),(0,.02)],x+nx*.03,y+ny*.03,z-.06,18); tube('brass',(x,y,z-.05),(x+nx*.10,y+ny*.10,z-.05),.009); lathe('soft',[(0,-.05),(.045,-.04),(.055,.03),(.04,.08),(0,.085)],x+nx*.11,y+ny*.11,z,18); point(x+nx*.17,y+ny*.17,z+.02,e,.06)
@@ -134,7 +134,7 @@ def captain():
         wbox('mahog',x+n*.026,(y0+y1)/2,.91,.03,y1-y0,.09); box('brass',x+n*.012,(y0+y1)/2,2.18,.014,y1-y0,.018,0,0)
     wall(L,1,0,D); wall(R,-1,0,D); box('navypaint',0,-.05,0,4.6,.1,H,0,0)
     # the back: a door with a port in it, lockers with slats
-    P = lambda a,b,c: (1.25-a,.06-c,1.05+b); holed('mahogz',P,.86,2.1,[(.17*cos(tau*i/32),.42+.17*sin(tau*i/32)) for i in range(32)],.05); ringtube('brass',P,[(.17*cos(tau*i/32),.42+.17*sin(tau*i/32)) for i in range(32)],.018); disc('glass',1.25,.02,1.3,.01); box('smokeglass',1.25,-.005,1.28,.4,.01,.4,0,0); lathe('brass',[(0,0),(.03,0),(.03,.05),(0,.05)],.94,.07,1.0,16)
+    P = lambda a,b,c: (1.25-a,.06-c,1.05+b); holed('mahogz',P,.86,2.1,[(.17*cos(tau*i/32),.42+.17*sin(tau*i/32)) for i in range(32)],.05); ringtube('brass',P,[(.17*cos(tau*i/32),.42+.17*sin(tau*i/32)) for i in range(32)],.018); disc('glass',1.25,.02,1.3,.01); box('smokeglass',1.25,.005,1.27,.4,.01,.4,0,0); [wbox('mahog',1.25+s*.435,.0275,0,.03,.055,2.1) for s in (-1,1)]; wbox('mahog',1.25,.0275,2.09,.90,.055,.03); lathe('brass',[(0,0),(.03,0),(.03,.05),(0,.05)],.94,.07,1.0,16)
     for i in range(4):
         x = L+.33+i*.62; wbox('mahog',x,.30,0,.6,.58,2.2)
         for j in range(17): wbox('mahog',x,.605,.34+j*.095,.44,.02,.05,0,.004)
@@ -142,7 +142,7 @@ def captain():
     # the berth, built in
     X = L+1.5; Y0,Y1 = 2.35,4.95; C = (Y0+Y1)/2; W = Y1-Y0
     [wbox('mahog',L+.75,y,0,1.5,.07,H) for y in (Y0+.035,Y1-.035)]; wbox('mahog',L+.75,C,0,1.44,W-.14,.60)
-    P = lambda a,b,c: (X-c+.02,C+a,.62+(H-.62)/2+b); hole = rrect(W-.36,1.50,.34); hole = [(a,b-.10) for a,b in hole]; holed('mahogy',P,W,H-.62,hole,.07); ringtube('brass',P,hole,.011)
+    P = lambda a,b,c: (X-c+.02,C+a,.62+(H-.62)/2+b); hole = rrect(W-.36,1.50,.34); hole = [(a,b-.10) for a,b in hole]; holed('mahogy',P,W,H-.62,hole,.07); ringtube('brass',P,hole,.011); [wbox('mahog',X+.007,y,.62,.02,.03,H-.62) for y in (Y0+.015,Y1-.015)]
     for j in range(2):
         for i in range(3): y = C+(i-1)*(W/3-.03); wbox('mahog',X+.005,y,.07+j*.265,.03,W/3-.08,.235); box('brass',X+.04,y,.20+j*.265,.018,.13,.022,0,.006)
     box('white_',L+.74,C,.60,1.34,W-.2,.18,0,.05); drape('white_',L+.08,X-.10,Y0+.14,Y1-.2,.78,0,0,0,0,3,.025); drape('quilt',L+.08,X-.09,Y0+.13,Y1-.85,.815,0,.06,0,0,5,.045); drape('oat',L+.07,X-.08,Y0+.55,Y0+1.02,.875,0,.06,0,0,8,.02)

@@ -197,3 +197,19 @@ test('the cut for a guest room takes its whole terrace out of the house, and no 
   }
   assert.ok(tower.radius < 7.2)
 })
+
+test('the door of 202 and the front of its berth look into the room: the game does not draw the back of a face', async () => {
+  const parts = await loadModel('hotel-stay-202'), share = { door: [2, -60, -1], berth: [0, -780, 1] }, area = {}
+  // The model stands x, up, landwards, in millimetres. Each panel: its axis, where it stands, the way its front looks.
+  for (const [name, [axis, where, way]] of Object.entries(share)) {
+    area[name] = [0, 0]
+    for (const { mm, indices } of parts) for (let i = 0; i < indices.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map(k => mm.slice(indices[i + k] * 3, indices[i + k] * 3 + 3))
+      if ([a, b, c].some(p => Math.abs(p[axis] - where) > 1 || name === 'door' && (p[0] < 815 || p[0] > 1685))) continue
+      const [u, v] = [(axis + 1) % 3, (axis + 2) % 3], s = ((b[u] - a[u]) * (c[v] - a[v]) - (b[v] - a[v]) * (c[u] - a[u])) / 2e6 * way
+      area[name][s > 0 ? 0 : 1] += Math.abs(s)
+    }
+  }
+  assert.ok(area.door[0] > 1.6 && area.door[1] < .05, 'door ' + area.door)
+  assert.ok(area.berth[0] > 1.5 && area.berth[1] < .05, 'berth ' + area.berth)
+})

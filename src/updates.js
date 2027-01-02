@@ -1,6 +1,13 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-03', ja: ['ホテルの202 船長室の、ドアと寝台を直しました', [
+    '見えていなかった入口の木のドアが、丸い窓と一緒に見えるようになりました',
+    '寝台の丸い開口のまわりにも、消えていた木の板が戻りました',
+  ]], en: ['Fixed the door and the berth in 202 Captain\'s Cabin', [
+    'The wooden door with its round window was missing. Now you can see it',
+    'The wooden front around the rounded opening of the berth is back, too',
+  ]] },
   { date: '2027-01-03', ja: ['ホテルの客室を、引いて見たときの景色を直しました', [
     '客室でカメラを大きく引くと、灰色の板が出て、となりの部屋や上の階を隠していたのを直しました',
     'テラスでは、カメラが天井より上へ抜けないようにしました',
