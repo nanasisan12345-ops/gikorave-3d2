@@ -19,7 +19,38 @@ body:has(#game.cinema) #townNote, body:has(#game.karaoke) #townNote { z-index:15
 .townNote.shut { background:#4b3410f5; border-color:#ffd99966; border-left-color:#ffb640; }
 .townNote.shut small { color:#ffd58c; }
 #keepSheet .townNote { margin:10px 0; }
-.townLog .townSaid { margin:5px 0; padding:5px 9px; border-left:3px solid #8fc4ff; border-radius:0 8px 8px 0; color:#dcebff; background:#8fc4ff1f; }
+/* The same in the chat (chat-notes.js): a card among the lines, and one line above them once it is out of sight. */
+.noteCard { margin:7px 0; padding:8px 11px 9px; border-radius:10px; color:#fff; background:#1f62b4; border:1px solid #9fd0ff; overflow-wrap:anywhere; }
+.noteCard small { display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:bold; letter-spacing:.05em; color:#d5eaff; }
+.noteCard strong { display:block; margin-top:2px; font-size:14px; font-weight:bold; line-height:1.5; }
+:is(.noteCard,#notePin) svg { width:16px; height:16px; flex:none; }
+.noteCard.urgent { background:#b3202f; border-color:#ffb9ae; }
+.noteCard.urgent small { color:#ffe0da; }
+#notePin { margin:5px 0; }
+#chat #notePin > button { display:flex; align-items:center; gap:7px; width:100%; min-height:36px; padding:6px 9px; border-radius:9px; color:#fff; background:#1f62b4; border:1px solid #9fd0ff; font-size:13px; font-weight:bold; text-align:left; }
+#chat #notePin.urgent > button { background:#b3202f; border-color:#ffb9ae; }
+#notePin .words { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#notePin em { flex:none; font-style:normal; font-size:11.5px; color:#d5eaff; }
+#notePin.urgent em { color:#ffe0da; }
+#notePin .words + em + span { display:flex; flex:none; }
+/* Open, it takes the place of the lines, like the list of people does. */
+.noteAll { max-height:min(26vh,180px); overflow:auto; scrollbar-width:thin; scrollbar-color:#c2cad448 transparent; }
+#chat:has(#notePin.open:not([hidden])) :is(#log,.townLog,#townList) { display:none; }
+#townPanel:has(#notePin:not([hidden])) #townInfo.plain { display:none; }
+/* As long as the card is the last line the chat is high enough to read it. */
+.townLog:has(> .noteCard:last-child) { max-height:max(min(17vh,110px), min(var(--noteTall,112px),34dvh)); }
+@media (max-width:700px) and (min-height:561px) {
+  body:not(.atTable) #chat:has(#notePin:not([hidden])) { max-height:min(37dvh + 46px,311px); }
+  /* At a table the board needs the room. */
+  .atTable #chat:has(#notePin:not([hidden])) :is(#log,.townLog) { max-height:4dvh; }
+  body:not(.atTable) #chat:has(:is(#townLog:not([hidden]) > .noteCard:last-child, #notePin.open:not([hidden]))) { max-height:min(60dvh,380px); }
+}
+@media (max-height:560px) { .townLog:has(> .noteCard:last-child) { max-height:max(17vh, min(var(--noteTall,112px),26dvh)); } }
+/* Folded up, the button of the chat says that there is one. */
+.folded #chat #logtop #fold.noteWaits { color:#fff; background:#1f62b4; border:1px solid #9fd0ff; border-radius:10px; box-shadow:none; }
+.folded #chat #logtop #fold.noteWaits.urgent { background:#b3202f; border-color:#ffb9ae; }
+.folded #fold.noteWaits::after { content:'お知らせ'; display:inline; font-weight:bold; }
+html[lang=en] .folded #fold.noteWaits::after { content:'Notice'; }
 /* The sheets for it on the computer in the keeper's room. */
 #keepSheet textarea { width:100%; box-sizing:border-box; padding:9px 13px; font:inherit; font-size:16px; line-height:1.55; color:#fff; background:#0d1526; border:1px solid #ffffff2b; border-radius:11px; resize:vertical; }
 #keepSheet input[type=date] { color-scheme:dark; }

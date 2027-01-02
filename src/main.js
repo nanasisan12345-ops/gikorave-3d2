@@ -473,7 +473,7 @@ const filmSound = roomSound({ audio: () => { if (music.volume) music.unlock(); r
 const film = cinema({ player, hall: () => inside?.film, volume: () => music.mutedByUser ? 0 : music.volume, toast: (...a) => toast(...a), modal: $('modal'), game: $('game'),
   sit: () => { if (nearbySeat(ground, player, seatNeighbors()).slot) $('sit').click() } })
 // What the keeper says to everybody and does with the sky (bulletin.js).
-const townNews = bulletin({ climate, clock, language, modal: $('modal'), rejoin: () => onlineChat.rejoin(), log: text => onlineChat.remark(text), turned: () => refreshClock(12),
+const townNews = bulletin({ climate, clock, language, modal: $('modal'), rejoin: () => onlineChat.rejoin(), tell: list => onlineChat.notes(list), turned: () => refreshClock(12),
   changed() { forecast.render(); showHour(); keep.changed() } })
 const onlineChat = townChat(player, scene, returnToArrival, {
   bank,
@@ -1286,6 +1286,7 @@ $('fold').onclick = () => {
     $('log').scrollTop = $('log').scrollHeight
     onlineChat.opened()
   }
+  onlineChat.look()
 }
 let restAngle = 0, bed = null
 const lie = createLie()

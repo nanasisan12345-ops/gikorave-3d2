@@ -5,6 +5,7 @@ import { areaOf, areaName } from './chat-area.js'
 import { language, t } from './language.js'
 import { setWantsWords, wantsWords } from './tongues.js'
 import { isKeep } from './keep.js'
+import { chatNotes } from './chat-notes.js'
 const $ = (id) => document.getElementById(id)
 const endpoint = 'wss://gikorave-multiplayer.dropvault.workers.dev/town'
 
@@ -47,6 +48,8 @@ export function townChat(player, scene, onExit, options) {
   // While the town is closed: for how long still, and the key of somebody who may come in all the same.
   let closedFor = 0, pass
   const insiders = new Map()
+  // What the keeper had to say to everybody, in the chat of the town and above whatever is open instead.
+  const keeperNotes = chatNotes({ log: logs.all, fold: $('fold'), folded: () => $('log').hidden, put: pin => { const at = panel.hidden ? $('log') : list; if (pin.nextElementSibling !== at) at.before(pin) } })
   const crowd = () => veil ? [...peers.keys()].filter(id => id !== self?.id && !insiders.has(id)) : [...peers.keys()]
   // Leaves like anybody who leaves, and comes in again the other way.
   function change(next) {
@@ -97,16 +100,19 @@ export function townChat(player, scene, onExit, options) {
     if ($('log').hidden) $('fold').click()
     panel.hidden = !next
     if (next) scope = next
+    keeperNotes.close()
     for (const key in tabs) tabs[key].setAttribute('aria-pressed', next === key)
     $('localTab').setAttribute('aria-pressed', !next)
     if (next) roster(false)
     opened()
+    keeperNotes.look()
   }
   function opened() {
     if (panel.hidden || $('log').hidden) return
     tabs[scope].classList.remove('unread')
-    logs[scope].scrollTop = logs[scope].scrollHeight
+    down(logs[scope])
   }
+  const down = log => log === logs.all ? keeperNotes.down() : log.scrollTop = log.scrollHeight
   // People come and go without a word, so look again a few times a second.
   function look(now) {
     if (!self || now < nextLook) return
@@ -144,9 +150,12 @@ export function townChat(player, scene, onExit, options) {
     tabs.all.textContent = '街全体' + (self ? ' ' + crowd().length : '')
     tabs.here.textContent = 'この場所' + (self ? ' ' + (here.length + 1) : '')
     if (self) info.textContent = mute ? '姿を隠しています。街の会話は読むだけです' : local ? place() + 'にいる人だけに届きます' : self.name + ' で参加中'
+    // With a notice above the lines this one gives way to it, unless it says more than one's own name.
+    info.classList.toggle('plain', !!self && !mute && !local)
     input.placeholder = local ? 'ここにいる人に話す' : '街のみんなに話す'
     input.ariaLabel = local ? 'この場所の人への発言' : '街全体への発言'
     list.replaceChildren()
+    keeperNotes.look()
     if (!open) return
     for (const id of people) {
       const name = peers.get(id)
@@ -208,7 +217,8 @@ export function townChat(player, scene, onExit, options) {
       if (spoken.size > 60) spoken.delete(spoken.keys().next().value)
     }
     while (log.childElementCount > 80) log.firstChild.remove()
-    log.scrollTop = log.scrollHeight
+    down(log)
+    if (log === logs.all) keeperNotes.look()
     return row
   }
   function send(data) {
@@ -254,6 +264,7 @@ export function townChat(player, scene, onExit, options) {
   function wipe() {
     for (const key in logs) logs[key].replaceChildren()
     marked = null
+    keeperNotes.forget()
   }
   function leave(error = '') {
     active = keepLog = false
@@ -504,13 +515,12 @@ export function townChat(player, scene, onExit, options) {
     requestExit,
     get online() { return !!self },
     rejoin() { if (!active) join.click() },
-    // A line of nobody's in the chat of the town: what the keeper had to say to everybody.
-    remark(text) {
-      const row = line(text)
-      row.className = 'townSaid'
-      row.dataset.own = ''
+    // What the keeper has to say to everybody (bulletin.js), the most important first.
+    notes(all) {
+      if (!keeperNotes.show(all)) return
       if (panel.hidden || $('log').hidden || scope !== 'all') tabs.all.classList.add('unread')
     },
+    look: keeperNotes.look,
     channels: live.channels,
     // Into the room of the keeper and out of it again. `unveil` does nothing for whoever is in the town.
     veil(key) {

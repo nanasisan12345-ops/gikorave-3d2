@@ -22,25 +22,36 @@ export function noticeCard(kind, text, own) {
   return card
 }
 
-export function bulletin({ climate, clock, language, turned, log, rejoin, changed = () => {}, modal, now = Date.now }) {
+export function bulletin({ climate, clock, language, turned, tell, rejoin, changed = () => {}, modal, now = Date.now }) {
   const box = document.createElement('div')
   box.id = 'townNote'
   box.hidden = true
   document.getElementById('game').append(box)
-  let state = {}, offset = 0, out = 0, shown = '', seconds = 0
-  // What one has closed, or looked at long enough, and what stands in the chat already.
-  const closed = new Set(), logged = new Set()
+  let state = {}, offset = 0, out = 0, shown = '', seconds = 0, told = ''
+  // What one has closed, or looked at long enough.
+  const closed = new Set()
   const time = () => now() + offset
   const runs = v => !!v && (v.until === null || v.until > time())
   const words = n => language() === 'en' && n.en ? n.en : n.ja
+  // What runs now, the most important first: the urgent ones, then the newest.
+  function running() {
+    const notes = (state.notes ?? []).filter(runs).reverse()
+    return [...notes.filter(n => n.kind === 'urgent'), ...notes.filter(n => n.kind !== 'urgent')].map(n => ({ id: n.id, kind: n.kind, text: words(n) }))
+  }
+  // The chat hears of it whenever something is new, over, or in another language (chat-notes.js).
+  function chat() {
+    const list = running(), now = JSON.stringify(list)
+    if (now === told) return
+    told = now
+    tell(list)
+  }
 
   function item() {
     if (out) return { id: 'out', kind: 'shut', stay: true, back: true, text: out > time() ? '街はメンテナンス中です。あと' + restText(out - time()) + 'で終わる予定です。いまは一人で歩けます。' : 'メンテナンスが終わりました。街に入れます。' }
     const { shut } = state, list = []
     // Said once more when it is about to begin.
     if (shut && shut.at > time()) list.push({ id: 'shut' + shut.at + (shut.at - time() < 61000 ? 'soon' : ''), kind: 'shut', stay: true, text: 'あと' + restText(shut.at - time()) + 'でメンテナンスに入ります。始まると、いったん街の外に出ます。' })
-    const notes = (state.notes ?? []).filter(runs).reverse()
-    for (const n of [...notes.filter(n => n.kind === 'urgent'), ...notes.filter(n => n.kind !== 'urgent')]) list.push({ id: n.id, kind: n.kind, stay: n.kind === 'urgent', own: true, text: words(n) })
+    for (const n of running()) list.push({ ...n, stay: n.kind === 'urgent', own: true })
     return list.find(n => !closed.has(n.id))
   }
   function button(text, click) {
@@ -50,6 +61,7 @@ export function bulletin({ climate, clock, language, turned, log, rejoin, change
     return b
   }
   function draw() {
+    chat()
     const one = item(), key = one ? one.id + one.text + !!(out && out <= time()) : ''
     if (key === shown) return one
     shown = key
@@ -84,11 +96,12 @@ export function bulletin({ climate, clock, language, turned, log, rejoin, change
       out = 0
       state = m ?? {}
       if (m) offset = m.now - now()
+      // The chat may have been emptied meanwhile; it knows itself what stands there already.
+      told = ''
       apply()
-      for (const n of state.notes ?? []) if (!logged.has(n.id)) { logged.add(n.id); log(words(n)) }
     },
     // No longer in the town: one's own sky again. The chat is empty now, so what is still up is said there anew.
-    clear() { state = {}; seconds = 0; logged.clear(); apply() },
+    clear() { state = {}; seconds = 0; apply() },
     // Not let in because the town is closed, for so long.
     shutOut(rest) { out = now() + offset + Math.max(0, rest ?? 0); draw() },
     redraw() { shown = ''; draw() },

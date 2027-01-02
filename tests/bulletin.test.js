@@ -22,7 +22,7 @@ const start = Date.parse('2027-01-02T12:00:00+09:00')
 function stand(more) {
   game.children = []
   const s = { now: start, said: [], turns: 0, back: 0, lang: 'ja', modal: { open: false }, clock: new DayCycle('japan', start), climate: { forced: null, force(w) { this.forced = w } } }
-  s.board = bulletin({ climate: s.climate, clock: s.clock, modal: s.modal, language: () => s.lang, turned: () => s.turns++, log: text => s.said.push(text), rejoin: () => s.back++, now: () => s.now, ...more })
+  s.board = bulletin({ climate: s.climate, clock: s.clock, modal: s.modal, language: () => s.lang, turned: () => s.turns++, tell: list => s.said.push(list.map(n => n.text)), rejoin: () => s.back++, now: () => s.now, ...more })
   s.box = game.children[0]
   s.tick = n => { for (let i = 0; i < n; i++) { s.now += 1000; s.board.tick() } }
   return s
@@ -47,18 +47,25 @@ test('a notice goes by itself once it could be read, an urgent one stays until i
   assert.equal(s.box.hidden, true, 'what was closed stays closed')
 })
 
-test('each notice stands once in the chat, and again after one has left and the chat is empty', () => {
-  const s = stand(), m = () => ({ now: s.now, notes: [note('a', 'plain', 'こんばんは', 'Good evening')] })
+test('the chat hears what runs, the urgent first, and again when that changes or one comes back', () => {
+  const s = stand(), m = () => ({ now: s.now, notes: [note('a', 'plain', 'こんばんは', 'Good evening'), note('b', 'urgent', 'たいへん', '', 5000), note('c', 'plain', 'おやすみ')] })
   s.board.receive(m())
-  s.board.receive(m())
-  assert.deepEqual(s.said, ['こんばんは'])
+  assert.deepEqual(s.said, [['たいへん', 'おやすみ', 'こんばんは']])
+  s.tick(3)
+  assert.equal(s.said.length, 1, 'not every second')
+  s.tick(3)
+  assert.deepEqual(s.said.at(-1), ['おやすみ', 'こんばんは'], 'the time of the urgent one is over')
+  s.lang = 'en'
+  s.board.redraw()
+  assert.deepEqual(s.said.at(-1), ['おやすみ', 'Good evening'])
   s.board.clear()
   assert.equal(s.box.hidden, true)
-  s.lang = 'en'
+  assert.deepEqual(s.said.at(-1), [])
+  const before = s.said.length
   s.board.receive(m())
-  assert.deepEqual(s.said, ['こんばんは', 'Good evening'])
+  s.board.receive(m())
+  assert.equal(s.said.length, before + 2, 'the line may have been lost and the chat emptied')
 })
-
 test('the words are text, in the language of the reader, Japanese where there is no English', () => {
   const s = stand()
   s.lang = 'en'
