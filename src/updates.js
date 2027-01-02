@@ -1,6 +1,17 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-03', ja: ['配信中に自分の声の大きさが見えて、名前も覚えておけるようになりました', [
+    '音声配信をしている間、自分の声の大きさがゲージで出ます。見えるのは配信している本人だけです',
+    '声が大きすぎるときや、ミュート中、音が入っていないときは、ゲージの下の言葉で分かります',
+    '次に来たときは、ニックネームが最初から入っています。覚えておくのは、お使いの端末の中だけです',
+    'ほかの人と一緒に使う端末では、ニックネームの上の「覚えておく」をオフにすると、覚えた名前が消えます',
+  ]], en: ['See how loud you are while live, and keep your nickname', [
+    'While you stream, a gauge shows how loud your voice is. Only you can see it',
+    'The words below it tell you when you are too loud, muted, or when no sound is coming in',
+    'Your nickname is already filled in the next time you come. It is kept only on your own device',
+    'On a shared device, turn off "Remember" above the nickname and the saved name is erased',
+  ]] },
   { date: '2027-01-03', ja: ['見え方を「ふつう・1人称・固定」から選べるようになりました', [
     '設定の「画面」の「見え方」で選びます。最初は今までどおりの「ふつう」で、選んだ見え方は次に来たときも続きます',
     '「1人称」は、自分の目の高さから街を見ます',
