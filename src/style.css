@@ -1833,6 +1833,9 @@ h2 {
 #viewSettings { margin-top: 20px; border-top: 1px solid var(--line); }
 #viewSettings output { color: #9ce6d1; font-size: 13px; font-variant-numeric: tabular-nums; }
 #viewSettings input[type=range] { width: 100%; display: block; margin: 0 0 7px; }
+/* The long names of the views give way, never the word beside them. */
+label:has(> #viewChoice) { white-space: nowrap; }
+#viewChoice { min-width: 0; text-overflow: ellipsis; }
 #viewSettings label:has(output) { margin: 8px 0 0; padding-bottom: 2px; }
 #viewSettings #defaultView { background: #ffffff14; color: var(--gold); }
 @media (max-width:700px) {
