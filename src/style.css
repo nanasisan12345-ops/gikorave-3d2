@@ -12,11 +12,15 @@
   --line: #ffffff26;
   --shade: #12192be8;
 }
+/* Lists may be pushed with a finger, but two fingers never enlarge the page with its buttons: they belong to the picture. */
+html { touch-action: pan-x pan-y; }
 body {
   margin: 0;
   background: #151830;
   overflow: hidden;
 }
+/* Below 16px an iPhone enlarges the page by itself when a field is touched. */
+@media (pointer: coarse) { :is(input:not([type=range], [type=checkbox]), textarea, select) { font-size: 16px !important; } }
 #world,
 #labels {
   position: absolute;
@@ -32,6 +36,7 @@ body {
 /* The stick of a phone: its foot lies where the finger was put down. */
 #stick { position:fixed; left:-58px; top:-58px; z-index:2; width:116px; height:116px; box-sizing:border-box; border:2px solid #fff8e66b; border-radius:50%; background:radial-gradient(#131c3040 55%,#131c3073); pointer-events:none; }
 #stick i { position:absolute; left:50%; top:50%; width:50px; height:50px; margin:-25px 0 0 -25px; border-radius:50%; background:radial-gradient(circle at 38% 32%,#fffdf6,#ffdb8c); box-shadow:0 3px 9px #0006; opacity:.88; }
+#stick.run { border-color:#ffd18c; box-shadow:0 0 0 4px #ffd18c40; }
 #stickHint { position:fixed; left:0; right:0; top:44%; z-index:2; display:grid; grid-template-columns:1fr 1fr; justify-items:center; pointer-events:none; }
 #stickHint b { max-width:86%; padding:9px 13px; border-radius:15px; font-size:14px; line-height:1.45; text-align:center; color:#fff8e6; background:#17233ce6; border:1px solid var(--line); }
 #stick:not([hidden]) + #stickHint b:first-child { visibility:hidden; }

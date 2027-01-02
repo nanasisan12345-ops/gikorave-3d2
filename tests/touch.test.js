@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { createFingers, pair, reach, slop } from '../src/touch.js'
+import { calm, createFingers, hurry, pair, reach, slop } from '../src/touch.js'
 import { createSteering } from '../src/steering.js'
 import { english } from '../src/english.js'
 
@@ -91,6 +91,25 @@ test('the foot follows a finger that goes far, so that turning back is felt at o
   assert.equal(f.stick.y, 1)
 })
 
+test('pushed all the way one hurries, until the finger is clearly back', () => {
+  const { f, down } = hand(), at = d => { f.move(1, 90, 500 - d); return f.stick.run }
+  down(1, 90, 500)
+  assert.deepEqual([at(30), at(reach), at(hurry - 1), at(hurry + 1), at(calm + 1), at(calm - 1), at(hurry - 1)], [false, false, false, true, true, false, false])
+  at(hurry + 5)
+  assert.equal(f.shown(0).run, true)
+  f.up(1)
+  assert.equal(f.stick.run, false)
+  down(2, 300, 500); f.move(2, 300, 300)
+  assert.equal(f.stick.run, false)
+})
+
+test('two fingers never enlarge the page itself, and no field is so small that an iPhone does it', () => {
+  const read = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')
+  assert.match(read('style.css'), /html \{ touch-action: pan-x pan-y; \}/)
+  assert.match(read('style.css'), /@media \(pointer: coarse\) \{ :is\(input:not\([^{]+textarea, select\) \{ font-size: 16px !important; \} \}/)
+  assert.match(read('main.js'), /if \(phone\) document\.addEventListener\('gesturestart', e => e\.preventDefault\(\), \{ passive: false \}\)/)
+})
+
 test('something else begins: the walk is over until the finger is put down again; a passage keeps it', () => {
   const { f, down } = hand()
   down(1, 90, 500); f.move(1, 90, 450)
@@ -123,5 +142,5 @@ test('only a phone has the stick, and what is written about it is in English too
   const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8')
   assert.match(main, /const phone = matchMedia\('\(pointer: coarse\)'\)\.matches/)
   assert.match(main, /const byFinger = e => fingers && e\.pointerType === 'touch'/)
-  for (const s of ['左をなぞると歩く', '右をなぞると見回す', 'スティックで歩く', '画面の左半分をなぞると歩き、右半分をなぞると見回します。オフにすると、歩くのは地面のタップだけになります。']) assert.notEqual(english(s), s)
+  for (const s of ['左をなぞると歩く', '右をなぞると見回す', 'スティックで歩く', 'スティックを大きく倒す', '画面の左半分をなぞると歩き、大きく倒すと早歩き。右半分をなぞると見回します。オフにすると、歩くのは地面のタップだけになります。']) assert.notEqual(english(s), s)
 })

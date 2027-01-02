@@ -1141,7 +1141,7 @@ $('options').onclick = () => {
       ? '<button id="changeLook">着せ替え</button><div id="session"><strong id="myName"></strong><button id="rename">ニックネーム変更</button><button id="leaveTown">街を出る</button></div>'
       : '') +
       '<label>言語 / Language<select id="languageChoice" data-own><option value="ja">日本語</option><option value="en">English</option></select></label>' +
-      '<label>操作ガイド<input type="checkbox" id="guide"' + (!$('tips').hidden ? ' checked' : '') + '></label>' + (phone ? '<label>スティックで歩く<input type="checkbox" id="stickChoice"' + (stickView.on ? ' checked' : '') + '></label><small>画面の左半分をなぞると歩き、右半分をなぞると見回します。オフにすると、歩くのは地面のタップだけになります。</small>' : '') + '<button id="showUpdates">更新情報</button>',
+      '<label>操作ガイド<input type="checkbox" id="guide"' + (!$('tips').hidden ? ' checked' : '') + '></label>' + (phone ? '<label>スティックで歩く<input type="checkbox" id="stickChoice"' + (stickView.on ? ' checked' : '') + '></label><small>画面の左半分をなぞると歩き、大きく倒すと早歩き。右半分をなぞると見回します。オフにすると、歩くのは地面のタップだけになります。</small>' : '') + '<button id="showUpdates">更新情報</button>',
     display: picture.html() + '<section id="viewSettings"></section>',
     sound: volume('master', '音楽の音量', music.volume) + volume('ambient', '環境音の音量', music.ambientVolume) +
       '<label>海岸で波音を流す<input type="checkbox" id="waves"' + (wavesEnabled ? ' checked' : '') + '></label>' + '<label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound"' + (fountainEnabled ? ' checked' : '') + '></label>' + '<label>時計塔の鐘・夕方のチャイム<input type="checkbox" id="bells"' + (bells ? ' checked' : '') + '></label>' +
@@ -1241,7 +1241,7 @@ $('help').onclick = () => {
       ['サーフィン','海の家で借り、南の浜で海へ。白波で E、左右で舵取り'],
       ['話しかける', '海辺では名前、街ではNPCか名前をクリック'],
       ['建物を出入り', '扉の前で E'],
-      ['早歩き', 'Shift ＋ 移動'],
+      ['早歩き', phone ? 'スティックを大きく倒す' : 'Shift ＋ 移動'],
       ['自転車', '噴水広場の駐輪場で E またはボタン。B でベル、X で降りる。降りた場所にしばらく残り、また乗れる'],
       ['視点を回す', 'ドラッグ / Q・R'],
       ['ズーム', 'ホイール'],
@@ -2485,6 +2485,8 @@ function lookAround(dx, dy) {
   }
 }
 // A swipe from the very edge would turn the page back in the browser of an iPhone.
+// Two fingers on the buttons or the chat must not enlarge the page itself (style.css; an iPhone asks for this as well).
+if (phone) document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false })
 if (phone) canvas.addEventListener('touchstart', e => { if (e.cancelable && e.touches[0].clientX < 30) e.preventDefault() }, { passive: false })
 canvas.oncontextmenu = (e) => e.preventDefault()
 canvas.onpointerdown = (e) => {
@@ -2603,7 +2605,7 @@ function walk(dt) {
     else if(riding.range<0)endRide()
     return
   }
-  const pace = arena.pace(time), fast = pace.fast || !!held('ShiftLeft', 'ShiftRight')
+  const pace = arena.pace(time), fast = pace.fast || !!held('ShiftLeft', 'ShiftRight') || !!thumb?.run
   dt *= pace.by
   while (path.length) {
     x = path[0].x - player.x

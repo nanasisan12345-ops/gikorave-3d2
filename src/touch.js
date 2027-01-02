@@ -1,18 +1,19 @@
 // Fingers on the picture of the town. The left half walks: a stick appears where the finger lies. The right half
 // looks around, two fingers come closer or go back, and a tap is a tap as ever. Where one cannot walk by oneself
 // the whole picture looks around.
-export const slop = 10, reach = 46, rest = 9, pair = 220, wide = 50 * Math.PI / 180
+// Pushed right over the rim (`hurry`) one walks fast, until the finger is clearly back inside (`calm`).
+export const slop = 10, reach = 46, rest = 9, hurry = 58, calm = 44, pair = 220, wide = 50 * Math.PI / 180
 const angle = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
 
 // do: { walks(), closer(), look(dx, dy), zoom(ratio), tap(x, y) }. walks: may the stick be used now? closer: may two fingers zoom now?
 export function createFingers(act) {
   const fingers = new Map()
   // `turn` counts how often the stick was pointed somewhere else: then the walk goes by the picture again (steering.js).
-  const stick = { on: false, x: 0, y: 0, at: [0, 0], turn: 0 }
+  const stick = { on: false, x: 0, y: 0, at: [0, 0], turn: 0, run: false }
   let faced = null
   const those = role => [...fingers.values()].filter(f => f.role === role)
   const gap = ([a, b]) => Math.max(20, Math.hypot(a.x - b.x, a.y - b.y))
-  const loose = () => { Object.assign(stick, { on: false, x: 0, y: 0 }); faced = null }
+  const loose = () => { Object.assign(stick, { on: false, x: 0, y: 0, run: false }); faced = null }
   const push = f => {
     let dx = f.x - f.x0, dy = f.y - f.y0
     const d = Math.hypot(dx, dy)
@@ -20,6 +21,7 @@ export function createFingers(act) {
     if (d > reach * 1.5) { f.x0 += dx * (1 - reach * 1.5 / d); f.y0 += dy * (1 - reach * 1.5 / d); dx = f.x - f.x0; dy = f.y - f.y0 }
     stick.on = true
     stick.at = [f.x0, f.y0]
+    stick.run = d > (stick.run ? calm : hurry)
     if (d < rest) return Object.assign(stick, { x: 0, y: 0 })
     stick.x = dx / Math.hypot(dx, dy)
     stick.y = dy / Math.hypot(dx, dy)
@@ -73,7 +75,7 @@ export function createFingers(act) {
     resume(id) { const f = fingers.get(id); if (f) { f.role = 'stick'; push(f) } },
     // A finger that lies still on the left shows the foot of the stick before it is pushed.
     shown(now) {
-      if (stick.on) return { at: stick.at, x: stick.x, y: stick.y, push: Math.min(1, Math.hypot(...those('stick').map(f => [f.x - f.x0, f.y - f.y0])[0] ?? [0, 0]) / reach) }
+      if (stick.on) return { at: stick.at, x: stick.x, y: stick.y, run: stick.run, push: Math.min(1, Math.hypot(...those('stick').map(f => [f.x - f.x0, f.y - f.y0])[0] ?? [0, 0]) / reach) }
       const f = those('wait').find(f => f.left && now - f.since > 160)
       return f && act.walks() ? { at: [f.x0, f.y0], x: 0, y: 0, push: 0 } : null
     },
@@ -101,6 +103,7 @@ export function stickOnScreen(root) {
     draw(seen, now, walks) {
       foot.hidden = !seen
       if (seen) {
+        foot.classList.toggle('run', !!seen.run)
         foot.style.transform = `translate(${seen.at[0]}px,${seen.at[1]}px)`
         knob.style.transform = `translate(${seen.x * seen.push * reach}px,${seen.y * seen.push * reach}px)`
       }
