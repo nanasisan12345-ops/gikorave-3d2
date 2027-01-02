@@ -96,7 +96,7 @@ Japanese city pop, bittersweet night drive mood, danceable, 104 BPM, female voca
 | おわり | Neon Club、夜の通り、空から見た街 |
 ## Suno の使い方（2027-01-03 に調べた）
 
-- 公式のつなぎ（MCP、ベータ）がある。Claude の Customize → Connectors → Add custom connector に `https://api.suno.com/mcp`。早期利用の申し込みとログインは利用者がする。https://suno.com/mcp
+- 公式のつなぎ（MCP、ベータ）がある。Claude の Customize → Connectors → Add custom connector に `https://api.suno.com/mcp`。つなぐのとログインは利用者がする。2027-01-03 に見直すと、公式の手順に早期利用の申し込みは書かれていない（前は要ると伝えていた）。API キーは要らず、Suno のクレジットを使う。まだつないでいない。https://suno.com/mcp https://help.suno.com/en/articles/14551425
 - 規約（2026-09-03 発効）は「データを集めるためのロボットやスクレイピング」を禁じている。画面を代わりに押すことを認めるとは書いていない。はっきりしないので、Suno のページの自動操作はしない。公式のつなぎか、利用者が下書きを貼って作る。
 - ダウンロードできる数　無料は通算7曲まで、個人の非商用だけ。Pro は月20曲、Premier は月60曲で、商用もよい。2026-09-03 より前に作った曲にも当てはまる。https://help.suno.com/en/articles/13614785
 - 宣伝ページが「個人の非商用」に入るかは書かれていない。宣伝に使うなら、有料プランのあいだにダウンロードするのが安全。
