@@ -11,25 +11,52 @@ import { poolWater } from './hotel-pool.js'
 import { areas, arrival, away, benches, cabanas, deckLevel, edge, facing, fire, floor, front, land, lampPosts, loungers, mirror, over, palms, plan, planted, pool, port, portPoint, round, row, site, slopes, toHouse, toTown, tower, walk, wayLamps } from './hotel-plan.js'
 import { exits } from './hotel-ground-plan.js'
 import { arrivals } from './hotel-hall.js'
-import { balcony } from './hotel-stay-plan.js'
+import { balcony, bow, brim, side } from './hotel-stay-plan.js'
+import { stayCut } from './hotel-finish.js'
 
 const { sin, cos, PI, hypot, min, max, abs } = Math
 // From here on the simple model stands for the house.
 const near = 60
 
+// Whoever is in a guest room sees the rest of the house round about it, but not that room a second time.
+// cell: the corner of its frame in the house, and 1 for a straight room, 2 for the one that follows the sea; reach: left, right,
+// how far its terrace goes, and its ceiling; panes: where its glass stands, left and right of the middle; fins: how far the
+// walls beside the terrace go. The floor stays. From inside, or over the walls, nothing of the house is before the glass or
+// beside the terrace: it would show in the joints.
+const carve = { cell: { value: new T.Vector4(0, 0, 0, 0) }, reach: { value: new T.Vector4() }, panes: { value: new T.Vector3() }, indoors: stayCut.indoors, lensAt: stayCut.lensAt, walls: stayCut.walls }, whole = { ...carve, cell: { value: new T.Vector4(0, 0, 0, 0) } }
+const carving = `uniform vec4 cell,reach;uniform vec3 panes;uniform float indoors;uniform vec3 lensAt;uniform vec4 walls;
+  // Behind the wall beside the terrace, as seen from inside.
+  bool behindWall(float wall,float way,vec2 q){
+    vec2 e=vec2(lensAt.x,-lensAt.z);
+    return (q.x-wall)*way>0.&&((e.x-wall)*way>=0.||e.y+(q.y-e.y)*(wall-e.x)/(q.x-e.x)<panes.z);
+  }
+  // What is left of its own floor beyond its plants: a ledge of stone in the open, where the earth and the boards were.
+  bool ownLedge(vec3 p){
+    if(cell.w<.5)return false;
+    vec3 q=vec3(p.x-cell.x,-p.z-cell.y,p.y-cell.z);
+    return abs(q.z)<.04&&q.x>reach.x&&(cell.w<1.5?q.x<reach.y&&q.y<reach.z:length(vec2(q.x,max(0.,q.y))/reach.yz)<1.);
+  }
+  bool ownRoom(vec3 p){
+    if(cell.w<.5)return false;
+    vec3 q=vec3(p.x-cell.x,-p.z-cell.y,p.y-cell.z);bool storey=q.z>.03&&q.z<reach.w&&!(q.z>1.2&&q.y>8.5&&length(p.xz)<7.2); // the gallery of the tower reaches over the corner of 501
+    if(cell.w<1.5)return indoors>.5&&(q.y<(q.x<0.?panes.x:panes.y)||behindWall(walls.x,-1.,q.xy)||behindWall(walls.y,1.,q.xy))||storey&&q.x>reach.x&&q.x<reach.y&&q.y<reach.z;
+    vec2 o=vec2(q.x,max(0.,q.y));
+    return indoors>.5&&(q.x<0.?behindWall(0.,-1.,q.xy):length(o/panes.xy)<1.)||storey&&q.x>reach.x&&length(o/reach.yz)<1.;
+  }
+`
 // Metal, stone and timber under the light that Blender has measured: rgb the lamps of the hotel, a the open sky.
 // The roughness of a surface names its kind; the grain is worked out from the place, so no pictures are loaded.
-function surface(level, snow) {
+function surface(level, snow, room = whole) {
   const material = keen(townLit(richMaterial({ fog: true, envMap: outdoors(), envMapIntensity: .7 })), .74)
   const prepare = material.onBeforeCompile.bind(material), key = material.customProgramCacheKey()
   material.customProgramCacheKey = () => key + '-hotel'
   material.onBeforeCompile = (shader, renderer) => {
     prepare(shader, renderer)
-    Object.assign(shader.uniforms, { evening: level, whiteness: snow })
+    Object.assign(shader.uniforms, { evening: level, whiteness: snow, ...room })
     shader.vertexShader = 'attribute vec4 light;varying vec4 vLight;varying vec3 vPut,vUpward;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLight=light*light*2.;vPut=position;vUpward=normal;')
       // A landmark: it stands out of the haze a little longer than the houses do.
       .replace('#include <fog_vertex>', '#include <fog_vertex>\nvFogDepth*=.72;')
-    shader.fragmentShader = `varying vec4 vLight;varying vec3 vPut,vUpward;uniform float evening,whiteness;
+    shader.fragmentShader = carving + `varying vec4 vLight;varying vec3 vPut,vUpward;uniform float evening,whiteness;
       float hHash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
       float hCloud(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(mix(hHash(i),hHash(i+vec3(1,0,0)),f.x),mix(hHash(i+vec3(0,1,0)),hHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hHash(i+vec3(0,0,1)),hHash(i+vec3(1,0,1)),f.x),mix(hHash(i+vec3(0,1,1)),hHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -38,6 +65,7 @@ function surface(level, snow) {
       // The lamps of the town are not needed here: the house brings its own light.
       .replace('vec4 lamp=texture2D(', 'vec4 lamp=0.*texture2D(')
       .replace('#include <color_fragment>', `#include <color_fragment>
+      if(ownRoom(vPut))discard;
       float kind=vFinish.y,shows=1.-smoothstep(18.,46.,length(vViewPosition)),shine=0.;
       #define IS(k) (abs(kind-k)<.0045)
       if(IS(.5765)||IS(.5569)){ // travertine, cut along the vein, laid in courses
@@ -69,6 +97,8 @@ function surface(level, snow) {
       float within_=1.;
       if(room_){float tall=vPut.y<4.?vPut.y/4.1:fract((vPut.y-${(floor + 3.9).toFixed(2)})/3.15),across=vUpward.z<-.9?vPut.x:atan(vPut.z,vPut.x-${row.end.toFixed(1)})*9.;
         within_=(.50+.95*smoothstep(.05,.85,tall))*(1.-.62*hLine(across/1.15,.035))*(.82+.36*hHash(vec3(floor(across/1.15),floor(vPut.y/3.15),2.)));}
+      bool ledge_=ownLedge(vPut);
+      if(ledge_)diffuseColor.rgb=vec3(.40,.355,.29)*(.86+.20*hCloud(vPut*vec3(1.3,1.,1.3))+.10*hCloud(vPut*9.));
       if(window_)diffuseColor.rgb=mix(vec3(.045,.066,.075),diffuseColor.rgb,lit_);
       vec3 dome_=IS(.1765)?diffuseColor.rgb*vec3(1.5,1.15,.85)*evening*(.35+2.3*exp(-max(0.,vPut.y-18.2)*.75)):vec3(0.); // washed from the cornice below
       float white=whiteness*smoothstep(.35,.85,vUpward.y)*smoothstep(.25,.8,vLight.a);
@@ -76,6 +106,7 @@ function surface(level, snow) {
       .replace('float roughnessFactor=vFinish.y;', 'float roughnessFactor=clamp(vFinish.y+shine+.3*white,.05,1.);')
       .replace('totalEmissiveRadiance+=vColor*vFinish.z*glowLevel;', 'totalEmissiveRadiance+=vColor*vFinish.z*(window_?lit_*(room_?1.15*within_:.92):.10+.98*evening)+dome_;')
       .replace('#include <aomap_fragment>', `float open_=vPut.y<-.8?max(vLight.a,.62):clamp(vLight.a,IS(.9608)||IS(.9686)&&vUpward.y<.995||vPut.z>16.5?.5:0.,1.); // the sun reaches the bottom of the water
+      if(ledge_)open_=.8;
       reflectedLight.indirectDiffuse*=.10+.98*open_;
       reflectedLight.indirectSpecular*=.12+.88*open_;
       reflectedLight.directDiffuse*=smoothstep(.02,.24,open_);
@@ -93,7 +124,10 @@ function clear() {
   m.customProgramCacheKey = () => key + '-pane'
   m.onBeforeCompile = (shader, renderer) => {
     prepare(shader, renderer)
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `float slant=1.-abs(dot(normal,normalize(vViewPosition)));
+    Object.assign(shader.uniforms, carve)
+    shader.vertexShader = 'varying vec3 vPut;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPut=position;')
+    shader.fragmentShader = carving + 'varying vec3 vPut;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', `if(ownRoom(vPut))discard;
+      float slant=1.-abs(dot(normal,normalize(vViewPosition)));
       diffuseColor.a=.07+.62*pow(slant,3.);
       #include <opaque_fragment>`)
   }
@@ -240,16 +274,16 @@ export function hotel(town, g, outside) {
   outside.add(root, k.root)
   for (const key of ['solid', 'unlit', 'hot', 'signs']) k[key] = town[key]
   const evening = { value: 0 }, own = { time: { value: 0 }, night: { value: 0 }, evening, mirrored: { value: 0 }, zenith: { value: new T.Color() } }
-  const skin = surface(evening, town.snow), piece = (name, material = skin, order) => {
+  const skin = surface(evening, town.snow), walls = surface(evening, town.snow, carve), piece = (name, material = skin, order) => {
     const mesh = new T.Mesh(richGeometry('hotel-' + name), material)
     mesh.name = 'hotel-' + name
     if (!mesh.geometry.attributes.light) mesh.geometry.setAttribute('light', new T.BufferAttribute(new Float32Array(mesh.geometry.attributes.position.count * 4).fill(.7), 4))
-    mesh.receiveShadow = material === skin
+    mesh.receiveShadow = material !== undefined && name !== 'glass'
     if (order) mesh.renderOrder = order
     root.add(mesh)
     return mesh
   }
-  const ground = piece('land'), low = piece('low'), house = piece('house'), yard = piece('yard'), glass = piece('glass', clear(), 4)
+  const ground = piece('land'), low = piece('low'), house = piece('house', walls), yard = piece('yard'), glass = piece('glass', clear(), 4)
   const leaf = foliage(town), green = greenery(), plants = new T.Mesh(giving(green, richUnion('hotel-green', green)), leaf), trees = new T.Mesh(richUnion('hotel-grove', grove()), foliage(town, evening)), night = hotelNight(root, own)
   const pond = water(mirror, own), basin = poolWater(own)
   pond.position.y = .085
@@ -361,14 +395,24 @@ if(along<.97&&guest.z*(1.-smoothstep(.55,.95,off))>fract(52.9829189*fract(dot(gl
   const leaves = plants.geometry.index
   return {
     root, floors, doors,
-    // For whoever looks out of a window: the house is round about, so it is not drawn.
+    // For whoever looks out of a window. From the ground floor the house is not drawn: it is round about. From a guest
+    // room it is, without that room.
     // stay: the guest room, whose own plants would else hang before the eye. shade: new shadows are about to be drawn,
     // and the house still throws its own.
     within(on, stay, shade) {
-      for (const o of [house, glass, wings, drapes, upside]) if (on || o !== upside) o.visible = !on
-      house.material = on ? ghost : skin
+      const gone = on && !stay
+      for (const o of [house, glass, wings, drapes, upside]) if (gone || o !== upside) o.visible = !gone
+      house.material = gone ? ghost : walls
+      carve.cell.value.w = 0
+      if (on && stay) {
+        const { u, v, up } = stay.house
+        carve.cell.value.set(u, v, floor + up, stay.areas ? 1 : 2)
+        const bay = Math.floor((u + stay.walls[1] - .1 - row.u0) / row.wide) // no further than the house itself: next to 501 stands the tower
+        if (stay.areas) { carve.reach.value.set(stay.walls[0] - (u + stay.walls[0] < row.u0 + .5 ? .1 : side), stay.walls[1] + side, front[stay.floor] + row.step * bay - v + .1, stay.H + .2); carve.panes.value.set(stay.glass ?? 5.35, stay.glass ?? 5.8, max(...stay.areas.map(a => a[3])) + .3) }
+        else { carve.reach.value.set(-side, brim.a, brim.b, stay.H + .2); carve.panes.value.set(bow.a, bow.b, bow.b + 1.5) }
+      }
       night.water.userData.gone = on
-      if (on && shade) house.visible = true
+      if (gone && shade) house.visible = true
       if (!on) plants.geometry.setIndex(leaves)
       else if (stay) {
         if (cleared?.stay !== stay) {

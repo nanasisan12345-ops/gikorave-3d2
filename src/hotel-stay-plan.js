@@ -103,8 +103,10 @@ export const stayOf = room => stays.find(s => s.room === room)
 export const toRoom = (s, x, y) => ({ x: x - s.mid[0], z: -(y - s.mid[1]) })
 export const fromRoom = (s, x, z) => ({ x: x + s.mid[0], y: s.mid[1] - z })
 export const dirOf = a => a + half
-// The balcony of a room with its plants, from the floor to above the head: what the room itself draws.
-export const balcony = (s, x, y, z) => z > -.6 && z < 2.6 && (s.areas ? x > s.walls[0] - .4 && x < s.walls[1] + .4 && y < s.eye[1] + 1.3 : x > -.5 && y > bow.back - .5 && (x / (bow.a + 1.9)) ** 2 + (max(0, y) / (bow.b + 1.9)) ** 2 < 1)
+// The balcony of a room with its plants, from the floor to above the head: what the room itself draws. The round
+// terrace is drawn larger by the house than by the room. brim: the half axes of its outer edge; side: the walls between two.
+export const brim = { a: bow.a + 3.1, b: bow.b + 3.6 }, side = .4
+export const balcony = (s, x, y, z) => z > -.6 && z < 2.6 && (s.areas ? x > s.walls[0] - side && x < s.walls[1] + side && y < s.eye[1] + 1.3 : x > -side && y > bow.back - .5 && (x / brim.a) ** 2 + (max(0, y) / brim.b) ** 2 < 1)
 export const toHouse = (s, x, y) => ({ u: x + s.house.u, v: y + s.house.v })
 
 // Where one may walk. `shut`: the paper doors of 204 are closed.

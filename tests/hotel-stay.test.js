@@ -164,3 +164,22 @@ test('a guest room is lighter than the ground floor', async () => {
     assert.ok(n > 8000 && n < 60000, s.id + ' ' + n)
   }
 })
+
+test('the cut for a guest room takes its whole terrace out of the house, and no piece of the next one', async () => {
+  const { edge, front, round, row, tower } = await import('../src/hotel-plan.js'), { balcony, brim, side, stays } = await import('../src/hotel-stay-plan.js')
+  // 204: the house draws the round terrace larger than the room does.
+  const bow = stays.find(s => s.id === '204'), rim = edge(2, round[2]).map(([u, v]) => [u, v])
+  assert.ok(rim.length)
+  for (let i = 0; i <= 24; i++) {
+    const t = Math.PI / 2 * i / 24, b = front[2] + row.step * (row.rooms - 1) - row.cv
+    assert.ok(balcony(bow, round[2] * Math.sin(t) * .999 + .001, b * Math.cos(t), 1), 'left standing at ' + t)
+  }
+  assert.ok(brim.a < round[1] && side < .5)
+  // The straight rooms: the wall between two terraces goes with the room, what lies behind it stays.
+  for (const s of stays.filter(s => s.areas)) {
+    assert.ok(balcony(s, s.walls[0] - .1, 8, 1) && balcony(s, s.walls[1] + .1, 8, 1) && !balcony(s, s.walls[1] + .6, 8, 1) && !balcony(s, 0, 8, -2) && !balcony(s, 0, 8, 3), s.id)
+    const bay = Math.floor((s.house.u + s.walls[1] - .1 - row.u0) / row.wide), reach = front[s.floor] + row.step * bay - s.house.v
+    assert.ok(bay >= 0 && bay < row.rooms && reach > Math.max(...s.areas.map(a => a[3])), s.id + ' reaches ' + reach)
+  }
+  assert.ok(tower.radius < 7.2)
+})
