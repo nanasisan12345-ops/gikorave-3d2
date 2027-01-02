@@ -11,11 +11,13 @@ const source = f => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8'
 
 test('the usual view comes first; the choice is kept for the next visit', () => {
   const eyes = createEyes()
-  assert.equal(eyes.on, false)
-  assert.equal(eyes.toggle(), true)
-  assert.equal(createEyes().on, true)
-  eyes.toggle()
-  assert.equal(createEyes().on, false)
+  assert.deepEqual([eyes.on, eyes.mode], [false, 'usual'])
+  eyes.choose('own')
+  assert.deepEqual([createEyes().on, createEyes().mode], [true, 'own'])
+  eyes.choose('fixed')
+  assert.deepEqual([createEyes().on, createEyes().mode], [false, 'fixed'])
+  eyes.choose('anything else')
+  assert.equal(createEyes().mode, 'usual')
 })
 
 test('walking and sitting are seen with one\'s own eyes; whatever shows the figure keeps the usual view', () => {
@@ -47,11 +49,15 @@ test('walls and furniture right before one\'s own eyes stay whole', () => {
   assert.match(source('art.js'), /if\(cutNear>\.5 && !isOrthographic && gl_FragCoord\.w>\.63\)/)
   const finish = source('hotel-finish.js')
   for (const line of finish.split('\n')) if (/length\(vViewPosition\)<[^;]*discard/.test(line) || /fin\.w>\.5/.test(line)) assert.match(line, /nearGoes>\.5&&/, line.trim().slice(0, 80))
-  assert.match(source('main.js'), /cutNear\.value = own \? 0 : 1/)
+  assert.match(source('main.js'), /cutNear\.value = own \|\| fixed\.on \? 0 : 1/)
 })
 
-test('a button and a key, in both languages', () => {
-  assert.match(source('index.html'), /<button id="ownView" data-icon="eye"/)
-  assert.match(source('main.js'), /KeyT: 'ownView'/)
-  for (const s of ['1人称に切り替え', '目のボタン', '目のボタン / T', '1人称で見る', '1人称で見る（T）', 'いつもの見え方に戻す', 'いつもの見え方に戻す（T）', 'いつもの見え方に戻しました', '1人称にしました。同じボタンで戻せます', '歩くときと座っているときに、1人称になります']) assert.notEqual(english(s), s)
+test('the view is chosen in the settings, in both languages, and nowhere else', () => {
+  const main = source('main.js')
+  assert.match(main, /display: viewHtml\(\) \+ picture\.html\(\)/)
+  assert.doesNotMatch(source('index.html') + main, /['"]ownView['"]/)
+  for (const s of ['見え方を変える（1人称・固定）', '設定の「画面」', '見え方', 'ふつう（後ろからついていく）', '1人称（自分の目の高さ）', '固定（画面は動かず、キャラだけ動く）', '変わるのは自分の画面だけです。自転車や泳ぎ、写真、ゲームの台などでは、その間だけ「ふつう」になります。']) {
+    assert.ok(main.includes(s), s)
+    assert.notEqual(english(s), s)
+  }
 })

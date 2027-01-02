@@ -91,6 +91,7 @@ import { atHand } from './at-hand.js'
 import { createSteering } from './steering.js'
 import { createFingers, stickOnScreen } from './touch.js'
 import { createEyes, lensOf, throughEyes } from './first-person.js'
+import { createFixed, stands } from './fixed-view.js'
 import { cutNear } from './art.js'
 import { pickSleeve } from './sleeves.js'
 import { station } from './station.js'
@@ -122,7 +123,7 @@ import { shopStaff } from './shop-staff.js'
 import { regular } from './regular.js'
 import { monachat } from './monachat.js'
 import { dayOf } from './market.js'
-import { places, destinations, destinationOf, harbor, island, Ground, roomAt, height, atLighthouseDoor, floorOf, inTunnel, isUnder, tunnel } from './town.js'
+import { places, destinations, destinationOf, harbor, island, Ground, roomAt, height, levelAt, atLighthouseDoor, floorOf, inTunnel, isUnder, tunnel } from './town.js'
 import { panorama } from './gallery.js'
 import { passengers } from './passengers.js'
 import { atmosphere } from './sky.js'
@@ -837,7 +838,7 @@ const photo = photoMode({
   renderer, scene, camera, player, toast, ground: () => ground,
   nearby: () => npcs.concat(onlineChat.nearby()),
   orders: studio.finding,
-  cancelInput() { keyboard.clear(); drag = null; if (ownNow) { lookThrough(false); follow(0) } },
+  cancelInput() { keyboard.clear(); drag = null; if (ownNow || fixed.on) { lookThrough(false); steadyNow = false; fixed.leave(); follow(0) } },
 })
 studio.shot.onclick = () => studio.take(photo.print)
 // Leave whatever is going on, wherever that is, and come back to it after the game.
@@ -1144,7 +1145,7 @@ $('options').onclick = () => {
       : '') +
       '<label>言語 / Language<select id="languageChoice" data-own><option value="ja">日本語</option><option value="en">English</option></select></label>' +
       '<label>操作ガイド<input type="checkbox" id="guide"' + (!$('tips').hidden ? ' checked' : '') + '></label>' + (phone ? '<label>スティックで歩く<input type="checkbox" id="stickChoice"' + (stickView.on ? ' checked' : '') + '></label><small>画面の左半分をなぞると歩き、大きく倒すと早歩き。右半分をなぞると見回します。オフにすると、歩くのは地面のタップだけになります。</small>' : '') + '<button id="showUpdates">更新情報</button>',
-    display: picture.html() + '<section id="viewSettings"></section>',
+    display: viewHtml() + picture.html() + '<section id="viewSettings"></section>',
     sound: volume('master', '音楽の音量', music.volume) + volume('ambient', '環境音の音量', music.ambientVolume) +
       '<label>海岸で波音を流す<input type="checkbox" id="waves"' + (wavesEnabled ? ' checked' : '') + '></label>' + '<label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound"' + (fountainEnabled ? ' checked' : '') + '></label>' + '<label>時計塔の鐘・夕方のチャイム<input type="checkbox" id="bells"' + (bells ? ' checked' : '') + '></label>' +
       '<small>ピアノ音源 <a href="piano/CREDITS.txt" target="_blank" rel="noopener">Salamander Grand Piano</a> ／ Alexander Holm（<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>）</small>',
@@ -1175,6 +1176,7 @@ $('options').onclick = () => {
   $('languageChoice').value = language()
   $('languageChoice').onchange = e => { setLanguage(e.target.value); otherLanguage(); townNews.redraw(); onlineChat.words.ask() }
   view.mount($('viewSettings'))
+  $('viewChoice').onchange = e => chooseView(e.target.value)
   showTowerTime()
   showHour()
   mountAI()
@@ -1246,7 +1248,7 @@ $('help').onclick = () => {
       ['早歩き', phone ? 'スティックを大きく倒す' : 'Shift ＋ 移動'],
       ['自転車', '噴水広場の駐輪場で E またはボタン。B でベル、X で降りる。降りた場所にしばらく残り、また乗れる'],
       ['視点を回す', 'ドラッグ / Q・R'],
-      ['1人称に切り替え', phone ? '目のボタン' : '目のボタン / T'],
+      ['見え方を変える（1人称・固定）', '設定の「画面」'],
       ['ズーム', 'ホイール'],
       ['発言 / 閉じる', 'Enter / Esc'],
       ['近くの席に座る・立つ', 'C'],
@@ -2124,7 +2126,7 @@ const clap = clapButton({ unit: () => sing.clapping(), clock: () => time, busy: 
 arena.onFinish = race => { const t = paidFor('hurdles', race); return t && '　' + t }
 // After the signal the runner keeps to the lane; the visitor only has to leap.
 arena.onStart = lane => { path = [{ x: finishLine - 1.6, z: laneAt(lane) }] }
-const actions = { KeyE: 'door', KeyG: 'gesture', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help', KeyP: 'photo', KeyB: 'bikeBell', KeyX: 'bikeOff', KeyT: 'ownView' }
+const actions = { KeyE: 'door', KeyG: 'gesture', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help', KeyP: 'photo', KeyB: 'bikeBell', KeyX: 'bikeOff' }
 window.addEventListener('keydown', (e) => {
   if (e.isComposing || modal.open) return
   if (photo.active()) return photo.key(e)
@@ -2470,7 +2472,7 @@ if (phone) fingers = createFingers({
   walks: () => stickView.on && walksFree(),
   closer: () => playing && !scope && !stars.looking() && !player.gallery && !busyTable(),
   look: lookAround,
-  zoom(by) { if (!ownNow) zoom = T.MathUtils.clamp(zoom * by, 3.6, 17) },
+  zoom(by) { if (!ownNow && !fixed.on) zoom = T.MathUtils.clamp(zoom * by, 3.6, 17) },
   tap(x, y) { if (playing) { clickWalk(x, y); openedOnRelease = modal.open } },
 })
 const byFinger = e => fingers && e.pointerType === 'touch'
@@ -2482,6 +2484,8 @@ function lookAround(dx, dy) {
   else if (player.gallery) {
     const speed = camera.fov * Math.PI / 180 / innerHeight
     gallery.turn(dx * speed, -dy * speed)
+  } else if (fixed.on) {
+    // The picture stands still.
   } else if (ownNow) {
     yaw -= dx * .006
     eyes.tilt(eyes.pitch + dy * .004)
@@ -2535,6 +2539,7 @@ canvas.onpointermove = (e) => {
       drag.y = e.clientY
       return
     }
+    if (fixed.on) return
     yaw = drag.yaw - dx * 0.006
     if (ownNow) return eyes.tilt(drag.tilt + dy * .004)
     pitch = T.MathUtils.clamp(drag.pitch + dy * 0.004, player.swim===2?-.72:0.06, 0.975)
@@ -2560,7 +2565,7 @@ canvas.onwheel = (e) => {
   if(scope){scope.scale=T.MathUtils.clamp(scope.scale+e.deltaY*.018,12,70);return}
   if (stars.looking()) return stars.wheel(e.deltaY)
   if (player.gallery) return gallery.zoom(Math.exp(e.deltaY * .0016))
-  if (!ownNow) zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.006, 3.6, 17)
+  if (!ownNow && !fixed.on) zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.006, 3.6, 17)
 }
 const held = (a, b) => Number(keyboard.has(a) || keyboard.has(b))
 const steer = createSteering()
@@ -2586,7 +2591,7 @@ function walk(dt) {
     if (horizontal || vertical) gallery.turn(horizontal * dt * 1.28, vertical * dt * .65)
     return
   }
-  yaw += (held('KeyQ') - held('KeyR')) * dt * 1.95
+  if (!fixed.on) yaw += (held('KeyQ') - held('KeyR')) * dt * 1.95
   if (cruise.busy || seaside.busy || rod.held()) return
   // On the second saddle one looks around; the one in front steers.
   if (player.behind) {
@@ -2657,14 +2662,15 @@ function walk(dt) {
   ring.scale.setScalar(1+.14*Math.sin(time*6))
   ring.visible = path.length > 0
 }
-// The usual view from behind, or one's own eyes (first-person.js): chosen with a button or T. Wherever the figure
-// itself is to be seen, and at everything with a lens of its own, the usual view comes back for that while.
+// The usual view from behind, one's own eyes (first-person.js) or cameras that stand still (fixed-view.js): chosen
+// in the settings. At everything with a lens of its own the usual view comes back for that while.
 const eyes = createEyes(), baseLens = camera.fov
-let ownNow = false, satOn = null
+let ownNow = false, satOn = null, steadyNow = false
+const fixed = createFixed()
 function lookThrough(own) {
   const leaving = ownNow && !own
   if (own !== ownNow) { ownNow = own; cut = true; eyes.straight() }
-  cutNear.value = own ? 0 : 1
+  cutNear.value = own || fixed.on ? 0 : 1
   const fov = own ? lensOf(camera.aspect) : baseLens
   if (own || leaving) { if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix() } }
   camera.close = own ? .5 : undefined
@@ -2674,20 +2680,16 @@ function lookThrough(own) {
   if (seat && seat !== satOn && Number.isFinite(seat.slot?.dir)) { yaw = seat.slot.dir + Math.PI; eyes.straight(); cut = true }
   satOn = seat
 }
-const ownEyes = () => eyes.on && playing && !studyCamera && !scope && !photo.active() && !busyTable() && !film.active && !sing.active && !cruise.busy && !seaside.busy && !rod.held() && !running.racing() && throughEyes(player)
-function showView() {
-  const button = $('ownView'), label = eyes.on ? 'いつもの見え方に戻す' : '1人称で見る'
-  button.setAttribute('aria-pressed', eyes.on)
-  button.classList.toggle('on', eyes.on)
-  button.setAttribute('aria-label', label)
-  button.title = label + '（T）'
+const onFoot = () => playing && !studyCamera && !scope && !photo.active() && !busyTable() && !film.active && !sing.active && !cruise.busy && !seaside.busy && !rod.held() && !running.racing()
+const ownEyes = () => eyes.on && onFoot() && throughEyes(player), steadyEyes = () => eyes.mode === 'fixed' && !inside?.keeper && onFoot() && stands(player)
+const viewNames = { usual: 'ふつう（後ろからついていく）', own: '1人称（自分の目の高さ）', fixed: '固定（画面は動かず、キャラだけ動く）' }
+const viewHtml = () => '<label>見え方<select id="viewChoice">' + Object.entries(viewNames).map(([id, name]) => `<option value="${id}"${id === eyes.mode ? ' selected' : ''}>${name}</option>`).join('') +
+  '</select></label><small>変わるのは自分の画面だけです。自転車や泳ぎ、写真、ゲームの台などでは、その間だけ「ふつう」になります。</small>'
+function chooseView(mode) {
+  eyes.choose(mode)
+  fixed.leave()
+  cut = true
 }
-$('ownView').onclick = () => {
-  eyes.toggle()
-  showView()
-  toast(!eyes.on ? 'いつもの見え方に戻しました' : ownEyes() ? '1人称にしました。同じボタンで戻せます' : '歩くときと座っているときに、1人称になります', true)
-}
-showView()
 const eye = new T.Vector3(),
   look = new T.Vector3()
 const resolveCamera = createOrbit()
@@ -2700,7 +2702,7 @@ function shownView(dt) {
 function follow(dt) {
   const jumped = cut, { yaw, pitch, zoom } = shownView(dt)
   // A telescope or the lookout may give back the wider lens of one's own eyes.
-  if (!ownNow && camera.fov !== baseLens) { camera.fov = baseLens; camera.updateProjectionMatrix() }
+  if (!ownNow && !fixed.on && camera.fov !== baseLens) { camera.fov = baseLens; camera.updateProjectionMatrix() }
   if (film.frame(camera, dt) || sing.frame(camera, dt)) return
   if (player.activity?.kind==='wheel' && player.seat?.slot.ride) {
     if (!wheelOverview) {
@@ -2753,6 +2755,10 @@ function follow(dt) {
   const { x, y, z } = sight.aim(at.x, (sy ?? (player.seat ? height(at.x, at.z) : bathing() ? swimY(1,at.x,at.z) : floorOf(player))) + (player.seat?.y || 0), at.z, dt,
     (x, z) => bathing() ? inPool(x,z,.1) : ground.can(x, z, .2, isUnder(player)))
   if (ownNow) return eyes.place(camera, { x, y, z, yaw, sitting: !!player.seat || player.action === 'sit' }, dt, jumped)
+  if (steadyNow) {
+    if (jumped) fixed.leave()
+    if (fixed.frame(camera, { ground, inside, at: { x: at.x, y: y - (player.seat?.y || 0), z: at.z, under: isUnder(player) }, level: levelAt, tall: camera.aspect < .8 }, dt)) return
+  }
   // By the pool the camera lies down and gets up more slowly than the guest (camera.js).
   const weight = player.seat?.slot.recline ? player.seat.weight : 0
   if (player.seat?.slot.recline) bed = player.seat.slot.roofs ?? null
@@ -2939,6 +2945,7 @@ function updateResidents(dt) {
     chat.tick(time)
   }
 }
+const uncut = [], dark = new T.Color('#231d33')
 let last = performance.now()
 function loop(now) {
   const elapsed = Math.max(0.0001, (now - last) / 1000)
@@ -2997,6 +3004,8 @@ function loop(now) {
     refreshClock(clock.mode === 'auto' ? 15 : 90, realNow)
   }
   advanceResidents(elapsed, updateResidents)
+  steadyNow = steadyEyes()
+  if (!steadyNow) fixed.leave()
   lookThrough(ownEyes())
   if (studyCamera) studyCamera()
   else if (photo.active()) photo.update(elapsed)
@@ -3004,7 +3013,7 @@ function loop(now) {
   else if (player.gallery) gallery.render()
   else if (!busyTable()) {
     follow(elapsed)
-    tipsy.camera(camera, time)
+    if (!fixed.on) tipsy.camera(camera, time)
     if (!inside) rod.camera(camera)
   }
   updateSound(elapsed)
@@ -3038,6 +3047,7 @@ function loop(now) {
   if (stars.tick(time, elapsed, { base: camera, playing })) nearest = null
   const lens = byFire ? fire.camera : stars.camera && !photo.active() ? stars.camera : matches.active() ? matches.camera : shogi.active() ? shogi.camera : games.active() ? games.camera : watching ? jukeShot.camera : pouring ? glasses.camera : camera
   lens.updateMatrixWorld(true)
+  camera.away = lens === camera ? fixed.away : 0
   actors.forEach((p, i) => visuals[i].update(lens, time, beat, labels, ground, playing, person))
   cardRoom.tick(inside, [lens, time, beat, labels, ground, playing, player])
   bowlingHall.tick(inside, [lens, time, beat, labels, ground, playing, player])
@@ -3116,7 +3126,10 @@ function loop(now) {
   // A camera of the town sends a dozen pictures a second; in between the last one stays.
   if (!spy || spy.due) {
     spy?.before?.()
+    const cutaway = lens === camera && fixed.cut(!!inside?.open), behind = scene.background
+    if (cutaway) { renderer.clippingPlanes = cutaway; if (!inside.open) { scene.background = dark; sky.dome.visible = false } }
     renderer.render(lens === stars.camera && stars.scene || scene, lens)
+    if (cutaway) { renderer.clippingPlanes = uncut; scene.background = behind; sky.dome.visible = true }
     spy?.drawn()
   }
   requestAnimationFrame(loop)

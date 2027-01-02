@@ -446,6 +446,7 @@ export function atmosphere(scene, k, models) {
       uniforms.wind.value = value.wind
       uniforms.haze.value = Math.min(1, value.haze * 15)
     },
+    dome: sky,
     // The side of the shadow map. 0 leaves the shadows of the sun out.
     shadows(size) {
       sun.castShadow = size > 0

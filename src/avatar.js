@@ -617,14 +617,14 @@ export function makeVisual(person, scene, visibility) {
         (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : metroY ?? (!seat && !shot?.visitor && isUnder(person) ? tunnel.level : footHeight(x, z))) +
         (person.clerk && !seat && ground.platformHeight ? ground.platformHeight + 0.02 : 0)
       const distance = Math.hypot(camera.position.x - x, camera.position.z - z, camera.position.y - y)
-      const me = person === player
+      const me = person === player, seen = distance - (camera.away ?? 0)
       const dt = previous === undefined ? 1 : Math.min(0.1, time - previous)
       previous = time
       const separate = (person.room === 'inside') !== (player.room === 'inside')
       const excluded = person.hidden || separate
       const range = visibility.settings
       const alpha = me ? 1 : excluded ? 0 :
-        fadeRange(bodyRange, distance, viewDistance(range, person, player, visibility.scale), dt)
+        fadeRange(bodyRange, seen, viewDistance(range, person, player, visibility.scale), dt)
       if (excluded) bodyRange.alpha = 0
       mesh.visible = camera.table ? !!person.tablePiece && !camera.compact :
         alpha > 0 && !person.unseen && (me ? !person.gallery && !camera.scope : distance > (camera.close ?? (shot ? 0.9 : 2.2)))
@@ -828,9 +828,9 @@ export function makeVisual(person, scene, visibility) {
         shade.position.set(x + on * Math.sin(a), wheels.y + .03 + (on - back) * Math.tan(climb), z + on * Math.cos(a))
         shade.rotation.set(-Math.PI / 2 - climb, a, 0, 'YXZ')
       } else shade.rotation.order = shade.rotation.order === 'YXZ' ? 'XYZ' : shade.rotation.order
-      const labelDistance = nameDistance(camera.position, person, player, distance)
+      const labelDistance = nameDistance(camera.position, person, player, distance) - (camera.away ?? 0)
       const nameAlpha = me ? 1 : fadeRange(nameRange, labelDistance, range.name * visibility.scale, dt) * alpha
-      const bubbleAlpha = me ? 1 : fadeRange(bubbleRange, distance, range.bubble * visibility.scale, dt) * alpha
+      const bubbleAlpha = me ? 1 : fadeRange(bubbleRange, seen, range.bubble * visibility.scale, dt) * alpha
       if (person.stand || (camera.scope && me) || !playing || (!nameAlpha && !(talking && bubbleAlpha)) || mat.opacity < 0.34 || (!me && alpha<.22)) return
       const type = lookOf(person)
       const row = Math.min(person.outfit?.[0] ? 3 : 224, headRow(type, portrait(type, false, false).image)) +

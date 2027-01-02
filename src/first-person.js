@@ -4,6 +4,8 @@ const key = 'gikorave.view.v1'
 const read = () => { try { return localStorage.getItem(key) } catch { return null } }
 const write = v => { try { localStorage.setItem(key, v) } catch {} }
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+// What can be chosen in the settings, the usual view first. 'fixed' is fixed-view.js.
+export const views = ['usual', 'own', 'fixed']
 // Above the floor, and above the floor below a seat. `most`: how far up or down one can look.
 export const eyeHeight = { stand: 1.3, sit: 1.02 }, most = 1.25, level = .04
 
@@ -18,11 +20,12 @@ export function throughEyes(player) {
 export const lensOf = aspect => aspect < 1 ? 74 : 60
 
 export function createEyes() {
-  let on = read() === 'own', want = level, shown = level, high = eyeHeight.stand
+  let mode = views.includes(read()) ? read() : views[0], want = level, shown = level, high = eyeHeight.stand
   return {
-    get on() { return on },
+    get on() { return mode === 'own' },
+    get mode() { return mode },
     get pitch() { return want },
-    toggle() { on = !on; write(on ? 'own' : 'usual'); want = shown = level; return on },
+    choose(v) { mode = views.includes(v) ? v : views[0]; write(mode); want = shown = level },
     // Down is positive, as in the usual view.
     tilt(to) { want = clamp(to, -most, most) },
     straight() { want = shown = level },

@@ -1,7 +1,7 @@
 import { Vector3, MathUtils } from 'three'
 import { levelAt } from './town.js'
 
-function clearance(ground, origin, eye, ignore) {
+export function clearance(ground, origin, eye, ignore) {
   let fraction = ground.obstruct(origin, eye, origin.x>23 && origin.x<43 ? .42 : .26, true, ignore)
   // Also stop short of the hillside and the top of the stairs.
   const steps = Math.ceil(eye.distanceTo(origin) / 0.32)
