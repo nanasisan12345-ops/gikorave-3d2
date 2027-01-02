@@ -112,7 +112,7 @@ test('the shore goes round the point for swimmers and for the water that is draw
 })
 
 test('the garden has a chat of its own, and bicycles keep to the drive', () => {
-  assert.equal(areaName(areaOf('sea', spots.pool.x, spots.pool.z)), '海のホテル')
+  assert.equal(areaName(areaOf('sea', spots.pool.x, spots.pool.z)), 'ギコシーサイドホテル')
   assert.equal(areaOf('sea', 20, 40), 'sea')
   const drive = toTown(...portPoint(1, 1.5))
   assert.ok(rideable(drive))
@@ -131,7 +131,7 @@ test('the whole garden lies within what the server accepts, and sees the firewor
 
 test('the house weighs little enough for a phone and stands simple in the distance', async () => {
   const size = async name => (await loadModel('hotel-' + name)).reduce((n, p) => n + p.indices.length / 3, 0)
-  const names = richNames.filter(n => n.startsWith('hotel-') && !n.startsWith('hotel-in-'))
+  const names = richNames.filter(n => n.startsWith('hotel-') && !/^hotel-(in|stay)-/.test(n))
   assert.equal(names.length, 11)
   assert.ok(await size('house') < 45000)
   assert.ok(await size('low') < 8000)

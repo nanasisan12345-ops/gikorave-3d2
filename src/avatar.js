@@ -18,7 +18,7 @@ import { characters } from './characters.js'
 import { aaHead } from './aa.js'
 import { details } from './details.js'
 import { loungeSurface } from './recline.js'
-import { dress, hatted } from './outfit.js'
+import { bathing, dress, hatted } from './outfit.js'
 import { outfitArt } from './outfit-art.js'
 import { wear } from './wear-art.js'
 import { regularLook } from './regular-look.js'
@@ -459,6 +459,8 @@ function animatedPortrait(person, distant = false, high = 224) {
     last = -Infinity,
     view
   const draw = (time, frame, side, talk, back, motion) => {
+    // The keeper keeps the suit on, whatever the water is like.
+    const outfit = person.seat?.slot.kind === '専用の湯' && !person.robe ? bathing(person.outfit) : person.outfit
     const resting = motion.dancing || motion.gesture || motion.drink || motion.rod
       ? null
       : motion.recline === 1
@@ -466,7 +468,7 @@ function animatedPortrait(person, distant = false, high = 224) {
         : motion.sitting === 1
           ? 'sit'
           : null
-    const id = [lookOf(person), frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.rod, motion.grip?.arm, motion.flush, Math.round((motion.hic || 0) * 6), motion.hic && motion.turned, person.outfit, person.outfit && wear.ready, person.photo?.face, motion.ride && motion.still && motion.ride.key].join('-')
+    const id = [lookOf(person), frame, side, talk, back, resting, motion.still, motion.watching, motion.bag, motion.swim, motion.rod, motion.grip?.arm, motion.flush, Math.round((motion.hic || 0) * 6), motion.hic && motion.turned, outfit, outfit && wear.ready, person.photo?.face, motion.ride && motion.still && motion.ride.key].join('-')
     // Breathing is handled by the mesh. Reuse the still pose between expressions.
     if (!motion.keys && !motion.balance && motion.rod !== 2 && (resting || motion.still) && view === id) return tex
     if (!tex) {
@@ -475,7 +477,7 @@ function animatedPortrait(person, distant = false, high = 224) {
       tex.minFilter = T.LinearFilter
     }
     if ((!distant && id !== view) || time - last >= 1 / (distant ? 9 : person.npc ? 24 : 48) || time < last) {
-      drawFigure(tex.image.getContext('2d'), lookOf(person), frame, side, talk, back, motion, person.outfit, person.photo?.face)
+      drawFigure(tex.image.getContext('2d'), lookOf(person), frame, side, talk, back, motion, outfit, person.photo?.face)
       tex.needsUpdate = true
       last = time
       view = id

@@ -1,6 +1,17 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['ギコシーサイドホテル、客室4室がオープン', [
+    '海のホテルの名前が「ギコシーサイドホテル」に決まりました',
+    '202 船長室、204 海辺の和室、301 絵かきの部屋、501 夕なぎスイートに入れます。どのお部屋も無料です',
+    '1階の受付で鍵を受け取って、エレベーターで上がってください',
+    '窓の外は本物の街の景色で、昼・夕方・夜で変わります。501号室のテラスには丸いお風呂があります',
+  ]], en: ['Giko Seaside Hotel opens four rooms', [
+    'The Hotel by the Sea now has a name: Giko Seaside Hotel',
+    'Visit 202 Captain\'s Cabin, 204 Seaside Tatami Room, 301 Painter\'s Room and 501 Evening Calm Suite. Every room is free',
+    'Get a key at the front desk on the ground floor, then take the elevator',
+    'The windows show the real town by day, at dusk and at night. Room 501 has a round bath on its terrace',
+  ]] },
   { date: '2027-01-02', ja: ['街を軽くしました', [
     '見た目はそのままで、使うメモリーを大きく減らしました。スマホでゲームセンターに入ると落ちる問題への対策です',
     '設定の「画面」で、画質を「きれい・ふつう・軽い」から選べます',

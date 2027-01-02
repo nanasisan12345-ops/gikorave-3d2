@@ -1332,7 +1332,7 @@ test('all stores have a menu, an activity, the bath or the studio controls',asyn
 })
 
 test('the north street and physical wings connect the spawn to all room exits',async()=>{
-  const {rooms,streetExit,neighbors,wings,cinemaFirst,cinemaRooms}=await import('../src/room-list.js')
+  const {rooms,streetExit,neighbors,wings,cinemaFirst,cinemaRooms,hotelRoom,isStay}=await import('../src/room-list.js')
   const {northStreet}=await import('../src/north.js')
   const root=new T.Group(),layout=new Ground(),models=new Kit(root)
   const core=town(models,layout,root)
@@ -1369,6 +1369,8 @@ test('the north street and physical wings connect the spawn to all room exits',a
   for(const [i,list] of Object.entries(neighbors))for(const n of list)assert(neighbors[n].includes(+i)||+i===28||n===28,i+' and '+n)
   // The five film rooms open from the lobby of 星空シネマ.
   for(let i=cinemaFirst;i<cinemaFirst+cinemaRooms;i++){assert.equal(streetExit(i,layout.doors).name,'星空シネマ');reachable.add(i)}
+  // The guest rooms of the hotel are reached by its lifts.
+  for(const {i} of rooms)if(isStay(i)){assert(reachable.has(hotelRoom));assert.equal(streetExit(i,layout.doors).index,hotelRoom);reachable.add(i)}
   for(const {name,i} of rooms){
     const exit=streetExit(i,layout.doors)
     assert(reachable.has(i) && exit && layout.can(exit.x,exit.z),name)

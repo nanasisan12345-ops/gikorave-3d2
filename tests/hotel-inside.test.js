@@ -27,9 +27,9 @@ const spot = (u, v) => { const p = plan.toRoom(u, v); return { x: p.x, z: p.z - 
 
 test('the ground floor is room 41, and its doors, lifts and seats can be walked to', () => {
   assert.equal(hotelRoom, 41)
-  assert.equal(rooms[41].name, '海のホテル 1階')
+  assert.equal(rooms[41].name, 'ギコシーサイドホテル 1階')
   assert.ok(g.can(start.x, start.z))
-  assert.deepEqual(room.links.map(l => l.label), ['外に出る', 'テラスに出る', '庭とプールに出る', 'エレベーターを呼ぶ', 'エレベーターを呼ぶ'])
+  assert.deepEqual(room.links.map(l => l.label), ['外に出る', 'テラスに出る', '庭とプールに出る', '部屋の鍵を受け取る', 'エレベーターを呼ぶ', 'エレベーターを呼ぶ'])
   for (const l of room.links) { assert.ok(g.can(l.x, l.z), 'stand at ' + l.label); assert.ok(reach(start, l), 'walk to ' + l.label); assert.ok(reach(l, start), 'and back from ' + l.label) }
   assert.equal(g.seats.length, plan.seats.length)
   for (const s of g.seats) { assert.ok(g.can(s.x, s.z), s.kind + ' ' + [s.x, s.z]); assert.ok(reach(start, s), s.kind + ' ' + [s.x, s.z]) }
@@ -88,7 +88,7 @@ test('the same doors stand outside, and whoever leaves stands on the terrace', (
   town(k, yard, root)
   southStreet(k, yard, root)
   const { doors } = hotel(k, yard, root)
-  assert.deepEqual(doors.map(d => d.name), ['海のホテル', '海のホテル テラスの扉', '海のホテル 庭の扉'])
+  assert.deepEqual(doors.map(d => d.name), ['ギコシーサイドホテル', 'ギコシーサイドホテル テラスの扉', 'ギコシーサイドホテル 庭の扉'])
   assert.equal(doors[0].index, 41)
   for (const d of doors) {
     assert.ok(yard.can(d.x, d.z), d.name)
@@ -129,7 +129,7 @@ test('five people work here, each where the work is, and orders are taken beside
 test('everything here has an English of its own', async () => {
   const { learn, english } = await import('../src/english.js')
   learn((await import('../src/english-town.js')).default)
-  const all = [rooms[41].name, ...room.links.map(l => l.label), 'ホテルの中へ', '2階から上のお部屋は、いま準備中です', ...plan.seats.map(s => s.kind), ...crews[41].flatMap(c => [c.name, c.line]), 'トーマ']
+  const all = [rooms[41].name, ...room.links.map(l => l.label), 'ホテルの中へ', 'ほかのお部屋は、いま準備中です', ...plan.seats.map(s => s.kind), ...crews[41].flatMap(c => [c.name, c.line]), 'トーマ']
   for (const n of ['ホテルのレストラン', 'ホテルのバー']) all.push(n, ...menus[n].map(m => m[0]))
   for (const [name, , what] of cellar.ホテルのバー) all.push(name, what)
   for (const t of all) assert.doesNotMatch(english(t), /[ぁ-んァ-ヶ一-龠]/, t)

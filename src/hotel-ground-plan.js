@@ -82,8 +82,8 @@ export const shelves = Array.from({ length: 5 }, (_, i) => { const t = half - .1
 const doorOut = 7.1
 export const exits = {
   front: { u: 4.0 * cos(lobby.door), v: 4.0 * sin(lobby.door), a: lobby.door + PI, at: [doorOut * cos(lobby.door), doorOut * sin(lobby.door)], out: lobby.door },
-  terrace: { u: 4.85, v: 2.45, a: -half, at: [4.85, 4.15], out: half, label: 'テラスに出る', name: '海のホテル テラスの扉' },
-  garden: { u: ell(.42, .75)[0], v: ell(.42, .75)[1], a: half - .42 + PI, at: ell(.42, -1.2), out: half - .42, label: '庭とプールに出る', name: '海のホテル 庭の扉' },
+  terrace: { u: 4.85, v: 2.45, a: -half, at: [4.85, 4.15], out: half, label: 'テラスに出る', name: 'ギコシーサイドホテル テラスの扉' },
+  garden: { u: ell(.42, .75)[0], v: ell(.42, .75)[1], a: half - .42 + PI, at: ell(.42, -1.2), out: half - .42, label: '庭とプールに出る', name: 'ギコシーサイドホテル 庭の扉' },
 }
 export const terraceDoor = [4.2, 5.5], gardenDoor = .42
 

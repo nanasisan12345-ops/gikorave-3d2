@@ -1933,15 +1933,53 @@ GIKONET BBSを見る | Read GIKONET BBS
 「靴もボールも無料です。あいているレーンの、ボールの台の前へどうぞ」 | “Shoes and balls are free. Please go to the ball stand of any free lane.”
 小物を作る | Make crafts
 // ------------------------------------------------------------ the hotel by the sea
-海のホテル | Hotel by the Sea
-海のホテル 1階 | Hotel by the Sea: ground floor
-海のホテル テラスの扉 | Hotel by the Sea: terrace door
-海のホテル 庭の扉 | Hotel by the Sea: garden door
+ギコシーサイドホテル | Giko Seaside Hotel
+ギコシーサイドホテル 1階 | Giko Seaside Hotel: ground floor
+ギコシーサイドホテル テラスの扉 | Giko Seaside Hotel: terrace door
+ギコシーサイドホテル 庭の扉 | Giko Seaside Hotel: garden door
+202 船長室 | 202 Captain's Cabin
+204 海辺の和室 | 204 Seaside Tatami Room
+301 絵かきの部屋 | 301 Painter's Room
+501 夕なぎスイート | 501 Evening Calm Suite
+作り付けの寝台と海図の机。濃い木と紺の部屋。 | A built-in berth and a chart table, in dark wood and navy.
+窓に沿って曲がる縁側と、藍のこたつ。 | A veranda that curves along the windows, and an indigo kotatsu.
+大きな格子の窓と、描きかけの浜の絵。 | A great latticed window and an unfinished painting of the beach.
+2部屋ぶんの広さ。居間、寝室、テラスの丸い湯。 | As large as two rooms: living room, bedroom and a round bath on the terrace.
+部屋の鍵を受け取る | Get a room key
+部屋の鍵 | Room keys
+どのお部屋も無料です。鍵を受け取ると、エレベーターで先頭に出ます。 | Every room is free. The room whose key you take comes first in the elevator.
+鍵を返す | Return the key
+鍵を返しました | Key returned
+*の鍵を受け取りました | You have the key to $1
+エレベーター | Elevator
+エレベーターへ | To the elevator
+1階へ降りる | Down to the ground floor
+#階 | Floor $1
+ロビー | Lobby
+受付・レストラン・バー・庭 | Reception, restaurant, bar, garden
+ほかのお部屋は、いま準備中です | The other rooms are still being prepared
+灯りを消す | Turn off the lights
+灯りをつける | Turn on the lights
+寝台の幕を閉める | Close the berth curtain
+寝台の幕を開ける | Open the berth curtain
+障子を閉める | Close the paper doors
+障子を開ける | Open the paper doors
+船長の椅子 | Captain's chair
+窓辺の長いす | Window bench
+寝いす | Lounger
+寝床 | Futon
+ベッド | Bed
+こたつ | Kotatsu
+縁側のいす | Veranda chair
+丸いいす | Round chair
+画架のいす | Stool at the easel
+まるいソファー | Curved sofa
+食卓のいす | Dining chair
+専用の湯 | Private bath
 ホテルの中へ | Into the hotel
 テラスに出る | Go out to the terrace
 庭とプールに出る | Go out to the garden and the pool
 エレベーターを呼ぶ | Call the elevator
-2階から上のお部屋は、いま準備中です | The rooms on the upper floors are being prepared
 ホテルのレストラン | Hotel Restaurant
 ホテルのバー | Hotel Bar
 薪窯のマルゲリータ | Wood-fired Margherita
@@ -1963,11 +2001,11 @@ GIKONET BBSを見る | Read GIKONET BBS
 マルコ | Marco
 レイ | Rei
 トーマ | Toma
-いらっしゃいませ。お食事は左手のレストラン、お酒は奥のバーへどうぞ。お部屋は、いま準備中でございます。 | Welcome. The restaurant is on your left, and the bar is at the far end. The guest rooms are still being prepared.
+いらっしゃいませ。お食事は左手のレストラン、お酒は奥のバーへどうぞ。お部屋の鍵は、こちらでお渡しいたします。 | Welcome. The restaurant is on your left, and the bar is at the far end. I have the keys to the rooms right here.
 お好きなお席へどうぞ。窓の外は、夕方がいちばんきれいですよ。 | Please take any seat you like. The view from the window is at its best in the evening.
 薪の火は、ごきげんをうかがいながら使うんですよ。ピッツァ、いま焼けます。 | A wood fire has moods, and you have to humor it. The pizza will be ready in a moment.
 こんばんは。暖炉のそばも、カウンターも、夜どおし開いています。 | Good evening. The fireside and the counter are open all night long.
-海のホテルへようこそ。回転扉の中がロビー、奥がレストランとバーでございます。 | Welcome to the Hotel by the Sea. The lobby is through the revolving door, with the restaurant and the bar beyond it.
+ギコシーサイドホテルへようこそ。回転扉の中がロビー、奥がレストランとバーでございます。 | Welcome to the Giko Seaside Hotel. The lobby is through the revolving door, with the restaurant and the bar beyond it.
 ソファー | Sofa
 窓辺のいす | Window seat
 丸いボックス席 | Round booth

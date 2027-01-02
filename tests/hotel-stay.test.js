@@ -1,0 +1,140 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+
+const kept = new Map(), elements = {}
+globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k) }
+globalThis.Path2D = class { constructor() { return new Proxy(this, { get: () => () => {} }) } }
+globalThis.document = {
+  getElementById: id => elements[id] ??= {},
+  createElement: () => ({ setAttribute() {}, getContext: () => new Proxy({ createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }), measureText: t => ({ width: [...String(t)].length * 10 }) }, { get: (o, k) => o[k] ?? (() => {}), set: () => true }) }),
+}
+const { T } = await import('../src/art.js')
+const { originRoom } = await import('../src/origin-rooms.js')
+const { boundsFor, hotelRoom, isStay, rooms, streetExit } = await import('../src/room-list.js')
+const plan = await import('../src/hotel-stay-plan.js')
+const { roomView, views } = await import('../src/hotel-window.js')
+const { desk, lift, keyOf } = await import('../src/hotel-lift.js')
+const { bathing } = await import('../src/outfit.js')
+const { createOrbit } = await import('../src/camera.js')
+const { loadModel } = await import('../tools/model.mjs')
+
+const { stays } = plan
+const made = stays.map(s => { const room = originRoom(new T.Group(), rooms[s.room]); return { s, room, g: room.ground } })
+const reach = (g, from, p) => { const r = g.route(from, p), end = r.at(-1) ?? from; return Math.hypot(end.x - p.x, end.z - p.z) < .1 && r.every(q => g.can(q.x, q.z, .2)) }
+
+test('four guest rooms follow the ground floor in the list that the server reads too', () => {
+  assert.deepEqual(stays.map(s => s.room), [42, 43, 44, 45])
+  for (const s of stays) {
+    assert.equal(rooms[s.room].name, s.name)
+    assert.ok(isStay(s.room) && boundsFor('door' + (60 + s.room)))
+    assert.equal(streetExit(s.room, [{ index: hotelRoom, name: 'door' }])?.index, hotelRoom, 'whoever leaves stands before the hotel')
+  }
+  assert.ok(!isStay(hotelRoom) && !isStay(hotelRoom + 5))
+})
+
+test('every bed, chair, lamp and door can be walked to, with the paper doors open and closed', () => {
+  for (const { s, room, g } of made) for (const shut of s.id === '204' ? [false, true, false] : [false]) {
+    if (s.id === '204' && shut !== room.stay.state.shoji) { const link = room.links.find(l => l.label.includes('障子')); link.act({ again() {} }); assert.equal(room.stay.state.shoji, shut) }
+    const { start } = room
+    assert.ok(g.can(start.x, start.z), s.id + ' start')
+    assert.equal(g.seats.length, s.seats.length)
+    for (const q of [...g.seats, ...room.links]) { const name = [s.id, shut ? 'shut' : '', q.kind ?? q.label].join(' '); assert.ok(g.can(q.x, q.z), 'stand at ' + name); assert.ok(reach(g, start, q), 'walk to ' + name) }
+  }
+})
+
+test('nobody walks through the walls, the glass or a closed paper door', () => {
+  for (const { s, g } of made) {
+    const can = (x, y) => { const p = plan.toRoom(s, x, y); return g.can(p.x, p.z - 90) }
+    for (const [x, y] of [[s.walls[0] - .2, 2], [0, s.walls[2] - .2]]) assert.ok(!can(x, y), s.id + ' ' + [x, y])
+    if (s.glass) assert.ok(!can(-1.9, s.glass), s.id + ' glass')
+  }
+  const s = stays[1]
+  let closed = 0
+  for (let i = 0; i < plan.halves; i++) { const [x, y] = plan.oval(Math.PI / 2 * (i + .5) / plan.halves, plan.bow.deep); if (plan.onFloor(s, x, y, .2, false) && !plan.onFloor(s, x, y, .2, true)) closed++ }
+  assert.ok(closed >= 4, 'the doors close ' + closed + ' ways')
+})
+
+test('the eye stays below the ceiling and never far outside', () => {
+  const look = new T.Vector3(), eye = new T.Vector3()
+  for (const { s, room, g } of made) for (const q of [...g.seats, room.start]) for (let i = 0; i < 16; i++) for (const pitch of [.05, .5]) {
+    const yaw = i * Math.PI / 8, zoom = 5.4
+    look.set(q.x, 1.1, q.z)
+    eye.set(q.x + Math.sin(yaw) * zoom * Math.cos(pitch), 1.2 + zoom * Math.sin(pitch), q.z + Math.cos(yaw) * zoom * Math.cos(pitch))
+    eye.y = Math.min(eye.y, room.above(q.x, q.z, eye))
+    createOrbit()(g, look, eye, .016)
+    room.stay.rein(look, eye)
+    assert.ok(eye.y < 3.2 && eye.distanceTo(look) > .8, s.id)
+    const at = plan.fromRoom(s, eye.x, eye.z + 90)
+    if (s.areas && at.y < (s.glass ?? 5.3)) assert.ok(eye.y < s.H, s.id + ' below the ceiling')
+  }
+})
+
+test('each room has its own view of the real town, from its own height', () => {
+  const seen = new Set()
+  for (const s of stays) { const v = roomView(s); assert.ok(v.y > views[1].y + 3); seen.add([v.u, v.v, v.y].map(n => n.toFixed(1)).join()) }
+  assert.equal(seen.size, 4)
+})
+
+test('a key is kept, shown first in the lift, and can be given back', () => {
+  let html = '', went, down = 0, said
+  const io = { panel: (_, h) => { html = h }, modal: { close() {} }, toast: t => { said = t }, visit: r => { went = r }, lobby: () => down++ }
+  const press = dataset => elements.stayList.onclick({ target: { closest: () => ({ dataset }) } })
+  desk(io)
+  for (const s of stays) assert.ok(html.includes(s.name))
+  press({ stay: '301' })
+  assert.equal(keyOf()?.id, '301')
+  assert.match(said, /301/)
+  lift(io)
+  assert.ok(html.indexOf('data-stay="301"') < html.indexOf('data-stay="501"'), 'its own room comes first')
+  assert.ok(!html.includes('ロビー'), 'one is in the lobby already')
+  press({ stay: '204' })
+  assert.equal(went, 43)
+  lift(io, stays[0])
+  assert.ok(!html.includes('data-stay="202"') && html.includes('ロビー'))
+  press({ act: 'ground' })
+  assert.equal(down, 1)
+  desk(io)
+  press({ act: 'back' })
+  assert.equal(keyOf(), undefined)
+  kept.set('gikorave-3d2.hotel.key.v1', 'nonsense')
+  assert.equal(keyOf(), undefined)
+})
+
+test('the lamp goes out and on again, and a new visit finds the room as it should be', () => {
+  for (const { s, room } of made) {
+    const link = room.links.find(l => l.label.includes('灯り'))
+    link.act({ again() {} })
+    assert.equal(room.stay.state.lamp, false)
+    assert.equal(link.label, '灯りをつける')
+    originRoom(new T.Group(), rooms[s.room])
+    assert.equal(room.stay.state.lamp, true)
+  }
+})
+
+test('everybody finds a place: no seat is taken by whoever sits in the next one', () => {
+  for (const { s, g } of made) for (const [i, a] of g.seats.entries()) for (const b of g.seats.slice(i + 1)) if (!/ソファー/.test(a.kind + b.kind)) assert.ok(Math.hypot(a.center.x - b.center.x, a.center.z - b.center.z) >= .81, s.id + ' ' + a.kind + ' ' + b.kind)
+})
+
+test('one bathes without the clothes of the street', () => {
+  const s = stays[3]
+  assert.equal(s.seats.filter(q => q.bath).length, 3)
+  const own = [1, 0, 2, 1, 0, 0, 0, 0], suit = bathing(own)
+  assert.notDeepEqual(suit, own)
+  assert.deepEqual(own, [1, 0, 2, 1, 0, 0, 0, 0], 'what one wears is kept')
+})
+
+test('everything here has an English of its own', async () => {
+  const { learn, english } = await import('../src/english.js')
+  learn((await import('../src/english-town.js')).default)
+  const all = ['部屋の鍵', '部屋の鍵を受け取る', 'ロビー', '鍵を返す', '鍵を返しました', '鍵を受け取りました', 'どのお部屋も無料です。鍵を受け取ると、エレベーターで先頭に出ます。', 'ほかのお部屋は、いま準備中です', '受付・レストラン・バー・庭', '1階', '5階', 'エレベーター']
+  for (const { s, room } of made) all.push(s.name, s.about, s.name + 'の鍵を受け取りました', ...room.links.map(l => l.label), ...plan.things[s.id].flatMap(t => t.label), ...s.seats.flatMap(q => [q.kind, q.kind + 'に座る']))
+  for (const t of new Set(all)) if (t !== '鍵を受け取りました') assert.doesNotMatch(english(t), /[ぁ-んァ-ヶ一-龠]/, t)
+})
+
+test('a guest room is lighter than the ground floor', async () => {
+  for (const s of stays) {
+    let n = 0
+    for (const part of ['', '-soft', '-glass']) n += (await loadModel('hotel-stay-' + s.id + part)).reduce((a, p) => a + p.indices.length / 3, 0)
+    assert.ok(n > 8000 && n < 60000, s.id + ' ' + n)
+  }
+})

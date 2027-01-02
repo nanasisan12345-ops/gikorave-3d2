@@ -1,5 +1,6 @@
 // Stable door numbers, independent of the order in which the street is built.
 // Width and depth are also checked by the multiplayer Worker.
+import { stays } from './hotel-stay-plan.js'
 const plans=[
  ['囲炉裏',12,13,9],['宴会場',90,21,18],['開発局',16,8.6,13.8],
  ['学校 教室',9,13,12],['学校 国際科教室',12,15],['学校 体育館',6,17,18],
@@ -19,9 +20,12 @@ const plans=[
  // The bowling alley at the west end of the south street (src/bowling-plan.js).
  ['しおさいボウル',28,14,33],
  // Lobby, restaurant and lounge of the hotel on the southern headland (src/hotel-ground-plan.js).
- ['海のホテル 1階',73,40,18.8],
+ ['ギコシーサイドホテル 1階',73,40,18.8],
+ // Its guest rooms (src/hotel-stay-plan.js), reached by the lifts.
+ ...stays.map(s=>[s.name,s.seats.length,...s.size]),
 ]
 export const cinemaFirst=35,cinemaRooms=5,bowlingRoom=40,hotelRoom=41
+export const isStay=i=>i>hotelRoom&&i<=hotelRoom+stays.length
 export const isCinema=i=>i>=cinemaFirst&&i<cinemaFirst+cinemaRooms
 export const rooms=plans.map(([name,count,w=13,d=12],i)=>({name,count,w,d,i,id:'door'+(60+i)}))
 // Where the list of rooms says nothing.
@@ -39,7 +43,7 @@ export const wings={開発局:2,ラヂヲ局:21}
 const frontDoors=[0,1,2,7,7,5,7,7,8,28,28,28,12,13,13,15,13,17,17,19,20,21,21,21,21,21,21,2,28,29,30,0,29,33,15]
 export function streetExit(index,doors){
   if(isCinema(index))return doors.find(d=>d.name==='星空シネマ')
-  const entry=index===bowlingRoom||index===hotelRoom?index:frontDoors[index]
+  const entry=isStay(index)?hotelRoom:index===bowlingRoom||index===hotelRoom?index:frontDoors[index]
   if(entry==null)return
   if(entry===28)return subway
   return doors.find(d=>d.index===entry||wings[d.name]===entry)

@@ -304,12 +304,12 @@ export function hotel(town, g, outside) {
   // ---- Ways in. The ground floor is a room of its own (hotel-hall.js); main.js opens its side doors.
   const doors = ['front', 'terrace', 'garden'].map(n => {
     const e = exits[n], p = toTown(...e.at)
-    return { x: p.x, z: p.z, yaw: facing(half - e.out), radius: n === 'front' ? 2.1 : 1.35, ...(n === 'front' ? { index: 41, name: '海のホテル' } : { reach: 1.1, name: e.name, label: 'ホテルの中へ', arrive: arrivals[n] }) }
+    return { x: p.x, z: p.z, yaw: facing(half - e.out), radius: n === 'front' ? 2.1 : 1.35, ...(n === 'front' ? { index: 41, name: 'ギコシーサイドホテル' } : { reach: 1.1, name: e.name, label: 'ホテルの中へ', arrive: arrivals[n] }) }
   })
   // Whoever walks here after dark is lit by the same lamps as the stones; they are entered in the map of the town.
   const lampAt = (u, v, w, opacity, color = 0xffbe7a) => { const p = toTown(u, v); pools.push({ root: k.root, at: new T.Vector3(p.x, height(p.x, p.z), p.z), w, d: w, color, opacity }) }
   const name = arrival.beds[0]
-  k.plane(name.x, .80, name.z - 2.47, 2.2, .52, label('海のホテル', '#4a3826', '#d8ccb6', 84), PI)
+  k.plane(name.x, .80, name.z - 2.47, 2.2, .52, label('GIKO SEASIDE HOTEL', '#4a3826', '#d8ccb6', 84), PI)
   k.glow(name.x, .8, name.z - 2.7, 3, 0xffc880, .25)
   lampAt(...portPoint(0, 8), 15, .6)
   lampAt(...portPoint(0, 0), 17, .85); lampAt(0, 0, 21, .6); for (const u of [8, 14, 20, 26]) lampAt(u, 6.4, 10, .62); lampAt(33, .5, 12, .5)

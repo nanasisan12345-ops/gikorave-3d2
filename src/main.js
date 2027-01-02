@@ -17,6 +17,7 @@ import { studioOrders } from './studio-orders.js'
 import { tackleStand } from './tackle-stand.js'
 import { hotel } from './hotel.js'
 import { lookout } from './hotel-window.js'
+import { arrivals as intoHotel } from './hotel-hall.js'
 import { areaOf as hotelArea, exits as hotelExits, fromRoom } from './hotel-ground-plan.js'
 import { facing as outOfHotel, floor as hotelFloor, toTown as fromHotel } from './hotel-plan.js'
 import { bikeRacks } from './bicycle-model.js'
@@ -64,7 +65,7 @@ import { theatre, plans as filmRooms } from './cinema-rooms.js'
 import { studio as filmStudio } from './manners.js'
 import { roomSound } from './cinema-sound.js'
 import { clock as filmClock } from './cinema-films.js'
-import { rooms, streetExit, wings, unlisted, cinemaFirst, isCinema, hotelRoom } from './room-list.js'
+import { rooms, streetExit, wings, unlisted, cinemaFirst, isCinema, hotelRoom, isStay } from './room-list.js'
 import { alleyRoom } from './bowling-room.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
 import { merchant } from './merchant.js'
@@ -981,7 +982,7 @@ $('rooms').onclick = () => {
       '地点。歩いて移動することもできます。</small></p>',
   )
   if ($('indoorList')) $('indoorList').onclick=()=>{
-    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。ゲームセンターは、たこ焼き屋の並ぶ南の路地の西の突き当たりです。その手前のアーチを抜けると南通り、正面が銀行、右へ行った突き当たりがボウリング場です。その南の並木道の先、岬に海のホテルがあります。</p><div class="roomGrid">'+rooms.filter(r=>!unlisted.has(r.i)).map(r=>
+    panel('室内と地下街', '<p>噴水広場の北、喫茶☆銀河と宵待の間から北通りへ。正面の校門を抜けると校庭、その奥が学校です。地下街へは西の商店街の階段から。ゲームセンターは、たこ焼き屋の並ぶ南の路地の西の突き当たりです。その手前のアーチを抜けると南通り、正面が銀行、右へ行った突き当たりがボウリング場です。その南の並木道の先、岬にギコシーサイドホテルがあります。客室へは、ホテルの1階のエレベーターで。</p><div class="roomGrid">'+rooms.filter(r=>!unlisted.has(r.i)).map(r=>
       '<button data-room="'+r.i+'">'+r.name.replace('地下街 居酒屋 名無し','地下街<br><span>居酒屋 名無し</span>')+(r.count?' <small>'+r.count+'席</small>':'')+'<em></em></button>').join('')+'</div><p><small id="shopCount"></small></p>')
     countPlaces()
     document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>visitRoom(+b.dataset.room))
@@ -1176,16 +1177,17 @@ $('fold').onclick = () => {
   }
 }
 let restAngle = 0
+const isBath=slot=>slot?.kind==='湯船'||slot?.kind==='専用の湯'
 const sitButton = $('sit')
 function seatHint() {
   if (player.ticket || seaside.busy || player.gallery) return
   const sitting = player.action === 'sit'
   const { slot, full } = sitting ? {} : nearbySeat(ground, player, seatNeighbors())
   const label = !sitting && pianoNear(player)?'ピアノを弾く':sitting
-    ? player.seat?.slot.kind==='湯船'?'上がる':player.seat?.slot.recline
+    ? isBath(player.seat?.slot)?'上がる':player.seat?.slot.recline
       ? '起きる'
       : '立つ'
-    : slot?.kind==='湯船'?'入浴':slot?.recline
+    : isBath(slot)?'入浴':slot?.recline
       ? '寝そべる'
       : slot
         ? slot.kind + 'に座る'
@@ -1211,6 +1213,7 @@ function sit(slot) {
   }
   if(slot?.kind==='ロングシート'){yaw=slot.dir+(slot.center.z< -90?.43:-.43);pitch=.19;zoom=3.92}
   if(slot?.kind==='湯船'){yaw=-1.38;pitch=.29;zoom=4.28}
+  if(slot?.kind==='専用の湯'){pitch=.34;zoom=4.5}
   // High seats: keep the lens on the room side, below the roof.
   if(slot?.kind==='二階席'){const end=slot.center.z>-86;yaw=end?-1.5:-1.02;pitch=.14;zoom=end?3.5:5.4}
   if(slot?.kind==='ハンモック'){yaw=-1.1;pitch=.02;zoom=4.6}
@@ -1440,6 +1443,7 @@ function visitRoom(index,arrive){
   inside=shows>=0?theatre(scene,shows,filmRooms[shows],plan):memoryRoom(scene,plan)
   neighborhoodAction.use=shows>=0?()=>toLobby(shows):()=>leaveShop()
   if(shows>=0){neighborhoodAction.label='ロビーへ戻る';inside.film.broken=film.broken}
+  if(inside.stay){neighborhoodAction.label='1階へ降りる';neighborhoodAction.use=toHotelLobby}
   ground=inside.ground
   outside.visible=false
   inside.group.visible=true
@@ -1450,7 +1454,7 @@ function visitRoom(index,arrive){
     if(ground.flight && link.index===ground.flight.to){
       link.label=link.index===11?'階段を降りてホームへ':link.index===15?'階段を上がる':'階段を上がって地下街へ'
       link.use=takeFlight
-    }else if(link.act)link.use=()=>link.act({toast,bank:teller})
+    }else if(link.act)link.use=()=>link.act({toast,bank:teller,panel,modal,visit:visitRoom,lobby:toHotelLobby,again(){nearest=null;locateDoor()}})
     else if(link.den)link.use=()=>hideout.use(link.den)
     else if(link.change)link.use=games.change
     else if(link.regular)link.use=iwao.talk
@@ -1473,7 +1477,7 @@ function visitRoom(index,arrive){
   }
   const {x,z}=inside.start
   const guide=index===10||index===32?ground.seats.find(s=>s.kind!=='スツール'):ground.seats.find(s=>s.z<z-2 && Math.abs(s.x)>1.5)
-  if(guide && index!==33 && index!==40 && index!==hotelRoom && !muted.has('文')){
+  if(guide && index!==33 && index!==40 && index!==hotelRoom && !inside.stay && !muted.has('文')){
     Object.assign(clerk,actor('文',[12,13,15,16,19,2][index%6],guide.x,guide.z,{npc:true,clerk:true,hidden:false,met:false,memory:null}))
     sitDown(clerk,guide)
     stepSeat(clerk,1)
@@ -1485,6 +1489,7 @@ function visitRoom(index,arrive){
     moveDoor(arrive.x,arrive.z,arrive.dir,'inside')
     yaw=arrive.yaw
   }else moveDoor(x,z,inside.start.dir??(index===28?Math.PI:index===11?.2:0),'inside')
+  if(!arrive && inside.start.yaw!=null)yaw=inside.start.yaw
   pitch=.29
   zoom=inside.zoom?.[camera.aspect<.8?1:0]??(camera.aspect<.8?6.8:7.7)
 }
@@ -1494,6 +1499,8 @@ function leaveHotel(way){
   closeInterior()
   moveDoor(x,z,dir,roomAt(x,z))
 }
+// Down from a guest room, out of the lift.
+const toHotelLobby=()=>visitRoom(hotelRoom,intoHotel.lift)
 // Out of a film room, into the lobby before its door.
 function toLobby(shows){
   const door=world.doors.find(d=>d.name==='星空シネマ')
@@ -1702,7 +1709,7 @@ function locateDoor() {
     if($('dry').textContent!==label)$('dry').textContent=label
   }
   const cartridge=!inside&&hideout.context()
-  const bath=inside && entrance?.name==='日和湯' && (player.seat?.slot.kind==='湯船' || nearbySeat(ground,player,seatNeighbors()).slot?.kind==='湯船')
+  const bath=inside && (entrance?.name==='日和湯' || inside.stay) && (isBath(player.seat?.slot) || isBath(nearbySeat(ground,player,seatNeighbors()).slot))
   const d = bath?(player.seat?outOfBath:intoBath):atHand(player,{found:cartridge,telescope,pose:poseSpot,shore:swim}) || (inside ? link || (ground.stair ? ascend : inside.plan ? neighborhoodAction : entrance) : metro ? metroAction : hidden.context() || cruise.context(keeper, tower) || seaside.context() || world.doorAt(player)
     || matches.nearby() || shogi.nearby() || cycle.context() || street.vendorAt(world) || (cats.nearby(player) ? petCat : null) || street.context() || notices.nearby())
   const status=inside?'':cruise.status() || (player.room==='sea'&&player.gear&&!player.ticket&&!player.activity?
@@ -1764,7 +1771,7 @@ function closeInterior() {
   const gone=putAway(inside.group,outside)
   if(inside.dispose)forget(gone)
   inside.dispose?.()
-  if (inside.plan?.i === hotelRoom) panes.close()
+  if (inside.plan?.i === hotelRoom || inside.stay) panes.close()
   inside = entrance = null
   ground = world
   outside.visible = true
@@ -2545,7 +2552,8 @@ function follow(dt) {
     // Before a screen, and under the ceiling.
     if(inside.film)eye.set(eye.x,Math.min(eye.y,inside.film.top),Math.max(eye.z,inside.film.screen.z+.55))
   }
-  if(inside?.above)eye.y=Math.min(eye.y,inside.above(x,z))
+  if(inside?.above)eye.y=Math.min(eye.y,inside.above(x,z,eye))
+  inside?.stay?.rein(look,eye)
   const aimHeight = look.y
   // Cast from below the eaves, and keep the entire figure in a short view.
   look.y = Math.min(aimHeight, y + 1.1)
@@ -2779,6 +2787,7 @@ function loop(now) {
     const near=hotelArea(fromRoom(player.x,player.z+90).u)
     panes.tick([sky.night,sky.lamps,climate.weather==='晴れ'?0:1,climate.season==='冬'?1:0],near==='lobby'?0:near==='restaurant'?1:2,elapsed)
   }
+  if(inside?.stay)panes.tick([sky.night,sky.lamps,climate.weather==='晴れ'?0:1,climate.season==='冬'?1:0],1,elapsed,inside.stay)
   inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   if (!inside) mural.tick(time, beat, music.playing, music.spectrum(), sky.night, camera.position)

@@ -146,7 +146,7 @@ def captain():
     box('white_',L+.74,C,.60,1.34,W-.2,.18,0,.05); drape('white_',L+.08,X-.10,Y0+.14,Y1-.2,.78,0,0,0,0,3,.025); drape('quilt',L+.08,X-.09,Y0+.13,Y1-.85,.815,0,.06,0,0,5,.045); drape('oat',L+.07,X-.08,Y0+.55,Y0+1.02,.875,0,.06,0,0,8,.02)
     for i,(m,dx,dy,w) in enumerate((('white_',.40,.27,.62),('white_',1.05,.27,.62),('ink',.46,.50,.5),('cognac',1.02,.52,.46))): pillow(m,L+dx,Y1-dy,.82+.05*(i>1),w,.42,.16,0,.95,i)
     box('navypaint',L+.02,C,.6,.02,W-.1,H-.62,0,0); wbox('mahog',L+.13,C,1.62,.24,W-.14,.03); books(L+.12,Y0+.3,1.65,1.1,'y',4); ship(L+.15,Y1-.62,1.65,.34,pi/2); ribbon('line',[(L+.24,Y0+.12),(L+.24,Y1-.12)],1.595,1.61); point(L+.35,C,1.5,7,.3)
-    sconce(L+.05,Y1-.5,1.32,1,0,4); curtain('ink',(X-.14,Y0+.14),(X-.14,Y0+.50),.80,2.28,.075,.035); tube('brass',(X-.14,Y0+.1,2.29),(X-.14,Y1-.1,2.29),.010); wbox('mahog',X+.25,C-.6,0,.36,.5,.28); box('oat',X+.25,C-.6,.28,.33,.46,.03,0,.012)
+    sconce(L+.05,Y1-.5,1.32,1,0,4); veil(X-.14,Y0+.14); tube('brass',(X-.14,Y0+.1,2.29),(X-.14,Y1-.1,2.29),.010); wbox('mahog',X+.25,C-.6,0,.36,.5,.28); box('oat',X+.25,C-.6,.28,.33,.46,.03,0,.012)
     # what hangs on the end of the berth and on the long wall
     onwall('chartframe','chart','-y',L+.80,Y0-.0,1.62,.84,.515,'mahog',.03,.06); wbox('mahog',L+.8,Y0-.015,1.12,1.1,.03,.07); [(lathe('brass',[(0,0),(.016,0),(.02,.02),(0,.03)],L+.42+i*.25,Y0-.07,1.16,14),tube('brass',(L+.42+i*.25,Y0-.02,1.15),(L+.42+i*.25,Y0-.07,1.165),.007)) for i in range(4)]
     lathe('white_',[(0,.13),(.13,.125),(.155,.09),(.125,.05),(.12,.045)],L+.42,Y0-.14,1.10,30); lathe('ink',[(.121,.0),(.123,.05)],L+.42,Y0-.14,1.10,30); lathe('black',[(0,0),(.115,-.004),(.15,-.012),(.155,-.008),(.12,.004)],L+.42,Y0-.155,1.10,30); curtain('ink',(L+.98,Y0-.07),(L+1.24,Y0-.07),.35,1.13,.10,.03,5)
@@ -167,18 +167,20 @@ def captain():
     tube('brass',(R-.45,Y-.05,z+.01),(R-.36,Y+.12,z+.012),.006); tube('brass',(R-.45,Y-.05,z+.01),(R-.28,Y+.03,z+.012),.006); lathe('brass',[(0,0),(.06,0),(.06,.03),(0,.03)],R-.62,Y+.25,z,24); lathe('paper',[(0,.031),(.05,.031)],R-.62,Y+.25,z,24)
     lathe('brass',[(0,0),(.09,0),(.09,.02),(.012,.03),(.012,.34),(0,.34)],R-.2,Y+.82,z,20); surf('velvet',lambda u,v: (R-.26+.075*cos(pi*v),Y+.66+.32*u,z+.32+.075*sin(pi*v)),4,12); point(R-.26,Y+.82,z+.27,5,.05)
     captainchair(R-1.25,Y+.0,0)
-    for dy,r in ((-.42,.16),(.02,.13),(.38,.13)): P = lambda a,b,c: (R-.05,Y+dy+a,1.62+b); c = [(r*cos(tau*i/36),r*sin(tau*i/36)) for i in range(36)]; put('paper',[P(a,b,0) for a,b in c],[tuple(range(36))]); ringtube('brass',P,c,.02); tube('black',(R-.06,Y+dy,1.62),(R-.06,Y+dy+r*.55,1.62+r*.35),.004); tube('black',(R-.06,Y+dy,1.62),(R-.06,Y+dy-r*.1,1.62+r*.75),.004)
+    for dy,r in ((-.42,.16),(.02,.13),(.38,.13)): P = lambda a,b,c: (R-.05,Y+dy+a,1.62+b); c = [(r*cos(tau*i/36),r*sin(tau*i/36)) for i in range(36)]; put('paper',[P(a,b,0) for a,b in c],[tuple(range(36))]); ringtube('brass',P,c,.02); hands(R-.06,Y+dy,1.62,r)
     wbox('mahog',R-.12,Y,1.96,.24,1.7,.03); [tube('paper',(R-.14,Y-.7+i*.02,2.02+(i%2)*.06),(R-.14,Y-.05+i*.03,2.02+(i%2)*.06),.032,12) for i in range(3)]; books(R-.12,Y+.2,1.99,.55,'y',9,.2,.15)
     # a bench by the window, a round table
     wbox('mahog',L+.95,D-.52,0,1.86,.74,.34); box('leathernavy',L+.95,D-.52,.34,1.84,.72,.13,0,.04); wbox('mahog',L+.05,D-1.15,0,.08,2.0,.95); wbox('mahog',L+.42,D-1.42,0,.72,1.1,.34); box('leathernavy',L+.42,D-1.42,.34,.70,1.08,.13,0,.04)
     for i in range(2): box('leathernavy',L+.16,D-.55-i*.9,.47,.16,.82,.42,0,.05)
     pillow('oat',L+.42,D-.42,.47,.46,.46,.16,pi/2-.3,1.1,2); pillow('cognac',L+.40,D-1.55,.47,.44,.44,.16,pi/2+.1,1.1,6); pillow('red',L+1.55,D-.34,.47,.42,.42,.15,-.2,1.0,7)
-    lathe('brass',[(0,0),(.20,0),(.20,.02),(.025,.04),(.02,.5),(0,.5)],L+1.25,D-1.45,0,24); lathe('mahogx',[(0,.5),(.32,.5),(.33,.52),(.32,.54),(0,.54)],L+1.25,D-1.45,0,40); cup(L+1.15,D-1.5,.54); cup(L+1.4,D-1.38,.54)
+    lathe('brass',[(0,0),(.20,0),(.20,.02),(.025,.04),(.02,.5),(0,.5)],L+1.25,D-1.60,0,24); lathe('mahogx',[(0,.5),(.32,.5),(.33,.52),(.32,.54),(0,.54)],L+1.25,D-1.60,0,40); cup(L+1.15,D-1.65,.54); cup(L+1.4,D-1.53,.54)
     box('navy',.05,4.55,.0,1.55,3.5,.012,0,.004); [box('oat',.05+a*.68,4.55,.0125,.025,3.3,.002,0,0) or box('oat',.05,4.55+b*1.65,.0125,1.38,.025,.002,0,0) for a in (-1,1) for b in (-1,1)]
     for y in (1.6,3.76,5.92): above(lambda: [lathe('brass',[(.11,H-.005),(.11,H-.03),(.09,H-.05),(.09,H-.03)],.05,y+.02,0,28),lathe('soft',[(.085,H-.04),(.08,H-.10),(.05,H-.14),(0,H-.15)],.05,y+.02,0,24)]); point(.05,y,H-.22,15,.09)
     lathe('brass',[(0,.0),(.10,.01),(.085,.05),(.06,.12),(.045,.17),(0,.18)],R-.20,1.55,1.66,28); tube('brass',(R-.0,1.55,1.9),(R-.20,1.55,1.9),.01); tube('brass',(R-.20,1.55,1.84),(R-.20,1.55,1.9),.008); tube('rope',(R-.20,1.55,1.66),(R-.20,1.55,1.48),.009)
     window([(L,D),(R,D)],2.45,1.15,'bronze'); wbox('mahog',0,D-.03,2.45,4.6,.14,.2); curtain('ink',(L+.05,D-.16),(L+.46,D-.16),0,2.44,.10,.04); curtain('ink',(R-.42,D-.16),(R-.05,D-.16),0,2.44,.10,.04)
-    [box('stone',s*2.46,D+1.5,-.1,.32,3.4,2.9,0,.01) for s in (-1,1)]; terrace(L,R,D+.05,D+3.15); lounger(.95,D+1.35,.0); lounger(-.95,D+1.35,.0)
+    [box('stone',s*2.46,D+1.5,-.1,.32,3.4,2.9,0,.01) for s in (-1,1)]; terrace(L,R,D+.05,D+3.15); lounger(.95,D+1.68,.0); lounger(-.95,D+1.68,.0)
+def veil(x,y): curtain('ink',(x,y),(x,y+.36),.80,2.28,.075,.035)
+def hands(x,y,z,r): tube('black',(x,y,z),(x,y+r*.55,z+r*.35),.004); tube('black',(x,y,z),(x,y-r*.1,z+r*.75),.004)
 def ship(x,y,z,s,a):
     """A three-masted ship on a stand, s long."""
     q = at(x,y,a); k = lambda u,v: (lambda t,w: (*q((t-.5)*s,w*.11*s*(1-abs(2*t-1)**3.2)**.6*(1-.55*(1-abs(2*v-1))**0*(0 if 0 else 0))*(2*v-1)),0))(u,v)
@@ -194,6 +196,7 @@ def captainchair(x,y,a):
     q = at(x,y,a); tub(x,y,a,'cognac','mahogz',1.0); [sweep('mahogx',x,y,0,[(.33,.76),(.39,.76),(.39,.795),(.33,.795)],a+.95,a+tau-.95,30,0,False)]
 
 # ---------------------------------------------------------------- 204: a tatami room that bends along the sea
+PAPER = True    # the sliding doors stand where they are; the game moves them
 def washitsu():
     A,BB,H = 8.25,11.2,2.55; e = lambda t,d=0: ((A-d)*sin(t),(BB-d)*cos(t)); G = [e(pi/2*i/48) for i in range(49)]+[(7.95,-1.6)]; I = [e(pi/2*i/9,1.5) for i in range(10)]; yb = -1.6
     T_ = ccw([(0,yb),(I[-1][0],yb)]+I[::-1]); flat('tatami',T_,0); band = ccw(I+[(I[-1][0],yb)]+G[::-1]); flat('engawa',band,-.012)
@@ -209,7 +212,7 @@ def washitsu():
         for i in range(1,4): wbox('hinoki',*q(L*i/4,0),.05,.011,.018,z-.1,t,0)
         for j in range(1,7): wbox('hinoki',*q(L/2,0),.30+(z-.35)*j/7,L-.05,.018,.011,t,0)
     mid = lambda a,b,s: (a[0]+(b[0]-a[0])*s,a[1]+(b[1]-a[1])*s)
-    for i in range(9):
+    for i in range(9) if PAPER else ():
         a,b = I[i],I[i+1]
         if i in (0,): shoji(a,mid(a,b,.52)); shoji(mid(a,b,.48),b)
         elif i in (2,6): shoji(mid(a,b,.5),b)
@@ -240,9 +243,9 @@ def washitsu():
     def lamp_(): lathe('paperlamp',[(.02,1.62),(.24,1.64),(.38,1.72),(.43,1.82),(.38,1.92),(.24,2.0),(.02,2.02)],cx,cy,0,44); [lathe('hinoki'+'z',[(.43*k+.003,z),(.43*k+.007,z+.003),(.43*k+.003,z+.006)],cx,cy,0,44) for k,z in ((.60,1.645),(.84,1.69),(.97,1.77),(1.,1.82),(.97,1.87),(.84,1.95),(.60,1.995))]; tube('black',(cx,cy,2.0),(cx,cy,H),.005)
     above(lamp_); point(cx,cy,1.55,24,.35); point(cx,cy,2.12,8,.3)
     # the veranda inside the glass
-    for t,tt in ((.66,.62),(.92,.96)): x,y = e(t,.74); lowchair(x,y,math.atan2(cos(tt)/BB,sin(tt)/A))
-    x,y = e(.79,.62); lathe('hinoki'+'x',[(0,.34),(.27,.34),(.28,.355),(.27,.37),(0,.37)],x,y,0,36); [tube('hinoki'+'z',(x+.18*cos(k),y+.18*sin(k),.34),(x+.22*cos(k),y+.22*sin(k),0),.014) for k in (.4,2.5,4.6)]; cup(x-.08,y+.05,.37); cup(x+.1,y-.06,.37)
-    x,y = e(.22,.72); pot(x,y,'tree',.75,.26); x,y = e(1.34,.72); andon(x,y,0,.26,.7,12); x,y = e(.40,.70); andon(x,y,0,.22,.5,9)
+    for t,tt in ((1.02,.98),(1.28,1.32)): x,y = e(t,.74); lowchair(x,y,math.atan2(cos(tt)/BB,sin(tt)/A))
+    x,y = e(1.15,.62); lathe('hinoki'+'x',[(0,.34),(.27,.34),(.28,.355),(.27,.37),(0,.37)],x,y,0,36); [tube('hinoki'+'z',(x+.18*cos(k),y+.18*sin(k),.34),(x+.22*cos(k),y+.22*sin(k),0),.014) for k in (.4,2.5,4.6)]; cup(x-.08,y+.05,.37); cup(x+.1,y-.06,.37)
+    x,y = e(.22,.72); pot(x,y,'tree',.75,.26); x,y = e(.56,.72); andon(x,y,0,.26,.7,12); x,y = e(.40,.70); andon(x,y,0,.22,.5,9)
     x,y = e(1.08,.35); lathe('glass',[(.03,2.06),(.055,2.03),(.06,1.99),(.05,1.955)],x,y,0,22); tube('ink',(x,y,2.06),(x,y,2.44),.003); tube('red',(x,y,1.97),(x,y,1.82),.002); box('paper',x,y,1.62,.05,.003,.2,.6,0)
     # outside
     O = [e(pi/2*i/30,-1.15) for i in range(31)]+[(9.2,-1.6)]; ring_ = ccw(O+G[::-1]); flat('deck',ring_,-.06); O2 = [e(pi/2*i/30,-1.15) for i in range(31)]; O3 = [e(pi/2*i/30,-1.6) for i in range(31)]; slab('stone',O3+O2[::-1],-.1,.55,0); r = random.Random(3)
@@ -279,7 +282,7 @@ def painter():
     for i,(m,dx,dy,w_,t) in enumerate((('white_',-.36,.28,.66,.85),('white_',.36,.28,.66,.85),('mint',-.3,.50,.46,.95),('blush',.28,.52,.44,.95))): pillow(m,c+dx,y0+dy,.62+.03*(i>1),w_,.46 if i < 2 else .42,.17,0,-t+pi if False else t-2*t,i) if False else pillow(m,c+dx,y0+dy,.62+.03*(i>1),w_,.44,.16,pi,t,i)
     box('whitewoodz',x1+.32,.28,0,.42,.42,.5,0,.01); lathe('clay',[(0,0),(.07,0),(.09,.10),(.05,.20),(.02,.23),(0,.23)],x1+.32,.26,.5,24); lathe('shadeglow',[(.15,.22),(.09,.40),(0,.40)],x1+.32,.26,.5,24); point(x1+.32,.3,.78,5,.06); books(x1+.16,.33,.5,.1,'x',3,.03,.2)
     # canvases on the back wall and studies pegged to a line
-    onwall('canvas2','canvas2','y',c,.0,1.86,.95,.76); onwall('canvas1','canvas1','y',1.55,.0,1.72,.62,.78,'pale')
+    onwall('canvas2','canvas2','y',c,.0,1.86,.95,.76); onwall('canvas1','canvas1','y',1.84,.0,1.72,.56,.70,'pale'); plaindoor(.72,.0,'whitewood','brass')
     a,b = (L+.05,2.5),(L+.05,5.3)
     line([(L+.06,2.5+2.8*i/20,2.02-.10*sin(pi*i/20)) for i in range(21)],'rope',.004)
     for i in range(6): y = 2.74+i*.46; z = 2.02-.10*sin(pi*(y-2.5)/2.8); w,h = .27,.345; t = .05*sin(i*2.1); pic('study%d'%i,art('study%d'%i),[(L+.065+.02,y-w/2,z-h-t*w),(L+.065+.02,y+w/2,z-h+t*w),(L+.065,y+w/2,z+t*w*.3),(L+.065,y-w/2,z)]); wbox('pale',L+.07,y,z-.03,.012,.012,.06,0,.002)
@@ -304,6 +307,11 @@ def painter():
     strip(.55,3.1)
     for x,y in ((-.9,3.7),(.9,3.7),(-.9,1.4)): above(lambda: [lathe('enamel',[(.19,2.06),(.18,2.09),(.07,2.20),(.05,2.26),(.0,2.27)],x,y,0,36),lathe('soft',[(0,2.05),(.04,2.07),(.045,2.11),(0,2.15)],x,y,0,16),tube('black',(x,y,2.26),(x,y,H),.005)]); point(x,y,2.0,9,.08)
     pot(1.95,6.2,'blade',.7,.24); [box('stone',s*2.46,D+1.3,-.1,.32,2.8,2.9,0,.01) for s in (-1,1)]; terrace(L,R,D+.05,D+2.7); lounger(1.1,D+1.15); lathe('iron',[(0,.68),(.32,.68),(.33,.69),(0,.70)],-.9,D+1.1,0,36); lathe('iron',[(0,0),(.2,0),(.02,.03),(.018,.68)],-.9,D+1.1,0,20)
+def plaindoor(x,y,m,knob,w=.86,h=2.08):
+    """A door in the back wall, with two fields."""
+    wbox(m,x,y+.02,0,w,.04,h); [wbox(m,x+s*(w/2+.045),y+.03,0,.09,.06,h+.09) for s in (-1,1)]; wbox(m,x,y+.03,h,w+.18,.06,.09)
+    for z,k in ((.16,.72),(1.02,.92)): [wbox(m,x+s*(w/2-.13),y+.045,z,.03,.02,k) for s in (-1,1)]; [wbox(m,x,y+.045,z+q,w-.23,.02,.03) for q in (0,k-.03)]
+    lathe(knob,[(0,0),(.028,.01),(.032,.03),(.02,.05),(0,.055)],x-w/2+.07,y+.075,.98,14)
 def jar(x,y,z,i): s = .045; h = .11+.02*(i%3); lathe('paint%d'%((i*5)%9 if 0 else min(8,i//2)),[(0,.004),(s*.86,.004),(s*.86,h*.78),(0,h*.80)],x,y,z,16); lathe('glass',[(s,0),(s,h*.9),(s*.8,h)],x,y,z,16); lathe('pale'+'x',[(0,h-.005),(s*.82,h-.005),(s*.82,h+.018),(0,h+.018)],x,y,z,16)
 def brushes(x,y,z,k):
     r = random.Random(k+30); lathe(('enamel','ceramic','clay')[k%3],[(0,0),(.045,0),(.05,.12),(.044,.12),(.04,.01),(0,.01)],x,y,z,20)
@@ -322,12 +330,12 @@ def suite():
     SX,SY = -2.55,2.75; sweep('stone_',SX,SY,0,rprof(.98,1.86,.10,.42,.10),pi+.12,tau-.12,54,.3); sweep('stone_',SX,SY,0,rprof(1.64,1.92,.36,.78,.11),pi+.12,tau-.12,54,.3); sweep('dark'+'x',SX,SY,0,[(1.05,.0),(1.78,.0),(1.78,.10),(1.05,.10)],pi+.2,tau-.2,40,0,False)
     for i,(t,m) in enumerate(((pi+.5,'terracotta'),(pi+.82,'apricot'),(pi+1.45,'oat'),(tau-.95,'plum'),(tau-.52,'terracotta'))): pillow(m,SX+1.50*cos(t),SY+1.50*sin(t),.44,.48,.48,.17,t+pi/2+pi,1.15,i) if False else pillow(m,SX+1.50*cos(t),SY+1.50*sin(t),.43,.46,.46,.17,t-pi/2,1.15,i)
     ring('rugsand',SX,SY+.0,.0,0,2.25,.012,96); ring('rugrust',SX,SY,.0115,1.9,1.98,.002,96); ring('apricot',SX,SY,.0115,2.06,2.1,.002,96)
-    lathe('marble',[(0,.0),(.20,0),(.24,.04),(.24,.24),(.52,.28),(.55,.30),(.55,.335),(.53,.35),(0,.35)],SX,SY,0,60); lathe('bronze',[(0,0),(.16,0),(.2,.0),(.22,.42),(0,.44)],SX+.72,SY+.30,0,40); vase('clay',SX-.15,SY+.1,.35,.9,BUSH[2],.34); cup(SX+.2,SY-.15,.35); cup(SX+.74,SY+.28,.44); box('terracotta',SX+.1,SY+.24,.35,.24,.17,.03,.3,.004)
-    wing(SX-1.15,SY+1.55,-.95,'terracotta'); wing(SX+.05,SY+1.95,-1.55,'terracotta')
+    lathe('marble',[(0,.0),(.18,0),(.21,.04),(.21,.24),(.41,.28),(.44,.30),(.44,.335),(.42,.35),(0,.35)],SX,SY+.35,0,60); lathe('bronze',[(0,0),(.16,0),(.2,.0),(.2,.42),(0,.44)],SX-.70,SY+2.27,0,40); vase('clay',SX-.14,SY+.43,.35,.8,BUSH[2],.30); cup(SX+.17,SY+.2,.35); cup(SX-.68,SY+2.25,.44); box('terracotta',SX+.08,SY+.55,.35,.24,.17,.03,.3,.004)
+    wing(SX-1.15,SY+1.55,-.95,'terracotta'); wing(SX+.05,SY+1.97,-1.55,'terracotta')
     wbox('dark',L+.26,2.7,.0,.5,3.6,.30); box('marble',L+.26,2.7,.30,.52,3.64,.05,0,.006); box('black',L+.04,2.7,.62,.06,2.1,.44,0,.004); box('smokeglass',L+.075,2.7,.66,.012,2.0,.36,0,0); [lathe('flame',[(.0,0),(.022,.03),(.016,.10),(0,.19+.05*sin(i*2.7))],L+.10,1.8+i*.095,.67,8) for i in range(20)]; [point(L+.25,1.9+i*.8,.85,3.5,.1,(1,.5,.2)) for i in range(3)]
     vase('ceramic',L+.25,1.2,.35,1.3,BLADE[0],.5); lathe('terracotta',[(0,0),(.1,0),(.16,.09),(.10,.2),(.07,.22),(0,.22)],L+.27,4.2,.35,30); arc(L+.55,.55,SX-.2,SY-.1)
     # a round table to eat at, by the glass
-    dx,dy = .55,4.55; lathe('marble',[(0,.71),(.56,.71),(.58,.725),(.56,.74),(0,.74)],dx,dy,0,60); lathe('bronze',[(0,0),(.30,0),(.30,.02),(.07,.06),(.05,.4),(.09,.71)],dx,dy,0,40); [tub(dx+.78*cos(t),dy+.78*sin(t),t+pi,'apricot' if k%2 else 'terracotta','dark'+'z',.92) for k,t in enumerate((.25,1.95,3.45,4.95))]; [setting(dx+.36*cos(t),dy+.36*sin(t),.74,t+pi) for t in (.25,1.95,3.45,4.95)]; candle(dx,dy,.74); vase('ceramic',dx+.06,dy-.12,.74,.45)
+    dx,dy = .62,4.68; lathe('marble',[(0,.71),(.49,.71),(.51,.725),(.49,.74),(0,.74)],dx,dy,0,60); lathe('bronze',[(0,0),(.30,0),(.30,.02),(.07,.06),(.05,.4),(.09,.71)],dx,dy,0,40); [tub(dx+.72*cos(t),dy+.72*sin(t),t+pi,'apricot' if k%2 else 'terracotta','dark'+'z',.86) for k,t in enumerate((.25,1.95,3.45,4.95))]; [setting(dx+.31*cos(t),dy+.31*sin(t),.74,t+pi) for t in (.25,1.95,3.45,4.95)]; candle(dx,dy,.74); vase('ceramic',dx+.06,dy-.12,.74,.45)
     above(lambda: [lathe('dropglow',[(0,1.64),(.05,1.66),(.07,1.72),(.05,1.78),(0,1.8)],dx,dy,0,24),lathe('copper',[(.24,1.70),(.20,1.80),(.06,1.88),(0,1.89)],dx,dy,0,44),tube('bronze',(dx,dy,1.88),(dx,dy,H),.005)]); point(dx,dy,1.58,10,.07)
     # the bedroom: the bed looks out to sea
     bx = 2.75; wbox('dark',bx,1.25,.0,2.5,2.5,.20); ribbon('line',[(bx-1.24,2.44),(bx+1.24,2.44)][::-1],.03,.045,.0) ; box('white_',bx,1.22,.20,1.96,2.1,.26,0,.07); drape('white_',bx-.97,bx+.97,.22,2.24,.47,.20,.20,0,.18,50,.05); drape('terracotta',bx-.99,bx+.99,1.42,2.12,.55,.24,.24,0,.0,51,.03); box('oat',bx,2.62,.0,1.5,.42,.40,0,.07)
@@ -336,14 +344,14 @@ def suite():
     for i,(m,ddx,ddy,w,t) in enumerate((('white_',-.5,.30,.78,.9),('white_',.5,.30,.78,.9),('oat',-.48,.50,.62,.95),('oat',.48,.50,.62,.95),('apricot',0,.66,.62,1.0))): pillow(m,bx+ddx,.14+ddy,.53+.02*(i>1),w,.46,.18,pi,t,i+10)
     for s in (-1,1): wbox('dark',bx+s*1.42,.34,.28,.52,.44,.22); lathe('clay',[(0,0),(.08,0),(.10,.12),(.05,.20),(0,.20)],bx+s*1.42,.33,.50,26); lathe('shadeglow',[(.17,.19),(.13,.42),(0,.42)],bx+s*1.42,.33,.50,30); point(bx+s*1.42,.36,.80,5,.06)
     box('rugsand',bx,2.3,.0,3.1,2.2,.012,0,.004); wing(3.75,4.55,2.5,'cream'); lathe('marble',[(0,0),(.16,0),(.17,.44),(.16,.46),(0,.46)],3.1,5.0,0,36); cup(3.1,5.,.46); pot(4.2,5.4,'blade',.75,.24)
-    [wbox('dark',0,1.02+i*.15,.0,.20,.035,H,0,.004) for i in range(14)]   # thin posts let the light through
+    [wbox('dark',0,1.02+i*.15,.0,.20,.035,H,0,.004) for i in range(12)]; plaindoor(.56,.0,'dark','brass',.80)   # thin posts let the light through
     window(G[:2],2.62,1.15,'bronze'); window(G[2:],2.62,1.15,'bronze'); ribbon('glass',[(0,5.35),(0,5.8)],0,2.62); box('whitewall',-2.3,5.35,2.62,4.6,.14,.23,0,0); box('whitewall',2.3,5.8,2.62,4.6,.14,.23,0,0)
     [curtain('sheer',a,b,0,2.6,.10,.045) for a,b in (((L+.05,5.2),(L+.6,5.2)),((-.55,5.2),(-.06,5.2)),((R-.6,5.65),(R-.06,5.65)))]; [curtain('apricot',a,b,0,2.6,.12,.05,3) for a,b in (((L+.05,5.06),(L+.35,5.06)),((R-.34,5.5),(R-.06,5.5)))]
     # the terrace, its own round bath, the roof that reaches out
     flat('paving',[(L,5.35),(0,5.35),(0,5.8),(R,5.8),(R,9.0),(L,8.6)],-.03); r = random.Random(6);
     slab('stone',[(L,8.15),(R,8.55),(R,9.0),(L,8.6)],-.1,.42,0); [stand((BUSH+GRASS)[i%5],(x := r.uniform(L+.1,R-.1)),8.4+(x-L)*.043,.28,r.uniform(.22,.38)) for i in range(60)]
     TX,TY = -2.75,7.05; lathe('stone',[(0,-.02),(1.06,-.02),(1.06,.50),(1.03,.53),(.90,.53),(.87,.50)],TX,TY,0,72); lathe('basin',[(.87,.50),(.86,.10),(0,.06)],TX,TY,0,72); lathe('tub',[(0,.45),(.868,.45)],TX,TY,0,64,False); ring('bulb',TX,TY,.02,1.07,1.085,.02,72); [point(TX+.6*cos(t),TY+.6*sin(t),.30,2.2,.12,(.5,.95,1)) for t in (0.5,2.6,4.7)]; [box('stone',TX+1.28,TY-.55+.0,-.02,.5,1.0,.2,0,.01)]; box('oat',TX+1.28,TY-.75,.18,.32,.3,.10,0,.03); box('terracotta',TX+1.28,TY-.75,.28,.30,.28,.08,0,.03)
-    lathe('hinoki'+'z',[(0,0),(.10,0),(.12,.14),(.11,.14),(.095,.01),(0,.01)],TX+1.28,TY-.28,.18,24); lounger(1.4,7.1,.15); lounger(2.9,7.2,.05); [box('stone',s*4.76,7.2,-.1,.32,3.4,3.3,0,.01) for s in (-1,1)]
+    lathe('hinoki'+'z',[(0,0),(.10,0),(.12,.14),(.11,.14),(.095,.01),(0,.01)],TX+1.28,TY-.28,.18,24); lounger(.9,7.1,.0); lounger(2.9,7.2,.0); [box('stone',s*4.76,7.2,-.1,.32,3.4,3.3,0,.01) for s in (-1,1)]
     above(lambda: [box('soffit',0,7.0,3.0,9.6,3.4,.12,0,0)]); [spot(x,6.9,2.95,16,(x,6.9,0),1.3,.06) for x in (-2.75,1.4,3.2)]
     for i in range(6): lathe('candle_' if 'candle_' in M else 'shadeglow',[(0,0),(.03,0),(.03,.06+.02*(i%3)),(0,.06+.02*(i%3))],L+.35+.13*i,8.02+.02*(i%2),.0,14)
 def arc(x0,y0,x1,y1):

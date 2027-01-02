@@ -17,6 +17,7 @@ import {yane} from './yane.js'
 import {bankHall} from './bank-hall.js'
 import {bowlingHall} from './bowling-room.js'
 import {hotelHall} from './hotel-hall.js'
+import {stayRooms} from './hotel-stay.js'
 import {enclosure,furnish} from './furnish.js'
 import {outlook} from './shop-fitout.js'
 
@@ -395,6 +396,7 @@ const sets={
   33:bankHall,
   40:bowlingHall,
   41:hotelHall,
+  ...stayRooms,
   8:{shell:konbini,floor:['#e6d3bf','#d9ab78',1.5,'#ffffff4a'],start:{x:1.22,z:4.6},links:[{index:-1,x:-5.55,z:-3.32,dir:half,label:'外に出る'},
     {x:atmAt.x-1.05,z:atmAt.z,dir:half,label:'ATMを使う',box:new T.Box3(new T.Vector3(5.7,0,atmAt.z-90.45),new T.Vector3(6.5,2.6,atmAt.z-89.55)),act:({bank})=>bank.machine()}]},
   19:{shell:gyudon,floor:['#bdbdbe','#9c9ca0',1.4,'#ffffff30'],start:{x:.6,z:6.3},links:[{x:1.02,z:2.94,dir:half,label:'イワオに話しかける',regular:true}]},
@@ -402,7 +404,7 @@ const sets={
 }
 export const hasOriginSet=i=>i in sets
 export function originRoom(scene,plan){
-  const {w,d,i}=plan,{shell,floor,start,links=[],zoom,snug,lamp,open,carve,passage,under,roomy,counter,ceiling:above}=sets[i],updates=[]
+  const {w,d,i}=plan,{shell,floor,start,links=[],zoom,snug,lamp,open,carve,passage,under,roomy,counter,ceiling:above,stay}=sets[i],updates=[]
   const [color,line,cell,shine]=Array.isArray(floor)?floor:[]
   let machines
   const room=furnish(scene,{w,d,open,under,sidePassage:passage,wall:'#fff',trim:'#985035',surface:Array.isArray(floor)?flooring(color,line,w,d,cell,shine):floor(w,d),
@@ -410,7 +412,7 @@ export function originRoom(scene,plan){
   carve?.(room.floor)
   if(lamp){const l=room.group.children.find(o=>o.isPointLight);l.color.set(lamp[0]);l.intensity=lamp[1]}
   const leave=()=>{for(const m of machines||[])m.unit.dispose();room.dispose()}
-  return {...room,machines,dispose:leave,plan,zoom,snug,roomy,counter,above,start:{...start,z:start.z-90},
+  return {...room,machines,dispose:leave,plan,zoom,snug,roomy,counter,above,stay,start:{...start,z:start.z-90},
     links:links.map(l=>({...l,z:l.z-90})),
     animate:(...args)=>updates.forEach(update=>update(...args))}
 }

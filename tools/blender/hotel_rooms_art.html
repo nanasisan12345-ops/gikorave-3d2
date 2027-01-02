@@ -62,4 +62,15 @@ window.make = async list => {
   for (let k = 0; k < 6; k++) out['study' + k] = study(k)
   return Object.fromEntries(Object.entries(out).map(([k, c]) => [k, c.toDataURL('image/jpeg', .93)]))
 }
+// One picture for each room as the game loads it (src/hotel-stay.js cuts it up again). `hours`: the view of room 301 by day, at dusk and by night.
+window.sheets = async hours => {
+  const load = s => new Promise((f, g) => { const i = new Image(); i.onload = () => f(i); i.onerror = g; i.src = s }), easels = []
+  let first
+  for (const list of hours) { seed = 7; const all = await make(list); first ??= all; easels.push(all.easel) }
+  const put = async (w, h, list) => { const p = await Promise.all(list.map(([s]) => load(s))); return sheet(w, h, g => { g.imageSmoothingQuality = 'high'; list.forEach(([, ...r], i) => g.drawImage(p[i], ...r)) }).toDataURL('image/webp', .84) }
+  return {
+    202: await put(1024, 626, [[first.chart, 0, 0, 1024, 626]]), 204: await put(320, 824, [[first.scroll, 0, 0, 320, 824]]),
+    301: await put(1920, 1000, [...easels.map((e, i) => [e, i * 640, 0, 640, 492]), [first.canvas2, 0, 496, 500, 400], [first.canvas1, 504, 496, 400, 500], ...[0, 1, 2, 3, 4, 5].map(k => [first['study' + k], 908 + k * 166, 496, 162, 207])]),
+  }
+}
 </script>

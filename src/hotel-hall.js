@@ -6,6 +6,7 @@ import { enclosure } from './furnish.js'
 import { lit } from './lit.js'
 import { cut, flames, hotelGlass, hotelSkin } from './hotel-finish.js'
 import { hour, material as beyond, sheets } from './hotel-window.js'
+import { desk, lift } from './hotel-lift.js'
 import * as plan from './hotel-ground-plan.js'
 
 const { PI, atan2, cos, hypot, max, min, sin } = Math
@@ -102,10 +103,13 @@ function shell(p, updates) {
   return [{ unit: { group: root, view, rooms, glass, soft, drops, dispose() { view.geometry.dispose(); for (const m of hands) { m.geometry.dispose(); m.material.dispose() } fire.geometry.dispose(); fire.material.dispose() } } }]
 }
 
-const { exits } = plan, shut = ({ toast }) => toast('2階から上のお部屋は、いま準備中です')
+const { exits } = plan
 const begin = spot(3.15 * cos(lobby.door + .1), 3.15 * sin(lobby.door + .1))
 // Coming in from the garden one stands inside the door and looks into the room.
 export const arrivals = Object.fromEntries(['terrace', 'garden'].map(n => { const e = exits[n], q = spot(e.u - .9 * cos(e.out), e.v - .9 * sin(e.out)), dir = plan.dirOf(e.a); return [n, { ...q, dir, yaw: dir + PI }] }))
+// Out of the lift: with the back to its doors.
+{ const q = spot((lifts.u[0] + lifts.u[1]) / 2, lifts.v + .95), dir = plan.dirOf(half); arrivals.lift = { ...q, dir, yaw: dir - .6 } }
+const asks = { a: 1.205, r: 3.62 } // where one stands at the desk, before the receptionist
 const at = (e, more) => ({ ...plan.toRoom(e.u, e.v), dir: plan.dirOf(e.out), ...more })
 export const hotelHall = {
   shell, floor: () => new T.MeshBasicMaterial({ visible: false }), lamp: ['#ffffff', 0], zoom: [6.1, 6.5], roomy: true, open: true,
@@ -116,6 +120,7 @@ export const hotelHall = {
     at(exits.front, { out: 'front', label: '外に出る', box: box(...door, 1.3, 2.2, 2.2, 2.6) }),
     at(exits.terrace, { out: 'terrace', label: exits.terrace.label, box: box(4.85, 3.05, 1.3, 1.3, .3, 2.6) }),
     at(exits.garden, { out: 'garden', label: exits.garden.label, box: box(...plan.ell(plan.gardenDoor), 1.3, 1.5, 1.0, 2.6) }),
-    ...lifts.u.map(u => ({ ...plan.toRoom(u, lifts.v + .75), dir: plan.dirOf(-half), label: 'エレベーターを呼ぶ', act: shut, box: box(u, lifts.v, 1.25, 1.1, .3, 2.5) })),
+    { ...plan.toRoom(plan.drum.u + asks.r * cos(asks.a), plan.drum.v + asks.r * sin(asks.a)), dir: plan.dirOf(asks.a + PI), label: '部屋の鍵を受け取る', act: desk },
+    ...lifts.u.map(u => ({ ...plan.toRoom(u, lifts.v + .75), dir: plan.dirOf(-half), label: 'エレベーターを呼ぶ', act: io => lift(io), box: box(u, lifts.v, 1.25, 1.1, .3, 2.5) })),
   ],
 }

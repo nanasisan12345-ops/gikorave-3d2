@@ -75,6 +75,11 @@ export function outfitArt(c, character, { pen, fill, oval }, side, back, sway) {
         shape('M71 108L82 108L97 141L110 108L121 108L103 151V170H90V151Z', white, 2.4)
       }
       shape('M57 150Q95 157 133 150L132 159Q95 166 57 159Z', ink, 1)
+    } else if (shirt === 4) {
+      // Only in the bath of the hotel: a wrap of pale cloth up to the chest.
+      shape('M64 124Q95 131 127 124L132 170Q96 177 58 170Z', '#f2ead9')
+      pen('M64 131Q95 138 128 131', '#3c5f8c', 3.4)
+      pen('M101 128Q98 150 104 172', ink, 1.8)
     }
   }
   function collarPiece() {

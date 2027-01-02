@@ -50,6 +50,14 @@ export function outfits() {
   }
 }
 
+// What is worn in the bath: no hat, nothing round the neck, a wrap of cloth. Only drawn, never sent.
+const wraps = new WeakMap(), bare = Object.freeze([0, 0, 0, 4, 0, 0, 0, 0])
+export function bathing(outfit) {
+  if (!outfit) return bare
+  if (!wraps.has(outfit)) wraps.set(outfit, outfit.map((n, i) => i < 3 ? 0 : i === 3 ? 4 : n))
+  return wraps.get(outfit)
+}
+
 // Under a hat the ears that stand up are tucked away. The headband of the festival staff is not a hat.
 export const hatted = outfit => !!outfit?.[0] && outfit[0] !== 5
 export function dress(base, outfit) {

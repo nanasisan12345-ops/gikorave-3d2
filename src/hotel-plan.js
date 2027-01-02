@@ -175,7 +175,7 @@ export const forWheels = (x, z) => {
 }
 
 export const hotelPlace = {
-  id: 'sea', name: '海のホテル', x: 11.6, z: 75.2, yaw: .62, pitch: .06, zoom: 8.5,
+  id: 'sea', name: 'ギコシーサイドホテル', x: 11.6, z: 75.2, yaw: .62, pitch: .06, zoom: 8.5,
   hint: '南の岬。まるいロビー、水ぎわのプールと庭',
 }
 // The rocky point stands out from the beach. The sea floor and the sea go by this too (sky.js has a copy).

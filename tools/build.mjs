@@ -1,7 +1,7 @@
 import { samples } from '../src/piano-pieces.js'
 import { publishMusic } from './music.mjs'
 import { publishBeat } from './beat/cut.mjs'
-import { loadModel, originModels, waterfrontModels, richModels, symbolSheet, moneyPictures, emaPictures, wearPictures } from './model.mjs'
+import { loadModel, originModels, waterfrontModels, richModels, symbolSheet, moneyPictures, emaPictures, stayPictures, wearPictures } from './model.mjs'
 import { loader, publishPacks } from './pack.mjs'
 import { build } from 'esbuild'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -14,6 +14,7 @@ const rest = {
   embeddedSymbols: await symbolSheet(),
   embeddedPoi: await moneyPictures(),
   embeddedEma: await emaPictures(),
+  embeddedStay: await stayPictures(),
   embeddedWear: await wearPictures(),
   embeddedOrigin: await originModels(),
   embeddedWaterfront: await waterfrontModels(),

@@ -47,6 +47,44 @@ if(k_<.5&&k_>.02){
   }
 }}`
 
+// Only in the guest rooms (tools/blender/hotel_stay.py).
+const own = `
+  else if(OF(.34)){float t_=clamp((vAt.y-.55)/1.8,0.,1.);diffuseColor.rgb=pow(t_<.3?mix(vec3(.553,.353,.486),vec3(.812,.427,.361),t_/.3):t_<.6?mix(vec3(.812,.427,.361),vec3(.922,.604,.353),(t_-.3)/.3):mix(vec3(.922,.604,.353),vec3(.969,.812,.541),(t_-.6)/.4),vec3(2.2))*(.93+.14*fCloud(vAt*vec3(2.,9.,2.)));} // the evening sky
+  else if(OF(.38)){diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.80,.74),smoothstep(.55,1.75,vAt.y+.10*fCloud(vAt*vec3(5.,1.2,5.)))*.86)*(.90+.18*fCloud(vAt*vec3(60.,60.,60.)));} // dyed by hand, paler upwards
+  else if(OF(.40)){ // mats of rush with borders of cloth
+    vec2 q=vAt.xz/.88;vec2 cell=floor(q);bool turned=mod(cell.x+cell.y,2.)>.5;vec2 f_=fract(q);float edge_=min(min(f_.x,1.-f_.x),min(f_.y,1.-f_.y)),run=turned?vAt.x:vAt.z,sheen=abs(dot(normalize(vViewPosition),normalize((viewMatrix*vec4(turned?vec3(1.,0.,0.):vec3(0.,0.,1.),0.)).xyz)));
+    diffuseColor.rgb*=(.84+.20*sheen)*(1.-.12*fLine(run/.016,.16)*near_)*(.93+.12*fCloud(vec3(vAt.xz*2.3,1.)));
+    diffuseColor.rgb*=1.-.42*(1.-smoothstep(.006,.014,edge_));
+  }else if(OF(.42)){float q=vAt.y/.17;diffuseColor.rgb*=(.95+.08*fHash(vec3(floor(q),3.,1.)))*(1.-.30*fLine(q,.022));} // painted boards, lying
+  else if(OF(.44)||OF(.46)){ // boards that run out to sea; a ship's deck has light seams
+    bool ship_=k_>.45;float across=(up_||w_.z>w_.x?vAt.x:vAt.z)/(ship_?.085:.145),board=floor(across),along=(up_?vAt.z:vAt.y)/(ship_?2.6:2.1)+fHash(vec3(board,4.,1.)),piece=floor(along);
+    float rings=fCloud(vec3((up_?vAt.z:vAt.y)*1.6+piece*9.,board*5.,fract(across)*3.+fCloud(vAt*2.)*2.)),seam=max(fLine(across+.5,ship_?.05:.022),fLine(along+.5,.0016));
+    diffuseColor.rgb*=(.83+.28*fHash(vec3(board,piece,5.)))*(.85+.28*rings);
+    diffuseColor.rgb=ship_?mix(diffuseColor.rgb,vec3(.42,.33,.21),seam*.8*near_):diffuseColor.rgb*(1.-.55*seam);grit=.14*rings-.05;
+  }`
+// The walls of a guest room: left, right, back, and where the glass is; how deep the furniture along them is.
+// Whoever looks in from beyond a wall sees neither the wall nor what stands high before it.
+export const stayCut = { walls: { value: new T.Vector4(-9, 9, -9, 99) }, deep: { value: new T.Vector3() }, low: { value: new T.Vector3() }, lensAt: { value: new T.Vector3() }, roofAt: { value: 9 }, indoors: { value: 0 }, fin: { value: new T.Vector4() }, pane: { value: new T.Vector2(99, 99) } }
+const aside = `
+{float back_=-vAt.z,out_=-lensAt.z,free_=min(min(vAt.x-walls.x,walls.y-vAt.x),min(back_-walls.z,roofAt-vAt.y));
+// The wall of glass is not drawn between the eye and whoever rests on the other side. pane: where it stands, left and right
+if(vAt.y>.05&&vAt.y<roofAt-.02&&vAt.x>walls.x&&vAt.x<walls.y){float g_=back_-(vAt.x<0.?pane.x:pane.y);bool two_=pane.y>pane.x+.1;
+  if(abs(g_-.06)<.12||two_&&abs(vAt.x)<.12&&back_>pane.x-.46&&back_<pane.y+.18)discard;
+  // the curtains, at the ends of each window
+  if(g_>-.46&&g_<0.&&(two_||vAt.y>.95)&&(vAt.x<walls.x+.68||vAt.x>walls.y-.68||two_&&vAt.x>-.68&&vAt.x<0.))discard;}
+// A screen of slats goes as a whole, never in rags. fin: half its width, how far it reaches, where the glass steps back, now
+if(fin.w>.5&&abs(vAt.x)<fin.x&&back_<fin.y&&vAt.y>.95&&vAt.y<roofAt-.01)discard;
+if(vAt.y>1.&&free_>.14&&length(vViewPosition)<(vAt.y>1.45?2.1:1.15))discard; // a lamp or a shelf right before the eye
+// The front of the house is there for those on the terrace.
+if(indoors>.5&&(vAt.y>roofAt+.06&&back_<walls.w-.02-step(vAt.x,0.)*fin.z||vAt.x<walls.x-.06||vAt.x>walls.y+.06||back_<walls.z-.12))discard;
+if(vAt.y>.03){
+  if(lensAt.x<walls.x&&(indoors>.5||back_>walls.w+.06)&&vAt.x<walls.x+.06||lensAt.x<walls.x+deep.x&&vAt.y>low.x&&vAt.y<roofAt-.02&&vAt.x<walls.x+deep.x&&(lensAt.x<walls.x||vAt.x>walls.x+.07))discard;
+  if(lensAt.x>walls.y&&(indoors>.5||back_>walls.w+.06)&&vAt.x>walls.y-.06||lensAt.x>walls.y-deep.y&&vAt.y>low.y&&vAt.y<roofAt-.02&&vAt.x>walls.y-deep.y&&(lensAt.x>walls.y||vAt.x<walls.y-.07))discard;
+  if(out_<walls.z&&back_<walls.z+.08||out_<walls.z+deep.z&&vAt.y>low.z&&vAt.y<roofAt-.02&&back_<walls.z+deep.z&&(out_<walls.z||back_>walls.z+.07))discard;
+}}`
+export const stepAside = 'uniform vec4 walls;uniform vec3 deep,low,lensAt;uniform float roofAt,indoors;uniform vec4 fin;uniform vec2 pane;\n'
+export { aside }
+
 // The eye may stand outside the glass. Then the wall that is in its way is left out: .z is 1 for the
 // round wall of the lobby, 2 for the long windows; .xy is where the eye is.
 export const cut = { value: new T.Vector3() }
@@ -81,12 +119,13 @@ const reflections = () => {
 }
 
 // `sway`: 'drop' for what hangs from the ceiling of the lobby, 'soft' for curtains and leaves.
-export function hotelSkin({ sway, clock, ...levels }) {
-  const m = litMaterial({ bright: 1.72, fill: [.045, .038, .032], ...levels }), prepare = m.onBeforeCompile, key = m.customProgramCacheKey()
+// `stay`: for a guest room.
+export function hotelSkin({ sway, clock, stay, ...levels }) {
+  const m = litMaterial({ bright: 1.72, fill: stay ? [.135, .108, .082] : [.045, .038, .032], ...levels }), prepare = m.onBeforeCompile, key = m.customProgramCacheKey()
   m.envMap = reflections()
   m.onBeforeCompile = (s, renderer) => {
     prepare(s, renderer)
-    s.uniforms.cut = cut
+    stay ? Object.assign(s.uniforms, stayCut) : s.uniforms.cut = cut
     if (sway) {
       s.uniforms.clock = clock
       s.vertexShader = 'uniform float clock;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (sway === 'drop'
@@ -94,28 +133,28 @@ export function hotelSkin({ sway, clock, ...levels }) {
         : 'float loose=smoothstep(3.3,.2,position.y)*.6+.25;transformed.x+=loose*.030*sin(clock*.9+position.z*1.7+position.y*1.3);transformed.z+=loose*.034*sin(clock*.74+position.x*1.5+position.y);'))
     }
     s.fragmentShader = s.fragmentShader
-      .replace('reflectedLight.directDiffuse=reflectedLight.directSpecular=vec3(0.);', 'falls*=(1.+.12*falls)/(1.+.42*falls); // bright walls keep their drawing\nreflectedLight.directDiffuse=reflectedLight.directSpecular=vec3(0.);')
-      .replace('void main() {', 'uniform vec3 cut;\n' + noise + 'void main() {\nfloat grit=0.;' + away + (sway === 'soft' ? 'if(length(vViewPosition)<2.3)discard; // leaves right before the eye\n' : ''))
-      .replace(/diffuseColor\.rgb\*=\.8\+\.4\*texture2D\(grain,q\*1\.7\)\.r;\}/, '}' + grain)
+      .replace('reflectedLight.directDiffuse=reflectedLight.directSpecular=vec3(0.);', (stay ? 'falls+=tint*screenLight*vec3(.15,.145,.135); // what the walls hand on\n' : '') + 'falls*=(1.+.12*falls)/(1.+.42*falls); // bright walls keep their drawing\nreflectedLight.directDiffuse=reflectedLight.directSpecular=vec3(0.);')
+      .replace('void main() {', (stay ? stepAside : 'uniform vec3 cut;\n') + noise + 'void main() {\nfloat grit=0.;' + (stay ? aside : away) + (sway === 'soft' ? 'if(length(vViewPosition)<2.3)discard; // leaves right before the eye\n' : ''))
+      .replace(/diffuseColor\.rgb\*=\.8\+\.4\*texture2D\(grain,q\*1\.7\)\.r;\}/, '}' + (stay ? grain.replace(/\n\}\}$/, () => own + '\n}}') : grain))
       .replace('float roughnessFactor=vFinish.y>.99?gloss:vFinish.y;', 'float roughnessFactor=clamp(vFinish.y+grit,.06,1.);')
       .replace('float metalnessFactor=vFinish.x;', 'float metalnessFactor=vFinish.x>.5?vFinish.x:0.;')
   }
-  m.customProgramCacheKey = () => key + 'hotel' + (sway ?? '')
+  m.customProgramCacheKey = () => key + 'hotel' + (sway ?? '') + (stay ? 'stay' : '')
   return m
 }
 
 // Panes and wine glasses: nothing head on, the lamps at a slant.
-export function hotelGlass() {
+export function hotelGlass(stay) {
   const m = new T.MeshStandardMaterial({ color: '#cfe0df', roughness: .05, metalness: 0, envMap: reflections(), envMapIntensity: .8, transparent: true, depthWrite: false, side: T.DoubleSide, fog: false })
   m.onBeforeCompile = s => {
-    s.uniforms.cut = cut
+    stay ? Object.assign(s.uniforms, stayCut) : s.uniforms.cut = cut
     s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vAt;\nvoid main() {\nvAt=position;')
     s.fragmentShader = s.fragmentShader
-      .replace('void main() {', 'uniform vec3 cut;varying vec3 vAt;\nvoid main() {' + away)
+      .replace('void main() {', (stay ? stepAside : 'uniform vec3 cut;') + 'varying vec3 vAt;\nvoid main() {' + (stay ? aside : away))
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse=reflectedLight.directSpecular=reflectedLight.indirectDiffuse=vec3(0.);')
       .replace('#include <opaque_fragment>', 'float slant=1.-abs(dot(normal,normalize(vViewPosition)));diffuseColor.a=.045+.5*pow(slant,3.);\n#include <opaque_fragment>')
   }
-  m.customProgramCacheKey = () => 'hotel-pane-in'
+  m.customProgramCacheKey = () => 'hotel-pane-in' + (stay ? 'stay' : '')
   return m
 }
 

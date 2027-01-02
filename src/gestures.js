@@ -24,7 +24,7 @@ export function reaction(p, time, beat) {
     return
   }
   if (p.gesture && time >= p.gesture.start + 1.48) p.gesture = null
-  const id = p.gesture?.id || (isPiano(p.activity?.kind) ? 'piano' : p.applause)
+  const id = p.gesture?.id || (isPiano(p.activity?.kind) ? 'piano' : p.seat?.slot.kind === '画架のいす' && p.seat.weight > .95 ? 'brush' : p.applause)
   if (!id) return
   const age = p.gesture ? time - p.gesture.start : beat / 2
   if (age < 0) return
@@ -39,6 +39,7 @@ export function reaction(p, time, beat) {
     r.tilt=.038*Math.sin(time*6.283)
     r.dy=1.6*r.wave
   }
+  if (id === 'brush') r.wave = Math.sin(time * 2.3) * (Math.sin(time * .41) > -.55 ? 1 : .1) // now and then a pause to look
   if (p.applause) r.lean = .046 * wave
   switch (id) {
     case 'pet': r.dy = weight * (19 + 2*wave); r.tilt = weight * .176; r.face = 'smile'; break
@@ -69,6 +70,10 @@ export function gestureArms(p, r, side, back) {
   if (id === 'piano') {
     bend(0,side?109:49,151,side?151:62,136+4*wave)
     bend(6,138,152,side?162:128,136-4*wave)
+  } else if (id === 'brush') {
+    // The hand with the brush goes to and fro before the canvas.
+    if (side) bend(0, 128, 140, 150 + 5 * wave, 122 + 9 * wave)
+    else bend(6, 148, 142, 146 + 9 * wave, 118 + 6 * wave)
   } else if (id === 'wave' || id === 'good' || id === 'peace') {
     bend(0, 28, 132, 23 + (id === 'wave' ? 8 * wave : 0), id === 'good' ? 112 : 89)
   } else if (id === 'clap' || id === 'heart' || id === 'laugh') {

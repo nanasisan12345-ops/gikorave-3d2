@@ -30,6 +30,10 @@ export function pickSeat(ground, ray) {
       part(-.84,.76,.59,.73)
       continue
     }
+    if(kind==='専用の湯'){
+      part(-.55,.5,.3,.6)
+      continue
+    }
     part(recline ? -0.74 : -0.45, recline ? 0.99 : 0.41, 0.025, slot.height + 0.06)
     if (recline) part(-1.22, -0.62, 0.26, 0.88)
     else if (slot.capacity > 1 || kind === '椅子') part(-0.46, -0.1, slot.height, 1.16)

@@ -43,7 +43,7 @@ export const crews = {
   ],
   40: [{ name: 'ピンキー', type: 'blush', x: clerk.x, z: clerk.z, dir: -half, step: .30, outfit: dress(2, 4, 1), line: 'いらっしゃいませ、しおさいボウルへ！ あいているレーンの前で「投げる」を押してくださいね。' }],
   41: [
-    host('しおり', 'white', 'desk', dress(2, 1, 0, 0, 1), 'いらっしゃいませ。お食事は左手のレストラン、お酒は奥のバーへどうぞ。お部屋は、いま準備中でございます。', .24),
+    host('しおり', 'white', 'desk', dress(2, 1, 0, 0, 1), 'いらっしゃいませ。お食事は左手のレストラン、お酒は奥のバーへどうぞ。お部屋の鍵は、こちらでお渡しいたします。', .24),
     host('ルカ', 'stripe', 'waiter', dress(2, 1, 0, 0, 1), 'お好きなお席へどうぞ。窓の外は、夕方がいちばんきれいですよ。'),
     host('マルコ', 'round', 'cook', dress(1, 1, 0, 0, 2), '薪の火は、ごきげんをうかがいながら使うんですよ。ピッツァ、いま焼けます。', .3),
     host('レイ', 'lens', 'barkeeper', dress(2, 1, 0, 0, 1), 'こんばんは。暖炉のそばも、カウンターも、夜どおし開いています。', .3),
@@ -61,7 +61,7 @@ export const pitches = [
   { name: 'はんな', type: 'fox', x: mall.x1 + .52, z: -11.88, outfit: dress(1, 2), line: '帆布のかばんと港の硝子、どちらも手づくりです。ゆっくり見ていってね。' },
   { name: 'うみか', type: 'snow', x: mall.sea[0] - .5, z: -11.35, dir: -half, outfit: dress(2, 1), line: 'この海図、灯台の島まで描いてあるんですよ。' },
   { name: 'みちる', type: 'moon', x: -20.06, z: 33.56, dir: -half, step: .34, outfit: dress(2, 1), line: 'いらっしゃいませ。今日の3本を、上映表の時刻に毎時くり返し上映しています。途中からでも、みんなと同じ場面が見られますよ。' },
-  { name: 'トーマ', type: 'hook', ...toTown(hosts.doorman.u, hosts.doorman.v), dir: facing(half - hosts.doorman.a), outfit: dress(2, 1, 1, 0, 1), line: '海のホテルへようこそ。回転扉の中がロビー、奥がレストランとバーでございます。' },
+  { name: 'トーマ', type: 'hook', ...toTown(hosts.doorman.u, hosts.doorman.v), dir: facing(half - hosts.doorman.a), outfit: dress(2, 1, 1, 0, 1), line: 'ギコシーサイドホテルへようこそ。回転扉の中がロビー、奥がレストランとバーでございます。' },
   { name: 'しげ', type: 'rice', counter: '海づり屋', x: keeperAt.x, z: keeperAt.z, dir: half, outfit: dress(2, 1, 2) },
 ]
 
