@@ -1,6 +1,17 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-03', ja: ['見え方を「ふつう・1人称・固定」から選べるようになりました', [
+    '設定の「画面」の「見え方」で選びます。最初は今までどおりの「ふつう」で、選んだ見え方は次に来たときも続きます',
+    '「1人称」は、自分の目の高さから街を見ます',
+    '「固定」は、画面が動かず、キャラだけが動きます。街では、歩いて次の場所に入ると画面が切り替わります',
+    '自転車や泳ぎ、写真、ゲームの台などでは、その間だけ「ふつう」になります',
+  ]], en: ['Choose your view: normal, first person or fixed', [
+    'Pick it under View in Settings, Display. It starts as the normal view you know, and your choice is kept for your next visit',
+    'First person shows the town from your own eye level',
+    'In the fixed view the picture stands still and only your character moves. In the streets the picture changes when you walk into the next place',
+    'On a bicycle, while swimming, taking photos or playing at a game table, the normal view comes back for that while',
+  ]] },
   { date: '2027-01-02', ja: ['スマホのスティックで、早歩きができるようになりました', [
     'スティックを丸いふちの外まで大きく倒すと、早歩きになります。早歩きの間は、ふちが金色に光ります',
     'ボタンやチャットの上で2本指を広げると、画面全体が拡大されてしまうのを直しました。景色の拡大・縮小は今までどおりです',

@@ -180,7 +180,7 @@ test('what is new: added, written anew, hidden and shown again, for everybody wh
   const { t, witness, k, ask } = await room(), { builtIn, updates, withNews, updatesHtml } = await import('../src/updates.js')
   const news = async () => (await (await t.box.fetch({ url: 'https://x/news', headers: new Headers() })).json()).news
   assert.deepEqual(await news(), [])
-  await ask({ act: 'newsput', date: '2027-01-02', ja: ['新しい<店>', ['一つ', '二つ']], en: ['A new <shop>', ['One', 'Two']] })
+  await ask({ act: 'newsput', date: updates[0].date, ja: ['新しい<店>', ['一つ', '二つ']], en: ['A new <shop>', ['One', 'Two']] })
   const [one] = await news()
   assert.deepEqual([one.ja, one.en, Object.keys(one).sort()], [['新しい<店>', ['一つ', '二つ']], ['A new <shop>', ['One', 'Two']], ['date', 'en', 'id', 'ja']])
   assert.deepEqual(k.last('keep', 'news').news, [one])
