@@ -240,6 +240,8 @@ export class Bank {
     mine.purse = id
     mine.key = key
     ws.serializeAttachment(mine)
+    // Somebody who was banned, with their own purse on a device nobody knew.
+    if (this.town.guard?.opened(ws, mine, now)) return
     this.send(ws, { act: 'open', made, ...this.state(p, now) })
   }
 
@@ -269,6 +271,8 @@ export class Bank {
     if (!state?.purse) return
     today.tries ??= {}
     if ((today.tries[from] ?? 0) >= triesFromOne || (today.tried ?? 0) >= triesADay) return no('きょうは、もうためせません。あしたの朝9時すぎに、もう一度どうぞ')
+    // Signs alone are no word at all: they would match a key that has none either.
+    if (!plain(msg.word)) return no('その合言葉のおさいふは見つかりません')
     if (this.seal && seal === this.seal) return this.appoint(ws, state, now, no)
     // Words the keeper made for somebody: this purse opens the room of the keeper from now on.
     let taken

@@ -4,14 +4,15 @@
 // Names are written by other people: always as text, never as markup.
 import { areaName } from './chat-area.js'
 import { guestMinutes } from './keep.js'
+import { keepWatch } from './keep-watch.js'
 
 const $ = id => document.getElementById(id)
 const left = ms => Math.max(1, Math.ceil(ms / 60000))
 const day = at => new Date(at + 9 * 3600000).toISOString().slice(0, 10).replaceAll('-', '/')
 export const keepTitle = '管理人の部屋'
 
-export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, roomName, now = () => Date.now() }) {
-  let me = null, list = null, offset = 0, invited = null, fresh = null, draft = '', page = '', waiting = false
+export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, letters, roomName, now = () => Date.now() }) {
+  let me = null, list = null, offset = 0, invited = null, fresh = null, draft = '', page = '', waiting = false, told = true, filled = 0
   const clock = () => now() + offset
   const el = (tag, text, name) => {
     const e = document.createElement(tag)
@@ -35,15 +36,18 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
   const ask = m => online.keep(m) || toast('いま、街につながっていません')
   const where = room => areaName(room) ?? roomName(room) ?? ''
 
-  // ---- The computer on the desk.
+  // ---- The computer on the desk. Everything about the people of the town is in keep-watch.js.
+  const watch = keepWatch({ el, button, own, sheet, showing, ask, where, online, clock, invite: p => minutes(p), desk: () => desk(), letters })
   function open() {
     if (!me || me.role === 'guest') return
     fresh = null
     ask({ act: 'list' })
-    desk()
+    ask({ act: 'watch' })
+    watch.all()
   }
   function desk() {
     const box = sheet('desk')
+    box.append(watch.head('desk'))
     box.append(el('p', '招待した人も、あなたも、この部屋にいるあいだは街の人から見えません。', 'handNote'))
     box.append(el('h3', '部屋に招待する'))
     const guests = el('div', undefined, 'keepList'), people = el('div', undefined, 'keepList')
@@ -144,14 +148,15 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
   }
   // The little sign above: an invitation, or how long one may still stay.
   function tag() {
-    const text = me?.until ? '残り ' + left(me.until - clock()) + '分' : invited ? '招待が届いています' : ''
+    const inner = me && me.role !== 'guest'
+    const text = me?.until ? '残り ' + left(me.until - clock()) + '分' : inner ? watch.reported ? '通報 ' + watch.reported + '件' : watch.waiting ? '確認待ち ' + watch.waiting + '人' : '' : invited ? '招待が届いています' : ''
     if (tag.text === text) return
     tag.text = text
     $('keepTag').hidden = !text
-    $('keepTag').classList.toggle('calling', !!invited && !me)
+    $('keepTag').classList.toggle('calling', !!inner || !!invited && !me)
     $('keepTag').textContent = text
   }
-  $('keepTag').onclick = () => me?.until ? stay() : offer()
+  $('keepTag').onclick = () => me?.until ? stay() : !me ? offer() : watch.reported ? watch.showReports() : watch.all()
 
   const reasons = { time: '時間になったので、街に戻りました', ended: '招待が終わったので、街に戻りました', revoked: '任命が取り消されたので、街に戻りました' }
   let why = ''
@@ -171,10 +176,14 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
       invited = null
       why = ''
       tag()
+      // What has come in meanwhile is said once.
+      told = role === 'guest'
+      if (!told) online.keep({ act: 'watch' })
     },
     left() {
       me = list = fresh = null
-      if (['desk', 'minutes', 'appoint', 'words', 'revoke', 'stay'].some(showing)) modal.close()
+      watch.clear()
+      if (['people', 'person', 'stop', 'reports', 'marks', 'log', 'desk', 'minutes', 'appoint', 'words', 'revoke', 'stay'].some(showing)) modal.close()
       tag()
     },
     barred(code) {
@@ -186,6 +195,15 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
         offset = m.now - now()
         list = m
         fill()
+        watch.receive(m)
+        tag()
+      } else if (m.act === 'guard' || m.act === 'log') {
+        watch.receive(m)
+        tag()
+        if (!told && m.reports?.length) toast('通報が ' + m.reports.length + '件あります。机のPCで見られます', true)
+        told = true
+      } else if (m.act === 'alert') {
+        toast(m.name + ({ report: ' が通報されました', held: ' の発言を止めて、確認を待っています', desk: ' が「管理人へ」に書きました' }[m.what] ?? ''), true)
       } else if (m.act === 'word') {
         fresh = m
         draft = ''
@@ -205,10 +223,11 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
         toast('招待は取りやめになりました', true)
       }
     },
-    peersChanged: fill,
+    peersChanged: () => { fill(); if (me) watch.fill() },
     tick() {
       if (invited && now() > invited.until) drop()
       if (me?.until || invited) tag()
+      if (me && modal.open && now() - filled > 20000) { filled = now(); watch.tick() }
     },
   }
 }

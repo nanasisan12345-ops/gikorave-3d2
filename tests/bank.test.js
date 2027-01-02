@@ -545,6 +545,8 @@ test('the keeper: only the right key makes a purse endless, and a page cannot sa
   await wait()
   assert.deepEqual([a.kept().data.poi, a.kept().medals, a.w.endless, a.w.medals], [50, 0, false, 0])
   assert.equal((await a.line.link('ねこ・だるま・びーだま・とうだい・かもめ・りんご・よぞら・こま')).act, 'unlinked')
+  const bare = town(undefined, await sealOf('')), nobody = await visitor(bare)
+  for (const nothing of ['', ' ', '・・', 'abc']) assert.equal((await nobody.line.link(nothing)).act, 'unlinked', 'nothing said opens nothing')
   assert.equal((await a.line.link(master.replaceAll('・', ' '))).act, 'keeper')
   assert.deepEqual([a.w.endless, a.w.poi, poiText(a.w.poi), a.kept().data.poi], [true, endless, '∞', 50])
   assert(![...t.rows.values(), JSON.stringify(a.ws.inbox)].join().includes('びーだま'), 'the key is kept nowhere')

@@ -2096,4 +2096,99 @@ GIKONET BBSを見る | Read GIKONET BBS
 管理人さんから、お話をうかがっております。お待ちしていました | The keeper has told us about you. We have been expecting you
 このおさいふで、管理人の部屋に入れるようになりました。「ルーラ」のいちばん上からどうぞ。ルーラのその行は、あなたの画面にだけ出ます。 | This purse now lets you into the keeper's room. It is at the top of the list of places, and only you can see that line.
 おさいふの中身は、そのままです。この合言葉は、もう使えません。 | What is in your purse stays as it is. This password no longer works.
+街にいる人 #人 | In town: $1
+さっきまでいた人 | Just left
+1時間だけ覚えています。 | They are remembered for one hour only.
+#分前に退出 | Left $1 min ago
+#時間前に退出 | Left $1 h ago
+入室から #分 | here for $1 min
+入室から #時間 | here for $1 h
+入室から #日 | here for $1 d
+場所を確認しています | Finding out where
+名前か場所でさがす | Search by name or place
+見つかりませんでした。 | Nobody found.
+いまは街にいません | Not in town now
+ミュート | Mute
+ミュート中 | Muted
+確認待ち | To be checked
+配信中 | On the air
+街にいます | In town
+制限中 | Stopped
+招待・任命 | Invite & appoint
+人 | People
+通報 | Reports
+記録 | Record
+退出 | Send out
+解除 | Lift
+解除するまで | Until lifted
+#日 | $1 d
+あと#時間 | $1 h left
+あと#日 | $1 d left
+通報された発言 | The reported message
+送ろうとした発言 | What they wanted to say
+BANした人と同じ回線です： | Same line to the internet as somebody banned:
+家族や、同じ携帯会社の別の人かもしれません。発言は、まだだれにも届いていません。 | It may be a relative, or somebody else with the same phone company. Nobody has received what they said yet.
+発言を許可する | Let them speak
+ミュート中です。解除するまで続きます。 | Muted until you lift it.
+ミュート中です。あと#分で終わります。 | Muted for $1 more min.
+ミュート中です。あと#時間で終わります。 | Muted for $1 more h.
+ミュート中です。あと#日で終わります。 | Muted for $1 more d.
+ミュートする | Mute
+を、ミュートしますか？ | : mute?
+チャット・伝言板・絵・配信が使えなくなります。歩いたり遊んだりはできます。本人にも知らせます。 | No chat, notice boards, drawings or streams. They can still walk about and play. They are told so.
+退出させる | Send out
+を、退出させますか？ | : send out?
+すぐに街の外へ出します。1分たつと、また入れます。 | They leave the town at once, and can come back after one minute.
+BANする | Ban
+を、BANしますか？ | : ban?
+すぐに街の外へ出し、期間が終わるまで入れません。名前を変えても、同じ端末か同じおさいふなら入れません。同じ回線から来た別の人は、発言だけ確認待ちになります。 | They leave the town at once and cannot come in until the time is over, not even under another name, with the same device or the same purse. Others on the same line can come in, but what they say waits for you.
+メモ（本人には見えません） | Note (they cannot see it)
+なくてもかまいません | Optional
+通報は24時間で消えます。 | Reports disappear after 24 hours.
+「管理人へ」を開く | Open "To the keeper"
+伝言板 | Notice board
+もなちゃとの絵 | Drawing at Mona Chat
+（絵） | (a drawing)
+通報した人： | Reported by:
+片づける | Clear away
+この人を選ぶ | Select this person
+通報はありません。 | No reports.
+止めている人はいません。 | Nobody is stopped.
+新しい順に300件まで残ります。消すことはできません。 | Newest first, up to 300 lines. They cannot be erased.
+まだ記録はありません。 | Nothing has been recorded yet.
+ミュートを解除 | Unmuted
+BANを解除 | Ban lifted
+発言を許可 | Allowed to speak
+通報を片づけ | Report cleared
+合言葉を作成 | Password made
+合言葉を使用 | Password used
+任命を取り消し | Appointment ended
+招待を終了 | Invitation ended
+「管理人へ」に返事 | Answered a note
+「管理人へ」の返事を消去 | Answer taken back
+「管理人へ」を削除 | Note deleted
+絵を削除 | Drawing deleted
+通報 #件 | Reports: $1
+確認待ち #人 | To check: $1
+通報が #件あります。机のPCで見られます | Reports: $1. See the computer on the desk
+@ が通報されました | $1 was reported
+@ の発言を止めて、確認を待っています | What $1 says is waiting for you
+@ が「管理人へ」に書きました | $1 wrote to the keeper
+いま、管理人が発言を止めています。 | The keeper has muted you.
+いま、管理人が発言を止めています。あと#分で話せるようになります | The keeper has muted you. You can talk again in $1 min
+いま、管理人が発言を止めています。あと#時間で話せるようになります | The keeper has muted you. You can talk again in $1 h
+いま、管理人が発言を止めています。あと#日で話せるようになります | The keeper has muted you. You can talk again in $1 d
+また話せるようになりました | You can talk again
+発言は、管理人の確認待ちです。確認がすむと話せるようになります | The keeper has to look at what you say first. After that you can talk
+確認がすみました。話せるようになりました | All is well. You can talk now
+管理人が、あなたを退出させました。1分たつと、また入れます。 | The keeper has sent you out. You can come back after one minute.
+管理人が、あなたの入室を止めています。 | The keeper does not let you in.
+管理人が、あなたの入室を止めています。あと#分で入れます。 | The keeper does not let you in. You can come back in $1 min.
+管理人が、あなたの入室を止めています。あと#時間で入れます。 | The keeper does not let you in. You can come back in $1 h.
+管理人が、あなたの入室を止めています。あと#日で入れます。 | The keeper does not let you in. You can come back in $1 d.
+その人は、もう見つかりません | That person cannot be found any more
+管理人には使えません | This cannot be used on the keeper
+任命した人には使えません。先に任命を取り消してください | This cannot be used on somebody appointed. End the appointment first
+この部屋にいる人と同じ端末です | It is the same device as somebody in this room
+止めておけるのは#人までです。使わないものを解除してください | You can stop up to $1 people. Please lift the ones you do not need
 `

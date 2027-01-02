@@ -515,7 +515,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   },
 })
 // Who may come into the room of the keeper, who is invited there, and the computer on its desk.
-const keep = keepPanel({ panel, modal: $('modal'), toast: (...a) => toast(...a), online: onlineChat, wallet: () => ownPurse, key: () => bank.key, go: key => toKeeperRoom(key), home: () => inside?.keeper && leaveShop(),
+const keep = keepPanel({ panel, modal: $('modal'), toast: (...a) => toast(...a), online: onlineChat, wallet: () => ownPurse, key: () => bank.key, go: key => toKeeperRoom(key), home: () => inside?.keeper && leaveShop(), letters: () => notices.toKeeper(),
   roomName(room) { const n = /^door(\d+)$/.exec(room ?? '')?.[1]; return n === undefined ? '' : n < 60 ? world.doors[n]?.name : rooms.find(r => r.i === n - 60 && !unlisted.has(r.i))?.name } })
 const street = streetMenu(player, npcs, onlineChat, panel, toast, () => time, () => ownPurse, where => {
   const near = world.vendors.map((v,i) => [Math.hypot(v.x-player.x,v.z-player.z),i]).sort((a,b) => a[0]-b[0])[0]

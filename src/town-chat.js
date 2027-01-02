@@ -1,3 +1,4 @@
+import { turnedAway } from './guard.js'
 import { visitors } from './visitors.js'
 import { roomBroadcast } from './room-broadcast.js'
 import { areaOf, areaName } from './chat-area.js'
@@ -42,7 +43,7 @@ export function townChat(player, scene, onExit, options) {
   const rooms = new Map()
   // The room of the keeper (worker/keep.js). With a key one comes in there and nowhere else, also when the
   // line breaks and is joined again: nobody appears in the streets without having chosen to.
-  let veil = null, keepLog = false, reach = []
+  let veil = null, keepLog = false, reach = [], turned = ''
   const insiders = new Map()
   const crowd = () => veil ? [...peers.keys()].filter(id => id !== self?.id && !insiders.has(id)) : [...peers.keys()]
   // Leaves like anybody who leaves, and comes in again the other way.
@@ -282,6 +283,13 @@ export function townChat(player, scene, onExit, options) {
     }
     // The same key was used somewhere else; here it stays quiet until one asks again.
     if (code === 4007) return leave('別の画面で同じ部屋を開いたので、ここの接続を切りました。')
+    // Sent out by the keeper, or not let in. It does not try again by itself.
+    if (code === 4008) {
+      const text = turned || '管理人が、あなたの入室を止めています。'
+      turned = ''
+      options.toast?.(text)
+      return leave(text)
+    }
     if (code === 4001) return leave('満員です。')
     if (code === 4003) return leave('名前を変更してください。')
     if (code === 1008) return leave('送信制限のため退出しました。')
@@ -362,6 +370,8 @@ export function townChat(player, scene, onExit, options) {
         timeout(65000)
       } else if (m.type === 'keep') {
         options.keep?.receive(m)
+      } else if (m.type === 'guard') {
+        turned = turnedAway(m)
       } else if (m.type === 'attraction') {
         options.seaside?.receive(m,self.id)
         if (m.pose && m.pose.id !== self.id) guests.receive(m.pose)

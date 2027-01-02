@@ -28,6 +28,8 @@ export class Easel {
     if (state.room !== easelRoom) return answer('もなちゃとの画面の前で使えます')
     const items = this.load(now), mine = p => p.writer === state.writer || p.author === state.id
     if (msg.act === 'show') {
+      const stop = this.town.guard?.stop(state, now)
+      if (stop) return answer(stop)
       const strokes = decode(msg.art)
       if (!strokes || !seen(strokes)) return answer('この絵は出せませんでした')
       const before = Math.max(this.last.get(state.writer) ?? -Infinity, ...items.filter(mine).map(p => p.at))
@@ -42,8 +44,9 @@ export class Easel {
     }
     const p = items.find(p => p.id === msg.id)
     if (!p) return answer('この絵は、もう消えています', 'gone')
-    if (msg.act === 'wipe' && (mine(p) || this.town.bank?.isWarden(state))) {
+    if (msg.act === 'wipe' && (mine(p) || (this.town.keep?.mayTidy(state) ?? this.town.bank?.isWarden(state)))) {
       this.keep(items.filter(q => q !== p))
+      if (!mine(p)) this.town.keep?.note(state, 'wipe', { name: p.name }, now)
       return this.tell({ gone: [p.id] }, now)
     }
     if (msg.act === 'report' && !mine(p) && !p.flags.includes(state.writer)) {
@@ -51,6 +54,7 @@ export class Easel {
       const out = p.flags.length >= enough
       this.keep(out ? items.filter(q => q !== p) : [...items])
       if (out) this.tell({ gone: [p.id] }, now)
+      this.town.guard?.report(state, { id: p.author, name: p.name, writer: p.writer }, '（絵）', now, 'picture').catch(() => {})
       return answer('通報して、画面から隠しました', 'report')
     }
     answer('この操作はできません')

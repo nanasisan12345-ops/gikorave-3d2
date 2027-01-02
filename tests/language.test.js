@@ -1,3 +1,4 @@
+import { turnedAway } from '../src/guard.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -121,10 +122,14 @@ test('the room of the keeper is in English too, sentence by sentence', async () 
   learn(town)
   learn(games)
   const sheets = await readFile(new URL('../src/keep-panel.js', import.meta.url), 'utf8') + await readFile(new URL('../worker/keep.js', import.meta.url), 'utf8')
+    + await readFile(new URL('../src/keep-watch.js', import.meta.url), 'utf8') + await readFile(new URL('../worker/guard.js', import.meta.url), 'utf8')
   const said = [...sheets.replace(/^\s*\/\/.*$/gm, '').matchAll(/'([^'\n]*)'/g)].map(m => m[1].trim()).filter(s => jp.test(s))
   // Pieces that are put together with a number or a name before they are shown.
-  const pieces = new Set(['残り', '分', '分のあいだ、街の上にある部屋で過ごせます。', 'は、招待を受けませんでした', '任命できるのは', '人までです', '一度に招待できるのは', '内容を確認して', '文字以内で送ってください'])
+  const pieces = new Set(['残り', '分', '分のあいだ、街の上にある部屋で過ごせます。', 'は、招待を受けませんでした', '任命できるのは', '人までです', '一度に招待できるのは', '内容を確認して', '文字以内で送ってください',
+    '時間', '日', '件', '人', '件あります。机のPCで見られます', '通報が', 'あと', '前に退出', '入室から', '街にいる人', 'が通報されました', 'の発言を止めて、確認を待っています', 'が「管理人へ」に書きました', 'ミュート中です。あと', 'で終わります。', 'いま、管理人が発言を止めています。', 'で話せるようになります', '止めておけるのは', '人までです。使わないものを解除してください'])
   assert.ok(said.length > 50)
   assert.deepEqual(said.filter(s => !pieces.has(s) && jp.test(english(s))), [])
-  for (const s of ['残り 9分', '30分', '10分のあいだ、街の上にある部屋で過ごせます。', 'みずき は、招待を受けませんでした', '任命できるのは10人までです', '一度に招待できるのは6人までです', '管理人のPCを使う　E', '街へ戻る　E', 'ロフトへ上がる　E']) assert.ok(!jp.test(english(s).replace('みずき', '')), s + ' → ' + english(s))
+  for (const s of ['残り 9分', '30分', '10分のあいだ、街の上にある部屋で過ごせます。', 'みずき は、招待を受けませんでした', '任命できるのは10人までです', '一度に招待できるのは6人までです', '街にいる人 3人', '入室から 12分', '入室から 2時間', '入室から 2日', '5分前に退出', '通報 2件', '確認待ち 1人', '通報が 2件あります。机のPCで見られます', 'みずき が通報されました', 'みずき の発言を止めて、確認を待っています', 'みずき が「管理人へ」に書きました', 'あと3日', 'あと5時間', '7日',
+    'ミュート中です。あと9分で終わります。', 'いま、管理人が発言を止めています。', 'いま、管理人が発言を止めています。あと3時間で話せるようになります', '止めておけるのは200人までです。使わないものを解除してください', turnedAway({ act: 'kick' }), turnedAway({ act: 'ban' }), turnedAway({ act: 'ban', rest: 6e5 }), turnedAway({ act: 'ban', rest: 6e7 }), turnedAway({ act: 'ban', rest: 6e8 }),
+    '管理人のPCを使う　E', '街へ戻る　E', 'ロフトへ上がる　E']) assert.ok(!jp.test(english(s).replace('みずき', '')), s + ' → ' + english(s))
 })

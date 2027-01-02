@@ -8,6 +8,7 @@
 import { characters } from '../src/characters.js'
 import { sayLimit } from '../src/chat-area.js'
 import { validGesture, cooldown } from '../src/gestures.js'
+import { logMost } from '../src/guard.js'
 import { guestMinutes, guestsMost, insideMost, keepRoom, offerFor, staffMost } from '../src/keep.js'
 import { size } from '../src/keeper-room-plan.js'
 import { validOutfit } from '../src/outfit.js'
@@ -23,11 +24,20 @@ export class Keep {
   constructor(town, kv) { Object.assign(this, { town, kv, lists: {} }) }
   // ---- Two short lists that outlive a sleep of the server. Written first, then believed.
   list(name) { return this.lists[name] ??= this.kv.get(name) ?? [] }
-  put(name, list) {
-    if (list.length) this.kv.put(name, list)
-    else this.kv.delete(name)
-    this.lists[name] = list
+  put(name, list) { this.save({ [name]: list }) }
+  // Several at once: all of them or none, so that nothing happens without its line in the record.
+  save(lists) {
+    this.town.ctx.storage.transactionSync(() => {
+      for (const name in lists) if (lists[name].length) this.kv.put(name, lists[name]); else this.kv.delete(name)
+    })
+    Object.assign(this.lists, lists)
   }
+  // The record of what was done from here, or by whoever may come in here. Nobody can take a line out.
+  nameOf({ name, purse, veil }) { return this.staff.find(s => s.purse && s.purse === (veil?.purse ?? purse))?.name ?? name }
+  logged(state, act, more, now) { return [...this.list('keepLog'), { at: now, by: this.nameOf(state), act, ...more }].slice(-logMost) }
+  note(state, act, more, now = Date.now()) { try { this.save({ keepLog: this.logged(state, act, more, now) }) } catch {} }
+  // Who looks after the boards of the town: the keeper, and those the keeper has appointed.
+  mayTidy(m) { return this.town.bank.isWarden(m) || this.isStaff(m.purse) }
   get staff() { return this.list('keepStaff') }
   get guests() { return this.list('keepGuests') }
   isStaff(purse) { return !!purse && this.staff.some(s => s.purse === purse) }
@@ -60,7 +70,9 @@ export class Keep {
     // Somebody may have left, or asked twice, while this was worked out.
     if (!state?.expires || state.id) return
     const veil = key && this.admit(key, now)
-    if (!veil) return this.town.remove(ws, 4005)
+    const writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : undefined
+    // Whoever was banned after they had been invited.
+    if (!veil || veil.role === 'guest' && this.town.guard.barred({ writer }, now)) return this.town.remove(ws, 4005)
     // The same person again: the connection before is dead, whether it knows it or not.
     for (const old of this.insiders()) {
       const v = old.deserializeAttachment().veil
@@ -69,7 +81,7 @@ export class Keep {
     if (veil.role !== 'keeper' && this.insiders().length >= insideMost) return this.town.remove(ws, 4001)
     delete state.spare
     Object.assign(state, { id: crypto.randomUUID(), name, expires: now + 90000, room: keepRoom, veil })
-    state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
+    state.writer = writer ?? state.id
     ws.serializeAttachment(state)
     this.town.welcome(ws, state, msg, now, { role: veil.role, until: veil.until })
     this.whisper({ type: 'joined', peer: { id: state.id, name, in: veil.role } }, ws)
@@ -161,6 +173,7 @@ export class Keep {
     return {
       act: 'list', now: Date.now(),
       guests: this.guests.map(({ id, peer, name, minutes, offer, until }) => ({ id, peer: until ? undefined : peer, name, minutes, offer: until ? undefined : offer, until, inside: inside.get(id) })),
+      ...this.town.guard.people(role, Date.now()),
       staff: role === 'keeper' ? this.staff.map(({ id, name, at, purse }) => ({ id, name, at, used: !!purse, inside: inside.get(purse) })) : undefined,
     }
   }
@@ -177,20 +190,21 @@ export class Keep {
     try {
       if (msg.act === 'list') return this.send(ws, this.view(role))
       if (msg.act === 'invite') return this.invite(ws, state, msg, now, no).catch(() => no('いまは招待できません'))
-      if (msg.act === 'end') return this.end(msg.id)
+      if (msg.act === 'end') return this.end(msg.id, state)
+      if (this.town.guard.handles.has(msg.act)) return this.town.guard.act(ws, state, msg, now, no)
       if (role !== 'keeper') return no('合言葉を出せるのは、管理人だけです')
-      if (msg.act === 'issue') return this.issue(ws, msg, now, no).catch(() => no('いまは合言葉を作れません'))
-      if (msg.act === 'revoke') return this.revoke(msg.id)
+      if (msg.act === 'issue') return this.issue(ws, state, msg, now, no).catch(() => no('いまは合言葉を作れません'))
+      if (msg.act === 'revoke') return this.revoke(msg.id, state)
     } catch { no('いまは保存できません。すこし待ってください') }
   }
-  async issue(ws, msg, now, no) {
+  async issue(ws, state, msg, now, no) {
     const name = this.town.clean(msg.name, 12)
     if (!name) return no('だれに渡す合言葉か、12文字までで書いてください')
     const text = phrase(), hash = await passOf(text)
     if (ws.deserializeAttachment()?.veil?.role !== 'keeper') return
     if (this.staff.length >= staffMost) return no('任命できるのは' + staffMost + '人までです')
     const one = { id: crypto.randomUUID(), name, at: now, hash }
-    this.put('keepStaff', [...this.staff, one])
+    this.save({ keepStaff: [...this.staff, one], keepLog: this.logged(state, 'issue', { name }, now) })
     // Told this once; from now on only its fingerprint is known.
     this.send(ws, { act: 'word', id: one.id, name, text })
     this.tell()
@@ -202,14 +216,14 @@ export class Keep {
     if (!one) return
     if (keeper) return 'これは、ほかの人に渡すための合言葉です'
     if (this.isStaff(purse)) return 'このおさいふは、もう任命されています'
-    this.put('keepStaff', this.staff.map(s => s === one ? { ...s, purse, hash: undefined } : s))
+    this.save({ keepStaff: this.staff.map(s => s === one ? { ...s, purse, hash: undefined } : s), keepLog: this.logged(one, 'redeem', { name: one.name }, Date.now()) })
     this.tell()
     return true
   }
-  revoke(id) {
+  revoke(id, state) {
     const one = this.staff.find(s => s.id === id)
     if (!one) return
-    this.put('keepStaff', this.staff.filter(s => s !== one))
+    this.save({ keepStaff: this.staff.filter(s => s !== one), keepLog: this.logged(state, 'revoke', { name: one.name }, Date.now()) })
     if (one.purse) for (const ws of this.town.everyone()) {
       const m = ws.deserializeAttachment()
       if (m.veil?.role === 'staff' && m.veil.purse === one.purse) this.eject(ws, 'revoked')
@@ -226,14 +240,14 @@ export class Keep {
     if (this.guests.some(g => !g.until && g.peer === msg.id)) return no('この人の返事を待っています')
     if (this.guests.length >= guestsMost) return no('一度に招待できるのは' + guestsMost + '人までです')
     const { name } = peer.deserializeAttachment(), one = { id: crypto.randomUUID(), peer: msg.id, name, minutes: msg.minutes, offer: now + offerFor, hash }
-    this.put('keepGuests', [...this.guests, one])
+    this.save({ keepGuests: [...this.guests, one], keepLog: this.logged(state, 'invite', { name, span: msg.minutes }, now) })
     this.send(peer, { act: 'invited', id: one.id, key, minutes: one.minutes, wait: offerFor })
     this.tell()
   }
-  end(id) {
+  end(id, state) {
     const one = this.guests.find(g => g.id === id)
     if (!one) return
-    this.put('keepGuests', this.guests.filter(g => g !== one))
+    this.save({ keepGuests: this.guests.filter(g => g !== one), ...state && { keepLog: this.logged(state, 'end', { name: one.name }, Date.now()) } })
     for (const ws of this.town.everyone()) {
       const m = ws.deserializeAttachment()
       if (m.veil?.guest === id) this.eject(ws, 'ended')

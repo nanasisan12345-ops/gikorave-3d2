@@ -24,6 +24,7 @@ import { TokyoCache } from './weather.js'
 import { NoticeWall } from './notices.js'
 import { Bank, shelf } from './bank.js'
 import { Keep } from './keep.js'
+import { Guard } from './guard.js'
 import { keepRoom } from '../src/keep.js'
 import { Matches, shogiRules } from './matches.js'
 import { Cards } from './cards.js'
@@ -72,6 +73,7 @@ export class Town extends DurableObject {
   bikes = new Bikes(this, this.ctx.storage.kv)
   // The room nobody hears of (keep.js). Whoever is in there is none of members().
   keep = new Keep(this, this.ctx.storage.kv)
+  guard = new Guard(this, this.ctx.storage.kv)
   programs = {}
 
   constructor(ctx, env) {
@@ -114,10 +116,12 @@ export class Town extends DurableObject {
       ws.accept()
       ws.close(4001, 'full')
     } else {
-      this.ctx.acceptWebSocket(ws)
-      // Only to notice many new purses from one place; it is never written down as it is.
+      // Only to notice many new purses from one place, and the line of somebody who was banned; it is
+      // never written down as it is.
       const from = (request.headers.get('CF-Connecting-IP') ?? '').split(':').slice(0, 4).join(':')
-      ws.serializeAttachment({ expires: Date.now() + 12000, from, spare: full || undefined })
+      const line = await this.guard.arriving(from, Date.now())
+      this.ctx.acceptWebSocket(ws)
+      ws.serializeAttachment({ expires: Date.now() + 12000, from, line, spare: full || undefined })
       const alarm = await this.ctx.storage.getAlarm()
       if (!alarm || alarm > Date.now() + 15000) await this.ctx.storage.setAlarm(Date.now() + 15000)
     }
@@ -168,6 +172,8 @@ export class Town extends DurableObject {
       release(member.id, this.members())
       this.lines.delete(member.id)
       this.broadcast({ type: 'left', id: member.id })
+      this.guard.gone(member, Date.now())
+      this.keep.tell()
     }
     if (member.id && member.box) this.karaoke.left(Date.now())
     if (member.id && member.atBooth) this.booth.left(member, Date.now())
@@ -207,15 +213,10 @@ export class Town extends DurableObject {
     this.bowling.wake()
     this.purses?.flush(now)
     this.bikes.flush(now)
-    const reports = await this.ctx.storage.get('reports')
-    const retained = reports?.filter((r) => r.at + 86400000 > now) ?? []
-    if (reports && reports.length !== retained.length) {
-      if (retained.length) await this.ctx.storage.put('reports', retained)
-      else await this.ctx.storage.delete('reports')
-    }
+    this.guard.tidy(now)
     const expiry = Math.min(await this.wall.expire(now) ?? Infinity, this.easel.expire(now) ?? Infinity)
     const next = Math.min(this.clients().length ? now + 30000 : Infinity,
-      retained.length ? retained[0].at + 86400000 : Infinity, expiry, Math.max(now + 1000, this.keep.next()))
+      expiry, Math.max(now + 1000, Math.min(this.keep.next(), this.guard.next())))
     if (Number.isFinite(next)) await this.ctx.storage.setAlarm(next)
   }
   async webSocketMessage(ws, raw) {
@@ -318,8 +319,10 @@ export class Town extends DurableObject {
       state.nextNote = now + 500
       state.writer ??= state.id
       ws.serializeAttachment(state)
-      const error = await this.wall.change(state,msg,now)
+      const about = msg.act === 'report' && this.wall.entries.find(n => n.id === msg.id)
+      const error = msg.act === 'post' && this.guard.stop(state, now) || await this.wall.change(state,msg,now)
       if (!error) this.broadcast({type:'notes', ...this.wall.snapshot(now)},ws)
+      if (!error && about) await this.guard.report(state, { id: about.author, name: about.name, writer: about.writer }, about.text, now, 'note').catch(() => {})
       if (ws.readyState === 1) ws.send(JSON.stringify({type:'notes', ...this.wall.snapshot(now),
         reply:msg.act, id:msg.id, error}))
       return
@@ -428,6 +431,11 @@ export class Town extends DurableObject {
         return
       }
       ws.serializeAttachment(state)
+      const stop = msg.op === 'start' && this.guard.stop(state, now)
+      if (stop) {
+        notice(stop)
+        return ws.send(JSON.stringify({ type: 'live', op: 'error', reason: 'rate' }))
+      }
       this.live.handle(ws, state, msg, now)
       if (msg.op === 'room') {
         this.cards.moved(ws)
@@ -470,15 +478,18 @@ export class Town extends DurableObject {
       if (msg?.type !== 'join' || !name) return this.remove(ws, 4003)
       if (msg.keep !== undefined) return this.keep.join(ws, msg, name)
       if (state.spare) return this.remove(ws, 4001)
+      const writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : undefined
+      if (this.guard.turn(ws, { writer, line: state.line, from: state.from }, now)) return
       const peers = this.members().map((peer) => person(peer.deserializeAttachment()))
       const taken = new Set(peers.map((p) => p.name.normalize('NFKC').toLowerCase()))
       let unique = name
       for (let i = 2; taken.has(unique.normalize('NFKC').toLowerCase()); i++) unique = name + '・' + i
-      Object.assign(state, { id: crypto.randomUUID(), name: unique, expires: now + 90000 })
-      state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
+      Object.assign(state, { id: crypto.randomUUID(), name: unique, expires: now + 90000, since: now })
+      state.writer = writer ?? state.id
       ws.serializeAttachment(state)
       this.welcome(ws, state, msg, now)
       this.broadcast({ type: 'joined', peer: person(state) }, ws)
+      this.keep.tell()
       return
     }
     if (msg?.type === 'ping') {
@@ -496,14 +507,13 @@ export class Town extends DurableObject {
       if (!post || author.id === state.id) return notice('この発言の通報期限が過ぎました')
       state.reportAt = now
       ws.serializeAttachment(state)
-      const reports = (await this.ctx.storage.get('reports')) ?? []
-      reports.push({ at: now, author: person(author), text: this.lines.get(author.id)?.get(post.key) ?? post.text, reporter: state.id })
-      await this.ctx.storage.put('reports', reports.slice(-100))
+      await this.guard.report(state, author, this.lines.get(author.id)?.get(post.key) ?? post.text, now)
       return notice('発言を通報しました')
     }
     if (msg?.type !== 'say') return this.remove(ws, 1008)
     const text = clean(msg.text, sayLimit)
     if (!text) return notice('内容を確認して' + sayLimit + '文字以内で送ってください')
-    return say(this, ws, state, msg, text, notice)
+    const stop = this.guard.stop(state, now, text)
+    return stop ? notice(stop) : say(this, ws, state, msg, text, notice)
   }
 }

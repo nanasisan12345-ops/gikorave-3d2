@@ -145,6 +145,8 @@ export function noticeBoard(player, panel, send, desk) {
       }
       render()
     },
+    // The page of reports and wishes, for whoever answers them.
+    toKeeper: () => open('keeper'),
     directory() {
       if ($('townPlans')) $('townPlans').onclick = ()=>open()
       render()

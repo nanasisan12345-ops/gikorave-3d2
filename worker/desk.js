@@ -17,9 +17,11 @@ export class Desk {
   }
   // The device it was written on, this very visit, or the same purse on another device.
   mine(n, m) { return n.writer === m.writer || n.author === m.id || !!n.purse && n.purse === m.purse }
+  // Who answers and clears away.
+  keeps(m) { return this.town.keep?.mayTidy(m) ?? this.town.bank.isWarden(m) }
   // What one visitor may know: never whose device or purse it was, only what they may do with it.
   view(n, m) {
-    const { id, at, edited, kind, name, text, reply } = n, mine = this.mine(n, m), keeper = this.town.bank.isWarden(m)
+    const { id, at, edited, kind, name, text, reply } = n, mine = this.mine(n, m), keeper = this.keeps(m)
     return { id, at, edited, kind, name, text, reply, mine: mine || undefined, clear: mine || keeper || undefined, answer: keeper || undefined }
   }
   send(ws, event) {
@@ -45,6 +47,8 @@ export class Desk {
   }
   change(state, msg, now) {
     const items = this.load(), text = tidyReport(msg.text)
+    const stop = ['post', 'edit'].includes(msg.act) && this.town.guard?.stop(state, now)
+    if (stop) return stop
     if (msg.act === 'post') {
       const error = checkReport(msg.kind, text)
       if (error) return error
@@ -59,18 +63,20 @@ export class Desk {
       for (const [who, at] of this.last) if (now - at > reportPause) this.last.delete(who)
       this.last.set(state.writer, now)
       this.tell(m => ({ put: this.view(add, m) }))
+      this.town.guard?.alert('desk', add.name)
       return
     }
     const n = items.find(n => n.id === msg.id)
     if (!n) return 'この書きこみは、もう消えています'
     // Below what somebody has written, by the keeper alone. An empty answer takes it back.
     if (msg.act === 'reply') {
-      if (!this.town.bank.isWarden(state)) return '返事を書けるのは、管理人だけです'
+      if (!this.keeps(state)) return '返事を書けるのは、管理人だけです'
       const error = checkReply(text)
       if (error) return error
       const { reply, ...rest } = n, next = text ? { ...rest, reply: { text, at: now } } : rest
       if (!text && !reply) return
       this.keep(items.map(o => o === n ? next : o))
+      this.town.keep?.note(state, text ? 'reply' : 'unreply', { name: n.name }, now)
       this.tell(m => ({ put: this.view(next, m) }))
       return
     }
@@ -83,8 +89,9 @@ export class Desk {
       this.tell(m => ({ put: this.view(next, m) }))
       return
     }
-    if (!this.mine(n, state) && !this.town.bank.isWarden(state)) return '消せるのは、書いた本人と管理人だけです'
+    if (!this.mine(n, state) && !this.keeps(state)) return '消せるのは、書いた本人と管理人だけです'
     this.keep(items.filter(o => o !== n))
+    if (!this.mine(n, state)) this.town.keep?.note(state, 'remove', { name: n.name }, now)
     this.tell(() => ({ gone: n.id }))
   }
 }
