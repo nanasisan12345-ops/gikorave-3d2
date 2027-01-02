@@ -122,7 +122,8 @@ export function outlook({ renderer, scene, place, light, before, after }) {
       } else if (picture.width !== w || picture.height !== h) picture.setSize(w, h)
       lens.fov = eye.fov; lens.aspect = eye.aspect; lens.zoom = eye.zoom; lens.far = 310
       // From a guest room nothing of the town is nearer than the garden below: a palm beside the wall would fill the picture.
-      lens.near = house ? 2.4 : .3
+      // Under the floor of the one above there is no palm, but that floor is near.
+      lens.near = house && !unit.under ? 2.4 : .3
       lens.updateProjectionMatrix()
       lens.matrix.multiplyMatrices(way, eye.matrixWorld)
       lens.matrix.decompose(lens.position, lens.quaternion, lens.scale)

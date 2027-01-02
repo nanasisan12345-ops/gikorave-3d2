@@ -218,16 +218,25 @@ function build(s, state) {
       else stayCut.pane.value.setScalar(99)
       stayCut.lensAt.value.set(eye.x, lens.position.y, -eye.y)
       stayCut.roofAt.value = s.H
+      unit.under = beyondRim(s, eye.x, eye.y) < 0 && eye.x > max(s.walls[0], -4.6) - .1 && eye.x < s.walls[1] + .1
       for (const m of move) m({ dt, eye, me, time })
     })
-    return [{ unit: { group: root, room, soft, glass, view, pictures: hung, dispose() { state.gone?.(); view.geometry.dispose(); for (const o of own) { o.geometry.dispose(); o.material.uniforms?.map?.value.dispose(); o.material.dispose(); o.dispose?.() } } } }]
+    const unit = { group: root, room, soft, glass, view, pictures: hung, dispose() { state.gone?.(); view.geometry.dispose(); for (const o of own) { o.geometry.dispose(); o.material.uniforms?.map?.value.dispose(); o.material.dispose(); o.dispose?.() } } }
+    return [{ unit }]
   }
 }
 
 // ---- What the town needs to know about each of them (origin-rooms.js).
 const inside = (s, x, y) => s.areas ? y < (s.glass ?? (x < 0 ? 5.35 : 5.8)) : y < 0 || (x / plan.bow.a) ** 2 + (y / plan.bow.b) ** 2 < 1
-// How high the eye may rise: below the ceiling, a little more over the terrace.
-const ceiling = s => (x, z, eye = { x, z }) => { const q = fromRoom(s, eye.x, eye.z - mid); return inside(s, q.x, q.y) ? s.H - .14 : 3.1 }
+// The edge of the terrace, which is that of the floor above it: how far it goes, or the half axes of the round one; and how far beyond it a place is.
+const rim = s => s.areas ? [max(...s.areas.map(a => a[3])) - .1, 0] : [plan.brim.a - .4, plan.brim.b - .4]
+const beyondRim = (s, x, y) => { const [a, b] = rim(s); return b ? (hypot(max(0, x) / a, max(0, y) / b) - 1) * a : y - a }
+// How high the eye may rise: below the ceiling, and no higher over the terrace; a little more out in the open. It passes
+// through the round window of 204 below its head.
+const ceiling = s => (x, z, eye = { x, z }) => {
+  const q = fromRoom(s, eye.x, eye.z - mid), high = s.H - .14 - (s.areas ? 0 : .24 * T.MathUtils.smoothstep(hypot(max(0, q.x) / plan.bow.a, max(0, q.y) / plan.bow.b), .84, .97))
+  return high + (inside(s, q.x, q.y) ? 0 : (3.1 - high) * T.MathUtils.smoothstep(beyondRim(s, q.x, q.y), .2, 2.2))
+}
 function set(s) {
   const state = { lamp: true, veil: false, shoji: false }, e = s.entry, start = toRoom(s, ...s.start ?? [e.x, e.y]), dir = dirOf(e.a)
   // Labels say what the next press will do.

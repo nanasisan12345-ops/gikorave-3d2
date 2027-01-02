@@ -72,6 +72,7 @@ export class DjUnit {
     this.switchAt = new Map(switches.map(([n, [x, z, go, , upright]], i) => [n, { i, x: mixerAt[0] + x * mm, z: mixerAt[1] + z * mm, y: high(mixer.face + .8), go: go * mm, upright, size: [mm], v: null }]))
     spots.forEach((o, i) => { const [x, z, go] = player.levers.direction; this.switchAt.set('direction' + i, { i: switches.length + i, x: o[0] + x * mm, z: o[1] + z * mm, y: high(player.face + 1), go: go * mm, upright: 1, size: [1.7 * mm, 2 * mm, 2.4 * mm], v: null }) })
     for (const [n, [, , , on]] of switches) this.slide(n, n === 'centerlock' ? 2 : on)
+    spots.forEach((_, i) => this.slide('direction' + i, 1)) // the monitors of the keeper show a booth that nobody has set going
     this.dials = many('dj-dial', 4)
     this.dialAt = spots.map(() => 0)
     spots.forEach((_, i) => this.spin(i, 0))

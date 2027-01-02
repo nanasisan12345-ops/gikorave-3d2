@@ -69,6 +69,20 @@ test('the eye stays below the ceiling and within the walls', () => {
   }
 })
 
+test('over the terrace the eye stays under the floor above, and rises only out in the open', () => {
+  for (const { s, room } of made) {
+    const round = !s.areas, edge = round ? plan.brim.b : Math.max(...s.areas.map(a => a[3])), high = y => { const p = plan.toRoom(s, 1, y); return room.above(0, 0, { x: p.x, z: p.z - 90 }) }
+    let last = high(1)
+    for (let y = 1; y < edge + 5; y += .1) {
+      const h = high(y)
+      if (y < edge - .5) assert.ok(h < s.H, s.id + ' ' + y.toFixed(1) + ' ' + h)
+      assert.ok(h <= 3.1001 && Math.abs(h - last) < .2, s.id + ' no jump at ' + y.toFixed(1))
+      last = h
+    }
+    assert.ok(Math.abs(last - 3.1) < .01, s.id + ' ' + last)
+  }
+})
+
 const place = (u, v) => ({ ...town.toTown(u, v), floor: town.floor })
 test('the windows show the town before anybody has been in a guest room', async () => {
   const { material } = await import('../src/hotel-window.js')

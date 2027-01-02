@@ -23,8 +23,8 @@ const near = 60
 // how far its terrace goes, and its ceiling; panes: where its glass stands, left and right of the middle; fins: how far the
 // walls beside the terrace go. The floor stays. From inside, or over the walls, nothing of the house is before the glass or
 // beside the terrace: it would show in the joints.
-const carve = { cell: { value: new T.Vector4(0, 0, 0, 0) }, reach: { value: new T.Vector4() }, panes: { value: new T.Vector3() }, indoors: stayCut.indoors, lensAt: stayCut.lensAt, walls: stayCut.walls }, whole = { ...carve, cell: { value: new T.Vector4(0, 0, 0, 0) } }
-const carving = `uniform vec4 cell,reach;uniform vec3 panes;uniform float indoors;uniform vec3 lensAt;uniform vec4 walls;
+const carve = { cell: { value: new T.Vector4(0, 0, 0, 0) }, reach: { value: new T.Vector4() }, panes: { value: new T.Vector3() }, lid: { value: 9 }, indoors: stayCut.indoors, lensAt: stayCut.lensAt, walls: stayCut.walls }, whole = { ...carve, cell: { value: new T.Vector4(0, 0, 0, 0) } }
+const carving = `uniform vec4 cell,reach;uniform vec3 panes;uniform float lid,indoors;uniform vec3 lensAt;uniform vec4 walls;
   // Behind the wall beside the terrace, as seen from inside.
   bool behindWall(float wall,float way,vec2 q){
     vec2 e=vec2(lensAt.x,-lensAt.z);
@@ -38,9 +38,11 @@ const carving = `uniform vec4 cell,reach;uniform vec3 panes;uniform float indoor
   }
   bool ownRoom(vec3 p){
     if(cell.w<.5)return false;
-    vec3 q=vec3(p.x-cell.x,-p.z-cell.y,p.y-cell.z);bool storey=q.z>.03&&q.z<reach.w&&!(q.z>1.2&&q.y>8.5&&length(p.xz)<7.2); // the gallery of the tower reaches over the corner of 501
+    vec3 q=vec3(p.x-cell.x,-p.z-cell.y,p.y-cell.z);vec2 o=vec2(q.x,max(0.,q.y));
+    // Over the terrace lies the underside of the floor above, lower than the ceiling of the room (lid).
+    bool open=cell.w<1.5?q.y>(q.x<0.?panes.x:panes.y):length(o/panes.xy)>1.;
+    bool storey=q.z>.03&&q.z<(open?lid:reach.w)&&!(q.z>1.2&&q.y>8.5&&length(p.xz)<7.2); // the gallery of the tower reaches over the corner of 501
     if(cell.w<1.5)return indoors>.5&&(q.y<(q.x<0.?panes.x:panes.y)||behindWall(walls.x,-1.,q.xy)||behindWall(walls.y,1.,q.xy))||storey&&q.x>reach.x&&q.x<reach.y&&q.y<reach.z;
-    vec2 o=vec2(q.x,max(0.,q.y));
     return indoors>.5&&(q.x<0.?behindWall(0.,-1.,q.xy):length(o/panes.xy)<1.)||storey&&q.x>reach.x&&length(o/reach.yz)<1.;
   }
 `
@@ -406,6 +408,7 @@ if(along<.97&&guest.z*(1.-smoothstep(.55,.95,off))>fract(52.9829189*fract(dot(gl
       carve.cell.value.w = 0
       if (on && stay) {
         const { u, v, up } = stay.house
+        carve.lid.value = stay.id === '501' ? stay.H + .2 : 2.6 // the suite on the top floor brings the ceiling of its terrace
         carve.cell.value.set(u, v, floor + up, stay.areas ? 1 : 2)
         const bay = Math.floor((u + stay.walls[1] - .1 - row.u0) / row.wide) // no further than the house itself: next to 501 stands the tower
         if (stay.areas) { carve.reach.value.set(stay.walls[0] - (u + stay.walls[0] < row.u0 + .5 ? .1 : side), stay.walls[1] + side, front[stay.floor] + row.step * bay - v + .1, stay.H + .2); carve.panes.value.set(stay.glass ?? 5.35, stay.glass ?? 5.8, max(...stay.areas.map(a => a[3])) + .3) }

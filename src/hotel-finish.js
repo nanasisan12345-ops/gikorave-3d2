@@ -70,13 +70,15 @@ export const stayCut = { nearGoes: cutNear, walls: { value: new T.Vector4(-9, 9,
 const aside = `
 {float back_=-vAt.z,out_=-lensAt.z,free_=min(min(vAt.x-walls.x,walls.y-vAt.x),min(back_-walls.z,roofAt-vAt.y));
 // The wall of glass is not drawn between the eye and whoever is on the other side. pane: where it stands, left and right
-if(vAt.y>.05&&vAt.y<roofAt-.02&&vAt.x>walls.x&&vAt.x<walls.y){float g_=back_-(vAt.x<0.?pane.x:pane.y);bool two_=pane.y>pane.x+.1;
+if(vAt.y>.05&&vAt.y<roofAt-.02&&vAt.x>walls.x+.03&&vAt.x<walls.y-.03){float g_=back_-(vAt.x<0.?pane.x:pane.y);bool two_=pane.y>pane.x+.1;
   if(abs(g_-.07)<.2||two_&&abs(vAt.x)<.12&&back_>pane.x-.46&&back_<pane.y+.18)discard;
   // the curtains, at the ends of each window
   if(g_>-.46&&g_<0.&&(two_||vAt.y>.95)&&(vAt.x<walls.x+.68||vAt.x>walls.y-.68||two_&&vAt.x>-.68&&vAt.x<0.))discard;}
 // A screen of slats goes as a whole, never in rags. fin: half its width, how far it reaches, where the glass steps back, now
 if(nearGoes>.5&&fin.w>.5&&abs(vAt.x)<fin.x&&back_<fin.y&&vAt.y>.95&&vAt.y<roofAt-.01)discard;
 if(nearGoes>.5&&vAt.y>1.&&free_>.14&&length(vViewPosition)<(vAt.y>1.45?2.1:1.15))discard; // a lamp or a shelf right before the eye
+// The sheets of wall round the glass only close the joint: above and beside the room stands the house itself (hotel.js).
+if(vAt.y>roofAt+.2||back_>walls.z+2.&&(vAt.x<walls.x-.4||vAt.x>walls.y+.4))discard;
 // The front of the house is there for those on the terrace.
 if(indoors>.5&&(vAt.y>roofAt+.06&&back_<walls.w-.02-step(vAt.x,0.)*fin.z||vAt.x<walls.x-.06||vAt.x>walls.y+.06||back_<walls.z-.12))discard;
 if(nearGoes>.5&&vAt.y>.03){
