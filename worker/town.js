@@ -23,6 +23,8 @@ import { aboard } from '../src/cruise.js'
 import { TokyoCache } from './weather.js'
 import { NoticeWall } from './notices.js'
 import { Bank, shelf } from './bank.js'
+import { Keep } from './keep.js'
+import { keepRoom } from '../src/keep.js'
 import { Matches, shogiRules } from './matches.js'
 import { Cards } from './cards.js'
 import { Bowling } from './bowling.js'
@@ -68,6 +70,8 @@ export class Town extends DurableObject {
   // The last lines in full, for a report (say.js).
   lines = new Map()
   bikes = new Bikes(this, this.ctx.storage.kv)
+  // The room nobody hears of (keep.js). Whoever is in there is none of members().
+  keep = new Keep(this, this.ctx.storage.kv)
   programs = {}
 
   constructor(ctx, env) {
@@ -103,14 +107,17 @@ export class Town extends DurableObject {
       return this.weather.response()
     }
     const [client, ws] = Object.values(new WebSocketPair())
-    if (this.clients().length >= 32) {
+    const full = this.clients().filter((w) => !w.deserializeAttachment().veil).length >= 32
+    // The keeper comes in also when the town is full. Whoever else gets one of these few is told so as soon
+    // as they give their name.
+    if (full && this.clients().filter((w) => w.deserializeAttachment().spare).length >= 8) {
       ws.accept()
       ws.close(4001, 'full')
     } else {
       this.ctx.acceptWebSocket(ws)
       // Only to notice many new purses from one place; it is never written down as it is.
       const from = (request.headers.get('CF-Connecting-IP') ?? '').split(':').slice(0, 4).join(':')
-      ws.serializeAttachment({ expires: Date.now() + 12000, from })
+      ws.serializeAttachment({ expires: Date.now() + 12000, from, spare: full || undefined })
       const alarm = await this.ctx.storage.getAlarm()
       if (!alarm || alarm > Date.now() + 15000) await this.ctx.storage.setAlarm(Date.now() + 15000)
     }
@@ -119,12 +126,18 @@ export class Town extends DurableObject {
   clients() {
     return this.ctx.getWebSockets().filter((ws) => ws.readyState === 1 && ws.deserializeAttachment()?.expires)
   }
+  // Everybody who can be seen. Whatever is told about the visitors is told about these.
   members() {
+    return this.clients().filter((ws) => { const m = ws.deserializeAttachment(); return m.id && !m.veil })
+  }
+  // And those who cannot: they hear the town, the town does not hear of them.
+  everyone() {
     return this.clients().filter((ws) => ws.deserializeAttachment().id)
   }
+  clean(text, limit = sayLimit) { return clean(text, limit) }
   broadcast(event, except, only) {
     const data = JSON.stringify(event)
-    for (const peer of this.members()) {
+    for (const peer of this.everyone()) {
       if (peer === except || only && !only(peer.deserializeAttachment())) continue
       try {
         peer.send(data)
@@ -136,6 +149,12 @@ export class Town extends DurableObject {
   remove(ws, code) {
     const member = ws.deserializeAttachment()
     if (!member?.expires) return
+    if (member.veil) {
+      if (member.purse) this.bank.leave(ws, member, Date.now())
+      ws.serializeAttachment(null)
+      if (code) ws.close(code, 'ended')
+      return this.keep.left(member)
+    }
     if (member.id) {
       this.matches.leave(ws,member)
       this.shogi.leave(ws,member)
@@ -161,12 +180,26 @@ export class Town extends DurableObject {
     this.remove(ws, 1011)
   }
 
+  // What somebody who has just come in has to know. `keep` only for whoever comes into that room.
+  welcome(ws, state, msg, now, keep) {
+    const veiled = !!state.veil, self = person(state)
+    const peers = (veiled ? this.everyone() : this.members()).filter((w) => w !== ws).map((w) => w.deserializeAttachment())
+      .map((m) => m.veil ? { ...person(m), in: m.veil.role } : person(m))
+    const places = veiled ? { ...this.live.places(), ...Object.fromEntries(this.keep.insiders().map((w) => [w.deserializeAttachment().id, keepRoom])) } : this.live.places()
+    ws.send(JSON.stringify({ type: 'welcome', self, peers, keep, areas: true, bank: true, cards: true, bowling: true, easel: true, desk: true, dome: true, hideout: true, karaoke: true, booth: true, say: sayLimit, reply: true, tongue: this.words.ready || undefined, bikes: this.bikes.all(state, now), places, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+      match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
+    for (const peer of veiled ? this.everyone() : this.members()) {
+      const pose = peer.deserializeAttachment().pose
+      if (pose) ws.send(JSON.stringify(pose))
+    }
+  }
   async alarm() {
     const now = Date.now()
     for (const ws of this.ctx.getWebSockets()) {
       const member = ws.deserializeAttachment()
       if (member?.expires <= now) this.remove(ws, 4002)
     }
+    this.keep.tidy(now)
     await this.live.alarm(now)
     this.matches.expire(now)
     this.shogi.expire(now)
@@ -182,7 +215,7 @@ export class Town extends DurableObject {
     }
     const expiry = Math.min(await this.wall.expire(now) ?? Infinity, this.easel.expire(now) ?? Infinity)
     const next = Math.min(this.clients().length ? now + 30000 : Infinity,
-      retained.length ? retained[0].at + 86400000 : Infinity, expiry)
+      retained.length ? retained[0].at + 86400000 : Infinity, expiry, Math.max(now + 1000, this.keep.next()))
     if (Number.isFinite(next)) await this.ctx.storage.setAlarm(next)
   }
   async webSocketMessage(ws, raw) {
@@ -206,6 +239,9 @@ export class Town extends DurableObject {
     }
     const notice = (text) => ws.send(JSON.stringify({ type: 'notice', text,
       music: msg?.type === 'music' || undefined, drink: msg?.type === 'drink' || undefined }))
+    // A report goes the usual way, because it is about somebody in the town.
+    if (state.veil && msg?.type !== 'report') return this.keep.hear(ws, state, msg, now, raw, notice)
+    if (state.id && msg?.type === 'keep') return raw.length > 128 ? undefined : this.keep.decline(state, msg)
     if (state.id && (msg?.type === 'match' || msg?.type === 'shogi')) {
       const table = msg.type === 'shogi' ? this.shogi : this.matches
       state.tableActions = (state.tableActions || 0)+1
@@ -432,6 +468,8 @@ export class Town extends DurableObject {
     if (!state.id) {
       const name = clean(msg?.name, 12)
       if (msg?.type !== 'join' || !name) return this.remove(ws, 4003)
+      if (msg.keep !== undefined) return this.keep.join(ws, msg, name)
+      if (state.spare) return this.remove(ws, 4001)
       const peers = this.members().map((peer) => person(peer.deserializeAttachment()))
       const taken = new Set(peers.map((p) => p.name.normalize('NFKC').toLowerCase()))
       let unique = name
@@ -439,14 +477,8 @@ export class Town extends DurableObject {
       Object.assign(state, { id: crypto.randomUUID(), name: unique, expires: now + 90000 })
       state.writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : state.id
       ws.serializeAttachment(state)
-      const self = person(state)
-      ws.send(JSON.stringify({ type: 'welcome', self, peers, areas: true, bank: true, cards: true, bowling: true, easel: true, desk: true, dome: true, hideout: true, karaoke: true, booth: true, say: sayLimit, reply: true, tongue: this.words.ready || undefined, bikes: this.bikes.all(state, now), places: this.live.places(), pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
-        match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
-      for (const peer of this.members()) {
-        const pose = peer.deserializeAttachment().pose
-        if (pose) ws.send(JSON.stringify(pose))
-      }
-      this.broadcast({ type: 'joined', peer: self }, ws)
+      this.welcome(ws, state, msg, now)
+      this.broadcast({ type: 'joined', peer: person(state) }, ws)
       return
     }
     if (msg?.type === 'ping') {

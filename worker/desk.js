@@ -27,7 +27,7 @@ export class Desk {
   }
   // Only to those who have opened it.
   tell(make) {
-    for (const ws of this.town.members()) {
+    for (const ws of this.town.everyone?.() ?? this.town.members()) {
       const m = ws.deserializeAttachment()
       if (m.desk) this.send(ws, make(m))
     }

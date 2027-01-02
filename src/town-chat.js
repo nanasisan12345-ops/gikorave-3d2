@@ -3,6 +3,7 @@ import { roomBroadcast } from './room-broadcast.js'
 import { areaOf, areaName } from './chat-area.js'
 import { language, t } from './language.js'
 import { setWantsWords, wantsWords } from './tongues.js'
+import { isKeep } from './keep.js'
 const $ = (id) => document.getElementById(id)
 const endpoint = 'wss://gikorave-multiplayer.dropvault.workers.dev/town'
 
@@ -39,6 +40,24 @@ export function townChat(player, scene, onExit, options) {
   let canTranslate = false, asked, askLater
   // The room of everybody, as the server knows it. An older one does not tell.
   const rooms = new Map()
+  // The room of the keeper (worker/keep.js). With a key one comes in there and nowhere else, also when the
+  // line breaks and is joined again: nobody appears in the streets without having chosen to.
+  let veil = null, keepLog = false, reach = []
+  const insiders = new Map()
+  const crowd = () => veil ? [...peers.keys()].filter(id => id !== self?.id && !insiders.has(id)) : [...peers.keys()]
+  // Leaves like anybody who leaves, and comes in again the other way.
+  function change(next) {
+    options.bank?.flush(true)
+    send({ type: 'leave' })
+    reset()
+    veil = next
+    if (!active) return
+    keepLog = true
+    retries = 0
+    info.textContent = ''
+    roster(false)
+    connect()
+  }
   function crown(id, on) {
     if (!id || wardens.has(id) === !!on) return
     on ? wardens.add(id) : wardens.delete(id)
@@ -107,7 +126,7 @@ export function townChat(player, scene, onExit, options) {
     return el
   }
   function roster(open = !list.hidden) {
-    const local = scope === 'here', people = local ? [self?.id, ...here] : [...peers.keys()]
+    const local = scope === 'here', people = local ? [self?.id, ...here] : crowd(), mute = !!veil && !local
     count.textContent = self
       ? (local ? 'ここにいる人 ' : '参加者 ') + people.length + '人 ' + (open ? '▴' : '▾')
       : active
@@ -117,11 +136,11 @@ export function townChat(player, scene, onExit, options) {
     count.setAttribute('aria-expanded', open)
     list.hidden = !open
     for (const key in logs) logs[key].hidden = !self || open || key !== scope
-    form.hidden = !self
+    form.hidden = !self || mute
     join.textContent = active ? '街を出る' : '再接続'
-    tabs.all.textContent = '街全体' + (self ? ' ' + peers.size : '')
+    tabs.all.textContent = '街全体' + (self ? ' ' + crowd().length : '')
     tabs.here.textContent = 'この場所' + (self ? ' ' + (here.length + 1) : '')
-    if (self) info.textContent = local ? place() + 'にいる人だけに届きます' : self.name + ' で参加中'
+    if (self) info.textContent = mute ? '姿を隠しています。街の会話は読むだけです' : local ? place() + 'にいる人だけに届きます' : self.name + ' で参加中'
     input.placeholder = local ? 'ここにいる人に話す' : '街のみんなに話す'
     input.ariaLabel = local ? 'この場所の人への発言' : '街全体への発言'
     list.replaceChildren()
@@ -187,6 +206,7 @@ export function townChat(player, scene, onExit, options) {
     }
     while (log.childElementCount > 80) log.firstChild.remove()
     log.scrollTop = log.scrollHeight
+    return row
   }
   function send(data) {
     // In the own list too, the name is gold only in the suit.
@@ -222,6 +242,7 @@ export function townChat(player, scene, onExit, options) {
     peers.clear()
     rooms.clear()
     wardens.clear()
+    insiders.clear()
     muted.clear()
     here = []
     seen = ''
@@ -232,7 +253,7 @@ export function townChat(player, scene, onExit, options) {
     marked = null
   }
   function leave(error = '') {
-    active = false
+    active = keepLog = false
     options.bank?.flush(true)
     send({ type: 'leave' })
     reset()
@@ -245,10 +266,22 @@ export function townChat(player, scene, onExit, options) {
     const prompt = rename ? 'いったん退室して、入室画面でニックネームを変更しますか？' : '街を出て入室画面に戻りますか？'
     if (!confirm(t(prompt + '\n配信・受信とチャット接続は終了します。'))) return
     leave()
+    veil = null
     onExit(rename)
   }
   function lost(code) {
+    const was = veil
     reset()
+    // Not let in, or no longer: back to the town, like everybody.
+    if (was && [4001, 4005, 4006].includes(code)) {
+      veil = null
+      keepLog = true
+      retries = 0
+      options.keep?.barred(code)
+      return connect()
+    }
+    // The same key was used somewhere else; here it stays quiet until one asks again.
+    if (code === 4007) return leave('別の画面で同じ部屋を開いたので、ここの接続を切りました。')
     if (code === 4001) return leave('満員です。')
     if (code === 4003) return leave('名前を変更してください。')
     if (code === 1008) return leave('送信制限のため退出しました。')
@@ -269,7 +302,7 @@ export function townChat(player, scene, onExit, options) {
     }
     timeout(10000)
     ws.onopen = () => {
-      if (socket === ws) send({ type: 'join', name: player.name, sent: Date.now(), writer:options.notices?.writer })
+      if (socket === ws) send({ type: 'join', name: player.name, sent: Date.now(), writer:options.notices?.writer, keep: veil?.key })
     }
     ws.onclose = (e) => {
       if (socket === ws) lost(e.code)
@@ -278,11 +311,17 @@ export function townChat(player, scene, onExit, options) {
       if (socket !== ws) return
       const m = JSON.parse(e.data)
       if (m.type === 'welcome') {
+        // A town server that knows nothing of the room would have let everybody see who comes.
+        if (veil && !m.keep) return lost(4005)
         self = m.self
-        for (const p of [self, ...m.peers]) peers.set(p.id, p.name)
+        for (const p of [self, ...m.peers]) {
+          peers.set(p.id, p.name)
+          if (p.in) insiders.set(p.id, p.in)
+        }
         options.seaside?.reset()
         options.seaside?.reserveUntil(m.pianoUntil)
         guests.connect(self.id)
+        if (veil) options.keep?.welcome(m.keep)
         options.notices?.receive(m.notes,self.id)
         options.match?.(m.match,self.id)
         options.shogi?.(m.shogi ?? null,self.id)
@@ -306,15 +345,23 @@ export function townChat(player, scene, onExit, options) {
         if (m.bank) options.bank?.connect(send)
         options.music?.receive(m)
         options.cruise?.connect(m.departure)
-        wipe()
+        if (!keepLog) wipe()
+        keepLog = false
+        // How the lines reach others is said anew; above the list it says so for the room of the keeper.
+        for (const row of reach) row.remove()
         // A town server from before the split would send these lines to everybody.
         tabs.here.hidden = !m.areas
         if (!m.areas && scope === 'here') select('all')
         roster(false)
-        line('街全体に届きます。発言者名から通報できます。')
-        line('場所を移ると、移った先の人に届きます。', null, 'here')
+        if (veil) {
+          reach = [line('ここから先は、街の会話を読むだけです。')]
+        } else {
+          reach = [line('街全体に届きます。発言者名から通報できます。'), line('場所を移ると、移った先の人に届きます。', null, 'here')]
+        }
         pulse = setInterval(() => send({ type: 'ping', sent: Date.now() }), 25000)
         timeout(65000)
+      } else if (m.type === 'keep') {
+        options.keep?.receive(m)
       } else if (m.type === 'attraction') {
         options.seaside?.receive(m,self.id)
         if (m.pose && m.pose.id !== self.id) guests.receive(m.pose)
@@ -376,11 +423,13 @@ export function townChat(player, scene, onExit, options) {
         timeout(65000)
       } else if (m.type === 'joined') {
         peers.set(m.peer.id, m.peer.name)
+        if (m.peer.in) insiders.set(m.peer.id, m.peer.in)
         options.peersChanged?.()
-        line(m.peer.name + ' が参加しました')
+        line(m.peer.name + (m.peer.in ? ' が部屋に入りました' : ' が参加しました'), null, m.peer.in ? 'here' : 'all')
         roster()
       } else if (m.type === 'left') {
-        if (peers.has(m.id)) line(peers.get(m.id) + ' が退出しました')
+        const inner = insiders.delete(m.id)
+        if (peers.has(m.id)) line(peers.get(m.id) + (inner ? ' が部屋を出ました' : ' が退出しました'), null, inner ? 'here' : 'all')
         guests.receive(m)
         peers.delete(m.id)
         rooms.delete(m.id)
@@ -426,10 +475,30 @@ export function townChat(player, scene, onExit, options) {
   return {
     requestExit,
     get online() { return !!self },
+    // Into the room of the keeper and out of it again. `unveil` does nothing for whoever is in the town.
+    veil(key) {
+      if (!self || veil) return false
+      change({ key })
+      select('here')
+      return true
+    },
+    unveil() {
+      if (!veil) return
+      change(null)
+      if (scope === 'here') select('all')
+    },
+    get veiled() { return !!veil },
+    keep(payload) {
+      if (!self || socket?.readyState !== 1) return false
+      send({ type: 'keep', ...payload })
+      return true
+    },
+    // Everybody who can be seen in the town, by name.
+    townsfolk: () => crowd().filter(id => id !== self?.id).map(id => ({ id, name: peers.get(id), room: rooms.get(id) })),
     // The switch in the settings, and the language when it changes.
     words: { get on() { return wantsWords() }, set on(v) { setWantsWords(v); askWords() }, ask: askWords },
     // Everybody but oneself: in which room, and where there.
-    people: () => [...peers.keys()].filter(id => id !== self?.id).map(id => {
+    people: () => crowd().filter(id => id !== self?.id).map(id => {
       const at = guests.target(id), room = rooms.get(id) ?? at?.room
       return { id, room, at: at?.room === room ? at : null }
     }),

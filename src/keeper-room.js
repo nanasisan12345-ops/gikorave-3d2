@@ -1,11 +1,12 @@
 // The room of the keeper of the town: a cabin of a spaceship high above it. It is no place of the town: it has no door
-// and stands in no list. Its model is large, so it travels by itself and only for whoever comes in.
+// and stands in no list but that of whoever may come in (worker/keep.js). Its model is large, so it travels by itself and only for whoever comes in.
 import { T } from './art.js'
 import { furnish } from './furnish.js'
 import { material as beyond } from './hotel-window.js'
 import { cameras } from './cctv.js'
 import { skins } from './keeper-skin.js'
 import { deskScreens, stickers } from './keeper-pictures.js'
+import { keepRoom } from './keep.js'
 import { bed, boxes, desk, loft, porthole, rack, seats, size, stairs, start, upBoxes, window_ } from './keeper-room-plan.js'
 
 const { PI, cos, sin, atan2, min, max, abs } = Math, mid = -90
@@ -149,8 +150,10 @@ export function keeperRoom(scene, renderer, { about, room: shape, fur, pics }) {
       g.seat({ x: q.x, z: q.z, dir: dirOf(s.a), kind: s.kind, height: s.height, ...s.recline && { recline: true, viewSide: s.side }, ...s.forward && { forward: s.forward } })
       places.push(Object.assign(g.seats.at(-1), { calm: true }, s.by && spot(...s.by)))
     }
+    g.places = places
     const deck = { x: (loft.x + 5) / 2, z: mid - (loft.y0 + loft.y1) / 2, w: 5 - loft.x + .4, d: loft.y1 - loft.y0 + .6, h: loft.z, steps: { x: 99, w: 0, d: 1, n: 1 } }
     state.floor = () => {
+      g.up = state.up
       g.solids = state.up ? above : below
       g.seats = state.up ? [] : places
       g.dais = state.up ? deck : undefined
@@ -171,10 +174,12 @@ export function keeperRoom(scene, renderer, { about, room: shape, fur, pics }) {
 
   const foot = spot(stairs.x0 - .35, (stairs.y0 + stairs.y1) / 2), top = spot(loft.x + .44, stairs.y1 - .16)
   const climb = up => ({ ...(up ? foot : top), label: up ? 'ロフトへ上がる' : '下へ降りる', get hidden() { return state.up === up }, act({ step }) { state.up = up; state.floor(); step(up ? { ...spot(loft.x + 1, -.7), dir: dirOf(PI / 2) } : { ...foot, dir: dirOf(PI) }) } })
+  // The computer on the desk, to the right of the chair. Not for guests: main.js gives it something to do or not.
+  const pc = { ...spot(1.1, 2.12), label: '管理人のPCを使う', pc: true, hidden: true, box: new T.Box3(new T.Vector3(-1.1, .74, mid - 3.5), new T.Vector3(1.5, 1.42, mid - 2.9)) }
   const both = [climb(true), climb(false)], at = spot(start.x, start.y)
   return {
-    ...room, machines: [{ unit }], plan: { i: -1, id: 'keeper', name: '管理人の部屋' }, roomy: true, zoom: [5.0, 5.6], outlook: unit, keeper: true,
-    start: { ...at, dir: dirOf(start.a), yaw: dirOf(start.a) + PI }, everyLink: both, get links() { return both.filter(l => !l.hidden) },
+    ...room, machines: [{ unit }], plan: { i: -1, id: keepRoom, name: '管理人の部屋' }, roomy: true, zoom: [5.0, 5.6], outlook: unit, keeper: true,
+    start: { ...at, dir: dirOf(start.a), yaw: dirOf(start.a) + PI }, everyLink: both, pc, get links() { return [...both, pc].filter(l => !l.hidden && !(l.pc && state.up)) },
     animate: (...a) => updates.forEach(f => f(...a)),
     dispose() { unit.view.removeFromParent(); root(unit).clear(); unit.dispose(); room.dispose() },
   }

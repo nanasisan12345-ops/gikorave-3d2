@@ -20,7 +20,7 @@ const patience = 15000, offerFor = 30000, plateFor = 40000
 const byTheFire = new Set(['skewer', 'turn', 'unskewer', 'pull'])
 const secure = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('')
-const digest = async text => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).slice(0, 40)
+export const digest = async text => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))).slice(0, 40)
 // The fingerprint of the key of the town's keeper. The Worker only knows this, as its secret KEEPER;
 // the key itself is with the keeper alone (tools/keeper-key.mjs).
 export const sealOf = key => digest('keeper:' + plain(key))
@@ -57,11 +57,26 @@ export class Bank {
       const data = this.store.load(id)
       if (!data) return null
       if (JSON.parse(data).same) return null
-      this.open.set(id, p = { money: account(JSON.parse(data)), saved: 0, dirty: false })
+      this.open.set(id, p = { id, money: account(JSON.parse(data)), saved: 0, dirty: false })
       // With a new key the old one is worth nothing, and neither is what it had opened.
       if (p.money.data.keeper !== this.seal) p.money.data.keeper = false
     }
     return p
+  }
+  // Also those who cannot be seen (keep.js).
+  everyone() { return this.town.everyone?.() ?? this.town.members() }
+  // Whose purse a key opens, without opening it.
+  glance(key) {
+    const id = this.whose(key)
+    if (!id || id === 'cut') return null
+    const p = this.purse(id), keeper = !!p.money.data.keeper
+    if (!p.dirty && !this.everyone().some(w => w.deserializeAttachment()?.purse === id)) this.open.delete(id)
+    return { id, keeper }
+  }
+  // The same purse once more, because something about it was changed elsewhere.
+  again(ws, state) {
+    const p = state.purse && this.purse(state.purse)
+    if (p) this.send(ws, { act: 'ok', ...this.state(p, Date.now()) })
   }
   // The keeper of the town is whoever has the keeper's purse open, whatever name they go by.
   isWarden(state) { return !!(state?.purse && this.purse(state.purse)?.money.data.keeper) }
@@ -102,7 +117,7 @@ export class Bank {
   }
   state(p, now, more) {
     const { data } = p.money
-    return { n: data.n, now, many: data.keys.length || 1, data: { ...data, guard: undefined, keys: undefined, word: data.word && { at: data.word.at }, keeper: !!data.keeper || undefined, gave: data.keeper ? data.gave : undefined }, ...more }
+    return { n: data.n, now, many: data.keys.length || 1, data: { ...data, guard: undefined, keys: undefined, word: data.word && { at: data.word.at }, keeper: !!data.keeper || undefined, way: !!this.town.keep && (!!data.keeper || this.town.keep.isStaff(p.id)) || undefined, gave: data.keeper ? data.gave : undefined }, ...more }
   }
 
   handle(ws, state, msg, now, size) {
@@ -160,7 +175,8 @@ export class Bank {
   }
   // Something changed at the fire: the others see it at once, and may be offered a helping.
   fire(ws, state, got, share, now) {
-    if (!state.pose || !got) return
+    // Nobody hears of a fire in the room of the keeper: there is none, and nobody is there.
+    if (!state.pose || !got || state.veil) return
     delete state.pose.roast
     const roast = this.roasting(state, state.pose, now)
     if (roast) state.pose.roast = roast
@@ -198,7 +214,7 @@ export class Bank {
       if (today.used >= rowsADay || today.made >= newADay || here >= newFromOne) return this.send(ws, { act: 'full' })
       const start = opened({ fresh: msg.fresh === true, old: msg.old }, hex(crypto.getRandomValues(new Uint8Array(8))), now)
       made = msg.fresh === true ? { gift: start.money.poi } : { moved: start.moved }
-      this.open.set(id, p = { money: start.money, saved: 0, dirty: true })
+      this.open.set(id, p = { id, money: start.money, saved: 0, dirty: true })
       today.made++
       today.from[from] = here + 1
       try {
@@ -210,7 +226,7 @@ export class Bank {
       this.write([id], now)
     } catch { return this.send(ws, { act: 'full' }) }
     // One purse is open in one window only.
-    for (const other of this.town.members()) {
+    for (const other of this.everyone()) {
       const s = other.deserializeAttachment()
       if (other === ws || s.purse !== id) continue
       this.dropHand(other, s)
@@ -248,12 +264,16 @@ export class Bank {
   async link(ws, msg) {
     if (typeof msg.key !== 'string' || !/^[0-9a-f]{64}$/.test(msg.key) || typeof msg.word !== 'string' || msg.word.length > 120) return
     const now = Date.now(), today = this.day(now), place = ws.deserializeAttachment()?.from
-    const key = await digest(msg.key), hash = 'word:' + await digest(plain(msg.word)), from = await digest(today.salt + (place ?? '')), seal = this.seal && await sealOf(msg.word)
+    const key = await digest(msg.key), hash = 'word:' + await digest(plain(msg.word)), from = await digest(today.salt + (place ?? '')), seal = this.seal && await sealOf(msg.word), pass = await digest('staff:' + plain(msg.word))
     const state = ws.deserializeAttachment(), no = text => this.send(ws, { act: 'unlinked', text })
     if (!state?.purse) return
     today.tries ??= {}
     if ((today.tries[from] ?? 0) >= triesFromOne || (today.tried ?? 0) >= triesADay) return no('きょうは、もうためせません。あしたの朝9時すぎに、もう一度どうぞ')
     if (this.seal && seal === this.seal) return this.appoint(ws, state, now, no)
+    // Words the keeper made for somebody: this purse opens the room of the keeper from now on.
+    let taken
+    try { taken = this.town.keep?.redeem(pass, state.purse, this.isWarden(state)) } catch { return no('いまは確かめられません') }
+    if (taken) return taken === true ? this.send(ws, { act: 'staff', ...this.state(this.purse(state.purse), now) }) : no(taken)
     const row = this.store.load(hash), id = row && JSON.parse(row).same, p = id ? this.purse(id) : null
     if (p?.money.data.word?.id !== hash) {
       today.tries[from] = (today.tries[from] ?? 0) + 1
@@ -375,6 +395,6 @@ export class Bank {
     if (!state.purse) return
     this.dropHand(ws, state)
     this.flush(now, state.purse)
-    if (!this.town.members().some(w => w !== ws && w.deserializeAttachment()?.purse === state.purse)) this.open.delete(state.purse)
+    if (!this.everyone().some(w => w !== ws && w.deserializeAttachment()?.purse === state.purse)) this.open.delete(state.purse)
   }
 }

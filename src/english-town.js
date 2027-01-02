@@ -2018,4 +2018,82 @@ GIKONET BBSを見る | Read GIKONET BBS
 火のそばのソファー | Sofa by the fire
 カウンター席 | Counter seat
 バーの席 | Bar seat
+// ------------------------------------------------------------ the room of the keeper, for those who may come in
+管理人の部屋 | The keeper's room
+この行は、入ってよい人にだけ見えています | Only those who may come in can see this line
+部屋の用意をしています… | Getting the room ready…
+部屋を読み込めませんでした。電波のよい所で、もう一度どうぞ | The room could not be loaded. Please try again where the signal is better
+部屋に入れませんでした | You could not get into the room
+いま部屋がいっぱいです。あとでもう一度どうぞ | The room is full right now. Please try again later
+いま、街につながっていません | You are not connected to the town right now
+街へ戻る | Back to the town
+街に戻りました | You are back in the town
+ロフトへ上がる | Up to the loft
+下へ降りる | Down the stairs
+管理人の椅子 | Keeper's chair
+管理人の椅子に座る | Sit in the keeper's chair
+いまは姿を隠しています。行き先を選ぶと、部屋を出て、街のみんなに姿が見えるようになります。 | You are out of sight now. Choose a place, and you leave the room and everybody in town can see you again.
+姿を隠しています。街の会話は読むだけです | You are out of sight. You can only read what the town says
+ここから先は、街の会話を読むだけです。 | From here on you can only read what the town says.
+@ が部屋に入りました | $1 came into the room
+@ が部屋を出ました | $1 left the room
+別の画面で同じ部屋を開いたので、ここの接続を切りました。 | The same room was opened on another screen, so this one was disconnected.
+この部屋では、ポイの手渡しはできません | Poi cannot be handed over in this room
+この部屋からは書けません。街に戻ってからどうぞ | You cannot write from this room. Please go back to the town first
+管理人のPC | The keeper's computer
+管理人のPCを使う | Use the keeper's computer
+招待した人も、あなたも、この部屋にいるあいだは街の人から見えません。 | While you are in this room, neither you nor those you invite can be seen from the town.
+部屋に招待する | Invite somebody
+任命した人 | People you appointed
+新しく任命する | Appoint somebody
+部屋にいます | In the room
+接続が切れています | Connection lost
+残り #分 | $1 min left
+終わりにする | End it
+招待 | Invite
+いま、街にはほかの人がいません。 | There is nobody else in town right now.
+任命ずみ | Appointed
+合言葉を渡したあと、まだ使われていません | The password has not been used yet
+まだいません。合言葉を渡した人だけが、あなたと同じように部屋に入れます。 | Nobody yet. Only those you give a password to can come into the room as you do.
+を、どのくらい招待しますか？ | : invite for how long?
+相手が受けたときから数えます。招待された人は、部屋と窓の景色を楽しめますが、PCは使えません。途中で終わりにすることもできます。 | It counts from the moment they accept. Guests can enjoy the room and the view, but cannot use the computer. You can end it at any time.
+だれに渡しますか | Who is it for?
+名前（12文字まで。あなた用の控え） | Name (up to 12 letters, for your own notes)
+任命した人は、あなたと同じように姿を見せずに部屋へ入り、人を招待できます。合言葉を出したり取り消したりできるのは、あなただけです。 | Whoever you appoint can come into the room unseen as you do, and invite people. Only you can give out passwords and take them back.
+合言葉ができました | The password is ready
+に渡す合言葉 | : their password
+1人・1回だけ使えます | Works once, for one person
+この合言葉を、本人だけに伝えます。 | Tell this password to that person only.
+本人が、しおかぜ銀行の3番窓口で「合言葉」→「別の端末の合言葉を入れる」に入れます。 | At counter 3 of Shiokaze Bank they choose "Password", then "Enter the password from another device".
+本人のルーラのいちばん上に「管理人の部屋」が出ます。 | "The keeper's room" then appears at the top of their list of places.
+合言葉を写しとりました | Password copied
+写しとれませんでした。書きとめてください | It could not be copied. Please write it down
+この画面を閉じると、合言葉はもう見られません。なくしたときは、取り消して作り直してください。 | Once you close this, the password cannot be seen again. If it is lost, take it back and make a new one.
+任命を取り消しますか？ | Take the appointment back?
+の任命 | : their appointment
+取り消すと、次から部屋に入れません。いま部屋にいるときは、すぐ街に戻ります。 | They can no longer come into the room. If they are in it now, they go back to the town at once.
+管理人の部屋に招待されています | You are invited to the keeper's room
+#分のあいだ、街の上にある部屋で過ごせます。 | For $1 minutes you can stay in a room high above the town.
+部屋にいるあいだ、街の人からは、あなたが街を出たように見えます。時間が来ると、街に戻ります。 | While you are there, it looks to the town as if you had left. When the time is up, you go back to the town.
+受ける | Accept
+時間が来ると、街に戻ります。先に戻ることもできます。戻ると、この招待は終わります。 | When the time is up, you go back to the town. You can also go earlier; that ends the invitation.
+もう少しいる | Stay a little longer
+招待は取りやめになりました | The invitation was withdrawn
+@ は、招待を受けませんでした | $1 did not accept the invitation
+時間になったので、街に戻りました | Time is up. You are back in the town
+招待が終わったので、街に戻りました | The invitation has ended. You are back in the town
+任命が取り消されたので、街に戻りました | Your appointment was taken back. You are back in the town
+合言葉を出せるのは、管理人だけです | Only the keeper can give out passwords
+だれに渡す合言葉か、12文字までで書いてください | Please write who the password is for, in up to 12 letters
+任命できるのは#人までです | You can appoint up to $1 people
+その人は、いま街にいません | That person is not in town right now
+この人の返事を待っています | Still waiting for their answer
+一度に招待できるのは#人までです | You can invite up to $1 people at a time
+いまは招待できません | You cannot invite anybody right now
+いまは保存できません。すこし待ってください | It cannot be saved right now. Please wait a moment
+このおさいふは、もう任命されています | This purse has already been appointed
+これは、ほかの人に渡すための合言葉です | This password is meant for somebody else
+管理人さんから、お話をうかがっております。お待ちしていました | The keeper has told us about you. We have been expecting you
+このおさいふで、管理人の部屋に入れるようになりました。「ルーラ」のいちばん上からどうぞ。ルーラのその行は、あなたの画面にだけ出ます。 | This purse now lets you into the keeper's room. It is at the top of the list of places, and only you can see that line.
+おさいふの中身は、そのままです。この合言葉は、もう使えません。 | What is in your purse stays as it is. This password no longer works.
 `

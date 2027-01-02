@@ -66,6 +66,7 @@ import { studio as filmStudio } from './manners.js'
 import { roomSound } from './cinema-sound.js'
 import { clock as filmClock } from './cinema-films.js'
 import { fetchRoom, keeperRoom } from './keeper-room.js'
+import { keepPanel, keepTitle } from './keep-panel.js'
 import { rooms, streetExit, wings, unlisted, cinemaFirst, isCinema, hotelRoom, isStay } from './room-list.js'
 import { alleyRoom } from './bowling-room.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
@@ -468,6 +469,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   hideout: { connect: ok => hideout.connect(ok), disconnect: () => hideout.disconnect(), receive: m => hideout.receive(m) },
   cards: { connect: (...args) => cardRoom.connect(...args), disconnect: () => cardRoom.disconnect(), receive: m => cardRoom.receive(m) },
   bowling: { connect: (...args) => bowlingHall.connect(...args), disconnect: () => bowlingHall.disconnect(), receive: m => bowlingHall.receive(m) },
+  keep: { welcome: m => intoKeeperRoom(m), barred: code => outOfKeeperRoom(code), receive: m => keep.receive(m) },
   cruise,
   seaside,
   notices,
@@ -475,7 +477,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   matchError: text => matches.failure(text),
   shogi: (...args) => shogi.receive(...args),
   shogiError: text => shogi.failure(text),
-  peersChanged: () => { matches.peersChanged(); shogi.peersChanged() },
+  peersChanged: () => { matches.peersChanged(); shogi.peersChanged(); keep.peersChanged() },
   drink: (m, name) => street.receive(m, name),
   tandem: m => cycle.receive(m),
   bikes: { connect: (...args) => stood.connect(...args), disconnect: () => stood.disconnect(), receive: m => stood.receive(m) },
@@ -512,6 +514,9 @@ const onlineChat = townChat(player, scene, returnToArrival, {
     }
   },
 })
+// Who may come into the room of the keeper, who is invited there, and the computer on its desk.
+const keep = keepPanel({ panel, modal: $('modal'), toast: (...a) => toast(...a), online: onlineChat, wallet: () => ownPurse, key: () => bank.key, go: key => toKeeperRoom(key), home: () => inside?.keeper && leaveShop(),
+  roomName(room) { const n = /^door(\d+)$/.exec(room ?? '')?.[1]; return n === undefined ? '' : n < 60 ? world.doors[n]?.name : rooms.find(r => r.i === n - 60 && !unlisted.has(r.i))?.name } })
 const street = streetMenu(player, npcs, onlineChat, panel, toast, () => time, () => ownPurse, where => {
   const near = world.vendors.map((v,i) => [Math.hypot(v.x-player.x,v.z-player.z),i]).sort((a,b) => a[0]-b[0])[0]
   hidden.search(near[1], where)
@@ -940,7 +945,7 @@ function go(dest) {
 function countPlaces() {
   const spots = document.querySelectorAll('#contents .dest em, #contents [data-room] em, #indoorList em')
   if (!spots.length) return
-  const now = headcount([...(playing ? [{ id: 'me', room: inside ? place : player.room, at: inside ? null : player }] : []), ...onlineChat.people()], onlineChat.hosts())
+  const now = headcount([...(playing && !onlineChat.veiled ? [{ id: 'me', room: inside ? place : player.room, at: inside ? null : player }] : []), ...onlineChat.people()], onlineChat.hosts())
   const words = ({ players, live }) => players + '人' + (live ? '・配信中 ' + live + '人' : '')
   const show = (el, text, busy, live) => {
     if (el.textContent !== text) el.textContent = text
@@ -965,7 +970,8 @@ function countPlaces() {
 $('rooms').onclick = () => {
   panel(
     'ルーラ',
-    (playing ? '<button id="indoorList">室内と地下街　<em></em>　→</button><button id="townPlans">街の伝言板</button><button id="tableLink">オセロ</button><button id="shogiLink">将棋</button><div id="liveDirectory"></div>' :
+    (playing && onlineChat.veiled ? '<p class="keepAway">いまは姿を隠しています。行き先を選ぶと、部屋を出て、街のみんなに姿が見えるようになります。</p>' : playing && keep.way ? '<button id="keepWay"><strong>管理人の部屋</strong><small>この行は、入ってよい人にだけ見えています</small></button>' : '') +
+    (playing ? '<button id="indoorList">室内と地下街　<em></em>　→</button><button id="townPlans">街の伝言板</button>' + (onlineChat.veiled ? '' : '<button id="tableLink">オセロ</button><button id="shogiLink">将棋</button>') + '<div id="liveDirectory"></div>' :
       '<small>移動すると入室します。近くの配信を自動受信する設定では、直接接続で相手にIPアドレスが伝わる場合があります。入室前に設定を変更できます。</small>') +
     destinations
       .map(
@@ -994,6 +1000,7 @@ $('rooms').onclick = () => {
     countPlaces()
     document.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>visitRoom(+b.dataset.room))
   }
+  if ($('keepWay')) $('keepWay').onclick = keep.enter
   onlineChat.directory()
   notices.directory()
   matches.directory()
@@ -1503,21 +1510,51 @@ function visitRoom(index,arrive){
   pitch=.29
   zoom=inside.zoom?.[camera.aspect<.8?1:0]??(camera.aspect<.8?6.8:7.7)
 }
-// The room of the keeper. Nothing in the town leads here yet: who may come in, and that nobody sees it,
-// is the next step (docs/KEEPERS_ROOM_PLAN.md). Until then only a test build calls this.
-async function enterKeeperRoom(){
-  const model=await fetchRoom()
+// The room of the keeper. Nothing in the town leads here; one comes by the list of places or by invitation.
+// The model is fetched while one is still in the town. Then the page leaves the town for good and comes in
+// again with its key, so that nobody is told more than that somebody has left (worker/keep.js).
+let suite
+async function toKeeperRoom(key){
+  if(!playing || !key || keep.busy || inside?.keeper)return
+  if(!onlineChat.online)return toast('いま、街につながっていません')
+  if(seaside.busy)return toast('先に観覧車やピアノの利用を終えてください')
+  if(cruise.busy)return toast('先に船を降りてください')
+  panel(keepTitle,'<p id="keepLoading" role="status">部屋の用意をしています…</p>')
+  keep.busy=true
+  try{suite=await fetchRoom()}
+  catch{return toast('部屋を読み込めませんでした。電波のよい所で、もう一度どうぞ')}
+  finally{keep.busy=false}
+  // Whoever has closed the sheet meanwhile does not want to go any more.
+  if(!playing || !modal.open || !$('keepLoading'))return
+  if(seaside.busy||cruise.busy||!onlineChat.veil(key)){modal.close();toast('部屋に入れませんでした')}
+}
+// Let in by the town: now the page may show the room. After a broken line one is still there.
+function intoKeeperRoom(told){
+  keep.welcome(told)
+  modal.close()
+  if(inside?.keeper)return
+  if(player.gallery)changeFloor(false)
+  if(player.swim)dryLand()
+  stopScope()
+  const {x,z,yaw:a=player.dir}=entrance??player
   if(inside)closeInterior()
-  entrance={x:player.x,z:player.z,yaw:player.dir,name:'管理人の部屋'}
-  inside=keeperRoom(scene,renderer,model)
+  entrance={x,z,yaw:a,name:keepTitle}
+  inside=keeperRoom(scene,renderer,suite)
   ground=inside.ground
   neighborhoodAction.label='街へ戻る'
   neighborhoodAction.use=()=>leaveShop()
+  inside.pc.hidden=told.role==='guest'
+  inside.pc.use=keep.open
   outside.visible=false
   inside.group.visible=true
   const step=({x,z,dir})=>{moveDoor(x,z,dir,'inside');yaw=dir+Math.PI;pitch=.2;zoom=inside.zoom[camera.aspect<.8?1:0]}
   for(const link of inside.everyLink)link.use=()=>link.act({step})
   step(inside.start)
+}
+function outOfKeeperRoom(code){
+  modal.close()
+  if(inside?.keeper)leaveShop()
+  keep.barred(code)
 }
 // The hotel has a door to the drive, one to the terrace and one to the garden.
 function leaveHotel(way){
@@ -1823,6 +1860,7 @@ function moveDoor(x, z, dir, where) {
   renderer.shadowMap.needsUpdate = true
 }
 function closeInterior() {
+  const wasHidden = inside.keeper
   inside.group.visible = false
   const gone=putAway(inside.group,outside)
   if(inside.dispose)forget(gone)
@@ -1844,6 +1882,8 @@ function closeInterior() {
     lives.get(p)?.stop()
     lives.delete(p)
   }
+  // Whatever way one leaves that room, the town sees somebody arrive.
+  if (wasHidden) { keep.left(); onlineChat.unveil() }
 }
 function leaveShop() {
   const {x,z,yaw:a}=entrance
@@ -2723,7 +2763,7 @@ function loop(now) {
   player.warden = playing && player.robe
   if (!inside) shore.tick(time, camera.position, sky.lamps, sharedTime, cruise.departure)
   // Also at a gaming machine and behind an open sheet: that is where money moves.
-  if (playing) { cruise.tick(); seaside.tick(); bank.tick(); giving.tick() }
+  if (playing) { cruise.tick(); seaside.tick(); bank.tick(); giving.tick(); keep.tick() }
   if (playing) cycle.follow(now, Math.min(.1, elapsed))
   if (playing && !modal.open && !busyTable()) {
     if (!photo.active()) walk(Math.min(riding?.13:.04, elapsed))

@@ -103,6 +103,8 @@ export function bankLine({ toast = () => {}, opened = () => {}, hand = () => {} 
   }
   const line = {
     get live() { return live },
+    // The key of this device, for the one door that asks for it.
+    get key() { return ticket?.key },
     // Not after the same purse was opened somewhere else.
     awake() {
       if (asleep) off()
@@ -192,7 +194,7 @@ export function bankLine({ toast = () => {}, opened = () => {}, hand = () => {} 
         entered?.()
         entered = null
       } else if (m.act === 'ok') take(m)
-      else if (m.act === 'word' || m.act === 'keeper') { take(m); answer?.(m) }
+      else if (m.act === 'word' || m.act === 'keeper' || m.act === 'staff') { take(m); answer?.(m) }
       else if (m.act === 'linked' || m.act === 'unlinked') answer?.(m)
       else if (m.act === 'cut') {
         const { before } = ticket

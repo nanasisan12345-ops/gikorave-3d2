@@ -3,7 +3,8 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 const poseOf = (p) => p.seat ?? p.life?.seat
 export const occupied = (slot, actor, others) =>
   others.some((other) => {
-    if (other === actor || other.hidden) return false
+    // `up`: on the floor above, where the seats are others.
+    if (other === actor || other.hidden || other.up) return false
     const sitting = poseOf(other)?.slot
     if (sitting) return sitting === slot || distance(slot.center, sitting.center) < 0.81
     return distance(slot, other) < 0.72 || distance(slot.center, other) < 0.61

@@ -41,7 +41,7 @@ export class Interpreter {
     if (!this.ai) return
     const from = tongueOf(text), to = from === 'ja' ? 'en' : 'ja'
     if (!from) return
-    const readers = this.town.members().filter(w => {
+    const readers = (this.town.everyone?.() ?? this.town.members()).filter(w => {
       const m = w !== ws && w.deserializeAttachment()
       return m && m.tongue === to && (!only || only(m))
     })

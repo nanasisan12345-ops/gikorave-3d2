@@ -611,7 +611,7 @@ export function makeVisual(person, scene, visibility) {
       const bob=.076*Math.sin(time*2+person.phase)
       submerged+=((person.swim===2?1:0)-submerged)*(1-Math.exp(-4.6*Math.min(.15,time-(previous??time))))
       const aquatic=afloat?-.395:gear===3?swimY(1,x,z)+.388:gear===1?-.647:T.MathUtils.lerp(swimY(1,x,z)+.17,swimY(2,x,z),submerged)
-      const metroY=indoorLevel(ground,x,z) ?? (ground.stair && stepY(ground.stair,x,z))
+      const metroY=person.level ?? indoorLevel(ground,x,z) ?? (ground.stair && stepY(ground.stair,x,z))
       const y =
         (seat?.y || 0) + (person.stand || 0) +
         (person.swim ? aquatic+bob : person.gallery ? lighthouseDeck.y : person.dj ? clubStage.djHeight : metroY ?? (!seat && !shot?.visitor && isUnder(person) ? tunnel.level : footHeight(x, z))) +

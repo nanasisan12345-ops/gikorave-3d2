@@ -116,3 +116,15 @@ test('the long lists keep quiet about what is meant to be discovered', () => {
   const told = (town + games).split('\n').filter(r => !r.startsWith('おつり口 | ') && !r.startsWith('下のすきま | ')).join('\n').toLowerCase()
   for (const word of ['赤い本', '隠し扉', '地下室', '隠しカセット', '裏技', '揺ら', '漁', 'ツボ', '落とし物', 'すきま', 'hidden door', 'hidden room', 'red book', 'secret door', 'basement', 'shake the', 'tilt', 'rummage', 'vase', 'coin return']) assert.ok(!told.includes(word), word)
 })
+
+test('the room of the keeper is in English too, sentence by sentence', async () => {
+  learn(town)
+  learn(games)
+  const sheets = await readFile(new URL('../src/keep-panel.js', import.meta.url), 'utf8') + await readFile(new URL('../worker/keep.js', import.meta.url), 'utf8')
+  const said = [...sheets.replace(/^\s*\/\/.*$/gm, '').matchAll(/'([^'\n]*)'/g)].map(m => m[1].trim()).filter(s => jp.test(s))
+  // Pieces that are put together with a number or a name before they are shown.
+  const pieces = new Set(['残り', '分', '分のあいだ、街の上にある部屋で過ごせます。', 'は、招待を受けませんでした', '任命できるのは', '人までです', '一度に招待できるのは', '内容を確認して', '文字以内で送ってください'])
+  assert.ok(said.length > 50)
+  assert.deepEqual(said.filter(s => !pieces.has(s) && jp.test(english(s))), [])
+  for (const s of ['残り 9分', '30分', '10分のあいだ、街の上にある部屋で過ごせます。', 'みずき は、招待を受けませんでした', '任命できるのは10人までです', '一度に招待できるのは6人までです', '管理人のPCを使う　E', '街へ戻る　E', 'ロフトへ上がる　E']) assert.ok(!jp.test(english(s).replace('みずき', '')), s + ' → ' + english(s))
+})

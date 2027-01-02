@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import * as plan from '../src/keeper-room-plan.js'
+import { keepRoom } from '../src/keep.js'
 import { rooms } from '../src/room-list.js'
 
 const inside = ([x0, x1, y0, y1], x, y, r) => x > x0 - r && x < x1 + r && y > y0 - r && y < y1 + r
@@ -19,10 +20,13 @@ test('one can stand where one arrives, and beside every seat of the keeper\'s ro
   assert.ok(slope >= 50 && slope <= 70, String(slope))
 })
 
-test('nothing in the town leads to the keeper\'s room yet', async () => {
-  assert.ok(!rooms.some(r => /管理人/.test(r.name) || r.id === 'keeper'))
+test('no door of the town leads to the keeper\'s room, only the town server lets somebody in', async () => {
+  assert.ok(!rooms.some(r => /管理人/.test(r.name) || r.id === 'keeper' || r.id === keepRoom))
   const main = await readFile('src/main.js', 'utf8')
-  assert.equal(main.match(/enterKeeperRoom/g).length, 1, 'only a test build calls it')
+  // The room is built in one place, and that is called in one place: when the server has said yes.
+  assert.equal(main.match(/keeperRoom\(/g).length, 1)
+  assert.equal(main.match(/intoKeeperRoom\(/g).length, 2)
+  assert.match(main, /keep: \{ welcome: m => intoKeeperRoom\(m\)/)
 })
 
 test('the model of the keeper\'s room is whole', async () => {

@@ -164,6 +164,10 @@ export function banking({ panel, toast, wallet, line, modal }) {
         show(says('管理人さんでしたか。いつもありがとうございます') + table() + '<p class="handNote">ポイは、使っても渡しても減りません。近くの人に贈るときは、左上の「ポイ」からどうぞ。</p>')
         return button('おわる', () => modal.close(), 'main')
       }
+      if (m?.act === 'staff') {
+        show(says('管理人さんから、お話をうかがっております。お待ちしていました') + '<p class="handNote">このおさいふで、管理人の部屋に入れるようになりました。「ルーラ」のいちばん上からどうぞ。ルーラのその行は、あなたの画面にだけ出ます。</p><p class="handNote">おさいふの中身は、そのままです。この合言葉は、もう使えません。</p>')
+        return button('おわる', () => modal.close(), 'main')
+      }
       if (m?.act !== 'linked') return enter(text, m?.text ?? 'いまはつなげられませんでした')
       show(says('つながりました。こちらのおさいふをお使いください') + table())
       button('おわる', () => modal.close(), 'main')

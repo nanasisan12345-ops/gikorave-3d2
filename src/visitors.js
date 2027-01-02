@@ -6,6 +6,8 @@ import { seated } from './seating.js'
 import { areaOf } from './chat-area.js'
 import { fromWire, galleryPoint, inTunnel, roomOf, toWire } from './town.js'
 import { ahead, behind, isLong } from './bicycle-plan.js'
+import { isKeep } from './keep.js'
+import { loft } from './keeper-room-plan.js'
 
 const round = (n) => Math.round(n * 100) / 100
 export function visitors(scene, player, peers, muted, send, view, cruise, seaside) {
@@ -63,6 +65,8 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
       seat: seat ? ground.seats.indexOf(seat.slot) : -1,
     }
     if (player.gallery) pose.gallery = true
+    // Two floors lie over each other in the room of the keeper.
+    if (isKeep(room) && ground.up) pose.up = true
     if (player.swim) pose.swim = player.swim
     if (player.gear && room==='sea' && !seat) pose.gear=player.gear
     if (player.rod) pose.rod = player.rod
@@ -92,12 +96,14 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
     p.front = t.behind && isLong(steers?.bike) ? steers : null
     const lead = t.bike ? ahead(t, (now - t.seen) / 1000) : t, dist = Math.hypot(lead.x - p.x, lead.z - p.z)
     // The two floors at one place are never blended into each other.
-    const mix = dist > (t.bike ? 6 : 4) || !!p.under !== !!t.under && inTunnel(p.x, p.z) && roomOf(p) !== 'sea' || p.hidden || p.seat?.slot.deck || p.seat?.slot.ride || !!p.gallery !== !!t.gallery ?
+    const mix = dist > (t.bike ? 6 : 4) || !!p.up !== !!t.up || !!p.under !== !!t.under && inTunnel(p.x, p.z) && roomOf(p) !== 'sea' || p.hidden || p.seat?.slot.deck || p.seat?.slot.ride || !!p.gallery !== !!t.gallery ?
       1 : Math.min(1, dt * (t.bike ? 7 : Math.min(14, 6 / Math.max(dist, 0.01))))
     p.bike = t.bike
     p.pedals = t.pace > .4
     p.under = !!t.under
     p.gallery = !!t.gallery
+    p.up = !!t.up
+    p.level = isKeep(t.room) ? t.up ? loft.z : 0 : undefined
     if (p.front) {
       if (p.front !== player) advance(others.get(t.behind), now, dt)
       Object.assign(p, behind(p.front), { dir: p.front.dir, under: !!p.front.under })
@@ -196,7 +202,7 @@ export function visitors(scene, player, peers, muted, send, view, cruise, seasid
         }
         p.drink = t.drink
         p.sips = t.sips
-        const slot = !p.hidden && (watching || t.room === room) && ground.seats[t.seat]
+        const slot = !p.hidden && (watching || t.room === room) && (ground.places ?? ground.seats)[t.seat]
         p.activity=t.activity
         if (!(t.activity && seaside?.position(p,t.activity)) &&
             !(t.ticket && cruise?.position(p,t.ticket))) {

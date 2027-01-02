@@ -68,6 +68,8 @@ export function read(saved) {
     // keeper so far (a ranking can leave that out). On the server `keeper` names the key it was
     // opened with; the page is only told that it is so.
     keeper: saved?.keeper || false, gave: (Array.isArray(saved?.gave) ? saved.gave : []).slice(-giftLines), gifted: whole(saved?.gifted),
+    // Whether it opens the room of the keeper: only told to the page, the town looks it up (worker/keep.js).
+    way: !!saved?.way,
     // Who may open this purse, and the password that lets another device in. Only on the server.
     word: object(saved?.word), keys: (Array.isArray(saved?.keys) ? saved.keys : []).filter(k => typeof k === 'string'),
   }
