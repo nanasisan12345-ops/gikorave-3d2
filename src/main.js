@@ -89,6 +89,7 @@ import { freshNews, newsKept } from './news-feed.js'
 import { bulletin } from './bulletin.js'
 import { atHand } from './at-hand.js'
 import { createSteering } from './steering.js'
+import { createFingers, stickOnScreen } from './touch.js'
 import { pickSleeve } from './sleeves.js'
 import { station } from './station.js'
 import { localClimate } from './weather.js'
@@ -305,7 +306,10 @@ let time = 0,
   path = [],
   zone = '',
   mode = 0,
-  keyboard = new Set()
+  // Whatever lets go of the keys lets go of the stick as well.
+  keyboard = new (class extends Set { clear() { super.clear(); fingers?.still() } })()
+const phone = matchMedia('(pointer: coarse)').matches
+var fingers
 const lives = new Map()
 const muted = new Set()
 const routines = outings(world, npcs, spectators, muted)
@@ -1137,7 +1141,7 @@ $('options').onclick = () => {
       ? '<button id="changeLook">着せ替え</button><div id="session"><strong id="myName"></strong><button id="rename">ニックネーム変更</button><button id="leaveTown">街を出る</button></div>'
       : '') +
       '<label>言語 / Language<select id="languageChoice" data-own><option value="ja">日本語</option><option value="en">English</option></select></label>' +
-      '<label>操作ガイド<input type="checkbox" id="guide"' + (!$('tips').hidden ? ' checked' : '') + '></label>' + '<button id="showUpdates">更新情報</button>',
+      '<label>操作ガイド<input type="checkbox" id="guide"' + (!$('tips').hidden ? ' checked' : '') + '></label>' + (phone ? '<label>スティックで歩く<input type="checkbox" id="stickChoice"' + (stickView.on ? ' checked' : '') + '></label><small>画面の左半分をなぞると歩き、右半分をなぞると見回します。オフにすると、歩くのは地面のタップだけになります。</small>' : '') + '<button id="showUpdates">更新情報</button>',
     display: picture.html() + '<section id="viewSettings"></section>',
     sound: volume('master', '音楽の音量', music.volume) + volume('ambient', '環境音の音量', music.ambientVolume) +
       '<label>海岸で波音を流す<input type="checkbox" id="waves"' + (wavesEnabled ? ' checked' : '') + '></label>' + '<label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound"' + (fountainEnabled ? ' checked' : '') + '></label>' + '<label>時計塔の鐘・夕方のチャイム<input type="checkbox" id="bells"' + (bells ? ' checked' : '') + '></label>' +
@@ -1163,6 +1167,7 @@ $('options').onclick = () => {
     $('rename').onclick = () => onlineChat.requestExit(true)
     $('leaveTown').onclick = () => onlineChat.requestExit()
   }
+  if (phone) $('stickChoice').onchange = e => stickView.choose(e.target.checked)
   onlineChat.bindLive($('settingAuto'))
   $('showUpdates').onclick = showUpdates
   $('languageChoice').value = language()
@@ -1252,7 +1257,7 @@ $('help').onclick = () => {
     ]
       .map(([a, b]) => '<div class="line"><span>' + a + '</span><b>' + b + '</b></div>')
       .join('') +
-      '<p>ベンチや椅子を押すと近づいて座ります。席の近くで「座る」も使えます。海岸のパラソルの下では「寝そべる」でひと休み。移動すると自動で立ちます。タッチ操作は地面をタップして移動、スワイプで回転。噴水の西で音楽を再生できます。</p>',
+      '<p>ベンチや椅子を押すと近づいて座ります。席の近くで「座る」も使えます。海岸のパラソルの下では「寝そべる」でひと休み。移動すると自動で立ちます。スマホでは、画面の左半分をなぞると歩き、右半分をなぞると見回します。地面のタップでも移動でき、2本指で拡大・縮小。噴水の西で音楽を再生できます。</p>',
   )
   $('helpUpdates').onclick = showUpdates
 }
@@ -1732,12 +1737,13 @@ function crossLanding(from){
   const down=from===upper,to=down?lower:upper
   const dx=player.x-from.x,d=from.z-player.z
   cut = true
-  const view=yaw,dir=player.dir,heldKeys=[...keyboard],dest=path.at(-1)?.stairs
+  const view=yaw,dir=player.dir,heldKeys=[...keyboard],thumb=fingers?.keep(),dest=path.at(-1)?.stairs
   if(down)visitRoom(28)
   else leaveShop()
   Object.assign(player,{x:to.x+dx,z:to.z-d,dir,action:'walk'})
   yaw=view
   for(const key of heldKeys)keyboard.add(key)
+  fingers?.resume(thumb)
   if(dest!=null)setPath(ground.route(player,{x:to.x,z:to.z-dest}))
   canvas.animate?.([{opacity:.23},{opacity:1}],{duration:215,easing:'ease-out'})
 }
@@ -2454,13 +2460,40 @@ function setPath(route) {
   }
 }
 let drag
+// On a phone: fingers of their own for walking and for looking (touch.js). Mouse and keys stay as they are.
+const walksFree = () => playing && !modal.open && !scope && !stars.looking() && !player.gallery && !player.behind && !player.seat && player.action !== 'sit' && !cruise.busy && !seaside.busy && !rod.held() && !running.racing() && !photo.active() && !busyTable()
+const stickView = phone ? stickOnScreen($('game')) : null
+if (phone) fingers = createFingers({
+  walks: () => stickView.on && walksFree(),
+  closer: () => playing && !scope && !stars.looking() && !player.gallery && !busyTable(),
+  look: lookAround,
+  zoom(by) { zoom = T.MathUtils.clamp(zoom * by, 3.6, 17) },
+  tap(x, y) { if (playing) { clickWalk(x, y); openedOnRelease = modal.open } },
+})
+const byFinger = e => fingers && e.pointerType === 'touch'
+function lookAround(dx, dy) {
+  if (scope) {
+    scope.a += dx * .0018
+    scope.e = T.MathUtils.clamp(scope.e + dy * .0018, -.87, .9)
+  } else if (stars.looking()) stars.drag(dx, dy)
+  else if (player.gallery) {
+    const speed = camera.fov * Math.PI / 180 / innerHeight
+    gallery.turn(dx * speed, -dy * speed)
+  } else {
+    yaw -= dx * .006
+    pitch = T.MathUtils.clamp(pitch + dy * .004, player.swim === 2 ? -.72 : .06, .975)
+  }
+}
+// A swipe from the very edge would turn the page back in the browser of an iPhone.
+if (phone) canvas.addEventListener('touchstart', e => { if (e.cancelable && e.touches[0].clientX < 30) e.preventDefault() }, { passive: false })
 canvas.oncontextmenu = (e) => e.preventDefault()
 canvas.onpointerdown = (e) => {
-  if (!e.isPrimary || matches.active() || shogi.active()) return
-  if (games.active()) return games.click(e.clientX, e.clientY)
+  if (!e.isPrimary && !byFinger(e) || matches.active() || shogi.active()) return
+  if (games.active()) return e.isPrimary && games.click(e.clientX, e.clientY)
   $('sleeveTip').hidden = true
   document.activeElement.blur()
   canvas.setPointerCapture(e.pointerId)
+  if (byFinger(e)) return fingers.down(e.pointerId, e.clientX, e.clientY, performance.now(), innerWidth)
   drag = { x: e.clientX, y: e.clientY, yaw, pitch, move: false }
 }
 canvas.onpointermove = (e) => {
@@ -2476,6 +2509,7 @@ canvas.onpointermove = (e) => {
       tip.style.top = Math.max(4, e.clientY - 38) + 'px'
     }
   }
+  if (byFinger(e)) return fingers.move(e.pointerId, e.clientX, e.clientY)
   if (!drag || !e.isPrimary) return
   const dx = e.clientX - drag.x,
     dy = e.clientY - drag.y
@@ -2499,6 +2533,7 @@ canvas.onpointermove = (e) => {
 }
 canvas.onpointerleave = () => { $('sleeveTip').hidden = true }
 canvas.onpointerup = (e) => {
+  if (byFinger(e)) return fingers.up(e.pointerId)
   if (!e.isPrimary) return
   if (drag && !drag.move && e.button === 0 && playing) {
     clickWalk(e.clientX, e.clientY)
@@ -2506,7 +2541,8 @@ canvas.onpointerup = (e) => {
   }
   drag = null
 }
-canvas.onpointercancel = () => {
+canvas.onpointercancel = (e) => {
+  if (byFinger(e)) return fingers.cancel(e.pointerId)
   drag = null
 }
 canvas.onwheel = (e) => {
@@ -2552,7 +2588,9 @@ function walk(dt) {
   }
   let right = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'),
     back = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp')
-  let { x, z } = steer(right, back, cut ? yaw : sight.now.yaw, shownYaw())
+  const thumb = !right && !back && fingers?.stick.on ? fingers.stick : null
+  if (thumb) { right = thumb.x; back = thumb.y }
+  let { x, z } = steer(right, back, cut ? yaw : sight.now.yaw, shownYaw(), thumb?.turn)
   if (x || z) path = []
   if(player.swim===1 && player.gear===2 && riding){
     if(right)riding.steer=T.MathUtils.clamp(riding.steer-right*dt*1.7,-.72,.72)
@@ -2878,6 +2916,7 @@ function loop(now) {
   // Also at a gaming machine and behind an open sheet: that is where money moves.
   if (playing) { cruise.tick(); seaside.tick(); bank.tick(); giving.tick(); keep.tick() }
   if (playing) cycle.follow(now, Math.min(.1, elapsed))
+  stickView?.draw(playing && !modal.open ? fingers.shown(performance.now()) : null, performance.now(), walksFree())
   if (playing && !modal.open && !busyTable()) {
     if (!photo.active()) walk(Math.min(riding?.13:.04, elapsed))
     if (!player.ticket && !seaside.busy) stepSeat(player, Math.min(0.08, elapsed))
