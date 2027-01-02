@@ -1,0 +1,65 @@
+<!doctype html><meta charset="utf-8"><title>Pictures that hang in the guest rooms</title>
+<!-- Drawn here, no photographs. window.make(view) returns them by name; `view` is the town seen from room 301 (two pictures side by side). -->
+<script>
+const sheet = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h, c); return c }
+let seed = 7
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+const { sin, cos, PI, hypot, atan2 } = Math
+// The coast of the town as an old chart: depths, rhumb lines, a rose.
+const chart = () => sheet(1800, 1100, (g, w, h) => {
+  g.fillStyle = '#eadcb8'; g.fillRect(0, 0, w, h)
+  for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(120,84,40,${rnd() * .035})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, rnd() * 26, 0, 7); g.fill() }
+  const coast = (k, a) => { g.beginPath(); for (let i = 0; i <= 120; i++) { const t = i / 120, x = 430 + k + 210 * sin(t * 5.2) + 60 * sin(t * 17 + a) + 260 * t * t, y = h * t; i ? g.lineTo(x, y) : g.moveTo(x, y) } }
+  for (let i = 7; i > 0; i--) { coast(i * 42, i * .12); g.lineTo(0, h); g.lineTo(0, 0); g.closePath(); g.fillStyle = `rgba(74,130,140,${.05})`; g.fill(); coast(i * 42, i * .12); g.strokeStyle = 'rgba(40,80,92,.35)'; g.lineWidth = 1.5; g.stroke() }
+  coast(0, 0); g.lineTo(0, h); g.lineTo(0, 0); g.closePath(); g.fillStyle = '#d9c08b'; g.fill(); coast(0, 0); g.strokeStyle = '#3c2c1c'; g.lineWidth = 4; g.stroke()
+  g.strokeStyle = 'rgba(150,50,36,.45)'; g.lineWidth = 1.4
+  const rose = (x, y, r) => { for (let i = 0; i < 32; i++) { const a = i / 32 * 2 * PI; g.beginPath(); g.moveTo(x, y); g.lineTo(x + cos(a) * 2200, y + sin(a) * 2200); g.stroke() }
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI, q = i % 4 ? i % 2 ? .45 : .68 : 1; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + sin(a) * r * q, y - cos(a) * r * q); g.lineTo(x + sin(a + s * .2) * r * .28, y - cos(a + s * .2) * r * .28); g.closePath(); g.fillStyle = s > 0 ? '#213f52' : '#e9d9b0'; g.fill(); g.strokeStyle = '#213f52'; g.stroke() } } g.strokeStyle = 'rgba(150,50,36,.45)' }
+  g.save(); g.globalAlpha = .9; rose(1370, 690, 170); g.restore()
+  g.fillStyle = '#3d4b4c'; g.font = 'italic 24px Georgia'; for (let i = 0; i < 90; i++) { const x = 900 + rnd() * 860, y = 40 + rnd() * 1020; if (hypot(x - 1370, y - 690) > 200) g.fillText(2 + Math.floor((x - 700) / 60 + rnd() * 6), x, y) }
+  for (let i = 0; i < 70; i++) { g.fillStyle = '#7d5a38'; g.fillRect(40 + rnd() * 320, 60 + rnd() * 980, 16, 12) }
+  g.strokeStyle = '#3c2c1c'; g.lineWidth = 5; g.strokeRect(22, 22, w - 44, h - 44); g.lineWidth = 2; g.strokeRect(36, 36, w - 72, h - 72)
+  g.strokeStyle = '#2b3f6b'; g.lineWidth = 4; g.setLineDash([16, 12]); g.beginPath(); g.moveTo(760, 820); g.quadraticCurveTo(1100, 560, 1660, 210); g.stroke()
+})
+// A hanging scroll: a wave in ink and indigo, and the sun.
+const scroll = () => sheet(700, 1800, (g, w, h) => {
+  g.fillStyle = '#f3ecdb'; g.fillRect(0, 0, w, h)
+  const s = g.createRadialGradient(470, 420, 20, 470, 420, 130); s.addColorStop(0, '#c9583a'); s.addColorStop(.92, '#d06a46'); s.addColorStop(1, 'rgba(208,106,70,0)'); g.fillStyle = s; g.fillRect(0, 0, w, h)
+  for (let k = 0; k < 7; k++) { const y0 = 980 + k * 125; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 6) g.lineTo(x, y0 + 60 * sin(x / (150 - k * 6) + k * 1.9) + 20 * sin(x / 47 + k)); g.lineTo(w, h); g.closePath(); const f = g.createLinearGradient(0, y0 - 60, 0, y0 + 260); f.addColorStop(0, `rgba(30,62,110,${.25 + k * .1})`); f.addColorStop(1, 'rgba(240,236,224,.55)'); g.fillStyle = f; g.fill(); g.strokeStyle = `rgba(20,40,78,${.5 + k * .06})`; g.lineWidth = 4 + rnd() * 5; g.stroke() }
+  g.fillStyle = '#a5382a'; g.fillRect(90, 1640, 62, 62)
+})
+// Brush strokes laid over the view, large ones first. `done` says how far each part has come.
+const paint = (view, w, h, done, x0 = 0, y0 = 0, scale = 1) => sheet(w, h, (g) => {
+  const small = sheet(w, h, q => q.drawImage(view, x0, y0, w * scale, h * scale, 0, 0, w, h)).getContext('2d').getImageData(0, 0, w, h).data
+  const at = (x, y) => { const i = (Math.max(0, Math.min(h - 1, y | 0)) * w + Math.max(0, Math.min(w - 1, x | 0))) * 4; return [small[i], small[i + 1], small[i + 2]] }
+  g.fillStyle = '#f5f1e6'; g.fillRect(0, 0, w, h); g.lineCap = 'round'
+  const lum = (x, y) => { const c = at(x, y); return c[0] * .3 + c[1] * .6 + c[2] * .1 }
+  g.strokeStyle = 'rgba(90,80,80,.35)'; g.lineWidth = 1.5
+  for (let i = 0; i < 9000; i++) { const x = rnd() * w, y = rnd() * h, a = lum(x + 3, y) - lum(x - 3, y), b = lum(x, y + 3) - lum(x, y - 3); if (hypot(a, b) > 26) { const t = atan2(b, a) + PI / 2; g.beginPath(); g.moveTo(x - cos(t) * 9, y - sin(t) * 9); g.lineTo(x + cos(t) * 9, y + sin(t) * 9); g.stroke() } }
+  for (const [n, r, need] of [[900, 46, .15], [4200, 24, .4], [16000, 11, .6], [30000, 5, .8]]) for (let i = 0; i < n * w * h / 1.3e6; i++) {
+    const x = rnd() * w, y = rnd() * h; if (done(x / w, y / h) + rnd() * .12 < need) continue
+    const [R, G, B] = at(x, y), a = lum(x + 4, y) - lum(x - 4, y), b = lum(x, y + 4) - lum(x, y - 4), t = hypot(a, b) > 12 ? atan2(b, a) + PI / 2 : .25 * sin(x / 90) + .2, j = (rnd() - .5) * 34, l = r * (1.2 + rnd() * 1.6)
+    g.strokeStyle = `rgba(${R + j + 8},${G + j + 3},${B + j},.86)`; g.lineWidth = r * (.7 + rnd() * .5); g.beginPath(); g.moveTo(x - cos(t) * l, y - sin(t) * l); g.quadraticCurveTo(x + (rnd() - .5) * r, y + (rnd() - .5) * r, x + cos(t) * l, y + sin(t) * l); g.stroke()
+  }
+})
+// Quick pencil and wash studies to pin on the wall.
+const study = k => sheet(500, 640, (g, w, h) => {
+  g.fillStyle = ['#f7f3ea', '#efe6d6', '#f4eef0'][k % 3]; g.fillRect(0, 0, w, h); g.strokeStyle = '#4b4650'; g.lineWidth = 5; g.lineCap = g.lineJoin = 'round'
+  const wash = (c, f) => { g.fillStyle = c; g.beginPath(); f(); g.fill() }, line = (...p) => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke() }
+  if (k === 0) { wash('rgba(120,190,205,.55)', () => g.ellipse(250, 470, 200, 60, 0, 0, 7)); wash('rgba(238,150,150,.6)', () => { g.moveTo(250, 120); g.lineTo(400, 420); g.lineTo(250, 420) }); line([250, 90], [250, 440]); line([250, 120], [400, 420], [130, 420], [250, 120]); line([110, 450], [390, 450], [340, 510], [160, 510], [110, 450]) }
+  if (k === 1) { wash('rgba(244,178,160,.6)', () => g.arc(250, 300, 130, 0, 7)); g.beginPath(); g.ellipse(250, 330, 140, 120, 0, 0, 7); g.stroke(); line([130, 265], [140, 150], [215, 222]); line([370, 265], [360, 150], [285, 222]); line([195, 320], [212, 308], [229, 320]); line([271, 320], [288, 308], [305, 320]); line([228, 362], [239, 374], [250, 362], [261, 374], [272, 362]) }
+  if (k === 2) { wash('rgba(150,200,214,.6)', () => g.rect(60, 330, 380, 220)); wash('rgba(246,206,140,.7)', () => g.arc(330, 210, 62, 0, 7)); for (let i = 0; i < 6; i++) { g.beginPath(); for (let x = 60; x <= 440; x += 8) { const y = 350 + i * 34 + 8 * sin(x / 22 + i); x === 60 ? g.moveTo(x, y) : g.lineTo(x, y) } g.stroke() } }
+  if (k === 3) { wash('rgba(236,140,150,.55)', () => { g.moveTo(250, 510); for (let i = 0; i <= 20; i++) { const a = PI * 1.12 + i / 20 * PI * .76; g.lineTo(250 + 230 * cos(a), 470 + 320 * sin(a)) } }); for (let i = 0; i <= 8; i++) { const a = PI * 1.12 + i / 8 * PI * .76; line([250, 510], [250 + 230 * cos(a), 470 + 320 * sin(a)]) } g.beginPath(); g.arc(250, 470, 232, PI * 1.12, PI * 1.88); g.stroke() }
+  if (k === 4) { wash('rgba(126,176,140,.55)', () => g.ellipse(250, 250, 150, 130, 0, 0, 7)); for (let i = 0; i < 9; i++) { const a = -PI + i / 8 * PI; g.beginPath(); g.moveTo(250, 290); g.quadraticCurveTo(250 + 120 * cos(a), 200 + 160 * sin(a), 250 + 190 * cos(a), 330 + 150 * sin(a)); g.stroke() } line([250, 290], [262, 560]); line([232, 560], [292, 560]) }
+  if (k === 5) { wash('rgba(210,190,226,.6)', () => g.rect(160, 210, 180, 330)); line([160, 540], [160, 210], [340, 210], [340, 540], [160, 540]); line([150, 210], [250, 110], [350, 210]); g.beginPath(); g.arc(250, 290, 56, 0, 7); g.stroke(); line([250, 290], [250, 250]); line([250, 290], [282, 300]) }
+})
+window.make = async list => {
+  const img = await Promise.all(list.map(s => new Promise((f, g) => { const i = new Image(); i.onload = () => f(i); i.onerror = g; i.src = s }))), W = img[0].width, H = img[0].height
+  const view = sheet(W * 2, H, g => img.forEach((i, k) => g.drawImage(i, k * W, 0)))
+  const out = { chart: chart(), scroll: scroll(),
+    easel: paint(view, 1300, 1000, (x, y) => 1.25 - Math.max(0, (x - .42) * 1.5 + (y - .45) * 1.2), 450, 360, .95),
+    canvas1: paint(view, 800, 1000, () => 1.2, 120, 380, .8), canvas2: paint(view, 1000, 800, () => 1.2, 1050, 420, .8) }
+  for (let k = 0; k < 6; k++) out['study' + k] = study(k)
+  return Object.fromEntries(Object.entries(out).map(([k, c]) => [k, c.toDataURL('image/jpeg', .93)]))
+}
+</script>

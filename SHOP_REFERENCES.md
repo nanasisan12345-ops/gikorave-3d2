@@ -468,5 +468,13 @@
   - [ホテルの入口の作り方（Yellowstone Landscape）](https://www.yellowstonelandscape.com/blog/the-ultimate-guide-to-hotel-entrance-design)　遠くから見える車寄せを正面の主役にする。
   - [Swan & Dolphin の造園](https://www.wdwinfo.com/walt-disney-world/the-swan-dolphin-resorts-landscaping-breaking-new-ground-part-two/)　ヤシと両側の緑で縁どった、改まった到着の道。
   - [The Standard Pattaya の庭](https://worldlandscapearchitect.com/a-coastal-retreat-at-the-standard-pattaya-na-jomtien/)　海辺のホテルの、ヤシの並ぶ入口。
+- 客室の先の4室（2027-01-02の調査。202・204・301・501の家具と色の案）
+  - 写真を見たもの
+    - [Kimpton Era（ニューヨーク、INC）](https://www.dezeen.com/2026/10/03/kimpton-era-hotel-new-york-city-inc/)　客船の船室に見立て、寝台・机・物入れを木の壁と一体で作る。202 の作り付けの寝台の参考。
+    - [Thompson Washington DC（Parts and Labor）](https://www.dezeen.com/2020/01/16/thompson-washington-dc-hotel-parts-labor-design/)　丸い角の木の家具、真鍮の壁の灯り、紺の差し色。202 の色の参考。
+    - [Porthmeor Studios（英国セント・アイヴス）](https://www.ribaj.com/intelligence/porthmeor-studios/)　海へ向いた画家の仕事場。白く塗った板壁、細かい格子の大きな窓。301 の壁と窓の参考。
+    - [Bella Vista 尾道のスイート（中村拓志&NAP）](https://www.nakam.info/en/works/bellavista-spa-marina-onomichi-maisonette-spa-suite/)　海へ向けた湯、木の縦格子、石の床。501 の湯と格子の参考。
+    - [Amanemu の Nagi Suite](https://www.aman.com/resorts/amanemu/accommodation/nagi-suite)　寝台と居間が1つながりで、海側のテラスに専用の湯（全体99㎡、テラス27㎡）。501 の間取りの参考。
+  - 文章だけを読んだもの　[Betto by SeaSide Satake（京丹後）](https://sites.google.com/ty-fuji.info/top/works/seaside-satake)（縁のない畳、葦の障子、海を切り取る大きな窓）、[三木屋の改修（城崎、ケース・リアル）](https://mag.tecture.jp/project/20200408-mikiya/)（古い造りを残した直し方）。204 の参考。
 - どの写真も写していない。間取り、模様、色は、このホテルの外観と街の縮尺に合わせて決めた。
 - 完成予想の絵は tools/blender/hotel_design.py、階の図は tools/blender/hotel_floors.html から作り直せる。どちらもゲームのモデルではない。絵の後ろの街は、ゲームの画面から取り出した形が別に要る（省くとホテルだけになる）。
