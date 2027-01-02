@@ -45,7 +45,7 @@ const {
   footer: { js: '}' },
 })
 const read = (p) => readFile(p, 'utf8')
-const styles = await read('src/style.css') + '\n' + await read('src/studio-tools.css') + '\n' + await read('src/match.css') + '\n' + await read('src/arcade.css') + '\n' + await read('src/shogi.css') + '\n' + await read('src/stars.css') + '\n' + await read('src/den.css') + '\n' + await read('src/eye.css') + '\n' + await read('src/karaoke.css') + '\n' + await read('src/bowling.css') + '\n' + await read('src/dj.css'),
+const styles = await read('src/style.css') + '\n' + await read('src/studio-tools.css') + '\n' + await read('src/match.css') + '\n' + await read('src/arcade.css') + '\n' + await read('src/shogi.css') + '\n' + await read('src/stars.css') + '\n' + await read('src/den.css') + '\n' + await read('src/eye.css') + '\n' + await read('src/karaoke.css') + '\n' + await read('src/bowling.css') + '\n' + await read('src/dj.css') + '\n' + await read('src/bulletin.css'),
   license = await read('node_modules/three/LICENSE')
 await mkdir('dist', { recursive: true })
 const game = js.text + '\n' + await loader(await publishPacks({ rich: await richModels(), rest }))

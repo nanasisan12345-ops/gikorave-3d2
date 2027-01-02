@@ -146,7 +146,7 @@ export class Keep {
       case 'notes':
         if (raw.length > 512 || count('tableActions') > 24) return
         return ws.send(JSON.stringify({ type: 'notes', ...this.town.wall.snapshot(now), reply: msg.act, id: msg.id, error: 'この部屋からは書けません。街に戻ってからどうぞ' }))
-      case 'keep': return raw.length > 256 || count('tableActions') > 40 ? undefined : this.act(ws, state, msg, now)
+      case 'keep': return raw.length > (this.town.herald.long.has(msg.act) ? 6000 : 256) || count('tableActions') > 40 ? undefined : this.act(ws, state, msg, now)
     }
   }
   pose(ws, state, { x, z, dir, action, avatar, move, seat, outfit, up, robe }, raw) {
@@ -202,6 +202,7 @@ export class Keep {
       if (msg.act === 'view') return this.keepView(state, msg, no)
       if (msg.act === 'unview') return this.dropView(msg.id)
       if (this.town.guard.handles.has(msg.act)) return this.town.guard.act(ws, state, msg, now, no)
+      if (this.town.herald.handles.has(msg.act)) return this.town.herald.act(ws, state, msg, now, no)
       if (role !== 'keeper') return no('合言葉を出せるのは、管理人だけです')
       if (msg.act === 'issue') return this.issue(ws, state, msg, now, no).catch(() => no('いまは合言葉を作れません'))
       if (msg.act === 'revoke') return this.revoke(msg.id, state)

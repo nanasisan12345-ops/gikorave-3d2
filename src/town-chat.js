@@ -44,6 +44,8 @@ export function townChat(player, scene, onExit, options) {
   // The room of the keeper (worker/keep.js). With a key one comes in there and nowhere else, also when the
   // line breaks and is joined again: nobody appears in the streets without having chosen to.
   let veil = null, keepLog = false, reach = [], turned = ''
+  // While the town is closed: for how long still, and the key of somebody who may come in all the same.
+  let closedFor = 0, pass
   const insiders = new Map()
   const crowd = () => veil ? [...peers.keys()].filter(id => id !== self?.id && !insiders.has(id)) : [...peers.keys()]
   // Leaves like anybody who leaves, and comes in again the other way.
@@ -255,6 +257,8 @@ export function townChat(player, scene, onExit, options) {
   }
   function leave(error = '') {
     active = keepLog = false
+    pass = undefined
+    options.bulletin?.clear()
     options.bank?.flush(true)
     send({ type: 'leave' })
     reset()
@@ -290,6 +294,14 @@ export function townChat(player, scene, onExit, options) {
       options.toast?.(text)
       return leave(text)
     }
+    // Closed for a while. Whoever may come in anyway shows the key, once.
+    if (code === 4009) {
+      const key = !pass && options.keep?.key?.(), rest = closedFor, text = turned || '街はメンテナンス中です。'
+      turned = ''
+      if (key) { pass = key; retries = 0; return connect() }
+      leave(text)
+      return options.bulletin?.shutOut(rest)
+    }
     if (code === 4001) return leave('満員です。')
     if (code === 4003) return leave('名前を変更してください。')
     if (code === 1008) return leave('送信制限のため退出しました。')
@@ -310,7 +322,7 @@ export function townChat(player, scene, onExit, options) {
     }
     timeout(10000)
     ws.onopen = () => {
-      if (socket === ws) send({ type: 'join', name: player.name, sent: Date.now(), writer:options.notices?.writer, keep: veil?.key })
+      if (socket === ws) send({ type: 'join', name: player.name, sent: Date.now(), writer:options.notices?.writer, keep: veil?.key, pass })
     }
     ws.onclose = (e) => {
       if (socket === ws) lost(e.code)
@@ -322,6 +334,7 @@ export function townChat(player, scene, onExit, options) {
         // A town server that knows nothing of the room would have let everybody see who comes.
         if (veil && !m.keep) return lost(4005)
         self = m.self
+        pass = undefined
         for (const p of [self, ...m.peers]) {
           peers.set(p.id, p.name)
           if (p.in) insiders.set(p.id, p.in)
@@ -366,12 +379,16 @@ export function townChat(player, scene, onExit, options) {
         } else {
           reach = [line('街全体に届きます。発言者名から通報できます。'), line('場所を移ると、移った先の人に届きます。', null, 'here')]
         }
+        options.bulletin?.receive(m.town)
         pulse = setInterval(() => send({ type: 'ping', sent: Date.now() }), 25000)
         timeout(65000)
       } else if (m.type === 'keep') {
         options.keep?.receive(m)
       } else if (m.type === 'guard') {
         turned = turnedAway(m)
+        closedFor = m.rest ?? 0
+      } else if (m.type === 'town') {
+        options.bulletin?.receive(m)
       } else if (m.type === 'attraction') {
         options.seaside?.receive(m,self.id)
         if (m.pose && m.pose.id !== self.id) guests.receive(m.pose)
@@ -424,6 +441,7 @@ export function townChat(player, scene, onExit, options) {
       } else if (m.type === 'live') {
         if (m.op === 'at') rooms.set(m.id, m.room)
         else live.receive(m)
+        if (m.op === 'status') options.keep?.aired?.()
       } else if (m.type === 'music') {
         options.music?.receive(m)
       } else if (m.type === 'pong') {
@@ -485,6 +503,15 @@ export function townChat(player, scene, onExit, options) {
   return {
     requestExit,
     get online() { return !!self },
+    rejoin() { if (!active) join.click() },
+    // A line of nobody's in the chat of the town: what the keeper had to say to everybody.
+    remark(text) {
+      const row = line(text)
+      row.className = 'townSaid'
+      row.dataset.own = ''
+      if (panel.hidden || $('log').hidden || scope !== 'all') tabs.all.classList.add('unread')
+    },
+    channels: live.channels,
     // Into the room of the keeper and out of it again. `unveil` does nothing for whoever is in the town.
     veil(key) {
       if (!self || veil) return false

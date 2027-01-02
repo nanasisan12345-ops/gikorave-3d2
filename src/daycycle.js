@@ -22,11 +22,13 @@ export function localPeriod(hour) {
 export class DayCycle {
   constructor(mode, now) {
     this.anchor = 0
+    // Set by the keeper for everybody who goes by the time of Japan.
+    this.forced = null
     this.started = now
     this.mode = clockModes.includes(mode) ? mode : 'japan'
   }
   period(now) {
-    if (this.mode === 'japan') return localPeriod(japanTime(now).hour)
+    if (this.mode === 'japan') return this.forced ?? localPeriod(japanTime(now).hour)
     if (this.mode === 'local') return localPeriod(new Date(now).getHours())
     if (this.mode === 'manual') return this.anchor
     const steps = Math.floor(Math.max(0, now - this.started) / phaseLength)

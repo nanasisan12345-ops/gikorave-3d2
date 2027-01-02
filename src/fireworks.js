@@ -1,7 +1,8 @@
 import { T } from './art.js'
 import { glare } from './night-light.js'
 import { LAST, RISE, colorOf, companions, sparkMaterial, sparks } from './fireworks-show.js'
-import { festival,burst } from './almanac.js'
+import { burst } from './almanac.js'
+import { overSea } from './bulletin.js'
 import { isHotel } from './hotel-plan.js'
 import { actor } from './actors.js'
 import { occupied, sitDown,stepSeat } from './seating.js'
@@ -59,7 +60,7 @@ export function display(root,sky){
   root.add(cloud)
   let stamp,births=[],heard
   return (ms,p,camera,ambience)=>{
-    const event=festival(ms)
+    const event=overSea(ms)
     const distance=Math.hypot(p.x-burst.x,p.z-burst.z)
     cloud.visible=false;sky.fire.w=0;glare(0,0,0)
     if(!event||distance>(isHotel(p.x,p.z)?125:91)||p.room==='inside'||p.swim===2)return null
@@ -96,7 +97,7 @@ export function beachAudience(world) {
     ['すな',1,34.2,-12.6,39.2,-23.74],['ひより',16,34.2,-11.4,39.2,-21.26]].map(([name,id,x,z,tx,tz])=>
       actor(name,id,x,z,{npc:true,hidden:true,home:{x,z},goal:{x:tx,z:tz}}))
   return {guests,update(now,time,people){
-    const event=festival(now)
+    const event=overSea(now)
     if(!event && guests[0].hidden)return
     let present
     for(const [i,p] of guests.entries()){

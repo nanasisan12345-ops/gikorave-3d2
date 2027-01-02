@@ -148,7 +148,17 @@ export const dayText = (date, lang) => {
   const [y, m, d] = date.split('-').map(Number)
   return lang === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] + ' ' + d + ', ' + y : y + '年' + m + '月' + d + '日'
 }
-export const updatesHtml = (lang, from = 0, to = updates.length) => '<div class="updates" data-own>' + updates.slice(from, to).map(u => {
-  const [title, lines] = u[lang]
-  return '<article><time datetime="' + u.date + '">' + dayText(u.date, lang) + '</time><h3>' + escape(title) + '</h3><ul>' + lines.map(l => '<li>' + escape(l) + '</li>').join('') + '</ul></article>'
+// The number of one of these, counted from the oldest: it stays when a newer one is put before it.
+export const builtIn = i => 'b' + (updates.length - i)
+// The list with what the keeper added to it, wrote anew or took out (worker/herald.js).
+export function withNews(changes = []) {
+  const by = new Map(changes.map(c => [c.id, c])), old = updates.map((u, i) => by.get(builtIn(i)) ?? { ...u, id: builtIn(i) })
+  return [...changes.filter(c => !/^b\d+$/.test(c.id)).reverse(), ...old].filter(u => !u.gone).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0)
+}
+// Only what is a list of this kind, whatever was answered.
+const isText = v => Array.isArray(v) && typeof v[0] === 'string' && Array.isArray(v[1]) && v[1].every(l => typeof l === 'string')
+export const readNews = list => (Array.isArray(list) ? list : []).filter(n => typeof n?.id === 'string' && (n.gone === true || /^\d{4}-\d\d-\d\d$/.test(n.date) && isText(n.ja) && (n.en === undefined || isText(n.en))))
+export const updatesHtml = (lang, from = 0, to, list = withNews()) => '<div class="updates" data-own>' + list.slice(from, to).map(u => {
+  const [title, lines] = u[lang] ?? u.ja
+  return '<article data-id="' + escape(u.id) + '"><time datetime="' + u.date + '">' + dayText(u.date, lang) + '</time><h3>' + escape(title) + '</h3><ul>' + lines.map(l => '<li>' + escape(l) + '</li>').join('') + '</ul></article>'
 }).join('') + '</div>'

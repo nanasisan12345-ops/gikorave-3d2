@@ -19,7 +19,8 @@ export function weatherFeed(climate) {
     const auto = climate.settings.weather === tokyo
     const notice = failed ? (last ? '前回の天気を表示中' : '取得できません') : '取得中…'
     const info = last && conditions(last.data)
-    const line = !auto ? climate.weather + '　手動（自分の画面だけ）' :
+    const given = auto && climate.forced
+    const line = given ? '街の天気：' + given + '（管理人が変えています）' : !auto ? climate.weather + '　手動（自分の画面だけ）' :
       '東京の天気：' + (last ? info.label + ' ' + Math.round(last.data.temperature) + '℃（' +
         updateTime(last.updated) + '更新）' + (failed ? '・前回値' : '') : notice)
     summary.textContent = line
@@ -27,7 +28,7 @@ export function weatherFeed(climate) {
     const detail = $('weatherDetail')
     if (detail) {
       const data = last?.data
-      detail.textContent = !auto ? '' :
+      detail.textContent = !auto || given ? '' :
         (data ? (data.day ? '昼間' : '夜間') + '　雲量 ' + data.cover + '%　風速 ' + data.speed.toFixed(1) +
           'm/s　突風 ' + data.gust.toFixed(1) + 'm/s' + (data.visibility == null ? '' : '　視程 ' +
           (data.visibility / 1000).toFixed(1) + 'km') : '') +

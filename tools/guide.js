@@ -18,6 +18,23 @@ if (link) {
     document.body.prepend(band)
   }
 }
+// What the keeper added to the list of what is new, or wrote anew. Without an answer the page stays as it is.
+const news = document.querySelector('#updates')
+if (news) fetch('https://gikorave-multiplayer.dropvault.workers.dev/news', { credentials: 'omit' }).then(r => r.ok ? r.json() : {}).then(({ news: changes = [] }) => {
+  const el = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e }
+  const dated = date => new Intl.DateTimeFormat(shown === 'en' ? 'en-US' : 'ja-JP', { timeZone: 'UTC', dateStyle: shown === 'en' ? 'medium' : 'long' }).format(new Date(date))
+  for (const n of changes) {
+    const old = news.querySelector('[data-id="' + CSS.escape(n.id) + '"]')
+    if (n.gone) { old?.remove(); continue }
+    const [title, lines] = (shown === 'en' ? n.en : null) ?? n.ja, one = el('article'), time = el('time', dated(n.date)), list = el('ul')
+    time.dateTime = n.date
+    list.append(...lines.map(l => el('li', l)))
+    one.append(time, el('h3', title), list)
+    old?.remove()
+    const next = [...news.querySelectorAll('article')].find(a => a.querySelector('time').dateTime <= n.date)
+    next ? next.before(one) : news.querySelector('details .updates').append(one)
+  }
+}).catch(() => {})
 const rail = document.querySelector('.rail')
 if (rail) {
   const buttons = document.querySelectorAll('.row button')

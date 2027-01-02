@@ -2242,4 +2242,136 @@ BANを解除 | Ban lifted
 入口が見つかりません | The entrance cannot be found
 この部屋にいる人と同じ端末です | It is the same device as somebody in this room
 止めておけるのは#人までです。使わないものを解除してください | You can stop up to $1 people. Please lift the ones you do not need
+// ------------------------------------------------------------ what the keeper says to everybody, and the town itself
+お知らせ | Notice
+緊急 | Urgent
+緊急のお知らせ | Urgent notice
+メンテナンス | Maintenance
+入り直す | Come in again
+あと#分でメンテナンスに入ります。始まると、いったん街の外に出ます。 | Maintenance starts in $1 min. Everybody leaves the town for a while then.
+街はメンテナンス中です。 | The town is closed for maintenance.
+街はメンテナンス中です。あと#分で終わる予定です。 | The town is closed for maintenance. It should be over in $1 min.
+街はメンテナンス中です。あと#時間で終わる予定です。 | The town is closed for maintenance. It should be over in $1 h.
+街はメンテナンス中です。あと#分で終わる予定です。いまは一人で歩けます。 | The town is closed for maintenance. It should be over in $1 min. You can walk about on your own for now.
+街はメンテナンス中です。あと#時間で終わる予定です。いまは一人で歩けます。 | The town is closed for maintenance. It should be over in $1 h. You can walk about on your own for now.
+メンテナンスが終わりました。街に入れます。 | Maintenance is over. You can come into the town.
+街の天気：*（管理人が変えています） | Weather of the town: $1 (set by the keeper)
+いまは、管理人が街の時間を変えています（*） | The keeper has changed the time of day in the town ($1)
+街の時間・押すと次の時間帯へ | Time of the town. Press for the next time of day
+配信が止まりました | The stream has stopped
+管理人が、あなたの配信を終わらせました | The keeper has ended your stream
+知らせ | Notices
+お知らせを出す | Put up a notice
+いま出ているお知らせはありません。 | No notice is up right now.
+更新情報を足す | Add to "What's new"
+更新情報を直す | Edit "What's new"
+直す | Edit
+戻す | Bring back
+足した | Added
+直した | Edited
+消してある | Hidden
+英語の下書きを作る | Draft the English
+英語の下書きを作っています… | Drafting the English…
+英語の下書きができました。読み直してから出してください | The English draft is ready. Look it over before you put it up
+先に日本語を書いてください | Write the Japanese first
+日本語（#文字まで） | Japanese (up to $1 characters)
+英語（空のままでも出せます） | English (may be left empty)
+出し方 | How it is shown
+「ふつう」は画面の上に十数秒出て消えます。「緊急」は、読んだ人が閉じるまで残ります。どちらもチャットの欄にも残ります。 | "Normal" is shown at the top for a little over ten seconds. "Urgent" stays until each reader closes it. Both are kept in the chat too.
+あとから来た人にも見せる時間 | How long newcomers still see it
+見え方を確かめる | See how it looks
+これで出しますか？ | Put it up like this?
+英語が空なので、英語で見ている人にも日本語で出ます。 | There is no English, so English readers will see the Japanese too.
+書き直す | Change it
+街のみんなに出す | Show it to everybody
+題 | Title
+中身（1行に1つ、#行まで） | Contents (one per line, up to $1 lines)
+英語の題（空のままでも出せます） | English title (may be left empty)
+英語の中身 | English contents
+保存して見せる | Save and show
+題を書いてください | Write a title
+この更新情報を消す | Delete this entry
+入室画面・設定・紹介ページの「更新情報」に出ます。ほかの人に出るまで、1分ほどかかることがあります。 | Shown under "What's new" on the entry screen, in the settings and on the front page. It can take about a minute until others see it.
+この更新情報を消しますか？ | Delete this entry?
+あとから「戻す」で元に戻せます。 | You can bring it back later.
+消すと、元には戻せません。 | It cannot be brought back.
+更新情報を保存しました | "What's new" was saved
+天気と時間 | Weather and time
+東京の天気と日本時間のまま | Tokyo weather and Japan time
+元に戻す | Back to normal
+変える | Change
+戻すまで | Until you end it
+あと#分で打ち上げ | Starts in $1 min
+打ち上げ中 | On now
+#発 | $1 shells
+毎晩19時から、10分ごとに上がっています | Every evening from 19:00, every 10 minutes
+取りやめる | Call it off
+打ち上げる | Let them off
+配信中の人 | On the air
+カメラ＋音声 | Camera and sound
+#人が視聴中 | $1 watching
+いま配信している人はいません | Nobody is streaming right now
+あと#分で始まります | Starts in $1 min
+メンテナンス中です | Closed right now
+あと#分で自動で終わります | Ends by itself in $1 min
+あと#時間で自動で終わります | Ends by itself in $1 h
+街は開いています | The town is open
+街を開ける | Open the town
+街を閉める | Close the town
+天気と時間を変える | Change the weather and the time
+天気 | Weather
+時間 | Time
+いつまで | Until when
+東京のまま | As in Tokyo
+街のみんなの空が変わります。設定で天気や時間を自分で選んでいる人には効きません。時計塔は日本時間のままです。 | The sky changes for everybody, except for those who have chosen their own weather or time in the settings. The clock tower keeps Japan time.
+街に反映する | Apply to the town
+天気か時間を選んでください | Choose a weather or a time
+海の花火を打ち上げる | Fireworks over the sea
+形 | Shape
+形をまぜる | Mixed
+大輪 | Great ring
+ハート | Heart
+音符 | Note
+数 | Number
+いつ | When
+#秒後 | In $1 s
+#分後 | In $1 min
+#時間後 | In $1 h
+街のみんなにお知らせも出す | Put up a notice for everybody too
+8秒に1発ずつ上がります。浜と高台と灯台の島から見えます。 | One every 8 seconds. They can be seen from the beach, the hill and Lighthouse Island.
+配信を止めますか？ | End this stream?
+ の配信 | 's stream
+本人にも知らせます。本人は、もう一度配信を始められます。続けて止めたいときは「ミュート」を使ってください。 | They are told so, and can start again. To keep them from it, use "Mute".
+街を閉めますか？ | Close the town?
+始まると、街にいる人は外に出て、新しく入れなくなります。その間も一人では歩けます。あなたと任命した人は、街にも部屋にも入れます。 | When it starts, everybody leaves the town and nobody can come in. They can still walk about on their own. You and those you appointed can enter both the town and this room.
+いつから | From when
+長くてもここまで | At most this long
+始まるまで、街のみんなの画面に残り時間が出ます。時間が来ると自動で開きます。早く終わったら、いつでも開けられます。 | Until then everybody sees how much time is left. The town opens by itself when the time is over, and you can open it earlier at any moment.
+閉める | Close
+お知らせを出した | Notice put up
+お知らせを消した | Notice taken down
+更新情報を足した | "What's new" added
+更新情報を直した | "What's new" edited
+更新情報を消した | "What's new" deleted
+更新情報を戻した | "What's new" brought back
+天気と時間を変更 | Weather and time changed
+天気と時間を元に戻した | Weather and time back to normal
+花火を打ち上げ | Fireworks
+花火を取りやめ | Fireworks called off
+配信を止めた | Stream ended
+街を閉めた | Town closed
+街を開けた | Town opened
+内容を確認して#文字以内で書いてください | Check the text: up to $1 characters
+英語の文を確認してください | Check the English text
+一度に出せるお知らせは#件までです。前のものを消してください | Up to $1 notices at a time. Take one down first
+もう花火の予定があります。取りやめてから選び直してください | Fireworks are planned already. Call them off first
+もうメンテナンスの予定があります。取りやめてから選び直してください | Maintenance is planned already. Call it off first
+その人は、いま配信していません | They are not streaming right now
+この更新情報は、もうありません | That entry is gone
+日付を確認してください | Check the date
+題は#文字、1行は#文字、行は#行までで書いてください | Title up to $1 characters, each line up to $2, up to $3 lines
+足したり直したりできるのは#件までです | Up to $1 entries can be added or edited
+いまは自動翻訳を使えません。英語は自分でも書けます | Automatic translation is not available now. You can write the English yourself
+今日の自動翻訳はここまでです。英語は自分でも書けます | That is all the automatic translation for today. You can write the English yourself
+英語の下書きを作れませんでした。英語は自分でも書けます | The English could not be drafted. You can write it yourself
 `

@@ -22,5 +22,5 @@ export function restText(ms) {
   return n < 60 ? n + '分' : n < 2880 ? Math.ceil(n / 60) + '時間' : Math.ceil(n / 1440) + '日'
 }
 // What whoever was turned away is told.
-export const turnedAway = ({ act, rest }) => act === 'kick' ? '管理人が、あなたを退出させました。1分たつと、また入れます。'
+export const turnedAway = ({ act, rest }) => act === 'shut' ? '街はメンテナンス中です。' + (rest ? 'あと' + restText(rest) + 'で終わる予定です。' : '') : act === 'kick' ? '管理人が、あなたを退出させました。1分たつと、また入れます。'
   : rest ? '管理人が、あなたの入室を止めています。あと' + restText(rest) + 'で入れます。' : '管理人が、あなたの入室を止めています。'

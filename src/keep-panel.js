@@ -5,6 +5,7 @@
 import { areaName } from './chat-area.js'
 import { guestMinutes } from './keep.js'
 import { keepGo } from './keep-go.js'
+import { keepTown } from './keep-town.js'
 import { keepWatch } from './keep-watch.js'
 
 const $ = id => document.getElementById(id)
@@ -12,7 +13,7 @@ const left = ms => Math.max(1, Math.ceil(ms / 60000))
 const day = at => new Date(at + 9 * 3600000).toISOString().slice(0, 10).replaceAll('-', '/')
 export const keepTitle = '管理人の部屋'
 
-export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, letters, roomName, eye, travel, now = () => Date.now() }) {
+export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, letters, roomName, eye, travel, town, now = () => Date.now() }) {
   let me = null, list = null, offset = 0, invited = null, fresh = null, draft = '', page = '', waiting = false, told = true, filled = 0
   const clock = () => now() + offset
   const el = (tag, text, name) => {
@@ -38,7 +39,8 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
   const where = room => areaName(room) ?? roomName(room) ?? ''
 
   // ---- The computer on the desk. Everything about the people of the town is in keep-watch.js.
-  const watch = keepWatch({ el, button, own, sheet, showing, ask, where, online, clock, invite: p => minutes(p), desk: () => desk(), letters, eye, go: { fly: p => out.fly(p), call: p => out.call(p) } })
+  const watch = keepWatch({ el, button, own, sheet, showing, ask, where, online, clock, invite: p => minutes(p), desk: () => desk(), letters, eye, go: { fly: p => out.fly(p), call: p => out.call(p) }, helm: { tell: () => helm.tell(), here: () => helm.here() } })
+  const helm = keepTown({ el, button, own, sheet, showing, ask, head: name => watch.head(name), where, town, online, toast })
   const out = keepGo({ el, button, own, sheet, showing, ask, where, online, modal, toast, travel, eye, now, changed: () => { tag(); if (me) eye.posts(out.views) } })
   function open() {
     if (!me || me.role === 'guest') return
@@ -186,8 +188,9 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
     left() {
       me = list = fresh = null
       watch.clear()
+      helm.clear()
       out.clear()
-      if (['people', 'person', 'stop', 'reports', 'marks', 'log', 'desk', 'minutes', 'appoint', 'words', 'revoke', 'stay', ...out.sheets].some(showing)) modal.close()
+      if (['people', 'person', 'stop', 'reports', 'marks', 'log', 'desk', 'minutes', 'appoint', 'words', 'revoke', 'stay', ...out.sheets, ...helm.sheets].some(showing)) modal.close()
       tag()
     },
     barred(code) {
@@ -213,9 +216,10 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
         draft = ''
         words()
       } else if (m.act === 'no') {
+        helm.receive(m)
         toast(m.text, true)
         if (showing('appoint')) appoint()
-      } else if (out.receive(m)) return
+      } else if (out.receive(m) || helm.receive(m)) return
       else if (m.act === 'declined') toast(m.name + ' は、招待を受けませんでした', true)
       else if (m.act === 'over') why = m.why
       else if (m.act === 'invited') {
@@ -228,12 +232,14 @@ export function keepPanel({ panel, modal, toast, online, wallet, key, go, home, 
         toast('招待は取りやめになりました', true)
       }
     },
+    // Something about the town itself has changed, or who is on the air.
+    changed: () => { if (me) helm.fill() },
     peersChanged: () => { fill(); if (me) watch.fill() },
     tick() {
       if (invited && now() > invited.until) drop()
       out.tick()
       if (me?.until || invited) tag()
-      if (me && modal.open && now() - filled > 20000) { filled = now(); watch.tick() }
+      if (me && modal.open && now() - filled > 20000) { filled = now(); watch.tick(); if (!document.activeElement?.closest?.('#keepSheet .keepCard, #keepSheet .keepList')) helm.fill() }
     },
   }
 }

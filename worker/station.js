@@ -8,8 +8,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url)
     const origin = request.headers.get('Origin')
-    if (url.pathname === '/weather' && request.method === 'GET') {
-      const weather = await env.TOWN.getByName('tokyo-weather').fetch(request)
+    if (['/weather', '/news'].includes(url.pathname) && request.method === 'GET') {
+      const weather = await env.TOWN.getByName(url.pathname === '/news' ? url.searchParams.get('check') === '1' ? 'check' : 'main' : 'tokyo-weather').fetch(request)
       const response = new Response(weather.body, weather)
       response.headers.append('Vary', 'Origin')
       if (sites.has(origin)) response.headers.set('Access-Control-Allow-Origin', origin)

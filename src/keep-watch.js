@@ -1,22 +1,28 @@
 // The sheets of the computer in the keeper's room about the people of the town: who is there, what was
 // reported, who is stopped, and the record of what was done. What may be done is settled by the town
 // (worker/guard.js). Names and words of others are always text, never markup.
+import { patterns } from './almanac.js'
+import { periods } from './daycycle.js'
 import { banSpans, memoMost, muteSpans, restText, spanText } from './guard.js'
 
 const stamp = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 const deeds = {
   mute: 'ミュート', unmute: 'ミュートを解除', kick: '退出', ban: 'BAN', unban: 'BANを解除', pass: '発言を許可', clear: '通報を片づけ',
   issue: '合言葉を作成', redeem: '合言葉を使用', revoke: '任命を取り消し', invite: '招待', end: '招待を終了',
+  note: 'お知らせを出した', unnote: 'お知らせを消した', news: '更新情報を足した', renews: '更新情報を直した', unnews: '更新情報を消した', backnews: '更新情報を戻した',
+  sky: '天気と時間を変更', unsky: '天気と時間を元に戻した', fire: '花火を打ち上げ', unfire: '花火を取りやめ', uncast: '配信を止めた', shut: '街を閉めた', open: '街を開けた',
   call: '呼び寄せ', reply: '「管理人へ」に返事', unreply: '「管理人へ」の返事を消去', remove: '「管理人へ」を削除', wipe: '絵を削除',
 }
+// What was chosen, where there are no words of anybody's.
+const chosen = l => [l.kind === 'urgent' && '緊急', l.weather, periods[l.period], l.act === 'fire' && (patterns[l.shape] ?? '形をまぜる'), l.count && l.count + '発'].filter(Boolean)
 const kinds = { note: '伝言板', picture: 'もなちゃとの絵' }
 
-export function keepWatch({ el, button, own, sheet, showing, ask, where, online, clock, invite, desk, letters, eye, go }) {
+export function keepWatch({ el, button, own, sheet, showing, ask, where, online, clock, invite, desk, letters, eye, go, helm }) {
   let people = [], left = [], reports = [], marks = [], log = null, search = '', who = null
   const info = id => people.find(p => p.id === id)
   const chip = (text, kind = '') => el('span', text, 'keepChip ' + kind)
   const waiting = () => people.filter(p => p.like !== undefined)
-  const tabs = [['people', '人', () => waiting().length, all], ['reports', '通報', () => reports.length, showReports], ['marks', '制限中', () => 0, showMarks], ['desk', '招待・任命', () => 0, desk], ['log', '記録', () => 0, showLog]]
+  const tabs = [['people', '人', () => waiting().length, all], ['reports', '通報', () => reports.length, showReports], ['marks', '制限中', () => 0, showMarks], ['tell', '知らせ', () => 0, () => helm.tell()], ['town', '街', () => 0, () => helm.here()], ['desk', '招待・任命', () => 0, desk], ['log', '記録', () => 0, showLog]]
 
   // The row of tabs above every list. The number is what waits for an answer.
   function head(name) {
@@ -190,7 +196,7 @@ export function keepWatch({ el, button, own, sheet, showing, ask, where, online,
     if (!showing('log')) return
     document.getElementById('keepLog').replaceChildren(...!log ? [note('読み込んでいます…')] : log.length ? [...log.map(l => {
       const row = el('div', undefined, 'keepLine'), top = el('p'), small = el('small')
-      top.append(el('span', deeds[l.act] ?? l.act, 'keepDeed'), own(l.name ?? ''), ...l.span !== undefined ? ['　', el('span', spanText(l.span))] : [])
+      top.append(el('span', deeds[l.act] ?? l.act, 'keepDeed'), own(l.name ?? l.text ?? ''), ...chosen(l).flatMap(t => [' ', el('span', t, 'keepChip')]), ...l.span !== undefined ? ['　', el('span', l.act === 'sky' && !l.span ? '戻すまで' : spanText(l.span))] : [])
       small.append(el('span', stamp.format(l.at)), '　', own(l.by), ...l.why ? ['　', own(l.why)] : [])
       row.append(top, small)
       return row

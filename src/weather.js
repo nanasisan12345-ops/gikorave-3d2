@@ -192,8 +192,10 @@ export function localClimate(root, kit, sky) {
   let observation = preset('晴れ'), target, current, season, growth, colors, lastTime, lastShadow = 0
   let duration = 4, travel = 0, leaf = 0, leafTarget = 0
   let clearing = 0, preview = 0
+  // What the keeper has chosen for everybody who goes by the weather of Tokyo.
+  let forced = null, cleared = 0
   function apply(now, instant = false) {
-    target = settings.weather === tokyo ? observation : preset(settings.weather)
+    target = settings.weather === tokyo ? forced ? preset(forced) : observation : preset(settings.weather)
     if (instant) current = { ...target }
     const next = currentSeason(settings.season, now)
     growth = leafAmount(next, settings.season, now)
@@ -215,10 +217,19 @@ export function localClimate(root, kit, sky) {
     settings,
     get weather() { return target.weather },
     get season() { return season },
+    get forced() { return forced },
+    force(weather) {
+      if (weather === forced) return
+      cleared = target.rain && weather === '晴れ' ? Date.now() + 120000 : 0
+      forced = weather
+      if (settings.weather !== tokyo) return
+      duration = lastTime === undefined ? 4 : 10
+      apply(Date.now())
+    },
     observe(profile, until = 0) {
       clearing = Number.isFinite(until) ? until : 0
       observation = profile
-      if (settings.weather !== tokyo) return
+      if (settings.weather !== tokyo || forced) return
       duration = lastTime === undefined ? 4 : 32
       apply(Date.now())
     },
@@ -235,7 +246,7 @@ export function localClimate(root, kit, sky) {
       const dt = Math.max(0, time - (lastTime ?? time))
       lastTime = time
       for (const k of ['cloud','wind','haze','rain','snow']) current[k] = ease(current[k], target[k], dt, duration)
-      const remaining = settings.weather === tokyo ? clearing - now : preview - Date.now()
+      const remaining = settings.weather === tokyo ? forced ? cleared - Date.now() : clearing - now : preview - Date.now()
       const meteor = target.weather === '晴れ' ? (now % 120000) / 2400 : -1
       sky.weather(current, season, Math.min(1, Math.max(0, remaining / 5000)), meteor)
       kit.windTime.value = time

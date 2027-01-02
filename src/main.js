@@ -84,7 +84,9 @@ import { createLie, createOrbit, createSight } from './camera.js'
 import { bikesLeft } from './bikes-left.js'
 import { headcount } from './headcount.js'
 import { language, setLanguage, source, startLanguage } from './language.js'
-import { updatesHtml } from './updates.js'
+import { updatesHtml, withNews } from './updates.js'
+import { freshNews, newsKept } from './news-feed.js'
+import { bulletin } from './bulletin.js'
 import { atHand } from './at-hand.js'
 import { createSteering } from './steering.js'
 import { pickSleeve } from './sleeves.js'
@@ -462,8 +464,12 @@ filmClock.now = () => programs.now()
 const filmSound = roomSound({ audio: () => { if (music.volume) music.unlock(); return music.ctx }, volume: () => music.mutedByUser ? 0 : music.volume })
 const film = cinema({ player, hall: () => inside?.film, volume: () => music.mutedByUser ? 0 : music.volume, toast: (...a) => toast(...a), modal: $('modal'), game: $('game'),
   sit: () => { if (nearbySeat(ground, player, seatNeighbors()).slot) $('sit').click() } })
+// What the keeper says to everybody and does with the sky (bulletin.js).
+const townNews = bulletin({ climate, clock, language, modal: $('modal'), rejoin: () => onlineChat.rejoin(), log: text => onlineChat.remark(text), turned: () => refreshClock(12),
+  changed() { forecast.render(); showHour(); keep.changed() } })
 const onlineChat = townChat(player, scene, returnToArrival, {
   bank,
+  bulletin: townNews,
   easel: mona,
   desk,
   dome: { connect: ok => stars.connect(ok), disconnect: () => stars.disconnect(), receive: m => stars.receive(m) },
@@ -472,7 +478,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   hideout: { connect: ok => hideout.connect(ok), disconnect: () => hideout.disconnect(), receive: m => hideout.receive(m) },
   cards: { connect: (...args) => cardRoom.connect(...args), disconnect: () => cardRoom.disconnect(), receive: m => cardRoom.receive(m) },
   bowling: { connect: (...args) => bowlingHall.connect(...args), disconnect: () => bowlingHall.disconnect(), receive: m => bowlingHall.receive(m) },
-  keep: { welcome: m => intoKeeperRoom(m), barred: code => outOfKeeperRoom(code), receive: m => keep.receive(m) },
+  keep: { welcome: m => intoKeeperRoom(m), barred: code => outOfKeeperRoom(code), receive: m => keep.receive(m), key: () => keep.way && bank.key, aired: () => keep.changed() },
   cruise,
   seaside,
   notices,
@@ -518,7 +524,7 @@ const onlineChat = townChat(player, scene, returnToArrival, {
   },
 })
 // Who may come into the room of the keeper, who is invited there, and the computer on its desk.
-const keep = keepPanel({ panel, modal: $('modal'), toast: (...a) => toast(...a), online: onlineChat, wallet: () => ownPurse, key: () => bank.key, go: key => toKeeperRoom(key), home: () => inside?.keeper && leaveShop(), letters: () => notices.toKeeper(), travel,
+const keep = keepPanel({ panel, modal: $('modal'), toast: (...a) => toast(...a), online: onlineChat, wallet: () => ownPurse, key: () => bank.key, go: key => toKeeperRoom(key), home: () => inside?.keeper && leaveShop(), letters: () => notices.toKeeper(), travel, town: townNews,
   // The monitors: another way of looking at the town from the room (keep-eye.js).
   eye: {
     get active() { return games.playing === 'eye' },
@@ -914,7 +920,11 @@ const enter = () => {
   chat.clear()
 }
 $('enter').onclick = enter
-const showUpdates = () => panel('更新情報', updatesHtml(language()))
+const newsHtml = () => updatesHtml(language(), 0, undefined, withNews(newsKept()))
+const showUpdates = () => {
+  panel('更新情報', newsHtml())
+  freshNews().then(other => { if (other && modal.open && $('contents').firstElementChild?.matches('.updates')) $('contents').innerHTML = newsHtml() })
+}
 $('entryUpdates').onclick = showUpdates
 // The button names the other language, in that language.
 function otherLanguage() {
@@ -1096,9 +1106,14 @@ function refreshClock(seconds, now = Date.now()) {
     sky.set(mode, seconds)
     $('time').innerHTML = icon(mode ? 'sun' : 'moon') + period()
   }
-  const label = { japan: '日本時間', manual: '手動', auto: '自動', local: '端末の時刻' }[clock.mode]
+  const label = { japan: clock.forced === null ? '日本時間' : '街の時間', manual: '手動', auto: '自動', local: '端末の時刻' }[clock.mode]
   $('time').title = label + '・押すと次の時間帯へ'
   showTowerTime()
+}
+// Why it is not the hour the clock tower shows.
+function showHour() {
+  const line = $('hourNow')
+  if (line) line.textContent = clock.forced !== null && clock.mode === 'japan' ? 'いまは、管理人が街の時間を変えています（' + periods[clock.forced] + '）' : ''
 }
 function showTowerTime() {
   const display = $('towerTime')
@@ -1127,7 +1142,7 @@ $('options').onclick = () => {
     sound: volume('master', '音楽の音量', music.volume) + volume('ambient', '環境音の音量', music.ambientVolume) +
       '<label>海岸で波音を流す<input type="checkbox" id="waves"' + (wavesEnabled ? ' checked' : '') + '></label>' + '<label>噴水の近くで水音を流す<input type="checkbox" id="fountainSound"' + (fountainEnabled ? ' checked' : '') + '></label>' + '<label>時計塔の鐘・夕方のチャイム<input type="checkbox" id="bells"' + (bells ? ' checked' : '') + '></label>' +
       '<small>ピアノ音源 <a href="piano/CREDITS.txt" target="_blank" rel="noopener">Salamander Grand Piano</a> ／ Alexander Holm（<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>）</small>',
-    sky: '<label>街の時間<select id="clockMode"><option value="japan">日本時間に合わせる</option><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。<br>時計塔は常に日本時間です。<time id="towerTime"></time></small>' +
+    sky: '<label>街の時間<select id="clockMode"><option value="japan">日本時間に合わせる</option><option value="manual">手動</option><option value="auto">自動（20分で1日）</option><option value="local">端末の時刻に合わせる</option></select></label><small>右上の時間帯を押すと手動に戻ります。<br>時計塔は常に日本時間です。<time id="towerTime"></time></small><small id="hourNow" class="hourNow"></small>' +
       '<h3>天気と季節</h3><strong id="weatherNow" role="status"></strong><small id="weatherDetail"></small>' +
       '<label>天気<select id="weather"></select></label>' +
       '<small>明るいうちに雨から晴れに変えると北の空に虹が出ます。晴れた夜は偶数分の始まりに北の空へ流れ星が現れます。</small>' +
@@ -1151,9 +1166,10 @@ $('options').onclick = () => {
   onlineChat.bindLive($('settingAuto'))
   $('showUpdates').onclick = showUpdates
   $('languageChoice').value = language()
-  $('languageChoice').onchange = e => { setLanguage(e.target.value); otherLanguage(); onlineChat.words.ask() }
+  $('languageChoice').onchange = e => { setLanguage(e.target.value); otherLanguage(); townNews.redraw(); onlineChat.words.ask() }
   view.mount($('viewSettings'))
   showTowerTime()
+  showHour()
   mountAI()
   for (const [id, choices] of Object.entries({
     weather: [tokyo, ...Object.keys(weatherTypes)],
@@ -1177,6 +1193,7 @@ $('options').onclick = () => {
   $('clockMode').onchange = (e) => {
     clock.select(e.target.value, Date.now())
     saveClock()
+    showHour()
   }
   $('bells').onchange = (e) => {
     bells = e.target.checked
@@ -2894,6 +2911,7 @@ function loop(now) {
     if (modal.open) countPlaces()
     towerTime = japanTime(realNow)
     climate.syncCalendar(realNow)
+    if (playing) townNews.tick()
     refreshClock(clock.mode === 'auto' ? 15 : 90, realNow)
   }
   advanceResidents(elapsed, updateResidents)

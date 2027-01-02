@@ -25,6 +25,7 @@ import { NoticeWall } from './notices.js'
 import { Bank, shelf } from './bank.js'
 import { Keep } from './keep.js'
 import { Guard } from './guard.js'
+import { Herald } from './herald.js'
 import { keepRoom } from '../src/keep.js'
 import { Matches, shogiRules } from './matches.js'
 import { Cards } from './cards.js'
@@ -74,6 +75,7 @@ export class Town extends DurableObject {
   // The room nobody hears of (keep.js). Whoever is in there is none of members().
   keep = new Keep(this, this.ctx.storage.kv)
   guard = new Guard(this, this.ctx.storage.kv)
+  herald = new Herald(this)
   programs = {}
 
   constructor(ctx, env) {
@@ -108,6 +110,8 @@ export class Town extends DurableObject {
       this.weather ??= new TokyoCache(this.ctx.storage)
       return this.weather.response()
     }
+    // What was added to the list of what is new, also for whoever has not come in yet.
+    if (new URL(request.url).pathname === '/news') return new Response(JSON.stringify({ news: this.herald.news }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' } })
     const [client, ws] = Object.values(new WebSocketPair())
     const full = this.clients().filter((w) => !w.deserializeAttachment().veil).length >= 32
     // The keeper comes in also when the town is full. Whoever else gets one of these few is told so as soon
@@ -192,7 +196,7 @@ export class Town extends DurableObject {
     const peers = (veiled ? this.everyone() : this.members()).filter((w) => w !== ws).map((w) => w.deserializeAttachment())
       .map((m) => m.veil ? { ...person(m), in: m.veil.role } : person(m))
     const places = veiled ? { ...this.live.places(), ...Object.fromEntries(this.keep.insiders().map((w) => [w.deserializeAttachment().id, keepRoom])) } : this.live.places()
-    ws.send(JSON.stringify({ type: 'welcome', self, peers, keep, areas: true, bank: true, cards: true, bowling: true, easel: true, desk: true, dome: true, hideout: true, karaoke: true, booth: true, say: sayLimit, reply: true, tongue: this.words.ready || undefined, bikes: this.bikes.all(state, now), places, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now),
+    ws.send(JSON.stringify({ type: 'welcome', self, peers, keep, areas: true, bank: true, cards: true, bowling: true, easel: true, desk: true, dome: true, hideout: true, karaoke: true, booth: true, say: sayLimit, reply: true, tongue: this.words.ready || undefined, bikes: this.bikes.all(state, now), places, pianoUntil:this.pianoUntil, notes:this.wall.snapshot(now), town: this.herald.state(now),
       match:this.matches.find()?.match ?? null, shogi:this.shogi.find()?.match ?? null, ...this.musicState(msg.sent) }))
     for (const peer of veiled ? this.everyone() : this.members()) {
       const pose = peer.deserializeAttachment().pose
@@ -214,9 +218,10 @@ export class Town extends DurableObject {
     this.purses?.flush(now)
     this.bikes.flush(now)
     this.guard.tidy(now)
+    this.herald.tidy(now)
     const expiry = Math.min(await this.wall.expire(now) ?? Infinity, this.easel.expire(now) ?? Infinity)
     const next = Math.min(this.clients().length ? now + 30000 : Infinity,
-      expiry, Math.max(now + 1000, Math.min(this.keep.next(), this.guard.next())))
+      expiry, Math.max(now + 1000, Math.min(this.keep.next(), this.guard.next(), this.herald.next(now))))
     if (Number.isFinite(next)) await this.ctx.storage.setAlarm(next)
   }
   async webSocketMessage(ws, raw) {
@@ -480,6 +485,12 @@ export class Town extends DurableObject {
       if (state.spare) return this.remove(ws, 4001)
       const writer = typeof msg.writer === 'string' && /^[0-9a-f-]{36}$/.test(msg.writer) ? msg.writer : undefined
       if (this.guard.turn(ws, { writer, line: state.line, from: state.from }, now)) return
+      if (this.herald.closed(now)) {
+        if (await this.herald.refuse(ws, msg, now)) return
+        // They may have gone, or asked twice, while the key was looked at.
+        const still = ws.deserializeAttachment()
+        if (!still?.expires || still.id) return
+      }
       const peers = this.members().map((peer) => person(peer.deserializeAttachment()))
       const taken = new Set(peers.map((p) => p.name.normalize('NFKC').toLowerCase()))
       let unique = name

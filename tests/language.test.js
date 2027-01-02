@@ -58,7 +58,7 @@ test('the updates are complete in both languages, newest first', () => {
   assert.deepEqual(dates, [...dates].sort().reverse())
   assert.equal(dayText('2027-01-01', 'ja'), '2027年1月1日')
   assert.equal(dayText('2026-12-05', 'en'), 'Dec 5, 2026')
-  assert.equal(updatesHtml('en', 0, 2).match(/<article>/g).length, 2)
+  assert.equal(updatesHtml('en', 0, 2).match(/<article /g).length, 2)
 })
 
 test('neither the updates nor the English give away what is meant to be discovered', () => {
@@ -123,15 +123,19 @@ test('the room of the keeper is in English too, sentence by sentence', async () 
   learn(games)
   const sheets = await readFile(new URL('../src/keep-panel.js', import.meta.url), 'utf8') + await readFile(new URL('../worker/keep.js', import.meta.url), 'utf8')
     + await readFile(new URL('../src/keep-go.js', import.meta.url), 'utf8') + await readFile(new URL('../src/keep-eye.js', import.meta.url), 'utf8') + await readFile(new URL('../src/keep-watch.js', import.meta.url), 'utf8') + await readFile(new URL('../worker/guard.js', import.meta.url), 'utf8')
+    + await readFile(new URL('../src/keep-town.js', import.meta.url), 'utf8') + await readFile(new URL('../src/bulletin.js', import.meta.url), 'utf8') + await readFile(new URL('../worker/herald.js', import.meta.url), 'utf8')
   const said = [...sheets.replace(/^\s*\/\/.*$/gm, '').matchAll(/'([^'\n]*)'/g)].map(m => m[1].trim()).filter(s => jp.test(s))
   // Pieces that are put together with a number or a name before they are shown.
   const pieces = new Set(['残り', '分', '分のあいだ、街の上にある部屋で過ごせます。', 'は、招待を受けませんでした', '任命できるのは', '人までです', '一度に招待できるのは', '内容を確認して', '文字以内で送ってください',
     '時間', '日', '件', '人', '件あります。机のPCで見られます', '通報が', 'あと', '前に退出', '入室から', '街にいる人', 'が通報されました', 'の発言を止めて、確認を待っています', 'が「管理人へ」に書きました', 'ミュート中です。あと', 'で終わります。', 'いま、管理人が発言を止めています。', 'で話せるようになります', '止めておけるのは', '人までです。使わないものを解除してください',
-    'は、街を出ました', '外にいる人', 'ここにいる人', '文字まで', 'を呼びました。返事を待っています', 'から、返事がありませんでした', 'が来てくれます', 'は、いまは行けないそうです', '名前を', '文字までで書いてください', '保存できるのは', 'か所までです。使わないものを消してください', 'ja'])
+    'は、街を出ました', '外にいる人', 'ここにいる人', '文字まで', 'を呼びました。返事を待っています', 'から、返事がありませんでした', 'が来てくれます', 'は、いまは行けないそうです', '名前を', '文字までで書いてください', '保存できるのは', 'か所までです。使わないものを消してください', 'ja',
+    '分後', '秒後', '後', '発', '日本語（', '文字まで）', '中身（1行に1つ、', '行まで）', '人が視聴中', 'で打ち上げ', 'で始まります', 'で自動で終わります', 'でメンテナンスに入ります。始まると、いったん街の外に出ます。', 'で終わる予定です。いまは一人で歩けます。', '文字以内で書いてください', '一度に出せるお知らせは', '件までです。前のものを消してください', '題は', '文字、1行は', '文字、行は', '行までで書いてください', '足したり直したりできるのは', '件までです',
+    // Goes out in both languages by itself.
+    'もうすぐ海で花火が上がります。浜や高台からどうぞ'])
   assert.ok(said.length > 50)
   assert.deepEqual(said.filter(s => !pieces.has(s) && jp.test(english(s))), [])
   for (const s of ['残り 9分', '30分', '10分のあいだ、街の上にある部屋で過ごせます。', 'みずき は、招待を受けませんでした', '任命できるのは10人までです', '一度に招待できるのは6人までです', '街にいる人 3人', '入室から 12分', '入室から 2時間', '入室から 2日', '5分前に退出', '通報 2件', '確認待ち 1人', '通報が 2件あります。机のPCで見られます', 'みずき が通報されました', 'みずき の発言を止めて、確認を待っています', 'みずき が「管理人へ」に書きました', 'あと3日', 'あと5時間', '7日',
     'ミュート中です。あと9分で終わります。', 'いま、管理人が発言を止めています。', 'いま、管理人が発言を止めています。あと3時間で話せるようになります', '止めておけるのは200人までです。使わないものを解除してください', turnedAway({ act: 'kick' }), turnedAway({ act: 'ban' }), turnedAway({ act: 'ban', rest: 6e5 }), turnedAway({ act: 'ban', rest: 6e7 }), turnedAway({ act: 'ban', rest: 6e8 }),
-    'みずき は、街を出ました', '外にいる人 3人', 'ここにいる人 2人', '12文字まで', 'みずき を呼びました。返事を待っています', 'みずき から、返事がありませんでした', 'みずき が来てくれます', 'みずき は、いまは行けないそうです', '名前を12文字までで書いてください', '保存できるのは24か所までです。使わないものを消してください', 'モニターを見る　E', '窓から街を見る　E',
+    'みずき は、街を出ました', '外にいる人 3人', 'ここにいる人 2人', '12文字まで', 'みずき を呼びました。返事を待っています', 'みずき から、返事がありませんでした', 'みずき が来てくれます', 'みずき は、いまは行けないそうです', '名前を12文字までで書いてください', '保存できるのは24か所までです。使わないものを消してください', 'モニターを見る　E', 'あと5分でメンテナンスに入ります。始まると、いったん街の外に出ます。', '街はメンテナンス中です。あと29分で終わる予定です。いまは一人で歩けます。', '街はメンテナンス中です。あと3時間で終わる予定です。いまは一人で歩けます。', turnedAway({ act: 'shut', rest: 6e5 }), turnedAway({ act: 'shut', rest: 9e6 }), turnedAway({ act: 'shut' }), 'あと5分で打ち上げ', '8発', '30秒後', '3分後', '1時間後', '3人が視聴中', 'あと5分で始まります', 'あと29分で自動で終わります', 'あと3時間で自動で終わります', '日本語（120文字まで）', '中身（1行に1つ、8行まで）', '題は60文字、1行は120文字、行は8行までで書いてください', '一度に出せるお知らせは3件までです。前のものを消してください', '足したり直したりできるのは60件までです', '街の天気：雨（管理人が変えています）', 'いまは、管理人が街の時間を変えています（夜）', '街の時間・押すと次の時間帯へ', '窓から街を見る　E',
     '管理人のPCを使う　E', '街へ戻る　E', 'ロフトへ上がる　E']) assert.ok(!jp.test(english(s).replace('みずき', '')), s + ' → ' + english(s))
 })

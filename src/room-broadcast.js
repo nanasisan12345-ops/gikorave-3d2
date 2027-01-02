@@ -228,6 +228,8 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
         }
       } else Object.assign(subscriptions.get(c.host) || row(c), c)
     }
+    // Ended by the town, not by oneself.
+    if (cast?.ready && !channels.some((c) => c.host === self)) end('配信が止まりました', false)
     directory()
     render()
   }
@@ -387,6 +389,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
   return {
     frame, receive, directory, bind,
     hosts: () => channels.map(c => c.host),
+    channels: () => channels.map(c => ({ ...c, name: peers.get(c.host) || 'ゲスト' })),
     // For the karaoke box: one button there instead of the panel.
     sing: headphones => start(false, { headphones }),
     hush: () => cast && end('マイクを切りました'),
