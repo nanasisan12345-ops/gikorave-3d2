@@ -4,6 +4,7 @@ import { publishBeat } from './beat/cut.mjs'
 import { loadModel, originModels, waterfrontModels, richModels, symbolSheet, moneyPictures, emaPictures, stayPictures, wearPictures } from './model.mjs'
 import { loader, publishPacks } from './pack.mjs'
 import { build } from 'esbuild'
+import { gzipSync } from 'node:zlib'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 // The sound thread of the DJ booth travels the same way.
 const { outputFiles: [decks] } = await build({ entryPoints: ['src/dj-worklet.js'], bundle: true, minify: true, write: false, target: 'es2022' })
@@ -79,6 +80,9 @@ await publishMusic()
 await publishBeat()
 await mkdir('dist/dj', { recursive: true })
 for (const { id } of JSON.parse(await read('assets/dj/songs.json'))) await copyFile('assets/dj/' + id + '.json', 'dist/dj/' + id + '.json')
+// The room of the keeper, only for whoever comes in.
+await mkdir('dist/keeper', { recursive: true })
+await writeFile('dist/keeper/room.bin', gzipSync(await readFile('assets/keeper/room.bin'), { level: 9 }))
 await mkdir('dist/piano', {recursive:true})
 for(const name of [...samples.map(n=>n+'.mp3'),'CREDITS.txt'])
   await copyFile('assets/piano/'+name,'dist/piano/'+name)

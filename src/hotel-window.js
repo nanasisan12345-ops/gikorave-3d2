@@ -97,7 +97,7 @@ export function outlook({ renderer, scene, place, light, before, after }) {
       if (from !== sheet) {
         from = sheet
         sheet.updateWorldMatrix(true, false)
-        way.copy(carry(place, uniforms.shift.value, house))
+        way.copy(house?.way ?? carry(place, uniforms.shift.value, house))
         const at = sheet.geometry.attributes.position, { array: index } = sheet.geometry.index
         pieces = []
         for (let i = 0; i < index.length; i += 6) pieces.push(new T.Box3().setFromPoints([0, 1, 2, 5].map(j => new T.Vector3().fromBufferAttribute(at, index[i + j]).applyMatrix4(sheet.matrixWorld))))
@@ -135,6 +135,15 @@ export function outlook({ renderer, scene, place, light, before, after }) {
       renderer.setRenderTarget(was)
       after()
       return true
+    },
+    // One picture of the town from t, for a screen in a room.
+    still(at, target) {
+      const was = renderer.getRenderTarget()
+      before(at)
+      renderer.setRenderTarget(target)
+      renderer.render(scene, at)
+      renderer.setRenderTarget(was)
+      after()
     },
     close() {
       picture?.dispose()

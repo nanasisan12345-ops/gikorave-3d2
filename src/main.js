@@ -65,6 +65,7 @@ import { theatre, plans as filmRooms } from './cinema-rooms.js'
 import { studio as filmStudio } from './manners.js'
 import { roomSound } from './cinema-sound.js'
 import { clock as filmClock } from './cinema-films.js'
+import { fetchRoom, keeperRoom } from './keeper-room.js'
 import { rooms, streetExit, wings, unlisted, cinemaFirst, isCinema, hotelRoom, isStay } from './room-list.js'
 import { alleyRoom } from './bowling-room.js'
 import { memoryRoom, metroGate } from './memory-rooms.js'
@@ -238,6 +239,8 @@ const panes=outlook({renderer,scene,light:()=>picture.level==='light',place:(u,v
     inside.group.visible=false
     const moved=[sky.tick(time,lens,0,false,false,programs.now()),resort.tick(time,lens,sky,true,[],.016),
       reefTick({x:lens.position.x,z:lens.position.z,swim:0},lens,programs.now()/1000,.016,sky.night)]
+    // From high above, the air between has to be clear, or the town would drown in it.
+    if(inside.keeper&&lens.position.y>30)scene.fog.density*=.24
     shore.tick(time,lens.position,sky.lamps,programs.now(),cruise.departure)
     southern.tick(lens.position)
     if(moved.some(Boolean))renderer.shadowMap.needsUpdate=true
@@ -250,7 +253,7 @@ const panes=outlook({renderer,scene,light:()=>picture.level==='light',place:(u,v
     sky.tick(time,camera,0,'window',false,programs.now())
     resort.tick(time,camera,sky,false)
   }})
-const windowed=()=>!!inside&&(inside.plan?.i===hotelRoom||!!inside.stay)
+const windowed=()=>!!inside&&(inside.plan?.i===hotelRoom||!!inside.stay||!!inside.keeper)
 const bikes=bikeRacks(kit,world,outside)
 const festive=newYear(world,outside)
 kit.finish(36)
@@ -1500,6 +1503,22 @@ function visitRoom(index,arrive){
   pitch=.29
   zoom=inside.zoom?.[camera.aspect<.8?1:0]??(camera.aspect<.8?6.8:7.7)
 }
+// The room of the keeper. Nothing in the town leads here yet: who may come in, and that nobody sees it,
+// is the next step (docs/KEEPERS_ROOM_PLAN.md). Until then only a test build calls this.
+async function enterKeeperRoom(){
+  const model=await fetchRoom()
+  if(inside)closeInterior()
+  entrance={x:player.x,z:player.z,yaw:player.dir,name:'管理人の部屋'}
+  inside=keeperRoom(scene,renderer,model)
+  ground=inside.ground
+  neighborhoodAction.label='街へ戻る'
+  neighborhoodAction.use=()=>leaveShop()
+  outside.visible=false
+  inside.group.visible=true
+  const step=({x,z,dir})=>{moveDoor(x,z,dir,'inside');yaw=dir+Math.PI;pitch=.2;zoom=inside.zoom[camera.aspect<.8?1:0]}
+  for(const link of inside.everyLink)link.use=()=>link.act({step})
+  step(inside.start)
+}
 // The hotel has a door to the drive, one to the terrace and one to the garden.
 function leaveHotel(way){
   const {at:[u,v],out}=hotelExits[way],{x,z}=fromHotel(u,v),dir=outOfHotel(Math.PI/2-out)
@@ -1808,7 +1827,7 @@ function closeInterior() {
   const gone=putAway(inside.group,outside)
   if(inside.dispose)forget(gone)
   inside.dispose?.()
-  if (inside.plan?.i === hotelRoom || inside.stay) panes.close()
+  if (inside.plan?.i === hotelRoom || inside.stay || inside.keeper) panes.close()
   inside = entrance = null
   ground = world
   outside.visible = true
@@ -2843,7 +2862,10 @@ function loop(now) {
   lastMinute = minute
   core.tick(time, towerTime.second, climate, sky.night)
   inside?.animate?.(time,sky.night,sky.lamps,climate.weather,player,climate.season,camera.position,lens)
-  if(windowed())panes.tick(lens,inside.machines.find(m=>m.unit?.view).unit,inside.stay?.house)
+  if(windowed()){
+    inside.outlook?.feed(time,panes.still)
+    panes.tick(lens,inside.machines.find(m=>m.unit?.view).unit,inside.outlook??inside.stay?.house)
+  }
   inside?.screen?.(time, radio, broadcast)
   danceFloor(beat, music.playing, music.index, mode, music.spectrum())
   if (!inside) mural.tick(time, beat, music.playing, music.spectrum(), sky.night, camera.position)

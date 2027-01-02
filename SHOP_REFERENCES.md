@@ -507,3 +507,11 @@
 - タイルと水の色　[Aquablu Mosaics](https://www.aquablumosaics.com/blogs/news/pool-tiles-the-color-of-pool-water)、[Ezarri](https://www.ezarri.com/us/what-colour-will-my-pools-water-have)（検索の要約だけを読んだ）。浅い所は透明に見え、深いほど色が出る。明るいタイル1色にして、濃淡は水の深さで付けた。
 - 沖縄のリゾートの例　[OZmall](https://www.ozmall.co.jp/travel/stay/pool/feature/39119/)、[星のや沖縄の記事](https://koubo.jp/article/60487)（検索の要約だけを読んだ）。夕空を映す静かな水面。
 - 水の深さ、階段、手すりの寸法は資料に無かったので、街の人の大きさから決めた。写真は写していない。
+
+## 管理人の部屋（2027-01-02、宇宙船の船室の試作のための調査）
+
+主な見本は、利用者が渡した参考画像2枚。画像そのものは入れていない。
+
+- 丸窓と窓枠　[ESA　ISS の Cupola](https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Node-3_Cupola/Cupola)。上の丸窓は直径80cm、まわりに台形の窓6枚、全体の高さ1.5m、最大の径 約2.96m。ボルトで留めた厚い枠と手すりを参考にした。ゲームの円窓は、街を見下ろすために直径3.6mまで大きくした。
+- 船室の作り　NASA の ISS 個室の資料（[1](https://ntrs.nasa.gov/api/citations/20130011142/downloads/20130011142.pdf)、[2](https://ntrs.nasa.gov/api/citations/20100017014/downloads/20100017014.pdf)）。アルミの枠と板、キルトの内張り、布の覆いが付いた照明。一般の明かりは108ルクス、読書は323ルクス。壁の板割りと、暗い部屋に手元の明かりを足す考え方に使った。
+- 金属の階段　[OSHA 1910.25](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.25)。船の階段は勾配50〜70度、段差17〜30cm、踏み面10cm以上、幅46cm以上。この範囲で作り、`tests/keeper-room.test.js` で勾配を見張る。
