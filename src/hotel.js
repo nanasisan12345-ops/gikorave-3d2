@@ -6,6 +6,7 @@ import { keen, townLit } from './night-light.js'
 import { outdoors } from './bicycle-model.js'
 import { chance } from './woods.js'
 import { height } from './town.js'
+import { hotelNight } from './hotel-night.js'
 import { poolWater } from './hotel-pool.js'
 import { areas, arrival, benches, cabanas, deckLevel, edge, facing, fire, floor, front, land, lampPosts, loungers, mirror, over, palms, plan, pool, port, portPoint, round, row, site, slopes, toHouse, toTown, tower, walk, wayLamps } from './hotel-plan.js'
 import { exits } from './hotel-ground-plan.js'
@@ -63,12 +64,17 @@ function surface(level, snow) {
       }else if(IS(.2980)){vec2 q=(abs(vUpward.y)>.5?vPut.xz:abs(vUpward.x)>.5?vPut.zy:vPut.xy)/.22;diffuseColor.rgb*=(.86+.24*hHash(vec3(floor(q+.5),4.)))*mix(vec3(1.),vec3(1.24,1.12,1.08),max(hLine(q.x,.05),hLine(q.y,.05))*shows);}
       // By day a window is a dark mirror; in the evening one after the other lights up.
       float own=hHash(vec3(floor(vPut.x*.7+.3),floor(vPut.y/3.),floor(vPut.z*.7))),lit_=smoothstep(own*.55,own*.55+.4,evening);
-      bool window_=vFinish.z>.5&&IS(.2471);
+      bool room_=vFinish.z>.5&&IS(.2353),window_=room_||vFinish.z>.5&&IS(.2471);
+      // From afar a room is no more than its window: bright below the ceiling, darker to the floor, with posts and curtains.
+      float within_=1.;
+      if(room_){float tall=vPut.y<4.?vPut.y/4.1:fract((vPut.y-${(floor + 3.9).toFixed(2)})/3.15),across=vUpward.z<-.9?vPut.x:atan(vPut.z,vPut.x-${row.end.toFixed(1)})*9.;
+        within_=(.50+.95*smoothstep(.05,.85,tall))*(1.-.62*hLine(across/1.15,.035))*(.82+.36*hHash(vec3(floor(across/1.15),floor(vPut.y/3.15),2.)));}
       if(window_)diffuseColor.rgb=mix(vec3(.045,.066,.075),diffuseColor.rgb,lit_);
+      vec3 dome_=IS(.1765)?diffuseColor.rgb*vec3(1.5,1.15,.85)*evening*(.35+2.3*exp(-max(0.,vPut.y-18.2)*.75)):vec3(0.); // washed from the cornice below
       float white=whiteness*smoothstep(.35,.85,vUpward.y)*smoothstep(.25,.8,vLight.a);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.92,1.),white*.9);`)
       .replace('float roughnessFactor=vFinish.y;', 'float roughnessFactor=clamp(vFinish.y+shine+.3*white,.05,1.);')
-      .replace('totalEmissiveRadiance+=vColor*vFinish.z*glowLevel;', 'totalEmissiveRadiance+=vColor*vFinish.z*(window_?lit_*.92:.10+.98*evening);')
+      .replace('totalEmissiveRadiance+=vColor*vFinish.z*glowLevel;', 'totalEmissiveRadiance+=vColor*vFinish.z*(window_?lit_*(room_?1.15*within_:.92):.10+.98*evening)+dome_;')
       .replace('#include <aomap_fragment>', `float open_=vPut.y<-.8?max(vLight.a,.62):clamp(vLight.a,IS(.9608)||IS(.9686)&&vUpward.y<.995||vPut.z>16.5?.5:0.,1.); // the sun reaches the bottom of the water
       reflectedLight.indirectDiffuse*=.10+.98*open_;
       reflectedLight.indirectSpecular*=.12+.88*open_;
@@ -127,21 +133,24 @@ function water(outline, own) {
 }
 
 // Leaves are lit as soft wholes and move a little in the wind of the town.
-function foliage(kit) {
+// evening: for the palms, which are lit from the foot of the trunk.
+function foliage(kit, evening) {
   const m = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   m.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { breeze: kit.wind, windClock: kit.windTime, snowCover: kit.snow })
-    shader.vertexShader = 'uniform float breeze,windClock;varying float vUp;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      vUp=normal.y;float free=smoothstep(.1,5.5,position.y)*.75+.25;
+    Object.assign(shader.uniforms, { breeze: kit.wind, windClock: kit.windTime, snowCover: kit.snow, ...evening && { evening } })
+    shader.vertexShader = 'uniform float breeze,windClock;varying float vUp,vTall;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vUp=normal.y;vTall=position.y;float free=smoothstep(.1,5.5,position.y)*.75+.25;
       transformed.x+=free*breeze*(.22*sin(position.z*.7+position.x*.4+windClock*2.)+.09*sin(position.y*2.+position.x*3.+windClock*4.3));
       transformed.y+=free*breeze*.07*sin(position.x*1.7+windClock*3.1);`)
     // Seen from behind a leaf is as bright as from the front: the sun shines through.
-    shader.fragmentShader = 'varying float vUp;uniform float snowCover;\n' + shader.fragmentShader
+    shader.fragmentShader = 'varying float vUp,vTall;uniform float snowCover;\n' + (evening ? 'uniform float evening;\n' : '') + shader.fragmentShader
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n#ifdef DOUBLE_SIDED\nnormal*=faceDirection;\n#endif')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb*(.80+.26*vUp),vec3(.84,.92,1.),snowCover*smoothstep(.35,.95,vUp));')
+    if (evening) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.70,.38)*evening*(1.5*exp(-vTall*.42)+.80*smoothstep(3.2,5.,vTall)*(gl_FrontFacing?1.-.5*abs(vUp):1.));`)
   }
-  m.customProgramCacheKey = () => 'hotel-green'
-  return m
+  m.customProgramCacheKey = () => 'hotel-green' + (evening ? '-lit' : '')
+  return evening ? keen(m, .74) : m
 }
 // The plants in the troughs of the terraces, in the beds and round the pool.
 export function greenery() {
@@ -213,7 +222,7 @@ export function hotel(town, g, outside) {
     return mesh
   }
   const ground = piece('land'), low = piece('low'), house = piece('house'), yard = piece('yard'), glass = piece('glass', clear(), 4)
-  const leaf = foliage(town), plants = new T.Mesh(richUnion('hotel-green', greenery()), leaf), trees = new T.Mesh(richUnion('hotel-grove', grove()), leaf)
+  const leaf = foliage(town), plants = new T.Mesh(richUnion('hotel-green', greenery()), leaf), trees = new T.Mesh(richUnion('hotel-grove', grove()), foliage(town, evening)), night = hotelNight(root, own)
   const pond = water(mirror, own), basin = poolWater(own)
   pond.position.y = .085
   // The house as the black water sees it.
@@ -323,6 +332,7 @@ export function hotel(town, g, outside) {
     within(on, stay, shade) {
       for (const o of [house, glass, wings, drapes, upside]) if (on || o !== upside) o.visible = !on
       house.material = on ? ghost : skin
+      night.water.userData.gone = on
       if (on && shade) house.visible = true
       if (!on) plants.geometry.setIndex(leaves)
       else if (stay) {
@@ -344,6 +354,7 @@ export function hotel(town, g, outside) {
       evening.value = T.MathUtils.smoothstep(sky.lamps, .2, .84)
       for (const o of close) o.visible = by
       low.visible = !by
+      night.tick(by, evening.value)
       // Only from the garden does one look into the black water at an angle that shows the house.
       upside.visible = by && at.y > .2 && here.v > 5 && here.v < 34 && here.u > -14 && here.u < 46
       depths.visible = upside.visible

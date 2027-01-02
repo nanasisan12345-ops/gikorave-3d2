@@ -23,7 +23,7 @@ finishes.update({
     'lawn': ('7b9f50',0,.97,0), 'soil': ('5f4e3b',0,.95,0), 'rock': ('8d8475',0,.93,0), 'rock2': ('a0957f',0,.93,0), 'hill': ('6a8a48',0,.97,0), 'moss': ('66804a',0,.96,0),
     'wood0': ('3f6f38',0,.96,0), 'wood1': ('55853f',0,.96,0), 'wood2': ('315c34',0,.96,0),
     'glaze': ('1e6a62',0,.3,0), 'glaze2': ('7fd6cf',0,.2,0), 'copper': ('b8683c',.8,.34,0), 'ember': ('ff7a2e',0,.4,1), 'velvet': ('1f5a50',0,.9,0), 'cognac': ('9c5430',0,.72,0), 'navy': ('2f4260',0,.9,0), 'coral': ('c65a3c',0,.9,0), 'mossy': ('5e6840',0,.9,0),
-    'bulb': ('ffdca4',0,.4,1), 'cove': ('ffc98a',0,.4,1), 'ceil': ('ffe0b4',0,.4,1), 'pane': ('ffcf94',0,.25,1), 'panedim': ('d79a5c',0,.25,1), 'tile': ('3fb8c2',0,.3,0), 'steel': ('c9ced0',1,.24,0),
+    'bulb': ('ffdca4',0,.4,1), 'cove': ('ffc98a',0,.4,1), 'ceil': ('ffe0b4',0,.4,1), 'pane': ('ffcf94',0,.25,1), 'panedim': ('d79a5c',0,.25,1), 'room': ('ffbd70',0,.236,1), 'roomdim': ('e08e45',0,.236,1), 'tile': ('3fb8c2',0,.3,0), 'steel': ('c9ced0',1,.24,0),
     'leaf': ('6f9a45',0,.9,0), 'leaf2': ('4c7a3a',0,.9,0), 'leaf3': ('8fae5a',0,.9,0), 'olive': ('93a67c',0,.9,0), 'bloom': ('d8527e',0,.9,0), 'bloom2': ('f29ab6',0,.9,0), 'grass': ('b9b57c',0,.9,0), 'palmleaf': ('6f9a44',0,.9,0), 'palmleaf2': ('557f35',0,.9,0), 'bark': ('8d7355',0,.95,0),
 })
 for i, c_ in enumerate(('d9c3a0','7fa7a4','c98f6b','5f7f94','e4d3b8','9a6b58','a9b69a','caa35a')): finishes['wall%d'%i] = (c_,0,.86,0)
@@ -213,6 +213,7 @@ def house(D):
                 ribbon('band',offset(e,-.62),z,z+.46,0,.08)
                 ribbon('bronze',offset(e,-.72),z+1.0,z+1.045,0,.05); GLASS.append((offset(e,-.74),z+.08,z+1.0))
             if D: sheet_('deck',whole(offset(e,-.70)),z+.012)
+            else: ribbon('cove',offset(e,-.5),z-.70,z-.46)   # from afar the light under the eaves is a line
         else:
             t = P['hall']['terrace']; slab('stone',grow(t,.05),-.35,.30+G,False); sheet_('paving',t,G+.004)
         # behind the glass
@@ -228,7 +229,9 @@ def house(D):
             put('wall%d'%k,[(u0,v-deep,z),(u0+BW,v-deep,z),(u0+BW,v-deep,top),(u0,v-deep,top)],[(1,0,3,2)]); sheet_('plaster',[(u0,v),(u0+BW,v),(u0+BW,v-deep),(u0,v-deep)],top,up=False)
             mood = (i*5+f*3)%7; tone = ((255,184,107),(255,194,128),(255,158,82),(255,184,107),(255,153,77),(255,204,143),(255,173,97))[mood]
             light(um,v-2.1,top-.3,(26,30,13,24,3,30,19)[mood],tone,.35)
-            if not D: continue
+            if not D:   # from afar a lit room is its window
+                if mood != 4 and f > 1: put('roomdim' if mood in (2,5,6) else 'room',[(u0+.3,v-.34,z+.14),(u0+BW-.3,v-.34,z+.14),(u0+BW-.3,v-.34,top-.24),(u0+.3,v-.34,top-.24)],[(1,0,3,2)])
+                continue
             if f > 1:
                 for s in (-1,1):   # curtains drawn to the sides; in two moods the thin ones hang closed
                     for q in range(5): box('sheer',um+s*(BW/2-.28-.17*q),v-.24-.05*(q%2),z+.03,.16,.05,top-z-.06,0,False)
@@ -256,13 +259,16 @@ def house(D):
                 else: box('stone',3.6,3.05,z-.02,.5,.5,FL[2]-z-.44)
                 continue
             box('stone',u,(a-deep+end)/2,z-.02,.32,end-a+deep,FL[f+1]-z-.44)
+            for s in (-1,1): light(u+s*.5,fr-.95,z+.55,4.5,(255,186,112),.1)
             if D and f > 1:
                 for s in (-1,1): box('bronze',u+s*.19,fr-1.5,z+1.75,.06,.10,.34); box('bulb',u+s*.225,fr-1.5,z+1.79,.015,.07,.26); light(u+s*.42,fr-1.45,z+1.9,1.6,(255,178,102),.06)
+        if not D and f == 1: ribbon('roomdim',offset(g,-.4),z+.2,top-.3)
         # the round end: rooms with a corner on the sea
         if f < 5:
             b = FRONT[f+1]-OV+ST*3-CV; ax = AX[f+1]-OV; n = 12 if D else 5; core = [(UE+ax*.52*sin(t),CV+b*.52*cos(t)) for t in (pi/2*k/n for k in range(n+1))]; f > 1 and ribbon('wall%d'%((f*2+1)%8),core,z,top)
             rim = [(UE+ax*sin(t),CV+b*cos(t)) for t in (pi/2*k/n for k in range(n+1))]+[(UE+ax*.93,BACK),(UE,BACK)]; sheet_('plaster',rim+[(UE,g[2*NB-1][1])],top+.001,up=False)
             for t in (.28,.85,1.35) if f > 1 else (): x, y = UE+ax*.76*sin(t), CV+b*.76*cos(t); light(x,y,top-.3,30,(255,184,107),.35)
+            if not D and f > 1: ribbon('roomdim' if f%2 else 'room',[(UE+(ax-.3)*sin(t),CV+(b-.3)*cos(t)) for t in (.06+(pi/2-.16)*k/n for k in range(n+1))],z+.14,top-.24)
             if D:
                 for t in (.02,.52,1.05,1.5):
                     for s in ((-1,1) if f > 1 else ()): x, y = UE+(ax-.3)*sin(t+s*.10), CV+(b-.3)*cos(t+s*.10); box('sheer',x,y,z+.03,.5,.06,top-z-.06,-t,False)
@@ -293,6 +299,7 @@ def house(D):
     # the roof of the suites: a thin plane of stone and timber that floats out over the terrace
     r = [(U0-2.4,BACK-.4),(UE-BW+1.1,BACK-.4),(UE-BW+1.1,FRONT[5]+ST*2+.15),(U0-2.4,FRONT[5]-.45)]
     slab('band',r,FL[6]-.02,.36,False); sheet_('soffit',r,FL[6]-.02,up=False); sheet_('lawn',[(U0-1.6,BACK+.4),(UE-BW+.3,BACK+.4),(UE-BW+.3,-4.2),(U0-1.6,-4.9)],FL[6]+.36)
+    if not D: ribbon('cove',[(U0-1.8,FRONT[5]-.6),(UE-BW+.6,FRONT[5]+ST*2-.1)],FL[6]-.26,FL[6]-.02)
     if D: ribbon('bronze',[r[3],r[2],r[1]],FL[6]+.14,FL[6]+.18,.015); ribbon('cove',[(U0-1.8,FRONT[5]-.9),(UE-BW+.6,FRONT[5]+ST*2-.4)],FL[6]-.05,FL[6]-.03,0,.05)
     # the open bath: a fan of water on the round end, for everybody who comes up
     z = FL[5]; bx = AX[5]; by = FRONT[5]+ST*3-CV; n = 24 if D else 9
@@ -320,6 +327,7 @@ def house(D):
         a = PH+tau*(i+.5)/16; box('stone',(R+.12)*cos(a),(R+.12)*sin(a),z,.95,.34,7.0,a,False)
         if D: box('bulb',(R+.68)*cos(a),(R+.68)*sin(a),z+.01,.10,.16,.03,a,False)
         light((R+.85)*cos(a),(R+.85)*sin(a),z+.25,3.2,(255,178,102),.06)
+    if not D: lathe('cove',[(R+.9,6.68),(R+.9,6.94)],0,0,z,N,False)
     lathe('band',[(R+.45,6.95),(R+1.35,6.95),(R+1.5,7.08),(R+1.5,7.46),(R+1.35,7.55),(R-.8,7.55)],0,0,z,N,False)
     if D: lathe('soffit',[(R-.1,6.94),(R+1.28,6.94)],0,0,z,N,False); lathe('cove',[(R+.75,6.92),(R+.88,6.92)],0,0,z,N,False); lathe('bronze',[(R+1.515,7.20),(R+1.515,7.27)],0,0,z,N)
     # inside: a floor that shines, a ring of light, a chandelier of glass drops, the counter, a round sofa
@@ -340,6 +348,10 @@ def house(D):
             c, s = cos(a), sin(a); w = .44; x, y = (R2+.06)*c, (R2+.06)*s; put('pane' if (i*5+f*3)%7 else 'panedim',[(x+w*s,y-w*c,q+.08),(x-w*s,y+w*c,q+.08),(x-w*s,y+w*c,q+2.27),(x+w*s,y-w*c,q+2.27)],[(0,1,2,3)])
             if D: box('bronze',(R2+.07)*c,(R2+.07)*s,q+.08,.03,.05,2.19,a)
     for i in range(16): b = PH+tau*i/16; box('stone',(R2+.10)*cos(b),(R2+.10)*sin(b),z+7.55,.30,.36,6.7,b,False)
+    # the upper tower and the dome stand in light from below
+    for i in range(16): b = PH+tau*i/16; light((R2+.75)*cos(b),(R2+.75)*sin(b),z+7.75,11,(255,190,120),.08); light((R2+.62)*cos(b),(R2+.62)*sin(b),z+11.0,5,(255,190,120),.08)
+    for i in range(12): b = tau*i/12; light((R2+.95)*cos(b),(R2+.95)*sin(b),z+18.0,34,(255,206,150),.1)
+    if not D: lathe('cove',[(R2+.6,13.94),(R2+.6,14.19)],0,0,z,N,False); lathe('cove',[(R2+.3,17.06),(R2+.3,17.29)],0,0,z,N,False)
     lathe('band',[(R2+.1,14.2),(R2+.95,14.2),(R2+1.05,14.3),(R2+1.05,14.62),(R2+.95,14.7),(1.3,14.7)],0,0,z,N,False)
     if D: lathe('cove',[(R2+.42,14.18),(R2+.54,14.18)],0,0,z,N,False); lathe('bronze',[(R2+.89,15.6),(R2+.89,15.66),(R2+.82,15.66),(R2+.82,15.6)],0,0,z,N,False); ROUND.extend([(R2+.85,z+14.72,z+15.62,0,0,40),(R2-1.0,z+14.7,z+17.3,0,0,32)])
     lathe('panel',[(1.5,14.7),(1.5,17.3)],0,0,z,12); lathe('ceil',[(1.7,17.27),(2.1,17.27)],0,0,z,N,False); light(0,2.6,z+16.6,70,(255,178,102),.5); light(0,-2.6,z+16.6,50,(255,178,102),.5)
@@ -359,6 +371,7 @@ def house(D):
     # ---- arriving: the wide roof over the drive
     w, d = P['port']['wide'], P['port']['deep']; out = [port(*p) for p in pill(w,d,1.6,6 if D else 2)]
     slab('band',out,4.55,.50,False); sheet_('soffit',out,4.55,up=False); sheet_('lawn',[port(*p) for p in pill(w-.8,d-.8,1.3,6 if D else 2)],5.07)
+    if not D: o = [port(*p) for p in pill(w-.7,d-.7,1.3,2)]; ribbon('cove',[*o,o[0]][::-1],4.33,4.54)
     if D: o = grow(out,.02); ribbon('bronze',[*o,o[0]][::-1],4.77,4.82); o = [port(*p) for p in pill(w-1.2,d-1.2,1.1)]; ribbon('cove',[*o,o[0]],4.52,4.54,0,.06,False)
     for p in (-4.7,4.7):
         for q in (-2.4,2.4): x, y = port(p,q); box('stone',x,y,-.05,.72,.72,4.6,AR,False); box('band',x,y,-.05,.95,.95,.35,AR,False); light(x+.6,y+.6,.4,5,(255,178,102),.08)
@@ -535,7 +548,7 @@ def tally(o):
     r = {}
     for p in o.data.polygons: k = o.data.materials[p.material_index].name; r[k] = r.get(k,0)+len(p.vertices)-2
     return sorted(r.items(), key=lambda x: -x[1])[:14]
-SLIM = {'bronze','brass','bulb','cove','teak','sheer','domegold','cushion','linen','ceil','pane','panedim','soil','dark'}
+SLIM = {'room','roomdim','bronze','brass','bulb','cove','teak','sheer','domegold','cushion','linen','ceil','pane','panedim','soil','dark'}
 def grain(o, cell):
     """Smaller fields where light has to change along a surface; what is slim keeps its few corners."""
     bm = bmesh.new(); bm.from_mesh(o.data); slim = {i for i,m in enumerate(o.data.materials) if m.name in SLIM}

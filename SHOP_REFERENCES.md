@@ -479,6 +479,17 @@
 - どの写真も写していない。間取り、模様、色は、このホテルの外観と街の縮尺に合わせて決めた。
 - 完成予想の絵は tools/blender/hotel_design.py、階の図は tools/blender/hotel_floors.html から作り直せる。どちらもゲームのモデルではない。絵の後ろの街は、ゲームの画面から取り出した形が別に要る（省くとホテルだけになる）。
 
+## ホテルのライトアップ（2027-01-02、夜景のための調査）
+
+検索結果の要約だけを読んだもの。本文と写真は確かめておらず、写真も図面も写していない。
+
+- [Designing Lighting 2024年8月号](https://issuu.com/designinglighting/docs/dl_aug_2024/s/56699171)　バルコニーごとに床へ埋めた灯りで暖かく見せ、器具は庇で隠す。
+- [DIALux の景観と外壁の例](https://community.dialux.com/project-showroom/post/landscape-and-facade-lighting-DabcXCWy4eSV5r9)　ヤシは根元から上向きに、外壁はなめるように照らす。
+- [Westin Anaheim](https://lightaz.com/led-project-details/westin-anaheim?p=3025)　色温度3000K。
+- [ホテル青島サンクマール](https://www2.panasonic.biz/jp/works/led/building/detail/id/675190000/)、[マリッサリゾート](https://www2.panasonic.biz/jp/works/led/building/detail/id/663330000/)　海沿いのホテルのヤシと外壁の投光。
+
+使った所　テラスの灯りを植木の陰に隠す、塔の柱を下から照らす、ヤシを根元から照らす、全体を電球色にそろえる。
+
 ## ホテルのプールの水（2027-01-02、作り直しのための調査）
 
 - 海へあふれる縁　[Watershapes の記事](https://watershapes.com/?p=38399)（本文を読んだ）。縁は水平な堰の壁、その下に受けの溝。海側の縁を水面のすぐ下に置き、薄い水の膜が外の壁を落ちる形にした。

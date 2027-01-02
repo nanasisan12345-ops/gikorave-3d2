@@ -145,6 +145,29 @@ test('the house weighs little enough for a phone and stands simple in the distan
   assert.ok(!resort.root.visible)
 })
 
+test('after dark the house shines from afar, and its light lies on the water', async () => {
+  const { lamps } = await import('../src/hotel-night.js'), list = lamps()
+  assert.ok(list.length > 90 && list.length < 260, list.length + ' lamps')
+  for (const [u, v, y, , bright, wide] of list) {
+    assert.ok(u > -20 && u < 41 && v > -19 && v < 33 && y > 0 && y < 25, [u, v, y].join())
+    assert.ok(bright > 0 && bright <= 1 && wide > 0)
+  }
+  const lens = new T.PerspectiveCamera(), part = n => resort.root.getObjectByName('hotel-' + n).visible
+  for (const [name, x, y, z, far] of [['hill', 18.4, 6, 3.4, true], ['lighthouse', 55, 12, -25, true], ['garden', 12, 2, 75, false]]) {
+    lens.position.set(x, y, z)
+    resort.tick(1, lens, { night: 1, lamps: 1 }, true)
+    assert.equal(part('lamps'), far, name)
+    assert.ok(part('streaks'), name)
+    resort.tick(1, lens, { night: 0, lamps: 0 }, true)
+    assert.ok(!part('streaks'), name + ' by day')
+  }
+  // Whoever looks out of a window of the hotel is inside it: no light of the house on the water before them.
+  resort.within(true); resort.tick(1, lens, { night: 1, lamps: 1 }, true)
+  assert.ok(!part('streaks'))
+  resort.within(false); resort.tick(1, lens, { night: 1, lamps: 1 }, true)
+  assert.ok(part('streaks'))
+})
+
 test('the camera stops at the walls of the house, which stand askew', () => {
   const a = toTown(14, 9), b = toTown(14, -6), up = p => ({ ...p, y: 2 })
   assert.ok(g.obstruct(up(a), up(b), .1, true) < .75)
