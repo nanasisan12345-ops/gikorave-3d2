@@ -238,6 +238,8 @@ IPアドレスはそのまま保存しない。BANのときだけ、元に戻せ
 
 ## 15. 4段目：モニター・追跡・飛ぶ・呼び寄せ（2027-01-02）
 
+1〜4段目は 2027-01-02 に公開済み（利用者「終わったら一度公開してみて」）。
+
 画面は `docs/preview/keepers-room-monitors.jpg` と `keepers-room-monitors-mobile.jpg`。プログラムは `src/keep-eye.js`（見る画面）、`src/keep-go.js`（飛ぶ・呼び寄せ・保存の確認）、`src/eye.css`、サーバーは `worker/keep.js`、範囲の決まりは `src/keep.js`。
 
 - 入口は3つ。壁のモニターのそばの「モニターを見る」、円窓の「窓から街を見る」、机のPCの「人」。
