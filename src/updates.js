@@ -1,6 +1,15 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['プール横のベッドで、カメラがなめらかに動くようになりました', [
+    'ギコシーサイドホテルのプール横の屋根付きベッドと寝いすで、寝そべって見回すとカメラが飛んでいたのを直しました',
+    '屋根付きベッドでは、寝そべった人が柱やカーテンに隠れない向きから映ります',
+    'プールの屋根やパラソルのそばを歩くときも、カメラが飛びにくくなりました',
+  ]], en: ['A smooth camera at the beds by the pool', [
+    'On the covered beds and the loungers by the pool of Giko Seaside Hotel, the camera no longer jumps while you lie there and look around',
+    'On the covered beds you are now shown from a side where no post or curtain hides you',
+    'Walking past the roofs and parasols by the pool, the camera jumps far less',
+  ]] },
   { date: '2027-01-02', ja: ['ホテルのテラスの花と緑を植え直しました', [
     'ギコシーサイドホテルの外から見ると、葉が壁や柱、手すりのガラスを突き抜けていたのを直しました',
     'テラスの花とつるは、植え込みの縁を越えて壁の前に垂れ、風に合わせてゆれます',

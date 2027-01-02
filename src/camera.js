@@ -1,8 +1,8 @@
 import { Vector3, MathUtils } from 'three'
 import { levelAt } from './town.js'
 
-function clearance(ground, origin, eye) {
-  let fraction = ground.obstruct(origin, eye, origin.x>23 && origin.x<43 ? .42 : .26, true)
+function clearance(ground, origin, eye, ignore) {
+  let fraction = ground.obstruct(origin, eye, origin.x>23 && origin.x<43 ? .42 : .26, true, ignore)
   // Also stop short of the hillside and the top of the stairs.
   const steps = Math.ceil(eye.distanceTo(origin) / 0.32)
   for (let i = 1; i <= steps * fraction; i++) {
@@ -117,15 +117,75 @@ function createHall() {
   }
 }
 
+// By the pool of the hotel, lying or walking, near roofs on four posts and parasols (ground.roofs). Posts, poles and trunks are thin: they
+// pass through the picture, as they do for anybody who walks round. The roofs only keep the eye low enough to look
+// in below them: they are taken for round, so that no corner is felt, and a little wider, so that the eye begins to
+// sink before they are in the way. Nothing here ever looks for another side.
+export const spring = (off, v, w, dt) => { const push = v + w * off, calm = Math.exp(-w * dt); return [(off + push * dt) * calm, (v - w * push * dt) * calm] }
+// How far somebody lies down, as the camera sees it: it takes about a second and a half and starts and ends at rest.
+export function createLie() {
+  let at = 0, speed = 0
+  return { get at() { return at }, to(weight, dt, cut) { let off; if (cut) at = weight, speed = 0; else { [off, speed] = spring(at - weight, speed, 3.2, dt); at = weight + off } return at } }
+}
+const slim = .3, passing = roofs => box => box.w < slim || roofs.some(r => r.box === box)
+function createRest() {
+  const trial = new Vector3()
+  let length = 0, speed = 0, rise = 0, lifting = 0, aside = 0, turning = 0
+  return {
+    // Takes over from wherever the eye stood.
+    begin(look, eye, angle) {
+      trial.subVectors(eye, look); length = trial.length()
+      rise = Math.asin(MathUtils.clamp(trial.y / length, -1, 1)); aside = around(Math.atan2(trial.x, trial.z) - angle)
+      speed = lifting = turning = 0
+    },
+    step(ground, look, eye, dt, roofs) {
+      const dx = eye.x - look.x, dy = eye.y - look.y, dz = eye.z - look.z, distance = Math.hypot(dx, dy, dz), angle = Math.atan2(dx, dz), s = Math.sin(angle), c = Math.cos(angle)
+      let slope = Math.asin(MathUtils.clamp(dy / distance, -1, 1))
+      for (const roof of roofs) {
+        const x = look.x - roof.x, z = look.z - roof.z, b = x * s + z * c, part = 1 - MathUtils.smoothstep(Math.abs(x * c - z * s), roof.r, roof.r + 1)
+        const half = Math.sqrt(Math.max(0, roof.r ** 2 - (x * c - z * s) ** 2)), edge = half - b, high = roof.y - .1 - look.y
+        if (!part || edge <= 0 || -half - b > distance) continue
+        // Below the far edge, or where the eye itself is under it.
+        const inside = Math.asin(MathUtils.clamp(high / distance, -1, 1)), low = distance * Math.cos(inside) < edge ? inside : Math.atan2(high, edge)
+        if (low < slope) slope = MathUtils.lerp(slope, low, part)
+      }
+      trial.set(look.x + s * Math.cos(slope) * distance, look.y + Math.sin(slope) * distance, look.z + c * Math.cos(slope) * distance)
+      const f = clearance(ground, look, trial, passing(roofs)), far = f < 1 ? Math.max(.6, f * distance - .12) : distance
+      let off
+      [off, speed] = spring(length - far, speed, 7, dt); length = far + off
+      ;[off, lifting] = spring(rise - slope, lifting, 7, dt); rise = slope + off
+      ;[aside, turning] = spring(aside, turning, 4, dt)
+      const run = Math.cos(rise) * length
+      eye.set(look.x + Math.sin(angle + aside) * run, look.y + Math.sin(rise) * length, look.z + Math.cos(angle + aside) * run)
+    },
+  }
+}
+
 export function createOrbit() {
-  const hall = createHall()
+  const hall = createHall(), rest = createRest(), stood = new Vector3()
+  let lying = false
   const arm = new Vector3(), trial = new Vector3(), previous = new Vector3()
   // What the walls have made of the boom: how much of its length is left, and how far it was swung aside.
   let side = 1, lastGround, share = 1, swing = 0, lift = 0
-  return function resolve(ground, look, eye, dt, tall) {
+  // bed: the roofs round the seat on which somebody lies.
+  return function resolve(ground, look, eye, dt, tall, bed) {
     if (ground.near) return hall(ground, look, eye, dt, tall)
     arm.subVectors(eye, look)
     const distance = arm.length()
+    // Whoever walks there has the usual view, unless a roof or a post is in the way of it, and nothing else.
+    if (!bed && ground.roofs?.some(r => Math.hypot(r.x - look.x, r.z - look.z) < distance + r.r) && clearance(ground, look, eye) < 1 && clearance(ground, look, eye, passing(ground.roofs)) === 1) bed = ground.roofs
+    if (bed) {
+      const angle = Math.atan2(arm.x, arm.z)
+      if (!lying) rest.begin(look, ground === lastGround && previous.distanceTo(look) < 3 ? trial.addVectors(stood, look) : eye, angle)
+      const up = Math.asin(MathUtils.clamp(arm.y / distance, -1, 1))
+      rest.step(ground, look, eye, dt, bed)
+      // Whoever gets up is followed from here on, without a jump.
+      stood.subVectors(eye, look); const r = stood.length()
+      share = r / distance; swing = around(Math.atan2(stood.x, stood.z) - angle); lift = Math.asin(MathUtils.clamp(stood.y / r, -1, 1)) - up
+      lying = true; lastGround = ground; previous.copy(look)
+      return
+    }
+    lying = false
     const min = Math.min(look.x< -30 && look.z>6 && look.z<25?2.69:3.35,distance)
     const fraction = clearance(ground, look, eye)
     if (fraction < 1) eye.lerpVectors(look, eye, Math.max(.012,fraction-.12/distance))
@@ -176,6 +236,7 @@ export function createOrbit() {
       }
     }
     share = s; swing = a; lift = l
+    stood.subVectors(eye, look)
     previous.copy(look)
     lastGround = ground
   }

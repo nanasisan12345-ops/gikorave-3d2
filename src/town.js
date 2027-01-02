@@ -199,6 +199,7 @@ export class Ground {
     recline = false,
     flank,
     viewSide,
+    viewTurn,
   }) {
     const sin = Math.sin(dir),
       cos = Math.cos(dir)
@@ -218,6 +219,7 @@ export class Ground {
         recline,
         flank,
         viewSide,
+        ...viewTurn && { viewTurn },
       })
     }
   }
@@ -296,9 +298,10 @@ export class Ground {
     return Math.hypot(p.x - ox, p.z - oz)
   }
   // First obstruction along a sight line, including objects above the path.
-  obstruct(from, to, pad = 0.16, camera = false) {
+  obstruct(from, to, pad = 0.16, camera = false, ignore) {
     let nearest = 1
     for (const box of camera ? this.camera : this.sight) {
+      if (ignore?.(box)) continue
       let a = from, b = to
       if (box.sin) {
         const spin = p => { const x = p.x - box.x, z = p.z - box.z; return { x: box.x + x * box.cos + z * box.sin, y: p.y, z: box.z + z * box.cos - x * box.sin } }

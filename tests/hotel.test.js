@@ -101,6 +101,46 @@ test('loungers, pavilions and benches can be reached and used, and come after al
   }
 })
 
+test('whoever lies by the pool can look all round without a jump, and is not hidden by a roof', async () => {
+  const { createLie, createOrbit, createSight } = await import('../src/camera.js'), { sitDown, stepSeat } = await import('../src/seating.js')
+  // The roofs as they are drawn.
+  const tops = [...cabanas.map(c => ({ ...c, h: 1.65, y: 2.52 })), ...loungers.filter(l => l.shade).map(l => ({ u: l.u, v: l.v - .35, a: 0, h: 1.35, y: 2.24 }))]
+  const hidden = (a, b) => Array.from({ length: 41 }, (_, i) => new T.Vector3().lerpVectors(a, b, i / 40)).some(q => { const p = plan.toHouse(q.x, q.z); return tops.some(r => { const x = p.u - r.u, z = p.v - r.v, c = Math.cos(r.a), s = Math.sin(r.a); return q.y > r.y && q.y < r.y + .3 && Math.abs(x * c - z * s) < r.h && Math.abs(x * s + z * c) < r.h }) })
+  const beds = seats.filter(s => s.recline), dt = 1 / 60
+  assert.equal(beds.length, (loungers.length + cabanas.length) * 2)
+  for (const slot of beds) for (const pitch of [.1, .36, .9]) {
+    const orbit = createOrbit(), sight = createSight(), lie = createLie(), look = new T.Vector3(), eye = new T.Vector3(), p = { ...slot.flank, room: 'sea' }, name = [slot.kind, seats.indexOf(slot), pitch].join(' ')
+    let yaw = slot.dir + 2, bed = null, last = null
+    const wide = slot.dir + slot.viewSide * (slot.viewTurn ?? .84) - yaw, turn = Math.atan2(Math.sin(wide), Math.cos(wide))
+    // One picture, as main.js makes it; returns how far the eye went.
+    const frame = () => {
+      const s = sight.turn({ yaw, pitch, zoom: 6.1 }, dt, !last), q = p.seat || p, a = sight.aim(q.x, height(q.x, q.z) + (p.seat?.y || 0), q.z, dt, (x, z) => g.can(x, z, .2))
+      if (p.seat) bed = slot.roofs; else if (lie.at < .004) bed = null
+      const rest = lie.to(p.seat?.weight ?? 0, dt, !bed), zoom = s.zoom + (3.6 - s.zoom) * rest, up = s.pitch + (.31 - .3 * s.pitch) * rest, angle = s.yaw + turn * rest
+      look.set(a.x, a.y + 1.59 - 1.05 * rest, a.z)
+      eye.set(look.x + Math.sin(angle) * zoom * Math.cos(up), look.y + zoom * Math.sin(up), look.z + Math.cos(angle) * zoom * Math.cos(up))
+      look.y = Math.min(look.y, a.y + 1.1)
+      orbit(g, look, eye, dt, false, bed)
+      const far = last ? last.distanceTo(eye) : 0
+      last = eye.clone()
+      return far
+    }
+    for (let i = 0; i < 40; i++) frame()
+    sitDown(p, slot)
+    for (let i = 0; i < 150; i++) { stepSeat(p, dt); assert.ok(frame() < .6, name + ' lying down') }
+    assert.ok(!hidden(look, eye), name + ' at first')
+    for (let i = 0; i < 400; i++) { yaw += dt; const d = frame(); assert.ok(d < .14, name + ' turning ' + d.toFixed(2)); assert.ok(eye.distanceTo(look) > 3, name + ' near') }
+    for (let k = 0; k < 6; k++) { yaw += Math.PI / 3; for (let i = 0; i < 110; i++) frame(); assert.ok(!hidden(look, eye), name + ' hidden ' + k) }
+    p.action = 'idle'
+    for (let i = 0; i < 90; i++) { stepSeat(p, dt); assert.ok(frame() < .6, name + ' getting up') }
+  }
+  // On the covered beds one looks in between the posts.
+  for (const slot of beds.filter(s => s.kind === '東屋のソファ')) for (const { u, v, a } of cabanas) for (const i of [-1.35, 1.35]) for (const j of [-1.35, 1.35]) {
+    const q = toTown(u + Math.cos(a) * i + Math.sin(a) * j, v - Math.sin(a) * i + Math.cos(a) * j), x = q.x - slot.center.x, z = q.z - slot.center.z, off = Math.atan2(x, z) - slot.dir - slot.viewSide * slot.viewTurn
+    if (Math.hypot(x, z) < 2.6) assert.ok(Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > .35)
+  }
+})
+
 test('the shore goes round the point for swimmers and for the water that is drawn', () => {
   const shader = readFileSync(new URL('../src/sky.js', import.meta.url), 'utf8')
   assert.match(shader, /15\.\*smoothstep\(78\.,95\.,p\.y\)\*\(1\.-smoothstep\(102\.,126\.,p\.y\)\)/)

@@ -75,7 +75,7 @@ import { piano, pianos, isPiano, pianoNear, gate, wheel } from './attractions.js
 import { streetPiano } from './street-piano.js'
 import { seasideVisit } from './seaside-visit.js'
 import { atPier, pierRecital, seatsOfPier } from './recital.js'
-import { createOrbit, createSight } from './camera.js'
+import { createLie, createOrbit, createSight } from './camera.js'
 import { bikesLeft } from './bikes-left.js'
 import { headcount } from './headcount.js'
 import { language, setLanguage, source, startLanguage } from './language.js'
@@ -1180,7 +1180,8 @@ $('fold').onclick = () => {
     onlineChat.opened()
   }
 }
-let restAngle = 0
+let restAngle = 0, bed = null
+const lie = createLie()
 const isBath=slot=>slot?.kind==='湯船'||slot?.kind==='専用の湯'
 const sitButton = $('sit')
 function seatHint() {
@@ -1211,8 +1212,10 @@ function sit(slot) {
     return
   }
   if (slot?.recline) {
+    // From one bed straight to the next: go on from the view that is shown.
+    if (bed) { yaw += restAngle * lie.at; lie.to(0, 0, true) }
     // Frame the face from the outside of the chosen chair, away from the pole.
-    const delta = slot.dir + slot.viewSide * 0.84 - yaw
+    const delta = slot.dir + slot.viewSide * (slot.viewTurn ?? 0.84) - yaw
     restAngle = Math.atan2(Math.sin(delta), Math.cos(delta))
   }
   if(slot?.kind==='ロングシート'){yaw=slot.dir+(slot.center.z< -90?.43:-.43);pitch=.19;zoom=3.92}
@@ -2445,7 +2448,7 @@ function shownView(dt) {
   return shown
 }
 function follow(dt) {
-  const { yaw, pitch, zoom } = shownView(dt)
+  const jumped = cut, { yaw, pitch, zoom } = shownView(dt)
   if (film.frame(camera, dt) || sing.frame(camera, dt)) return
   if (player.activity?.kind==='wheel' && player.seat?.slot.ride) {
     if (!wheelOverview) {
@@ -2497,7 +2500,11 @@ function follow(dt) {
   const sy=indoorLevel(ground,at.x,at.z,true) ?? (stairs && stepY(stairs,at.x,at.z,true))
   const { x, y, z } = sight.aim(at.x, (sy ?? (player.seat ? height(at.x, at.z) : bathing() ? swimY(1,at.x,at.z) : floorOf(player))) + (player.seat?.y || 0), at.z, dt,
     (x, z) => bathing() ? inPool(x,z,.1) : ground.can(x, z, .2, isUnder(player)))
-  const rest = player.seat?.slot.recline ? player.seat.weight : 0
+  // By the pool the camera lies down and gets up more slowly than the guest (camera.js).
+  const weight = player.seat?.slot.recline ? player.seat.weight : 0
+  if (player.seat?.slot.recline) bed = player.seat.slot.roofs ?? null
+  else if (inside || jumped || lie.at < .004) bed = null
+  const rest = lie.to(weight, dt, !bed || jumped)
   // Keep the player under the canopy in frame while preserving manual orbit and zoom.
   // Ease toward the beacon on approach. Manual orbit and zoom remain additive.
   const approach = player.ticket ? 1 - T.MathUtils.smoothstep(z, -10, 7) : 0
@@ -2621,7 +2628,7 @@ function follow(dt) {
     eye.x=Math.min(eye.x,ground.bounds.x-2.1)
     eye.y=Math.min(eye.y,4.9)
   }
-  else if (player.activity?.kind!=='wheel') resolveCamera(ground, look, eye, dt, camera.aspect < .8)
+  else if (player.activity?.kind!=='wheel') resolveCamera(ground, look, eye, dt, camera.aspect < .8, bed)
   if(ground.screen?.h===ground.screen?.low && ground.screen){
     eye.y=Math.min(eye.y,4.62)
     peek+=(glimpse(ground.balcony,{x,z},eye,player.seat?.8:.68)-peek)*(1-Math.exp(-dt*7))
@@ -2805,7 +2812,7 @@ function loop(now) {
   if (!inside) (lively ??= livelyFronts(kit, outside, world.doors)).tick(time, person, { ...towerTime, night: sky.night })
   if (!inside) hallFront.tick(time, lens.position, sky.lamps)
   if (!inside) southern.tick(lens.position)
-  if (resort.tick(time, lens, sky, !inside, inside ? [] : [player,...seatNeighbors()], elapsed)) renderer.shadowMap.needsUpdate = true
+  if (resort.tick(time, lens, sky, !inside, inside ? [] : [player,...seatNeighbors()], elapsed, bed && player.seat && { x: player.seat.x, z: player.seat.z, down: lie.at })) renderer.shadowMap.needsUpdate = true
   if (playing && !player.gallery) trail(time,player,climate)
   clap.tick(time)
   if (climate.tick(time, studyOrigin || person, renderer.getPixelRatio(), programs.now())) renderer.shadowMap.needsUpdate = true

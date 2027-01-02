@@ -261,10 +261,15 @@ export function hotel(town, g, outside) {
   const depths = new T.Mesh(new T.CircleGeometry(70, 24).rotateX(-half), new T.MeshBasicMaterial({ fog: false }))
   depths.position.set(16, -34, 0)
   const heavens = ['#4f97dc', '#7d4f96', '#0c1740'].map(c => new T.Color(c))
+  // A curtain between the eye and the guest who lies there steps aside. guest: where, in the frame of the house; .z is how far down.
+  const guest = { value: new T.Vector3() }, lensAt = { value: new T.Vector2() }
   const cloth = new T.MeshLambertMaterial({ color: '#f6efe0', side: T.DoubleSide })
   cloth.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { breeze: town.wind, windClock: town.windTime })
-    shader.vertexShader = 'uniform float breeze,windClock;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat loose=smoothstep(2.4,.2,position.y);transformed.x+=loose*(.03+.30*breeze)*sin(windClock*1.7+position.z*1.3+position.y);transformed.z+=loose*(.02+.18*breeze)*cos(windClock*1.3+position.x*1.1);')
+    Object.assign(shader.uniforms, { breeze: town.wind, windClock: town.windTime, guest, lensAt })
+    shader.vertexShader = 'uniform float breeze,windClock;varying vec2 vStand;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvStand=position.xz;float loose=smoothstep(2.4,.2,position.y);transformed.x+=loose*(.03+.30*breeze)*sin(windClock*1.7+position.z*1.3+position.y);transformed.z+=loose*(.02+.18*breeze)*cos(windClock*1.3+position.x*1.1);')
+    shader.fragmentShader = 'uniform vec3 guest;uniform vec2 lensAt;varying vec2 vStand;\n' + shader.fragmentShader.replace('void main() {', `void main() {
+if(guest.z>.01){vec2 way=guest.xy-lensAt,p=vStand-lensAt;float far=length(way),along=dot(p,way)/max(far*far,.01),off=length(p-way*along);
+if(along<.97&&guest.z*(1.-smoothstep(.55,.95,off))>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*.98+.01)discard;}`)
   }
   cloth.customProgramCacheKey = () => 'hotel-cloth'
   const drapes = new T.Mesh(hangings(), cloth)
@@ -302,15 +307,17 @@ export function hotel(town, g, outside) {
   for (const p of [-4.7, 4.7]) for (const q of [-2.4, 2.4]) post(...portPoint(p, q), .52, 4.6)
   for (const s of [-1, 1]) post(...portPoint(s * 3.7, -1.45), .42, 1.3)
   post(...portPoint(4.7, .1), .5, 1.7)
+  // The roofs by the pool, for the camera (camera.js): the middle, how far the corners reach, the underside.
+  const roofs = g.roofs = [], under = (x, z, r, y, box) => roofs.push({ x, z, r, y, box })
   for (const { u, v, shade } of loungers) {
     for (const s of [-.5, .5]) for (const d of [-.5, .5]) post(u + s, v + d, .40, .6, deckLevel)
-    if (shade) { post(u, v - .35, .06, 2.4, deckLevel); const p = toTown(u, v - .35); g.overhead(p.x, p.z, 2.9, 2.9, .5, 2.3) }
+    if (shade) { post(u, v - .35, .06, 2.4, deckLevel); const p = toTown(u, v - .35); under(p.x, p.z, 1.91, 2.24, g.overhead(p.x, p.z, 2.9, 2.9, .5, 2.3)) }
   }
   for (const { u, v, a } of cabanas) {
     post(u + sin(a) * -.2, v - cos(a) * .2, .86, .6, deckLevel)
     for (const i of [-1.35, 1.35]) for (const j of [-1.35, 1.35]) post(u + cos(a) * i + sin(a) * j, v - sin(a) * i + cos(a) * j, .10, 2.5, deckLevel)
     const p = toTown(u, v)
-    g.overhead(p.x, p.z, 3.9, 3.9, .3, 2.55)
+    under(p.x, p.z, 2.34, 2.5, g.overhead(p.x, p.z, 3.9, 3.9, .3, 2.55))
   }
   for (const { u, v } of lampPosts) post(u, v, .12, .7)
   for (const { x, z } of wayLamps) g.round(x, z, .12, .9, 0)
@@ -326,9 +333,9 @@ export function hotel(town, g, outside) {
   { const p = portPoint(0, 0), t = toTown(...p); g.overhead(t.x, t.z, 12, 7.2, .6, 4.5) }
 
   // ---- Seats, after all those of the town: loungers by the pool, the beds of the pavilions, benches on the way.
-  const seat = (u, v, a, more) => { const c = toTown(u, v); g.seat({ x: c.x, z: c.z, dir: facing(a), ...more }); g.seats.at(-1).calm = true }
+  const seat = (u, v, a, more) => { const c = toTown(u, v); g.seat({ x: c.x, z: c.z, dir: facing(a), ...more }); Object.assign(g.seats.at(-1), { calm: true, ...more?.recline && { roofs } }) }
   for (const { u, v, side } of loungers) for (const s of [-1, 1]) seat(u + s * .5, v, 0, { kind: 'デッキチェア', height: .36, forward: 1.55, recline: true, flank: toTown(u + (side || s) * 1.28, v), viewSide: s })
-  for (const { u, v, a, side } of cabanas) for (const s of [-1, 1]) seat(u + cos(a) * s * .5, v - sin(a) * s * .5, a, { kind: '東屋のソファ', height: .56, forward: 1.62, recline: true, flank: toTown(u + cos(a) * (side || s) * 1.5 + sin(a) * .3, v - sin(a) * (side || s) * 1.5 + cos(a) * .3), viewSide: s })
+  for (const { u, v, a, side } of cabanas) for (const s of [-1, 1]) seat(u + cos(a) * s * .5, v - sin(a) * s * .5, a, { kind: '東屋のソファ', viewTurn: .5, height: .56, forward: 1.62, recline: true, flank: toTown(u + cos(a) * (side || s) * 1.5 + sin(a) * .3, v - sin(a) * (side || s) * 1.5 + cos(a) * .3), viewSide: s })
   for (const { x, z } of benches) { g.block(x, z, .5, 1.9, .43, 0); g.seat({ x, z, dir: half, spacing: .9, kind: 'ベンチ', height: .43, capacity: 2 }) }
 
   // ---- Ways in. The ground floor is a room of its own (hotel-hall.js); main.js opens its side doors.
@@ -372,11 +379,13 @@ export function hotel(town, g, outside) {
         plants.geometry.setIndex(cleared.index)
       }
     },
-    tick(time, lens, sky, shown, people = [], elapsed) {
+    tick(time, lens, sky, shown, people = [], elapsed, lying) {
       root.visible = k.root.visible = shown
       if (!shown) return false
       const at = lens.position, here = toHouse(at.x, at.z), d = hypot(here.u - max(0, min(28, here.u)), here.v - max(-8, min(6, here.v)), at.y - 9), by = d < near
       own.time.value = time
+      guest.value.z = lying?.down ?? 0
+      if (lying) { const p = toHouse(lying.x, lying.z); guest.value.set(p.u, -p.v, lying.down); lensAt.value.set(here.u, -here.v) }
       wings.rotation.y = time * .38 % (2 * PI)
       own.night.value = sky.night
       evening.value = T.MathUtils.smoothstep(sky.lamps, .2, .84)
