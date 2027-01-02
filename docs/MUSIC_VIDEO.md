@@ -114,7 +114,7 @@ Japanese city pop, bittersweet night drive mood, danceable, 104 BPM, female voca
 場面の書き方　`a`・`b` はカメラの初めと終わり（`p` 位置、`l` 見る先、`fov`）。`period` 0夜・1夕方・2昼・3早朝。`turn` は途中で時間が変わる。`season`・`sky`・`after`（その天気のあと。虹が出る）。`me` でネコが出る。`dance`・`sit`・`gesture`・`stroll`（歩く）・`put`（立つ所）。`empty` は住人を隠す。`fire` は花火（`t` 1.77秒で開く）。`fog` は霞の濃さ（ふだん .016）。ネコは曲の拍で踊る。
 撮ったコマと撮影用のページは、環境変数 `FILM_OUT` の場所（無ければ一時フォルダ）に置く。
 
-## 2本目（2027-01-03 の依頼、曲の案の返事待ち）
+## 2本目（2027-01-03 の依頼、2曲から選ぶ返事待ち）
 
 利用者の言葉：「見た人がアッと驚く演出で」「歌詞もちゃんと出して、フォントもかっこいいフォントで」「街の中のゲーム要素も紹介したい」「前のミュージックビデオはためしで作っただけだから修正しなくていい」「曲は新しく作り直して」。1本目は試作として残し、直さない。
 
@@ -168,3 +168,10 @@ Japanese city pop, bittersweet night drive mood, danceable, 104 BPM, female voca
 [Outro: chiptune fade, clear ending]
 おやすみ また あそぼう
 ```
+
+曲は 2027-01-03 に利用者の承認を得て、無料プランの v6-mini で2曲できた（まだダウンロードしていない）。
+- 1曲目　3分39秒、約132 BPM。サビと静かなところの差が大きい。https://suno.com/song/199f8ec4-a509-4c2d-af44-3c4af24000c1
+- 2曲目　3分24秒、約133 BPM。声が聞き取りやすく、サビ1のあと（54〜60秒ごろ）と2分0秒〜2分23秒ごろに間奏。https://suno.com/song/b95ca5c9-4817-465b-b9fa-562b1592eaec
+- 「避けたい曲調」（negative_style）は無料プランでは使えない。
+
+撮影の仕掛けは `tools/film/wonderland/`。`prepare.mjs` が撮影用の街と `stage.mjs` を作り、`try1.mjs` が試し撮りをする（作業場所のパスは書き直して使う）。`fx.js` は全部のシェーダーの最後に1段足す（誕生・巻き上げ・小さな星・光の輪）。`post.js` は光のにじみなど、`words.js` は街の中に立つ歌詞。見本は `docs/preview/music-video-wonderland-try.jpg`。残りの穴：海がまだ曲がらない、巻き上げると石だたみの下地が見える（大きな面を細かく割る）。
