@@ -1,6 +1,13 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['スマホのスティックで、早歩きができるようになりました', [
+    'スティックを丸いふちの外まで大きく倒すと、早歩きになります。早歩きの間は、ふちが金色に光ります',
+    'ボタンやチャットの上で2本指を広げると、画面全体が拡大されてしまうのを直しました。景色の拡大・縮小は今までどおりです',
+  ]], en: ['You can hurry with the stick on a phone', [
+    'Push the stick past its round edge to hurry. The edge glows gold while you do',
+    'Fixed: spreading two fingers over the buttons or the chat enlarged the whole screen. Zooming the view works as before',
+  ]] },
   { date: '2027-01-02', ja: ['スマホで歩きやすくなりました', [
     '画面の左半分をなぞると、指を置いた所にスティックが出て、倒した向きへ歩きます',
     '右半分をなぞると見回せます。歩きながらでも使えます',
