@@ -90,6 +90,8 @@ import { bulletin } from './bulletin.js'
 import { atHand } from './at-hand.js'
 import { createSteering } from './steering.js'
 import { createFingers, stickOnScreen } from './touch.js'
+import { createEyes, lensOf, throughEyes } from './first-person.js'
+import { cutNear } from './art.js'
 import { pickSleeve } from './sleeves.js'
 import { station } from './station.js'
 import { localClimate } from './weather.js'
@@ -835,7 +837,7 @@ const photo = photoMode({
   renderer, scene, camera, player, toast, ground: () => ground,
   nearby: () => npcs.concat(onlineChat.nearby()),
   orders: studio.finding,
-  cancelInput() { keyboard.clear(); drag = null },
+  cancelInput() { keyboard.clear(); drag = null; if (ownNow) { lookThrough(false); follow(0) } },
 })
 studio.shot.onclick = () => studio.take(photo.print)
 // Leave whatever is going on, wherever that is, and come back to it after the game.
@@ -1244,6 +1246,7 @@ $('help').onclick = () => {
       ['早歩き', phone ? 'スティックを大きく倒す' : 'Shift ＋ 移動'],
       ['自転車', '噴水広場の駐輪場で E またはボタン。B でベル、X で降りる。降りた場所にしばらく残り、また乗れる'],
       ['視点を回す', 'ドラッグ / Q・R'],
+      ['1人称に切り替え', phone ? '目のボタン' : '目のボタン / T'],
       ['ズーム', 'ホイール'],
       ['発言 / 閉じる', 'Enter / Esc'],
       ['近くの席に座る・立つ', 'C'],
@@ -2121,7 +2124,7 @@ const clap = clapButton({ unit: () => sing.clapping(), clock: () => time, busy: 
 arena.onFinish = race => { const t = paidFor('hurdles', race); return t && '　' + t }
 // After the signal the runner keeps to the lane; the visitor only has to leap.
 arena.onStart = lane => { path = [{ x: finishLine - 1.6, z: laneAt(lane) }] }
-const actions = { KeyE: 'door', KeyG: 'gesture', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help', KeyP: 'photo', KeyB: 'bikeBell', KeyX: 'bikeOff' }
+const actions = { KeyE: 'door', KeyG: 'gesture', Space: 'dance', KeyV: 'style', KeyC: 'sit', KeyM: 'rooms', KeyH: 'help', KeyP: 'photo', KeyB: 'bikeBell', KeyX: 'bikeOff', KeyT: 'ownView' }
 window.addEventListener('keydown', (e) => {
   if (e.isComposing || modal.open) return
   if (photo.active()) return photo.key(e)
@@ -2467,7 +2470,7 @@ if (phone) fingers = createFingers({
   walks: () => stickView.on && walksFree(),
   closer: () => playing && !scope && !stars.looking() && !player.gallery && !busyTable(),
   look: lookAround,
-  zoom(by) { zoom = T.MathUtils.clamp(zoom * by, 3.6, 17) },
+  zoom(by) { if (!ownNow) zoom = T.MathUtils.clamp(zoom * by, 3.6, 17) },
   tap(x, y) { if (playing) { clickWalk(x, y); openedOnRelease = modal.open } },
 })
 const byFinger = e => fingers && e.pointerType === 'touch'
@@ -2479,6 +2482,9 @@ function lookAround(dx, dy) {
   else if (player.gallery) {
     const speed = camera.fov * Math.PI / 180 / innerHeight
     gallery.turn(dx * speed, -dy * speed)
+  } else if (ownNow) {
+    yaw -= dx * .006
+    eyes.tilt(eyes.pitch + dy * .004)
   } else {
     yaw -= dx * .006
     pitch = T.MathUtils.clamp(pitch + dy * .004, player.swim === 2 ? -.72 : .06, .975)
@@ -2496,7 +2502,7 @@ canvas.onpointerdown = (e) => {
   document.activeElement.blur()
   canvas.setPointerCapture(e.pointerId)
   if (byFinger(e)) return fingers.down(e.pointerId, e.clientX, e.clientY, performance.now(), innerWidth)
-  drag = { x: e.clientX, y: e.clientY, yaw, pitch, move: false }
+  drag = { x: e.clientX, y: e.clientY, yaw, pitch, tilt: eyes.pitch, move: false }
 }
 canvas.onpointermove = (e) => {
   if (!drag && playing && (player.room === 'hill' || inside?.screen) && e.pointerType === 'mouse') {
@@ -2530,6 +2536,7 @@ canvas.onpointermove = (e) => {
       return
     }
     yaw = drag.yaw - dx * 0.006
+    if (ownNow) return eyes.tilt(drag.tilt + dy * .004)
     pitch = T.MathUtils.clamp(drag.pitch + dy * 0.004, player.swim===2?-.72:0.06, 0.975)
   }
 }
@@ -2553,7 +2560,7 @@ canvas.onwheel = (e) => {
   if(scope){scope.scale=T.MathUtils.clamp(scope.scale+e.deltaY*.018,12,70);return}
   if (stars.looking()) return stars.wheel(e.deltaY)
   if (player.gallery) return gallery.zoom(Math.exp(e.deltaY * .0016))
-  zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.006, 3.6, 17)
+  if (!ownNow) zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.006, 3.6, 17)
 }
 const held = (a, b) => Number(keyboard.has(a) || keyboard.has(b))
 const steer = createSteering()
@@ -2650,6 +2657,37 @@ function walk(dt) {
   ring.scale.setScalar(1+.14*Math.sin(time*6))
   ring.visible = path.length > 0
 }
+// The usual view from behind, or one's own eyes (first-person.js): chosen with a button or T. Wherever the figure
+// itself is to be seen, and at everything with a lens of its own, the usual view comes back for that while.
+const eyes = createEyes(), baseLens = camera.fov
+let ownNow = false, satOn = null
+function lookThrough(own) {
+  const leaving = ownNow && !own
+  if (own !== ownNow) { ownNow = own; cut = true; eyes.straight() }
+  cutNear.value = own ? 0 : 1
+  const fov = own ? lensOf(camera.aspect) : baseLens
+  if (own || leaving) { if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix() } }
+  camera.close = own ? .5 : undefined
+  if (!scope) camera.scope = own
+  // Whoever sits down looks the way the seat does.
+  const seat = own ? player.seat : null
+  if (seat && seat !== satOn && Number.isFinite(seat.slot?.dir)) { yaw = seat.slot.dir + Math.PI; eyes.straight(); cut = true }
+  satOn = seat
+}
+const ownEyes = () => eyes.on && playing && !studyCamera && !scope && !photo.active() && !busyTable() && !film.active && !sing.active && !cruise.busy && !seaside.busy && !rod.held() && !running.racing() && throughEyes(player)
+function showView() {
+  const button = $('ownView'), label = eyes.on ? 'いつもの見え方に戻す' : '1人称で見る'
+  button.setAttribute('aria-pressed', eyes.on)
+  button.classList.toggle('on', eyes.on)
+  button.setAttribute('aria-label', label)
+  button.title = label + '（T）'
+}
+$('ownView').onclick = () => {
+  eyes.toggle()
+  showView()
+  toast(!eyes.on ? 'いつもの見え方に戻しました' : ownEyes() ? '1人称にしました。同じボタンで戻せます' : '歩くときと座っているときに、1人称になります', true)
+}
+showView()
 const eye = new T.Vector3(),
   look = new T.Vector3()
 const resolveCamera = createOrbit()
@@ -2661,6 +2699,8 @@ function shownView(dt) {
 }
 function follow(dt) {
   const jumped = cut, { yaw, pitch, zoom } = shownView(dt)
+  // A telescope or the lookout may give back the wider lens of one's own eyes.
+  if (!ownNow && camera.fov !== baseLens) { camera.fov = baseLens; camera.updateProjectionMatrix() }
   if (film.frame(camera, dt) || sing.frame(camera, dt)) return
   if (player.activity?.kind==='wheel' && player.seat?.slot.ride) {
     if (!wheelOverview) {
@@ -2712,6 +2752,7 @@ function follow(dt) {
   const sy=indoorLevel(ground,at.x,at.z,true) ?? (stairs && stepY(stairs,at.x,at.z,true))
   const { x, y, z } = sight.aim(at.x, (sy ?? (player.seat ? height(at.x, at.z) : bathing() ? swimY(1,at.x,at.z) : floorOf(player))) + (player.seat?.y || 0), at.z, dt,
     (x, z) => bathing() ? inPool(x,z,.1) : ground.can(x, z, .2, isUnder(player)))
+  if (ownNow) return eyes.place(camera, { x, y, z, yaw, sitting: !!player.seat || player.action === 'sit' }, dt, jumped)
   // By the pool the camera lies down and gets up more slowly than the guest (camera.js).
   const weight = player.seat?.slot.recline ? player.seat.weight : 0
   if (player.seat?.slot.recline) bed = player.seat.slot.roofs ?? null
@@ -2956,6 +2997,7 @@ function loop(now) {
     refreshClock(clock.mode === 'auto' ? 15 : 90, realNow)
   }
   advanceResidents(elapsed, updateResidents)
+  lookThrough(ownEyes())
   if (studyCamera) studyCamera()
   else if (photo.active()) photo.update(elapsed)
   else if(scope) scopeView()

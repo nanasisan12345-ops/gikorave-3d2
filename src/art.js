@@ -147,15 +147,18 @@ function primitive(k, create) {
 }
 // A short, dithered cutaway keeps the shared static batches and their depth
 // ordering intact. Farther than an arm's length this compiles down to a branch.
+// Not for whoever looks with their own eyes: a wall at arm's length is a wall (first-person.js).
+export const cutNear = { value: 1 }
 export function nearCutaway(material) {
   const prepare=material.onBeforeCompile.bind(material)
   const key=material.customProgramCacheKey()
   material.customProgramCacheKey=()=>key+'-close'
   material.onBeforeCompile=(shader,renderer)=>{
     prepare(shader,renderer)
-    shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+    shader.uniforms.cutNear=cutNear
+    shader.fragmentShader='uniform float cutNear;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
       #include <clipping_planes_fragment>
-      if(!isOrthographic && gl_FragCoord.w>.63){
+      if(cutNear>.5 && !isOrthographic && gl_FragCoord.w>.63){
         float coverage=smoothstep(.57,1.58,1./gl_FragCoord.w);
         if(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))>coverage) discard;
       }`)

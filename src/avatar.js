@@ -688,7 +688,7 @@ export function makeVisual(person, scene, visibility) {
           dz = z - player.z
         const across = Math.abs(dx * (camera.position.z - z) - dz * (camera.position.x - x)) / distance
         mat.opacity = camera.table ? 1 : alpha * (near && !shot ? T.MathUtils.smoothstep(across, 0.16, 0.98) * 0.88 + 0.12 : 1)
-        if (camera.close) mat.opacity = alpha
+        if (camera.close) mat.opacity = alpha * (camera.scope ? T.MathUtils.smoothstep(distance, 1.42, 1.95) : 1)
         else if (!shot && !camera.table) mat.opacity *= T.MathUtils.smoothstep(distance,2.2,3.9)
         mat.depthWrite = mat.opacity > 0.95
       }

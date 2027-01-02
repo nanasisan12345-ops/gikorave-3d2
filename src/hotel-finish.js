@@ -2,6 +2,7 @@
 // stone, timber, cloth and hide is worked out from the place, so no pictures are loaded. A little "metal"
 // in a finish names the grain (tools/blender/hotel_ground.py): real metal is .8 and more.
 import { T, canvas } from './art.js'
+import { cutNear } from './art.js'
 import { litMaterial } from './lit.js'
 import { curveV, end, glassAt, lobby } from './hotel-ground-plan.js'
 
@@ -64,7 +65,8 @@ const own = `
   }`
 // The walls of a guest room: left, right, back, and where the glass is; how deep the furniture along them is.
 // Whoever looks in from beyond a wall sees neither the wall nor what stands high before it.
-export const stayCut = { walls: { value: new T.Vector4(-9, 9, -9, 99) }, deep: { value: new T.Vector3() }, low: { value: new T.Vector3() }, lensAt: { value: new T.Vector3() }, roofAt: { value: 9 }, indoors: { value: 0 }, fin: { value: new T.Vector4() }, pane: { value: new T.Vector2(99, 99) } }
+// nearGoes: 0 for whoever looks with their own eyes; then everything stands where it stands (first-person.js).
+export const stayCut = { nearGoes: cutNear, walls: { value: new T.Vector4(-9, 9, -9, 99) }, deep: { value: new T.Vector3() }, low: { value: new T.Vector3() }, lensAt: { value: new T.Vector3() }, roofAt: { value: 9 }, indoors: { value: 0 }, fin: { value: new T.Vector4() }, pane: { value: new T.Vector2(99, 99) } }
 const aside = `
 {float back_=-vAt.z,out_=-lensAt.z,free_=min(min(vAt.x-walls.x,walls.y-vAt.x),min(back_-walls.z,roofAt-vAt.y));
 // The wall of glass is not drawn between the eye and whoever is on the other side. pane: where it stands, left and right
@@ -73,16 +75,16 @@ if(vAt.y>.05&&vAt.y<roofAt-.02&&vAt.x>walls.x&&vAt.x<walls.y){float g_=back_-(vA
   // the curtains, at the ends of each window
   if(g_>-.46&&g_<0.&&(two_||vAt.y>.95)&&(vAt.x<walls.x+.68||vAt.x>walls.y-.68||two_&&vAt.x>-.68&&vAt.x<0.))discard;}
 // A screen of slats goes as a whole, never in rags. fin: half its width, how far it reaches, where the glass steps back, now
-if(fin.w>.5&&abs(vAt.x)<fin.x&&back_<fin.y&&vAt.y>.95&&vAt.y<roofAt-.01)discard;
-if(vAt.y>1.&&free_>.14&&length(vViewPosition)<(vAt.y>1.45?2.1:1.15))discard; // a lamp or a shelf right before the eye
+if(nearGoes>.5&&fin.w>.5&&abs(vAt.x)<fin.x&&back_<fin.y&&vAt.y>.95&&vAt.y<roofAt-.01)discard;
+if(nearGoes>.5&&vAt.y>1.&&free_>.14&&length(vViewPosition)<(vAt.y>1.45?2.1:1.15))discard; // a lamp or a shelf right before the eye
 // The front of the house is there for those on the terrace.
 if(indoors>.5&&(vAt.y>roofAt+.06&&back_<walls.w-.02-step(vAt.x,0.)*fin.z||vAt.x<walls.x-.06||vAt.x>walls.y+.06||back_<walls.z-.12))discard;
-if(vAt.y>.03){
+if(nearGoes>.5&&vAt.y>.03){
   if(lensAt.x<walls.x&&(indoors>.5||back_>walls.w+.06)&&vAt.x<walls.x+.06||lensAt.x<walls.x+deep.x&&vAt.y>low.x&&vAt.y<roofAt-.02&&vAt.x<walls.x+deep.x&&(lensAt.x<walls.x||vAt.x>walls.x+.07))discard;
   if(lensAt.x>walls.y&&(indoors>.5||back_>walls.w+.06)&&vAt.x>walls.y-.06||lensAt.x>walls.y-deep.y&&vAt.y>low.y&&vAt.y<roofAt-.02&&vAt.x>walls.y-deep.y&&(lensAt.x>walls.y||vAt.x<walls.y-.07))discard;
   if(out_<walls.z&&back_<walls.z+.08||out_<walls.z+deep.z&&vAt.y>low.z&&vAt.y<roofAt-.02&&back_<walls.z+deep.z&&(out_<walls.z||back_>walls.z+.07))discard;
 }}`
-export const stepAside = 'uniform vec4 walls;uniform vec3 deep,low,lensAt;uniform float roofAt,indoors;uniform vec4 fin;uniform vec2 pane;\n'
+export const stepAside = 'uniform float nearGoes;uniform vec4 walls;uniform vec3 deep,low,lensAt;uniform float roofAt,indoors;uniform vec4 fin;uniform vec2 pane;\n'
 export { aside }
 
 // The eye may stand outside the glass. Then the wall that is in its way is left out: .z is 1 for the
@@ -90,7 +92,7 @@ export { aside }
 export const cut = { value: new T.Vector3() }
 const away = `
 // A lamp right before the eye would hide the room.
-if(length(vViewPosition)<(vAt.y>1.55&&vAt.y<3.35?1.5:vAt.y>1.1&&vAt.y<1.95?1.1:0.)||vAt.y>2.6&&vAt.y<3.3&&length(vViewPosition)<2.2)discard;
+if(nearGoes>.5&&(length(vViewPosition)<(vAt.y>1.55&&vAt.y<3.35?1.5:vAt.y>1.1&&vAt.y<1.95?1.1:0.)||vAt.y>2.6&&vAt.y<3.3&&length(vViewPosition)<2.2))discard;
 if(cut.z>.5){
   if(cut.z<1.5){float r_=length(vAt.xz);if((r_>4.86&&vAt.y>.03||r_>5.3||vAt.y>.03&&distance(vAt.xz,vec2(${(lobby.r * Math.cos(lobby.door)).toFixed(3)},${(-lobby.r * Math.sin(lobby.door)).toFixed(3)}))<1.3)&&dot(normalize(vAt.xz),normalize(cut.xy))>-.15)discard;}
   else if(vAt.y>.03){if(length(vAt.xz)>4.7&&(vAt.x<4.5&&-vAt.z>1.6||vAt.x<6.5&&-vAt.z>2.8))discard;vec2 o_=vec2(vAt.x-${end.toFixed(2)},-vAt.z-(${curveV.toFixed(2)}));
@@ -125,7 +127,7 @@ export function hotelSkin({ sway, clock, stay, ...levels }) {
   m.envMap = reflections()
   m.onBeforeCompile = (s, renderer) => {
     prepare(s, renderer)
-    stay ? Object.assign(s.uniforms, stayCut) : s.uniforms.cut = cut
+    Object.assign(s.uniforms, stay ? stayCut : { cut, nearGoes: cutNear })
     if (sway) {
       s.uniforms.clock = clock
       s.vertexShader = 'uniform float clock;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (sway === 'drop'
@@ -134,7 +136,7 @@ export function hotelSkin({ sway, clock, stay, ...levels }) {
     }
     s.fragmentShader = s.fragmentShader
       .replace('reflectedLight.directDiffuse=reflectedLight.directSpecular=vec3(0.);', (stay ? 'falls+=tint*screenLight*vec3(.15,.145,.135); // what the walls hand on\n' : '') + 'falls*=(1.+.12*falls)/(1.+.42*falls); // bright walls keep their drawing\nreflectedLight.directDiffuse=reflectedLight.directSpecular=vec3(0.);')
-      .replace('void main() {', (stay ? stepAside : 'uniform vec3 cut;\n') + noise + 'void main() {\nfloat grit=0.;' + (stay ? aside : away) + (sway === 'soft' ? 'if(length(vViewPosition)<2.3)discard; // leaves right before the eye\n' : ''))
+      .replace('void main() {', (stay ? stepAside : 'uniform float nearGoes;uniform vec3 cut;\n') + noise + 'void main() {\nfloat grit=0.;' + (stay ? aside : away) + (sway === 'soft' ? 'if(nearGoes>.5&&length(vViewPosition)<2.3)discard; // leaves right before the eye\n' : ''))
       .replace(/diffuseColor\.rgb\*=\.8\+\.4\*texture2D\(grain,q\*1\.7\)\.r;\}/, '}' + (stay ? grain.replace(/\n\}\}$/, () => own + '\n}}') : grain))
       .replace('float roughnessFactor=vFinish.y>.99?gloss:vFinish.y;', 'float roughnessFactor=clamp(vFinish.y+grit,.06,1.);')
       .replace('float metalnessFactor=vFinish.x;', 'float metalnessFactor=vFinish.x>.5?vFinish.x:0.;')
@@ -147,10 +149,10 @@ export function hotelSkin({ sway, clock, stay, ...levels }) {
 export function hotelGlass(stay) {
   const m = new T.MeshStandardMaterial({ color: '#cfe0df', roughness: .05, metalness: 0, envMap: reflections(), envMapIntensity: .8, transparent: true, depthWrite: false, side: T.DoubleSide, fog: false })
   m.onBeforeCompile = s => {
-    stay ? Object.assign(s.uniforms, stayCut) : s.uniforms.cut = cut
+    Object.assign(s.uniforms, stay ? stayCut : { cut, nearGoes: cutNear })
     s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vAt;\nvoid main() {\nvAt=position;')
     s.fragmentShader = s.fragmentShader
-      .replace('void main() {', (stay ? stepAside : 'uniform vec3 cut;') + 'varying vec3 vAt;\nvoid main() {' + (stay ? aside : away))
+      .replace('void main() {', (stay ? stepAside : 'uniform float nearGoes;uniform vec3 cut;') + 'varying vec3 vAt;\nvoid main() {' + (stay ? aside : away))
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse=reflectedLight.directSpecular=reflectedLight.indirectDiffuse=vec3(0.);')
       .replace('#include <opaque_fragment>', 'float slant=1.-abs(dot(normal,normalize(vViewPosition)));diffuseColor.a=.045+.5*pow(slant,3.);\n#include <opaque_fragment>')
   }
