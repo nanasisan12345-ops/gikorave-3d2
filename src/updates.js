@@ -1,6 +1,17 @@
 // What is new in the town, newest first. The one place for it: the tour page, the entry screen and the
 // town itself all show this list. Write both languages, and nothing that is meant to be discovered.
 export const updates = [
+  { date: '2027-01-02', ja: ['配信の声が、どこにいても同じ大きさで聞こえるようになりました', [
+    '近づくと急に大きくなったり、片方の耳だけから聞こえたりしなくなりました。声は両耳の真ん中から聞こえます',
+    '部屋や高台、灯台の島では、全体に同じ大きさで届きます',
+    '噴水広場、北通り、ギコシーサイド、浜、ホテルのまわりでは、それぞれの中だけで聞こえます',
+    '耳元で話しているような低い響きと息の音をおさえました。カラオケの歌はそのままです',
+  ]], en: ['Streams are equally loud wherever you stand', [
+    'A voice no longer gets suddenly louder as you come near, or sits in one ear only. It comes from the middle, in both ears',
+    'In rooms, on the hill and on the lighthouse island it is equally loud everywhere',
+    'Fountain Square, the north street, Giko Seaside, the beach and the hotel grounds are each heard only inside themselves',
+    'The boom and the breath of a voice close to your ear are softened. Singing at karaoke stays as it was',
+  ]] },
   { date: '2027-01-02', ja: ['管理人からのお知らせが、画面に出るようになりました', [
     'お知らせは画面の上に出て、チャットの欄にも残ります。緊急のお知らせは、閉じるまで消えません',
     '街の天気や時間が変わったり、海の花火がいつもと違う時間に上がったりすることがあります。設定で自分で選んだ天気と時間は変わりません',

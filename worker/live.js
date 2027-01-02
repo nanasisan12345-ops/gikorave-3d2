@@ -1,4 +1,4 @@
-import { venue, viewerLimit, leaveRadius, videoAllowed } from '../src/live-rooms.js'
+import { venue, viewerLimit, mayHear, videoAllowed } from '../src/live-rooms.js'
 import { rideRoom } from '../src/bicycle-plan.js'
 import { TurnPool } from './turn.js'
 
@@ -7,7 +7,7 @@ const state = (ws) => ws.deserializeAttachment()
 const save = (ws, data) => ws.serializeAttachment(data)
 const fail = (ws, reason, host) => send(ws, 'error', { reason, host })
 const links = (m) => m.links || []
-const nearby = (a, b) => a.pose && b.pose && Math.hypot(a.pose.x - b.pose.x, a.pose.z - b.pose.z) <= leaveRadius + 1
+const nearby = (a, b) => a.pose && b.pose && a.room === b.room && mayHear(a.room, a.pose, b.pose)
 function allowedSDP(sdp, video, relay, offer) {
   if (typeof sdp !== 'string' || sdp.length > 14500 || !sdp.startsWith('v=0\r\n')) return false
   const sections = sdp.split(/^m=/m).slice(1)

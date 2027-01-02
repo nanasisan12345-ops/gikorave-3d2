@@ -1,17 +1,8 @@
-import { acoustics } from './live-rooms.js'
-import { floorOf, lighthouseDeck } from './town.js'
-
-export function soundPath(player, person, camera, ground, count) {
-  const pos = person.seat || person, ear = player.seat || player
-  const point = p => ({ x: p.x, z: p.z, y: (p.gallery ? lighthouseDeck.y : floorOf(p)) + (p.y || 0) + 1.15 })
-  const blocked = ground.obstruct(point(ear), point(pos), 0.04) < 0.99
-  const matrix = camera.matrixWorld.elements
-  return acoustics(pos.x - ear.x, pos.z - ear.z, { x: matrix[0], z: matrix[2] }, blocked, count)
-}
-
 // A muted, playing element keeps Chromium's remote audio track flowing into
 // Web Audio. Video stays inline and muted, so the mix is the only audio output.
-export function listen(stream, video, context, parent, blocked) {
+// `song`: singing over music stays as it is. From a talking voice the boom and the breath of a microphone held
+// close are taken out. It comes from the middle, the same in both ears.
+export function listen(stream, video, context, parent, blocked, song) {
   const element = document.createElement(video ? 'video' : 'audio')
   element.playsInline = true
   element.srcObject = stream
@@ -19,18 +10,23 @@ export function listen(stream, video, context, parent, blocked) {
   element.hidden = !video
   if (video) element.setAttribute('aria-label', '近くの配信映像')
   parent.append(element)
-  let input, gain, filter, pan, disposed = false
+  let gain, nodes = [], disposed = false
   function play() {
     if (disposed) return
     try {
       if (context && !gain && stream.getAudioTracks().length) {
-        input = context.createMediaStreamSource(stream)
         gain = context.createGain()
         gain.gain.value = 0
-        filter = context.createBiquadFilter()
-        filter.type = 'lowpass'
-        pan = context.createStereoPanner()
-        input.connect(filter).connect(pan).connect(gain).connect(context.destination)
+        gain.channelCount = 1
+        gain.channelCountMode = 'explicit'
+        nodes = [context.createMediaStreamSource(stream), ...song ? [] : [['highpass', 110, 0], ['highshelf', 5500, -4]].map(([type, frequency, db]) => {
+          const filter = context.createBiquadFilter()
+          filter.type = type
+          filter.frequency.value = frequency
+          filter.gain.value = db
+          return filter
+        }), gain, context.destination]
+        nodes.reduce((a, b) => a.connect(b))
       }
       if (!gain) {
         element.volume = 0
@@ -43,20 +39,13 @@ export function listen(stream, video, context, parent, blocked) {
   play()
   return {
     stream, play,
-    update(params, volume) {
-      const level = params.gain * volume
-      if (!gain) {
-        element.volume = level
-        return
-      }
-      const time = context.currentTime
-      gain.gain.setTargetAtTime(level, time, 0.085)
-      pan.pan.setTargetAtTime(params.pan, time, 0.06)
-      filter.frequency.setTargetAtTime(params.cutoff, time, 0.08)
+    update(level) {
+      if (!gain) element.volume = level
+      else gain.gain.setTargetAtTime(level, context.currentTime, 0.2)
     },
     dispose() {
       disposed = true
-      for (const node of [input, filter, pan, gain]) node?.disconnect()
+      for (const node of nodes.slice(0, -1)) node.disconnect()
       element.pause()
       element.srcObject = null
       element.remove()

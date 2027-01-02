@@ -1,3 +1,6 @@
+import { areaOf } from './chat-area.js'
+import { fromWire, wharf } from './town.js'
+
 // Only explicit room bindings open channels. The indoor ids follow world.doors,
 // or room-list.js from door60 on,
 // and are checked against the actual map in the town tests.
@@ -15,7 +18,7 @@ export const venues = [
   { id: 'island', name: '灯台' },
   { id: 'door62', name: '開発局', door: '開発局' },
   { id: 'door17', name: 'ラヂヲ局 第1スタジオ', door: 'ラヂヲ局' },
-  // Two microphones for a duet. They come out of the loudspeakers, as loud in every corner.
+  // Two microphones for a duet, out of the loudspeakers: music, which is left as it is.
   { id: 'door90', name: 'カラオケボックス', door: 'カラオケボックス', speakers: true },
 ].map((v) => ({ ...v, channels: channelCounts[v.name] }))
 export const venue = (id) => venues.find((v) => v.id === id)
@@ -25,14 +28,22 @@ export const videoAllowed = false
 export const viewerLimit = (video) => video ? 5 : 20
 export const audioRate = 64000
 export const videoRate = 640000
-export const listenRadius = 10
-export const leaveRadius = 14
-
-// A smoothstep to silence, with a quiet buffer beyond it before disconnecting.
-export function acoustics(dx, dz, cameraRight, blocked, count = 1) {
-  const distance = Math.hypot(dx, dz)
-  const t = Math.max(0, Math.min(1, (distance - 2) / 10))
-  const gain = (1 - t * t * (3 - 2 * t)) * (blocked ? 0.32 : 1) / Math.sqrt(Math.max(1, count))
-  const pan = Math.max(-1, Math.min(1, (dx * cameraRight.x + dz * cameraRight.z) / Math.max(2, distance)))
-  return { gain, pan, cutoff: blocked ? 1150 : 18000 }
+// A broadcast is as loud in every corner of its place as beside whoever speaks, and from no side: a
+// voice that comes nearer, or sits in one ear, is unpleasant. A room is one place. In the open it
+// ends where the square or the quay does.
+const areaNames = { plaza: '噴水広場', north: '北通り', harbor: 'ギコシーサイド', beach: '浜', hotel: 'ホテルのまわり' }
+export function streamArea(room, { x, z }) {
+  const area = areaOf(room, x, z)
+  return area === 'sea' ? x < wharf.shore ? 'beach' : 'harbor' : area
+}
+export const streamAreaName = (room, p) => areaNames[streamArea(room, p)] ?? venue(room)?.name
+// A step over the edge and back does not cost the connection: it is only silent out there.
+export const edge = 3
+const steps = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]
+const around = (room, p, margin) => (margin ? steps : steps.slice(0, 1)).map(([x, z]) => streamArea(room, { x: p.x + x * margin, z: p.z + z * margin }))
+export const hears = (room, host, ear, margin = 0) => around(room, ear, margin).includes(streamArea(room, host))
+// For the server, which knows both only from a moment ago.
+export function mayHear(room, host, ear) {
+  const at = p => around(room, fromWire({ ...p, room }), edge + 2), places = at(host)
+  return at(ear).some(a => places.includes(a))
 }

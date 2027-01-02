@@ -1803,6 +1803,11 @@ YouTubeの動画URLを1つ入力してください。 | Please enter the URL of 
 直接接続 | Direct
 中継準備中（最長約2分） | Preparing the relay (up to about 2 min)
 近くの配信映像 | Stream nearby
+聞こえる範囲：* | Heard in: $1
+#/#人視聴 | $1/$2 listening
+自動受信中・* | Receiving automatically: $1
+浜 | Beach
+ホテルのまわり | Hotel grounds
 位置を同期中です。少し待ってお試しください | Your position is being updated. Please try again in a moment
 接続が集中しています。しばらく待ってください | There are many connections right now. Please wait a while
 直接接続と中継接続に失敗しました | Both the direct and the relay connection failed

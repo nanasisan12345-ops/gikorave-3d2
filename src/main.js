@@ -1046,7 +1046,7 @@ $('rooms').onclick = () => {
     'ルーラ',
     (playing && onlineChat.veiled ? '<p class="keepAway">いまは姿を隠しています。行き先を選ぶと、部屋を出て、街のみんなに姿が見えるようになります。</p>' : playing && keep.way ? '<button id="keepWay"><strong>管理人の部屋</strong><small>この行は、入ってよい人にだけ見えています</small></button>' : '') +
     (playing ? '<button id="indoorList">室内と地下街　<em></em>　→</button><button id="townPlans">街の伝言板</button>' + (onlineChat.veiled ? '' : '<button id="tableLink">オセロ</button><button id="shogiLink">将棋</button>') + '<div id="liveDirectory"></div>' :
-      '<small>移動すると入室します。近くの配信を自動受信する設定では、直接接続で相手にIPアドレスが伝わる場合があります。入室前に設定を変更できます。</small>') +
+      '<small>移動すると入室します。同じ場所の配信を自動受信する設定では、直接接続で相手にIPアドレスが伝わる場合があります。入室前に設定を変更できます。</small>') +
     destinations
       .map(
         (p) =>
@@ -1151,7 +1151,7 @@ $('options').onclick = () => {
     chat: '<label>チャットの自動翻訳<input type="checkbox" id="translateChat"' + (onlineChat.words.on ? ' checked' : '') + '></label>' +
       '<small>ほかの人の発言の下に、いま表示している言語の訳を添えます（日本語と英語）。訳はAIが作るので、まちがうことがあります。だれかが翻訳を使っているときは、発言の文がCloudflareのAIに送られます。</small>' +
       '<label>配信を自動受信する<input type="checkbox" id="settingAuto"></label>' +
-      '<small>近くの配信に接続します。直接接続では相手にIPアドレスが伝わる場合があります。</small>' +
+      '<small>同じ場所の配信に接続します。直接接続では相手にIPアドレスが伝わる場合があります。</small>' +
       '<section id="aiBox"></section>' +
       '<p>NPCの表示</p><small>非表示にしたNPCの発言も隠れます。</small><div id="mutelist"></div><small>NPCとの会話はほかの人には見えません。AIを無効にしても通常の会話で遊べます。</small>',
   }))

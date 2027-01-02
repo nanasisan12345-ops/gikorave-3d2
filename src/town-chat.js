@@ -652,7 +652,7 @@ export function townChat(player, scene, onExit, options) {
     frame(now, dt, camera, time, beat, labels, ground, eyes) {
       guests.frame(now, dt, camera, time, beat, labels, ground, eyes)
       look(now)
-      live.frame(now, camera, ground)
+      live.frame(now)
     },
     nearby: guests.nearby,
     outdoors: guests.outdoors,

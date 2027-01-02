@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { RoomLive } from '../worker/live.js'
 import { TurnPool } from '../worker/turn.js'
-import { acoustics, venue, viewerLimit, listenRadius, leaveRadius } from '../src/live-rooms.js'
+import { edge, hears, mayHear, streamAreaName, venue, viewerLimit } from '../src/live-rooms.js'
 import { selectedPair, quality } from '../src/live-peer.js'
 import { roomAt } from '../src/town.js'
 
@@ -14,15 +14,48 @@ test('broadcast slots are opt-in and do not extend into adjacent streets or unre
   assert.equal(viewerLimit(false), 20)
 })
 
-test('mix follows camera direction, occlusion, distance and simultaneous listeners', () => {
-  const mix = (x, blocked = false, count = 1) => acoustics(x, 0, { x: 1, z: 0 }, blocked, count)
-  assert.ok(mix(-4).pan < 0 && mix(4).pan > 0)
-  assert.equal(mix(1).gain, 1)
-  assert.equal(mix(4,false,4).gain, mix(4).gain / 2)
-  assert.ok(mix(4,true).cutoff < mix(4).cutoff && mix(4,true).gain < mix(4).gain)
-  assert.ok(mix(3).gain > mix(7).gain && mix(7).gain > mix(listenRadius).gain)
-  assert.ok(listenRadius < 12 && leaveRadius > 12)
-  assert.equal(mix(12).gain, 0)
+test('a broadcast is heard in the whole room, and outdoors as far as its square or quay goes', () => {
+  const at = (x, z) => ({ x, z })
+  for (const room of ['door62', 'door17', 'door90']) assert.ok(hears(room, at(-9, -98), at(9, -82)), room)
+  assert.ok(hears('hill', at(14.2, 7), at(21.8, 0)) && hears('island', at(55, -14), at(50, -30)))
+  // The fountain: from one end of the square to the other, not in the street north of it.
+  assert.ok(hears('plaza', at(-12, -1), at(10, -30)))
+  assert.ok(!hears('plaza', at(0, -14), at(0, -32)) && hears('plaza', at(0, -60), at(-5, -35)))
+  assert.deepEqual([at(0, -14), at(0, -40)].map(p => streamAreaName('plaza', p)), ['噴水広場', '北通り'])
+  // By the sea: the quay, the sand and the grounds of the hotel.
+  assert.ok(hears('sea', at(25, -20), at(41, 14)) && !hears('sea', at(25, 0), at(15, 0)))
+  assert.deepEqual([at(30, 11), at(15, -13), at(20, 90)].map(p => streamAreaName('sea', p)), ['ギコシーサイド', '浜', 'ホテルのまわり'])
+  assert.equal(streamAreaName('door62', at(0, -90)), '開発局')
+  // A step over the edge keeps the line, but not the sound.
+  assert.ok(!hears('plaza', at(0, -14), at(0, -33)) && hears('plaza', at(0, -14), at(0, -33), edge) && !hears('plaza', at(0, -14), at(0, -35), edge))
+})
+
+test('the server lets in whoever may hear it on the page, also a moment late or below the lookout', () => {
+  const at = (x, z) => ({ x, z })
+  for (const x of [-12, 0, 9]) for (const z of [-30, -14, -1]) for (const far of [-30.9, -5]) assert.ok(mayHear('plaza', at(x, z), at(-x / 2, far)))
+  assert.ok(mayHear('plaza', at(0, -32), at(0, -14)) === true && !mayHear('plaza', at(0, -45), at(0, -14)))
+  // Under the lookout one stands on the beach, though the wire says far out at sea.
+  assert.ok(mayHear('sea', at(16.5 + 45, 3), at(15, -14)) && !mayHear('sea', at(16.5 + 45, 3), at(35, 11)))
+})
+
+test('a voice keeps its volume, comes from the middle, and has no boom; singing is left alone', async () => {
+  const made = []
+  const node = type => { const n = { type, frequency: {}, gain: { set: [], setTargetAtTime(v) { this.set.push(v) } }, connect(to) { n.to = to; return to }, disconnect() { n.off = true } }; made.push(n); return n }
+  const context = { state: 'running', currentTime: 0, destination: { type: 'out' }, createGain: () => node('gain'), createBiquadFilter: () => node('filter'), createMediaStreamSource: () => node('in') }
+  globalThis.document = { createElement: () => ({ setAttribute() {}, play: async () => {}, pause() {}, remove() {} }) }
+  const { listen } = await import('../src/live-mix.js'), stream = { getAudioTracks: () => [1], getTracks: () => [] }, parent = { append() {} }
+  const line = () => { const names = []; for (let n = made.find(n => n.type === 'in'); n; n = n.to) names.push(n.type); return names }
+  const voice = listen(stream, false, context, parent, () => {})
+  assert.deepEqual(line(), ['in', 'highpass', 'highshelf', 'gain', 'out'])
+  const gain = made.find(n => n.type === 'gain')
+  assert.deepEqual([gain.channelCount, gain.channelCountMode, gain.gain.value], [1, 'explicit', 0])
+  voice.update(.6); voice.update(0)
+  assert.deepEqual(gain.gain.set, [.6, 0])
+  voice.dispose()
+  assert.ok(made.every(n => n.off))
+  made.length = 0
+  listen(stream, false, context, parent, () => {}, true)
+  assert.deepEqual(line(), ['in', 'gain', 'out'])
 })
 
 test('diagnostics retain candidate types without network addresses and cap video bitrate', async () => {

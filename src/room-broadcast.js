@@ -1,14 +1,14 @@
 import { captureHint } from './capture-hint.js'
-import { venue, venues, viewerLimit, listenRadius, leaveRadius, videoAllowed } from './live-rooms.js'
+import { venue, venues, viewerLimit, hears, edge, streamAreaName, videoAllowed } from './live-rooms.js'
 import { livePeer } from './live-peer.js'
-import { listen, soundPath } from './live-mix.js'
+import { listen } from './live-mix.js'
 
 const $ = (id) => document.getElementById(id)
 const reasons = {
   busy: 'そのチャンネルは使用中です', room: 'ここでは配信できません',
   full: '視聴人数が上限に達しました', position: '位置を同期中です。少し待ってお試しください',
   rate: '接続が集中しています。しばらく待ってください', gone: '配信が終了しました',
-  network: '直接接続と中継接続に失敗しました', distance: '配信者に近づいてください',
+  network: '直接接続と中継接続に失敗しました', distance: '聞こえる範囲の外です',
   unconfigured: '直接接続できず、無料中継は未設定です', provider: '無料中継の利用状況を確認できません',
   auth: '無料中継の認証に失敗しました', credential: '無料中継の一時認証を取得できません',
   invalid: '無料中継の有効期限を確認できません',
@@ -30,7 +30,7 @@ const stop = (stream) => stream?.getTracks().forEach((t) => t.stop())
 export function roomBroadcast(send, peers, { player, find, go, context, distanceTo }) {
   const body = $('liveBody'), toggle = $('liveToggle'), gain = $('liveGain'), selector = $('liveChannel')
   const links = new Map(), subscriptions = new Map(), diagnostics = new Map()
-  let self, room = 'street', channels = [], cast, note = '', muted = false, auto = true, nextFrame = 0
+  let self, room = 'street', area = '', channels = [], cast, note = '', muted = false, auto = true, nextFrame = 0
   try { auto = localStorage.getItem(preference) !== 'off' } catch {}
   const signal = (op, data) => send({ type: 'live', op, ...data })
   function setAuto(value) {
@@ -80,7 +80,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
     render()
   }
   function subscribe(sub) {
-    if (sub.active || sub.distance > listenRadius || sub.muted || muted || !self) return
+    if (sub.active || !sub.here || sub.muted || muted || !self) return
     sub.active = true
     sub.status = '接続中'
     sub.error = ''
@@ -105,7 +105,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
       onStream(stream) {
         if (sub.audio?.stream === stream) return
         sub.audio?.dispose()
-        sub.audio = stream && listen(stream, sub.video, context(), sub.media, () => { $('resumeLive').hidden = false })
+        sub.audio = stream && listen(stream, sub.video, context(), sub.media, () => { $('resumeLive').hidden = false }, venue(sub.room)?.speakers)
       },
       onClose() {
         if (sub) {
@@ -154,7 +154,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
     render()
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: song ? { echoCancellation: !song.headphones, noiseSuppression: false, autoGainControl: false, channelCount: 1 } : true,
+        audio: song ? { echoCancellation: !song.headphones, noiseSuppression: false, autoGainControl: false, channelCount: 1 } : { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
         video: camera && { width: { ideal: 854, max: 854 }, height: { ideal: 480, max: 480 }, frameRate: { ideal: 15 } },
       })
       if (cast !== attempt) return stop(stream)
@@ -180,7 +180,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
   }
   function row(channel) {
     const { host } = channel
-    const sub = { ...channel, distance: Infinity, box: document.createElement('div'),
+    const sub = { ...channel, here: false, box: document.createElement('div'),
       media: document.createElement('div'), heading: document.createElement('strong'),
       description: document.createElement('small') }
     sub.box.className = 'liveChannel'
@@ -274,7 +274,7 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
     toggle.classList.toggle('on', !!cast || !!count)
     toggle.setAttribute('aria-expanded', !body.hidden)
     const availability = !place ? 'ここでは配信できません。近くの配信場所' :
-      mine ? title(mine) + '　' + caption(mine) : place.name + '　' +
+      mine ? mine.channel + 'ch　' + caption(mine) + '　聞こえる範囲：' + streamAreaName(room, player) : place.name + '　' +
         (free.length ? '空き ' + free.length + '/' + place.channels + '枠' : '空きがありません')
     $('liveStatus').textContent = [note, availability].filter(Boolean).join('　')
     const targets = $('liveVenues')
@@ -303,46 +303,52 @@ export function roomBroadcast(send, peers, { player, find, go, context, distance
       const full = !s.active && s.viewers >= viewerLimit(s.video)
       const text = remote ? '別の場所' : muted || s.muted ? 'ミュート中' :
         full ? reasons.full : s.error || (s.active ? (s.manual ? '' : '自動受信中・') + (s.status || '接続中') :
-          s.distance > listenRadius ? '遠いため未接続' : '受信停止中')
+          !s.here ? '聞こえる範囲の外です' : '受信停止中')
       s.heading.textContent = title(s)
       s.description.textContent = caption(s) + '　' + text
       s.watch.hidden = remote
-      s.watch.disabled = full || (!s.active && s.distance > listenRadius)
+      s.watch.disabled = full || (!s.active && !s.here)
       s.watch.textContent = s.active ? '受信停止' : s.error ? '再受信' : '受信'
       s.quiet.textContent = s.muted ? 'ミュート解除' : 'ミュート'
-      s.jump.hidden = !remote && s.distance <= listenRadius
+      s.jump.hidden = !remote && s.here
     }
     $('liveDiagnostics').textContent = [...diagnostics.values()].map((d) =>
       [d.status, 'ICE ' + (d.ice || '—'), d.connection, (d.local || '—') + ' / ' + (d.remote || '—'),
         reasons[d.reason] || d.reason].filter(Boolean).join(' ・ ')).join('\n') || '接続情報はありません'
   }
-  function frame(now, camera, ground) {
-    if (!self || now < nextFrame || !subscriptions.size) return
+  function frame(now) {
+    if (!self || now < nextFrame) return
     nextFrame = now + 65
-    let dirty = false
-    const audible = []
+    const at = cast ? streamAreaName(room, player) : ''
+    let dirty = at !== area
+    area = at
     for (const s of subscriptions.values()) {
       const p = s.room === room && find(s.host)
-      const distance = p && !p.hidden ? Math.min(venue(room)?.speakers ? 1 : Infinity, Math.hypot(p.x - player.x, p.z - player.z)) : Infinity
-      if ((s.distance <= listenRadius) !== (distance <= listenRadius)) dirty = true
-      s.distance = distance
-      if (distance >= leaveRadius) {
+      const here = !!p && !p.hidden && hears(room, p, player)
+      if (s.here !== here) dirty = true
+      s.here = here
+      if (!here && !(p && !p.hidden && hears(room, p, player, edge))) {
+        // Whoever comes back later gets another try.
+        if (!s.active) s.error = ''
         if (s.active) {
           unsubscribe(s)
           s.manual = false
           dirty = true
         }
-      } else if (distance <= listenRadius && !s.active && !s.error && !s.paused && !s.muted && !muted &&
+      } else if (here && s.error === reasons.distance) {
+        // The server had not yet heard where the two are, as after a jump by the map.
+        s.again ??= now + 6000
+        if (now > s.again) { s.error = ''; s.again = undefined }
+      } else if (here && !s.active && !s.error && !s.paused && !s.muted && !muted &&
                  (auto || s.manual) && s.viewers < viewerLimit(s.video)) {
         subscribe(s)
         dirty = true
       }
-      if (s.audio && p) audible.push([s, p])
     }
-    for (const [s, p] of audible) {
-      s.audio.update(venue(room)?.speakers ? { gain: 1, pan: 0, cutoff: 18000 } : soundPath(player, p, camera, ground, audible.filter(([other]) => other.distance < 12).length),
-        +gain.value / 100)
-    }
+    // Several talking at once are turned down a little together, so that the sum does not crackle.
+    const heard = [...subscriptions.values()].filter(s => s.audio && s.here).length
+    const level = +gain.value / 100 / (venue(room)?.speakers ? 1 : Math.sqrt(Math.max(1, heard)))
+    for (const s of subscriptions.values()) s.audio?.update(s.here ? level : 0)
     if (dirty) render()
   }
   function receive(m) {
